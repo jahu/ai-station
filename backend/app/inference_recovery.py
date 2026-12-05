@@ -6,8 +6,9 @@ from sqlalchemy import or_, select
 
 from app.db import read_projection, utcnow
 from app.inference_admission import ACTIVE, finish
-from app.models import InferenceRequest
+from app.models import InferenceRequest, ResourceLock, Run
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
+from app.state import TERMINAL
 
 
 def recover(session, runner=None):
@@ -51,12 +52,36 @@ def recover(session, runner=None):
                 code=row.error_code or "request_interrupted",
             )
         session.commit()
+    completed_encoders = session.execute(
+        select(InferenceRequest, Run)
+        .join(Run, Run.id == InferenceRequest.statistics["worker_run_id"].as_string())
+        .where(
+            InferenceRequest.kind == "embedding",
+            InferenceRequest.state.in_(ACTIVE),
+            or_(InferenceRequest.state == "draining", InferenceRequest.expires_at <= now),
+            Run.status.in_(TERMINAL),
+            ~select(ResourceLock.id)
+            .where(ResourceLock.run_id == Run.id, ResourceLock.released_at.is_(None))
+            .correlate(Run)
+            .exists(),
+        )
+        .limit(20)
+    )
+    for row, run in completed_encoders:
+        canceled = row.state == "draining" and row.error_code == "client_disconnected"
+        finish(
+            session,
+            row.id,
+            "canceled" if canceled else "failed",
+            confirmed=True,
+            code=row.error_code or run.error_type or "request_interrupted",
+        )
+    session.commit()
 
 
 def expire_residency(session):
     """Retire ordinary idle aliases using the existing ownership-checked stop Run."""
     from datetime import timedelta
-    from types import SimpleNamespace
 
     from fastapi import HTTPException
     from sqlalchemy import func
@@ -64,7 +89,7 @@ def expire_residency(session):
     from app.inference_admission import pending
     from app.inference_runtime import _owner_session
     from app.llama import instances, request_stop
-    from app.models import Run, RuntimeInstance, User
+    from app.models import RuntimeInstance, User
 
     now = utcnow()
     for runtime in instances(session):
@@ -99,7 +124,7 @@ def expire_residency(session):
             if owner is None or not owner.enabled or owner.bootstrap_pending:
                 continue
         try:
-            with _owner_session(session, SimpleNamespace(owner_id=loader.owner_id)) as scoped:
+            with _owner_session(session, loader.owner_id) as scoped:
                 request_stop(scoped, scoped.get(RuntimeInstance, runtime.id))
         except HTTPException as error:
             if error.status_code != 409:

@@ -38,8 +38,9 @@ def register(token, accounts_active, request: ChatCompletion):
             raise admission.AdmissionError(400, "max_tokens", "Requested output exceeds this alias's limit")
         if request.has_images and not config.profile.vision:
             raise admission.AdmissionError(400, "unsupported_modality", "This alias does not accept images")
+        expected_model = inference_runtime.local_model(session, config)
         session.commit()
-        return row.id, identity, request.output_limit or maximum
+        return row.id, identity, request.output_limit or maximum, expected_model
 
 
 def finish(request_id, runtime_id, state, *, confirmed=False, code=None, statistics=None):
@@ -68,7 +69,7 @@ def transport(timeout):
     )
 
 
-async def wait_runtime(incoming, token, accounts_active, request_id, identity):
+async def wait_runtime(incoming, token, accounts_active, request_id, identity, expected_model):
     verified = None
     while not await incoming.is_disconnected():
         result, verified = await run_in_threadpool(
@@ -77,11 +78,12 @@ async def wait_runtime(incoming, token, accounts_active, request_id, identity):
             request_id,
             token,
             accounts_active=accounts_active,
+            expected_model=expected_model,
             verified=verified,
         )
         if result is not None:
             return result
-        await asyncio.sleep(0.35)
+        await asyncio.sleep(0.6)
     raise admission.AdmissionError(499, "request_canceled", "The inference client disconnected")
 
 
@@ -229,7 +231,9 @@ class CompletionStream(StreamingResponse):
 
 
 async def complete(incoming, body, token, *, accounts_active, headers):
-    request_id, identity, output = await run_in_threadpool(register, token, accounts_active, body)
+    request_id, identity, output, expected_model = await run_in_threadpool(
+        register, token, accounts_active, body
+    )
     headers = {**headers, "X-Request-ID": request_id}
     client = upstream = runtime = None
     handed_off = False
@@ -237,7 +241,7 @@ async def complete(incoming, body, token, *, accounts_active, headers):
     statistics = {}
     started = monotonic()
     try:
-        runtime = await wait_runtime(incoming, token, accounts_active, request_id, identity)
+        runtime = await wait_runtime(incoming, token, accounts_active, request_id, identity, expected_model)
         wait = monotonic() - started
         started = monotonic()
         remaining = (runtime.deadline - utcnow()).total_seconds()

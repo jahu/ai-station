@@ -42,11 +42,11 @@ class SelectedRuntime:
 
 
 @contextmanager
-def _owner_session(control, identity):
-    if identity.owner_id is None:
+def _owner_session(control, owner_id):
+    if owner_id is None:
         yield control
         return
-    scope = DataScope(identity.owner_id)
+    scope = DataScope(owner_id)
     with (
         bind_data_scope(scope),
         ScopedSession(
@@ -138,7 +138,7 @@ def _current_runtimes(session, model):
 def _runtime(session, row, identity, model, profile):
     live = []
     for instance in _current_runtimes(session, model):
-        if instance.id == row.runtime_id and instance.status in {"failed", "stopped", "unknown"}:
+        if instance.id == row.runtime_id and instance.status in {"failed", "unknown"}:
             raise admission.AdmissionError(
                 503, "model_start_failed", "The owned model did not become ready. Inspect the runtime load."
             )
@@ -241,15 +241,17 @@ def placement(session, hardware, profile, demand, *, endpoint_id):
     )
 
 
-def _verify(model, request_id, runner):
-    read = {
-        "run_id": request_id,
-        **verify_source(model.source),
-        "check_context": True,
-        "permissions": ["filesystem_read", "manage_models"],
-    }
+def _observe(model, request_id, runner, report=None):
     try:
-        report = runner.verify_model(read)
+        if report is None:
+            report = runner.verify_model(
+                {
+                    "run_id": request_id,
+                    **verify_source(model.source),
+                    "check_context": True,
+                    "permissions": ["filesystem_read", "manage_models"],
+                }
+            )
         hardware = runner.hardware()
     except (RunnerError, RunnerUnavailable):
         raise admission.AdmissionError(
@@ -266,7 +268,7 @@ def _verify(model, request_id, runner):
     return report, hardware
 
 
-def advance(identity, row_id, token, *, accounts_active, verified=None, runner=None):
+def advance(identity, row_id, token, *, accounts_active, expected_model, verified=None, runner=None):
     """Advance a queued ticket by one step, without holding SQLite over Runner I/O."""
     runner = runner or RunnerClient(timeout=10)
     with control_session_factory()() as session:
@@ -276,11 +278,14 @@ def advance(identity, row_id, token, *, accounts_active, verified=None, runner=N
         endpoint = admission.check_waiting(session, row, current, now=utcnow())
         config = inference_endpoints.endpoint_config(endpoint)
         model = local_model(session, config)
+        if model != expected_model:
+            raise admission.AdmissionError(409, "model_changed", "The installed model changed while waiting")
         existing = _current_runtimes(session, model)
         live = [item for item in existing if item.status not in {"stopped", "failed"}]
         reuse = any(_compatible(session, item, model, config.profile, endpoint.id) for item in live)
-    if not reuse and verified is None:
-        verified = _verify(model, row_id, runner)
+    hardware = None
+    if not reuse:
+        verified, hardware = _observe(model, row_id, runner, verified)
     with control_session_factory()() as session:
         row = session.get(InferenceRequest, row_id)
         current = credentials.authenticate(session, token, accounts_active=accounts_active)
@@ -296,9 +301,8 @@ def advance(identity, row_id, token, *, accounts_active, verified=None, runner=N
         if chosen or any(_compatible(session, item, model, config.profile, endpoint.id) for item in live):
             session.commit()
             return chosen, verified
-        if verified is None:
+        if hardware is None:
             return None, verified
-        report, hardware = verified
         if model.cpu:
             load = model.cpu.model_copy(update={"managed_inference": True})
         else:
@@ -306,13 +310,13 @@ def advance(identity, row_id, token, *, accounts_active, verified=None, runner=N
                 profile = config.profile
                 size = model.source["size_bytes"] + (model.projector_source or {}).get("size_bytes", 0)
                 demand = verified_demand(
-                    size, profile.context_size, profile.cache_type, report.get("context_profile")
+                    size, profile.context_size, profile.cache_type, verified.get("context_profile")
                 )
             except ValueError as error:
                 raise admission.AdmissionError(503, "model_context_unavailable", str(error)) from None
             group = placement(session, hardware, profile, demand, endpoint_id=endpoint.id)
             if group is None:
-                return None, None  # Refresh occupancy on the next bounded poll.
+                return None, verified  # Refresh occupancy on the next bounded poll.
             load = llama.LoadModel(
                 model_file_id=model.file_id,
                 model_definition_id=model.binding_id,
@@ -324,7 +328,7 @@ def advance(identity, row_id, token, *, accounts_active, verified=None, runner=N
                 managed_inference=True,
             )
         instance_id = None
-        with _owner_session(session, identity) as scoped:
+        with _owner_session(session, identity.owner_id) as scoped:
             if live:
                 for instance in live:
                     if instance.status != "ready" or set(
@@ -350,4 +354,4 @@ def advance(identity, row_id, token, *, accounts_active, verified=None, runner=N
         if instance_id is not None:
             row.runtime_id = instance_id
         session.commit()
-    return None, None if live else verified
+    return None, verified

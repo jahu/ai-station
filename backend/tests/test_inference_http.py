@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
-from app import inference_service
+from app import inference_http, inference_service
 from app.db import control_session_factory
 from app.engine import tick
 from app.models import InferenceRequest, Run
@@ -148,4 +148,21 @@ def test_invalid_or_unauthorized_requests_do_not_queue(local_runtime):
     assert response.status_code == 400 and response.json()["error"]["code"] == "max_tokens"
     with control_session_factory()() as session:
         assert not session.scalars(select(InferenceRequest)).all()
+    assert observed == {"loads": [], "completion": []}
+
+
+def test_saturated_http_body_admission_never_queues_model_work(local_runtime, monkeypatch):
+    from threading import BoundedSemaphore
+
+    headers, observed = local_runtime
+    reader = BoundedSemaphore(1)
+    monkeypatch.setattr(inference_http, "BODY_READERS", reader)
+    assert reader.acquire(blocking=False)
+    try:
+        response = browser().post(COMPLETIONS, json=BODY, headers=headers)
+    finally:
+        reader.release()
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "1"
+    assert response.json()["error"]["code"] == "ingress_busy"
     assert observed == {"loads": [], "completion": []}

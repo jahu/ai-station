@@ -79,7 +79,7 @@ class Encoder:
                 yield encoded, hi - lo
             start = end
 
-    def encode(self, text, kind):
+    def encode(self, text, kind, *, include_usage=False):
         import numpy as np
 
         if (
@@ -90,8 +90,10 @@ class Encoder:
         ):
             raise ValueError("Invalid bounded embedding input")
         pooled, weight, chunks = np.zeros(DIMENSION, dtype=np.float64), 0, 0
+        tokens = 0
         names = {item.name for item in self.session.get_inputs()}
         for encoded, length in self.segments(text, kind):
+            tokens += len(encoded.ids)
             inputs = {
                 "input_ids": np.array([encoded.ids], dtype=np.int64),
                 "attention_mask": np.array([encoded.attention_mask], dtype=np.int64),
@@ -113,7 +115,11 @@ class Encoder:
         norm = np.linalg.norm(pooled)
         if weight <= 0 or not np.isfinite(norm) or norm <= 0:
             raise ValueError("Embedding engine returned an empty result")
-        return {"vector": (pooled / norm).tolist(), "chunks": chunks}
+        return {
+            "vector": (pooled / norm).tolist(),
+            "chunks": chunks,
+            **({"tokens": tokens} if include_usage else {}),
+        }
 
 
 def main():
@@ -155,9 +161,15 @@ def main():
         if len(line) > 160000:
             raise ValueError("Embedding request exceeded its bound")
         body = json.loads(line)
-        if not isinstance(body, dict) or set(body) != {"text", "kind"}:
+        if not isinstance(body, dict) or set(body) not in (
+            {"text", "kind"},
+            {"text", "kind", "include_usage"},
+        ):
             raise ValueError("Invalid embedding request")
-        print(json.dumps(encoder.encode(body["text"], body["kind"])), flush=True)
+        include_usage = body.get("include_usage", False)
+        if type(include_usage) is not bool:
+            raise ValueError("Invalid embedding usage selection")
+        print(json.dumps(encoder.encode(body["text"], body["kind"], include_usage=include_usage)), flush=True)
 
 
 if __name__ == "__main__":

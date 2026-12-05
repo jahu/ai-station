@@ -71,7 +71,7 @@ def test_invalid_or_unimplemented_fields_fail_closed(change):
 
 
 def test_schema_does_not_allow_remote_resolution_and_owned_output_cannot_be_increased():
-    with pytest.raises(ValidationError, match="without references"):
+    with pytest.raises(ValidationError, match="inside the submitted schema"):
         completion(
             response_format={
                 "type": "json_schema",
@@ -125,3 +125,16 @@ def test_rejects_actual_image_with_misleading_media_type_or_dimensions():
         image_request(f"data:image/jpeg;base64,{inline_image()}")
     with pytest.raises(ValidationError):
         image_request(f"data:image/png;base64,{inline_image(size=(2001, 2000))}")
+
+
+def test_mcp_tool_can_preserve_bounded_local_schema_definitions():
+    schema = {
+        "type": "object",
+        "$defs": {"Preferences": {"type": "object", "properties": {"model": {"type": "string"}}}},
+        "properties": {"preferences": {"$ref": "#/$defs/Preferences"}},
+    }
+    request = completion(tools=[{"type": "function", "function": {"name": "chat", "parameters": schema}}])
+    assert request.tools[0].function.parameters == schema
+    schema["$defs"]["Preferences"] = {"$ref": "#/$defs/Preferences"}
+    with pytest.raises(ValidationError, match="Recursive"):
+        completion(tools=[{"type": "function", "function": {"name": "chat", "parameters": schema}}])

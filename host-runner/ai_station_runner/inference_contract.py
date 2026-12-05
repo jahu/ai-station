@@ -132,20 +132,43 @@ def _invalid_constant(_):
     raise ValueError("Non-finite JSON number")
 
 
+def _schema_target(root, reference):
+    if not isinstance(reference, str) or not reference.startswith("#/") or len(reference) > 1024:
+        raise ValueError("JSON schema references must stay inside the submitted schema")
+    node = root
+    for component in reference[2:].split("/"):
+        key = component.replace("~1", "/").replace("~0", "~")
+        if isinstance(node, dict) and key in node:
+            node = node[key]
+        elif isinstance(node, list) and key.isdecimal() and len(key) <= 5 and int(key) < len(node):
+            node = node[int(key)]
+        else:
+            raise ValueError("JSON schema reference does not identify a submitted definition")
+    if not isinstance(node, dict):
+        raise ValueError("JSON schema reference must identify a schema object")
+    return node
+
+
 def _schema_size(value):
-    stack = [(value, 1)]
+    stack = [(value, 1, frozenset())]
     count = 0
     while stack:
-        item, depth = stack.pop()
+        item, depth, chain = stack.pop()
         count += 1
         if depth > 24 or count > 10000:
             raise ValueError("JSON schema nesting or complexity exceeds the limit")
         if isinstance(item, dict):
-            if any(key in item for key in ("$ref", "$dynamicRef", "$recursiveRef")):
-                raise ValueError("Use an inline JSON schema without references")
-            stack.extend((child, depth + 1) for child in item.values())
+            if "$dynamicRef" in item or "$recursiveRef" in item:
+                raise ValueError("Recursive JSON schema references are unsupported")
+            if "$ref" in item:
+                reference = item["$ref"]
+                target = _schema_target(value, reference)
+                if reference in chain:
+                    raise ValueError("Recursive JSON schema references are unsupported")
+                stack.append((target, depth + 1, chain | {reference}))
+            stack.extend((child, depth + 1, chain) for child in item.values())
         elif isinstance(item, list):
-            stack.extend((child, depth + 1) for child in item)
+            stack.extend((child, depth + 1, chain) for child in item)
     return len(json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode())
 
 

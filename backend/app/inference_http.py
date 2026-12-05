@@ -1,6 +1,7 @@
 """OpenAI-compatible ingress over AI Station's existing private access transport."""
 
 import asyncio
+from threading import BoundedSemaphore
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
@@ -8,11 +9,13 @@ from fastapi.responses import JSONResponse
 
 from app.db import control_session_factory, read_projection
 from app.inference_credentials import authenticate, authorized_endpoints
-from app.mcp_credentials import INFERENCE_TOKEN_PATTERN
+from app.mcp_credentials import INFERENCE_TOKEN_PATTERN, INTEGRATION_SECRET
 from app.mcp_http import origin_for, require_request_authority
 
 router = APIRouter(prefix="/v1", tags=["Managed inference"])
-_PATHS = frozenset({"/v1/models", "/v1/chat/completions"})
+# This is only an HTTP body memory limit. Machine-wide inference admission is durable.
+BODY_READERS = BoundedSemaphore(8)
+_PATHS = frozenset({"/v1/models", "/v1/chat/completions", "/v1/embeddings"})
 
 
 def is_inference_surface(path):
@@ -119,8 +122,18 @@ def authorize_inference(request):
     return token
 
 
-async def completion_body(request):
-    from ai_station_runner.inference_contract import MAX_BODY_BYTES, ChatCompletion
+async def request_body(request, model, maximum):
+    from app.inference_admission import AdmissionError
+
+    if not BODY_READERS.acquire(blocking=False):
+        raise AdmissionError(429, "ingress_busy", "Too many inference uploads. Retry shortly.")
+    try:
+        return await read_body(request, model, maximum)
+    finally:
+        BODY_READERS.release()
+
+
+async def read_body(request, model, maximum):
     from pydantic import ValidationError
     from starlette.concurrency import run_in_threadpool
     from starlette.requests import ClientDisconnect
@@ -132,15 +145,15 @@ async def completion_body(request):
     length = request.headers.get("content-length")
     if length is not None and (len(length) > 10 or not length.isascii() or not length.isdecimal()):
         raise AdmissionError(400, "invalid_body_length", "Invalid request body size")
-    if length is not None and int(length) > MAX_BODY_BYTES:
-        raise AdmissionError(413, "body_too_large", "The inference body exceeds 8 MiB")
+    if length is not None and int(length) > maximum:
+        raise AdmissionError(413, "body_too_large", "The inference body exceeds its size limit")
     try:
         data = bytearray()
         async with asyncio.timeout(10):
             async for chunk in request.stream():
+                if len(chunk) > maximum - len(data):
+                    raise AdmissionError(413, "body_too_large", "The inference body exceeds its size limit")
                 data.extend(chunk)
-                if len(data) > MAX_BODY_BYTES:
-                    raise AdmissionError(413, "body_too_large", "The inference body exceeds 8 MiB")
     except TimeoutError:
         raise AdmissionError(
             408, "body_timeout", "The inference request body did not arrive in time"
@@ -148,12 +161,17 @@ async def completion_body(request):
     except ClientDisconnect:
         raise AdmissionError(499, "request_canceled", "The inference client disconnected") from None
     try:
-        return await run_in_threadpool(ChatCompletion.model_validate_json, data)
+        validated = await run_in_threadpool(model.model_validate_json, data)
+        if INTEGRATION_SECRET.search(validated.model_dump_json()):
+            raise AdmissionError(
+                400, "credentials_in_input", "Remove integration credentials from the inference input"
+            )
+        return validated
     except ValidationError as error:
         # Never include Pydantic's input/context, potentially entire private messages.
         problem = error.errors(include_url=False, include_context=False, include_input=False)[0]
         field = str(problem["loc"][0]) if problem["loc"] else "request"
-        if field not in ChatCompletion.model_fields:
+        if field not in model.model_fields:
             field = "request"
         raise AdmissionError(
             400, "invalid_request", f"Unsupported or invalid {field}. Check the model request format."
@@ -162,6 +180,8 @@ async def completion_body(request):
 
 @router.post("/chat/completions")
 async def chat_completions(request: Request):
+    from ai_station_runner.inference_contract import MAX_BODY_BYTES, ChatCompletion
+
     from app.inference_admission import AdmissionError
     from app.inference_service import complete
 
@@ -171,7 +191,32 @@ async def chat_completions(request: Request):
     except HTTPException as error:
         return ingress_failure(request_id, error)
     try:
-        body = await completion_body(request)
+        body = await request_body(request, ChatCompletion, MAX_BODY_BYTES)
+        return await complete(
+            request, body, token, accounts_active=account_mode(request), headers=headers_for(request_id)
+        )
+    except AdmissionError as error:
+        return error_response(
+            request_id,
+            error.status,
+            str(error),
+            error.code,
+            retry_after=1 if error.status in {429, 503} else None,
+        )
+
+
+@router.post("/embeddings")
+async def embeddings(request: Request):
+    from app.inference_admission import AdmissionError
+    from app.inference_embedding import BODY_LIMIT, EmbeddingRequest, complete
+
+    request_id = str(uuid4())
+    try:
+        token = await require_request_authority(request, lookup=authorize_inference)
+    except HTTPException as error:
+        return ingress_failure(request_id, error)
+    try:
+        body = await request_body(request, EmbeddingRequest, BODY_LIMIT)
         return await complete(
             request, body, token, accounts_active=account_mode(request), headers=headers_for(request_id)
         )
