@@ -18,7 +18,13 @@ from app.assistant import (
     explicit_plan,
     task_results,
 )
-from app.chat_attachments import TextAttachment, link_attachments, message_content, save_attachments
+from app.chat_attachments import (
+    TextAttachment,
+    inline_attachment_context,
+    link_attachments,
+    message_content,
+    save_attachments,
+)
 from app.chat_policy import POLICY_VERSION, policy_mode, validate_chat_scope
 from app.chat_providers import BUILTIN_KEY, chat_permissions, snapshot_provider
 from app.chat_reasoning import ReasoningOptions
@@ -37,10 +43,13 @@ from app.data_access import private_for_update
 from app.db import read_projection, session_scope, utcnow
 from app.mcp_turn_policy import (
     REPLY_SOURCE_GRANTS,
+    REPLY_SOURCE_UNAVAILABLE,
+    inline_reply_sources,
     merged_reply_sources,
     reply_artifact_visible,
     reply_controller,
     reply_sources_visible,
+    saved_reply_source_record,
     scoped_prerequisite_text,
 )
 from app.models import (
@@ -421,12 +430,20 @@ def enqueue(
     reserve_context=0,
     operation_key=None,
     controller_context=None,
+    attachments=(),
 ):
     if type(reserve_context) is not int or not 0 <= reserve_context <= 20000:
         raise ValueError("Invalid reserved conversation context")
     external = row.mcp_integration_id is not None
     parent = session.get(Run, parent_run_id) if parent_run_id else None
     controller = reply_controller(session, parent, row)
+    if (
+        parent is not None
+        and parent.executor_type == "whisper_transcribe"
+        and (parent.parameters.get("controller_tool_context") or {}).get("tool") == "audio.analyze"
+        and controller is None
+    ):
+        raise HTTPException(409, REPLY_SOURCE_UNAVAILABLE)
     capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
     artifact_visible = (
         partial(reply_artifact_visible, session, row.owner_id) if capabilities is not None else None
@@ -460,6 +477,7 @@ def enqueue(
         )
     )
     context = []
+    saved_sources = {}
     transcript_sources = []
     agent_result_sources = []
     agent_result_seen = set()
@@ -473,12 +491,13 @@ def enqueue(
             continue
         if message.role not in {"user", "assistant"}:
             continue
-        if (
-            message.role == "assistant"
-            and capabilities is not None
-            and not reply_sources_visible(session, row.owner_id, capabilities, metadata)
-        ):
-            continue
+        if message.role == "assistant":
+            provenance = saved_reply_source_record(session, row, message)
+            if capabilities is not None and not reply_sources_visible(
+                session, row.owner_id, capabilities, provenance
+            ):
+                continue
+            saved_sources[message.id] = provenance
         content = uncovered_text(message, summary, summary_entry, plain_only=capabilities is not None)
         if not content:
             continue
@@ -526,16 +545,20 @@ def enqueue(
     while context and context[0]["role"] == "assistant":
         context.pop(0)
     retained_messages = {item.pop("_message_id") for item in context}
-    source_records = [
-        message.metadata_json
-        for message in history
-        if message.id in retained_messages and message.role == "assistant"
-    ]
+    source_records = [record for mid, record in saved_sources.items() if mid in retained_messages]
     if controller is not None:
         source_records.append(controller.parameters)
     source_records.extend(controller_context or ())
     if summary_entry:
-        source_records.extend(run.parameters for run in source_summary_runs(session, row, summary.id) or ())
+        summary_runs = source_summary_runs(session, row, summary.id)
+        source_records.extend(run.parameters for run in summary_runs or ())
+        if capabilities is None:
+            from app.conversation_summary import summary_uses_inline_attachments
+
+            if summary_runs is None or any(
+                summary_uses_inline_attachments(session, run) for run in summary_runs
+            ):
+                source_records.append({"inline_attachment_sources": [{"available": False}]})
     inherited_sources = merged_reply_sources(source_records)
     history_sources = {"inherited_reply_sources": inherited_sources} if inherited_sources else {}
     transcript_sources = [
@@ -650,6 +673,7 @@ def enqueue(
             ),
             "messages": context,
             **history_sources,
+            "reply_history_sources_version": 1,
             **({"mcp_scoped_history": True, "mcp_plain_history": True} if capabilities is not None else {}),
             "memory_sources": memory_sources,
             **({"memory_context_block": memory_block} if memory_block else {}),
@@ -685,6 +709,23 @@ def enqueue(
         schedule_recall(session, run, row, intent)
     prepare_page_browser(session, run)
     prepare_consumer(session, run)
+    if attachments:
+        # Save current inline uploads after Run preparation, but before binding
+        # the answer's provenance. Earlier uploads already have these receipts.
+        user.metadata_json = {
+            **user.metadata_json,
+            "attachments": save_attachments(session, user, attachments),
+        }
+    if capabilities is None:
+        inline_sources = [
+            source
+            for message in history
+            if message.id in retained_messages and inline_attachment_context(message)
+            for source in inline_reply_sources(message)
+        ]
+        if inline_sources:
+            history_sources = {**history_sources, "inline_attachment_sources": inline_sources}
+            run.parameters = {**run.parameters, "inline_attachment_sources": inline_sources}
     response = Message(
         conversation_id=row.id,
         role="assistant",
@@ -907,8 +948,8 @@ def submit_message(conversation_id, body, session, *, commit=True, external=None
     ):
         raise HTTPException(422, "Select Platform assistant for this turn to use capability actions")
     else:
-        result = enqueue(session, row, user=user, commit=False)
-    if body.attachments:
+        result = enqueue(session, row, user=user, commit=False, attachments=body.attachments)
+    if body.attachments and not user.metadata_json.get("attachments"):
         user.metadata_json = {
             **user.metadata_json,
             "attachments": save_attachments(session, user, body.attachments),

@@ -3,7 +3,7 @@
 from sqlalchemy import select
 
 from app.creation_context import eligible, plain
-from app.mcp_turn_policy import merged_reply_sources, reply_sources_visible
+from app.mcp_turn_policy import merged_reply_sources, reply_sources_visible, saved_reply_source_record
 from app.models import Artifact, Message, Run
 
 
@@ -100,13 +100,12 @@ def prior_context(session, conversation, user, *, excluded, limit=32, capabiliti
             )
     history, source_records, budget = [], [], 6000
     for message in messages:
-        provenance = message.metadata_json
-        if (
-            message.role == "assistant"
-            and capabilities is not None
-            and not reply_sources_visible(session, conversation.owner_id, capabilities, provenance)
-        ):
-            continue
+        if message.role == "assistant":
+            provenance = saved_reply_source_record(session, conversation, message)
+            if capabilities is not None and not reply_sources_visible(
+                session, conversation.owner_id, capabilities, provenance
+            ):
+                continue
         text = plain(message)[: min(1600, budget)]
         if text:
             history.append({"role": message.role, "content": text})

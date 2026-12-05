@@ -6494,16 +6494,32 @@ async def test_standards_client_can_transcribe_an_uploaded_recording_via_chat(mo
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "stage", ["answer-dispatch", "planner-dispatch", "tool-reply", "clarification", "provider-uuid"]
+    "stage",
+    [
+        "answer-dispatch",
+        "planner-dispatch",
+        "tool-reply",
+        "clarification",
+        "provider-uuid",
+        "scoped-history",
+        "allowed-history",
+        "withdrawn-history",
+        "legacy-answer",
+    ],
 )
-async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(model, monkeypatch, stage):
+async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
+    model, monkeypatch, stage, tmp_path
+):
     pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
     import base64
+    from datetime import timedelta
 
     import httpx2
+    from app.artifacts import register_file
+    from app.chat_attachments import ChatAttachment, message_content
     from app.db import control_session_factory
     from app.engine import tick
-    from app.models import Run
+    from app.models import Message, Run
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client
     from sqlalchemy import select
@@ -6513,7 +6529,11 @@ async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
     client = browser()
     client.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
     client.put(SETTINGS, json={"enabled": True}).raise_for_status()
-    grant = issue(client, profile="extended")
+    grant = (
+        issue(client, profile="custom", capabilities=["text", "audio", "artifacts"])
+        if stage in {"scoped-history", "legacy-answer"}
+        else issue(client, profile="extended")
+    )
     chat_preferences = {"model": "test-model"}
     if stage == "provider-uuid":
         configured = (
@@ -6575,6 +6595,53 @@ async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
             },
         )
         assert not accepted.is_error and accepted.structured_content["status"] == "queued"
+        previous_text = "Earlier fixture document: BLUE-ORCHARD-COUNTER."
+        inline_text = "Synthetic inline attachment: GREEN-PAPER-CLOCK."
+        previous_question = "Earlier plain fixture question."
+        previous_artifact_id = None
+        if stage in {"scoped-history", "allowed-history", "withdrawn-history", "legacy-answer"}:
+            file = tmp_path / "prior-fixture-document.txt"
+            file.write_text(previous_text)
+            with control_session_factory()() as session:
+                history = accepted.structured_content["conversation_id"]
+                original = session.scalar(select(Message).where(Message.conversation_id == history))
+                prior = register_file(
+                    session,
+                    source=file,
+                    artifact_type="text",
+                    mime_type="text/plain",
+                    original_filename=file.name,
+                    run_id=None,
+                )
+                session.add_all(
+                    [
+                        Message(
+                            conversation_id=history,
+                            role="user",
+                            content=message_content(
+                                previous_question, [ChatAttachment(name="inline.txt", content=inline_text)]
+                            ),
+                            metadata_json={"user_text": previous_question},
+                            created_at=original.created_at - timedelta(seconds=2),
+                        ),
+                        Message(
+                            conversation_id=history,
+                            role="assistant",
+                            content=previous_text,
+                            created_at=original.created_at - timedelta(seconds=1),
+                            metadata_json={
+                                "document_read_sources": [
+                                    {
+                                        "artifacts": [{"id": prior.id, "sha256": prior.sha256}],
+                                        "available": True,
+                                    }
+                                ]
+                            },
+                        ),
+                    ]
+                )
+                previous_artifact_id = prior.id
+                session.commit()
         for _ in range(12):
             with control_session_factory()() as session:
                 worker = session.scalar(select(Run).where(Run.executor_type == "whisper_transcribe"))
@@ -6601,6 +6668,21 @@ async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
 
         if stage == "answer-dispatch":
             trash_transcript()
+        if stage == "withdrawn-history":
+            prior_path = f"/api/artifacts/{previous_artifact_id}"
+            prior = client.get(prior_path).raise_for_status().json()
+            client.request(
+                "DELETE", prior_path, json={"expected_updated_at": prior["library_updated_at"]}
+            ).raise_for_status()
+        if stage == "legacy-answer":
+            with control_session_factory()() as session:
+                answer = session.get(Run, answer_id)
+                answer.parameters = {
+                    key: value
+                    for key, value in answer.parameters.items()
+                    if key not in {"mcp_scoped_history", "mcp_plain_history"}
+                }
+                session.commit()
         before = len(model["calls"])
         for _ in range(4):
             if await asyncio.to_thread(work, "mcp-recording-analysis-answer") == answer_id:
@@ -6609,10 +6691,14 @@ async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
             pytest.fail("The scheduler did not reach the queued recording answer")
         with control_session_factory()() as session:
             answer = session.get(Run, answer_id)
-            if stage != "answer-dispatch":
+            if stage not in {"answer-dispatch", "withdrawn-history", "legacy-answer"}:
                 assert answer.status == "succeeded"
                 assert len(model["calls"]) == before + 1
-                assert "Hello" in str(model["calls"][-1]["messages"])
+                prompt = str(model["calls"][-1]["messages"])
+                assert "Hello" in prompt
+                if stage in {"scoped-history", "allowed-history"}:
+                    assert previous_question in prompt and inline_text not in prompt
+                    assert (previous_text in prompt) == (stage == "allowed-history")
             else:
                 assert answer.status == "failed"
                 assert "previous result is no longer available" in answer.error_message

@@ -26,7 +26,7 @@ from app.mcp_operations import (
     usable_managed_chat_model,
     usable_text_model,
 )
-from app.mcp_turn_policy import reply_sources_visible, scoped_prerequisite_text
+from app.mcp_turn_policy import reply_sources_visible, saved_reply_source_record, scoped_prerequisite_text
 from app.models import Artifact, Conversation, McpOperation, Message, ModelDefinition, Run
 from app.redact import redact
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
@@ -291,7 +291,9 @@ def get_conversation(session, control, identity, args, _origin):
         metadata = readable.get(item.id)
         source_unavailable = metadata is None or (
             item.role == "assistant"
-            and not reply_sources_visible(session, row.owner_id, identity.capabilities, metadata)
+            and not reply_sources_visible(
+                session, row.owner_id, identity.capabilities, saved_reply_source_record(session, row, item)
+            )
         )
         text = ""
         if not source_unavailable:

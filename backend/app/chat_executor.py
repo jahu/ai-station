@@ -193,6 +193,14 @@ class ChatExecutor:
             messages = prepared
         controller = reply_controller(session, run, conversation)
         capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
+        if (run.parameters.get("controller_tool_context") or {}).get("tool") == "audio.analyze" and (
+            controller is None
+            or capabilities is not None
+            and not (run.parameters.get("mcp_scoped_history") and run.parameters.get("mcp_plain_history"))
+        ):
+            # Pre-fix audio answers may contain untracked browser dialogue. The
+            # recorded prompt cannot be made safe by checking today's transcript.
+            raise ProviderError(REPLY_SOURCE_UNAVAILABLE)
         if capabilities is not None:
             from app.assistant_controller_tools import reply_document_observations_current
 

@@ -18,7 +18,9 @@ REPLY_SOURCE_GRANTS = {
     "transcript_sources": {"artifacts", "audio"},
     "agent_result_sources": {"artifacts", "agents"},
     "document_read_sources": {"artifacts", "documents"},
+    "inline_attachment_sources": {"artifacts"},
 }
+INLINE_ATTACHMENT_SCOPE = {"text": "documents", "pdf": "documents", "image": "images"}
 REPLY_SOURCE_UNAVAILABLE = "A previous result is no longer available. Submit the follow-up again."
 
 TOOL_SCOPES = {
@@ -122,20 +124,66 @@ def eligible_artifact_refs(session, owner_id, capabilities, references, *, curre
 
 
 def reply_controller(session, run, conversation):
-    if run is None or conversation is None or run.owner_id != conversation.owner_id:
+    if (
+        run is None
+        or conversation is None
+        or (run.owner_id, run.conversation_id) != (conversation.owner_id, conversation.id)
+    ):
         return None
     tag = run.parameters.get("controller_tool_context") or {}
-    if tag.get("tool") != "chat.reply" or not tag.get("root_id"):
+    if tag.get("tool") not in {"chat.reply", "audio.analyze"} or not tag.get("root_id"):
         return None
     root = session.get(Run, tag["root_id"])
     if (
-        root is not None
-        and root.executor_type == "assistant_controller"
-        and root.owner_id == conversation.owner_id
-        and root.conversation_id == conversation.id
+        root is None
+        or root.executor_type != "assistant_controller"
+        or (root.owner_id, root.conversation_id) != (conversation.owner_id, conversation.id)
     ):
+        return None
+    if tag["tool"] == "chat.reply":
         return root
-    return None
+
+    # audio.analyze queues its Chat below the transcription, not directly below
+    # the orchestrator. Resolve only that server-issued lineage, at both enqueue
+    # (transcription) and dispatch (answer), not arbitrary audio descendants.
+    source_id = run.parameters.get("audio_analysis_source_run_id")
+    if run.executor_type == "chat" and source_id and source_id == run.parent_run_id:
+        transcription = session.get(Run, source_id)
+    elif run.executor_type == "whisper_transcribe":
+        transcription = run
+    else:
+        return None
+    if transcription is None or not (
+        transcription.executor_type == "whisper_transcribe"
+        and transcription.status == "succeeded"
+        and transcription.parameters.get("answer_after_transcription") is True
+    ):
+        return None
+    orchestrator = session.get(Run, transcription.parent_run_id) if transcription.parent_run_id else None
+    if orchestrator is None or not (
+        orchestrator.executor_type == "orchestrator"
+        and orchestrator.status == "succeeded"
+        and orchestrator.task_id == transcription.task_id == run.task_id
+        and orchestrator.parameters.get("controller_parent_id") == root.id
+        and orchestrator.metadata_json.get("plan", {}).get("action") == "audio.analyze"
+        and orchestrator.metadata_json.get("child_run_id") == transcription.id
+    ):
+        return None
+    setup = session.get(Run, orchestrator.parent_run_id) if orchestrator.parent_run_id else None
+    if setup is None or not (
+        setup.executor_type == "assistant_tool_setup"
+        and setup.parent_run_id == root.id
+        and setup.task_id == root.task_id
+        and setup.metadata_json.get("child_run_id") == orchestrator.id
+    ):
+        return None
+    if any(
+        (node.owner_id, node.conversation_id) != (root.owner_id, root.conversation_id)
+        or node.parameters.get("controller_tool_context") != tag
+        for node in (run, transcription, orchestrator, setup)
+    ):
+        return None
+    return root
 
 
 def reply_artifact_visible(session, owner_id, artifact_id):
@@ -155,6 +203,64 @@ def merged_reply_sources(records):
     return {key: list(sources.values()) for key, sources in groups.items()}
 
 
+def inline_reply_sources(message):
+    """Record only artifact receipts, never the text expanded into the prompt."""
+    attachments = message.metadata_json.get("attachments") or ()
+    if not attachments:
+        return [{"available": False}]
+    return [
+        {
+            "available": True,
+            "kind": item["kind"],
+            "artifacts": [{key: item[key] for key in ("id", "sha256", "size_bytes")}],
+        }
+        if isinstance(item, dict)
+        and item.get("kind") in INLINE_ATTACHMENT_SCOPE
+        and isinstance(item.get("id"), str)
+        and isinstance(item.get("sha256"), str)
+        and type(item.get("size_bytes")) is int
+        else {"available": False}
+        for item in attachments
+    ]
+
+
+def summary_inline_sources_unknown(session, conversation, summary_id):
+    from app.conversation_summary import source_summary_runs, summary_uses_inline_attachments
+
+    runs = source_summary_runs(session, conversation, summary_id)
+    return runs is None or any(summary_uses_inline_attachments(session, run) for run in runs)
+
+
+def saved_reply_source_record(session, conversation, message):
+    """Carry inline source receipts, or fail closed for identifiable legacy input."""
+    metadata = message.metadata_json
+    if not isinstance(metadata, dict):
+        return {"inline_attachment_sources": [{"available": False}]}
+    if not message.run_id or conversation.mcp_integration_id is None:
+        return metadata
+    run = session.get(Run, message.run_id)
+    if run is None or (run.owner_id, run.conversation_id) != (conversation.owner_id, conversation.id):
+        return {**metadata, "inline_attachment_sources": [{"available": False}]}
+    from app.chat_attachments import ATTACHMENT_CONTEXT_SEPARATOR
+
+    params = run.parameters
+    marker = ATTACHMENT_CONTEXT_SEPARATOR.strip()
+    inline = merged_reply_sources([params, metadata]).get("inline_attachment_sources", [])
+    if run.executor_type == "chat" and not params.get("reply_history_sources_version"):
+        summary_id = (params.get("summary_source") or {}).get("id")
+        if any(
+            item.get("role") == "user" and marker in item.get("content", "")
+            for item in params.get("messages", ())
+            if isinstance(item, dict) and isinstance(item.get("content"), str)
+        ) or (summary_id and summary_inline_sources_unknown(session, conversation, summary_id)):
+            inline.append({"available": False})
+    if run.executor_type == "assistant_controller" and marker in (params.get("reference_text") or ""):
+        # A browser controller can answer directly from its attachment context
+        # without creating a Chat child with receipts.
+        inline.append({"available": False})
+    return {**metadata, "inline_attachment_sources": inline} if inline else metadata
+
+
 def reply_sources_visible(session, owner_id, capabilities, parameters, *, current_root_id=None):
     from app.mcp_operations import library_artifacts_by_id
 
@@ -169,6 +275,11 @@ def reply_sources_visible(session, owner_id, capabilities, parameters, *, curren
             ):
                 # Current audio output can be read inline without the Library grant.
                 required = {"audio"}
+            if key == "inline_attachment_sources":
+                kind_scope = INLINE_ATTACHMENT_SCOPE.get(source.get("kind"))
+                if kind_scope is None:
+                    return False
+                required = required | {kind_scope}
             if not required.issubset(capabilities) or not source.get("available"):
                 return False
             artifacts = source.get("artifacts")

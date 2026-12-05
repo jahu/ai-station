@@ -14,6 +14,7 @@ from app.mcp_turn_policy import (
     reply_artifact_visible,
     reply_controller,
     reply_sources_visible,
+    saved_reply_source_record,
 )
 from app.models import ConversationSummary, MemoryEntry, Message, Run
 from app.runs import create_run, create_task, run_dict
@@ -253,12 +254,17 @@ def enqueue_summary(session, row, snapshot, *, commit=True, parent_run_id=None, 
     )
     statement = statement.where(uncovered_since(prior, memory))
     candidates = list(session.scalars(statement.order_by(Message.created_at, Message.id).limit(200)))
+    reply_records = {
+        message.id: saved_reply_source_record(session, row, message)
+        for message in candidates
+        if message.role == "assistant"
+    }
     if capabilities is not None:
         candidates = [
             message
             for message in candidates
             if message.role != "assistant"
-            or reply_sources_visible(session, row.owner_id, capabilities, message.metadata_json)
+            or reply_sources_visible(session, row.owner_id, capabilities, reply_records[message.id])
         ]
     start_offset = 0
     if memory and prior.covered_offset:
@@ -272,7 +278,7 @@ def enqueue_summary(session, row, snapshot, *, commit=True, parent_run_id=None, 
         raise HTTPException(409, "No older messages fit the next summary segment (48,000 characters)")
     payload_messages = [_piece_payload(piece) for piece in pieces]
     inherited_sources = merged_reply_sources(
-        piece["message"].metadata_json for piece in pieces if piece["message"].role == "assistant"
+        reply_records[piece["message"].id] for piece in pieces if piece["message"].role == "assistant"
     )
     transcript_sources = []
     transcript_budget = 20000
