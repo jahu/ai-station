@@ -62,7 +62,11 @@ def material_catalog(session, *, owner_id, conversation_id, location):
             Run.owner_id == owner_id,
             Run.conversation_id == conversation_id,
             Run.executor_type == "assistant_studio",
-            Run.status == "succeeded",
+            (Run.status == "succeeded")
+            | (
+                (Run.status == "canceled")
+                & (Run.metadata_json["studio_assistant_children"][1]["kind"].as_string() == "production")
+            ),
         )
         .order_by(Run.created_at.desc(), Run.id.desc())
         .limit(MAX_WRAPPERS)
@@ -123,7 +127,7 @@ def source_material(session, captured, *, owner_id, conversation_id, check_versi
         and wrapper.owner_id == owner_id
         and wrapper.conversation_id == conversation_id
         and wrapper.executor_type == "assistant_studio"
-        and wrapper.status == "succeeded"
+        and wrapper.status in {"succeeded", "canceled"}
     ):
         raise ValueError("Choose a completed Studio material from this conversation")
     material = get_material(session, captured["material_id"], lock=True, active=True)

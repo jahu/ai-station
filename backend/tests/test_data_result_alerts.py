@@ -169,6 +169,121 @@ def test_invalid_check_never_repairs_python_or_erases_data(data_environment, mon
             assert not list(session.scalars(select(EmailDelivery)))
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("alert_outcome", ["succeeded", "failed", "canceled"])
+async def test_mcp_keeps_the_saved_data_result_available_during_notification_work(
+    data_environment, monkeypatch, alert_outcome
+):
+    pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
+    import asyncio
+    from contextlib import asynccontextmanager
+
+    import httpx2
+    from app import mcp_protocol
+    from app.engine import tick
+    from app.models import McpOperation
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+    from test_mcp_credentials import PASSWORD, SETTINGS, browser, issue
+    from test_python_data_agents import create_definition
+
+    response = {
+        "notify": "invalid" if alert_outcome == "failed" else True,
+        "reason": "The checked total is 27.",
+    }
+    calls = classifier(monkeypatch, json.dumps(response))
+    browser_client = browser()
+    browser_client.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+    browser_client.put(SETTINGS, json={"enabled": True}).raise_for_status()
+    token = issue(browser_client, profile="custom", capabilities=["agents", "documents", "artifacts"])[
+        "token"
+    ]
+    agent, _, _ = create_definition(browser_client, data_environment, notification_policy=policy())
+    arguments = {
+        "agent_id": agent["id"],
+        "expected_updated_at": agent["updated_at"],
+        "idempotency_key": "data-notification-fixture",
+    }
+
+    @asynccontextmanager
+    async def connected(*, discover):
+        endpoint = "http://127.0.0.1:8765/mcp"
+        headers = {"Authorization": f"Bearer {token}"}
+        async with (
+            app.router.lifespan_context(app),
+            httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers=headers) as http,
+            streamable_http_client(endpoint, http_client=http) as (read, write),
+            ClientSession(read, write, read_timeout_seconds=6) as sdk,
+        ):
+            if discover:
+                await sdk.discover()
+            else:
+                await sdk.initialize()
+            yield sdk, http
+
+    async with connected(discover=False) as (sdk, _):
+        submitted = await sdk.call_tool("run_agent", arguments)
+        assert not submitted.is_error, submitted.structured_content
+        accepted = submitted.structured_content
+        assert accepted["status"] == "waiting_for_approval"
+        [root_id] = accepted["approval_run_ids"]
+    browser_client.post(f"/api/runs/{root_id}/approval", json={"resolution": "granted"}).raise_for_status()
+
+    def run_until_check_is_queued():
+        for _ in range(14):
+            with session_factory()() as session:
+                check = session.scalar(
+                    select(Run).where(
+                        Run.task_id == accepted["task_id"], Run.executor_type == "agent_result_alert"
+                    )
+                )
+                if check is not None:
+                    canonical = workflow_outcome(session, session.get(Run, root_id))
+                    if canonical["status"] == "succeeded":
+                        assert canonical["alert_status"] == "queued"
+                        source = session.get(Run, canonical["result_run_id"])
+                        return check.id, source.metadata_json["data_result"]["download_artifact_id"]
+                assert tick(session, "mcp-notification-fixture") is not None
+        pytest.fail("The notification check was never queued")
+
+    check_id, artifact_id = await asyncio.to_thread(run_until_check_is_queued)
+    query = {"operation_id": accepted["operation_id"]}
+    async with connected(discover=True) as (sdk, http):
+        queued = await sdk.call_tool("wait_for_result", {**query, "wait_seconds": 0})
+        assert not queued.is_error
+        if alert_outcome == "canceled":
+            stopped = await sdk.call_tool("cancel", query)
+            assert not stopped.is_error
+        else:
+            await asyncio.to_thread(finish, browser_client, accepted)
+        polled = await sdk.call_tool("get_status", query)
+        assert not polled.is_error
+        with session_factory()() as session:
+            canonical = workflow_outcome(session, session.get(Run, root_id))
+            assert canonical["status"] == "succeeded" and canonical["alert_status"] == alert_outcome
+        observed = [result.structured_content for result in (queued, polled)]
+        assert [(item["status"], item["terminal"]) for item in observed] == [("succeeded", True)] * 2
+        for receipt, alert_status in zip(observed, ("queued", alert_outcome), strict=True):
+            assert receipt["alert_status"] == alert_status and receipt["alert_run_id"] == check_id
+            assert check_id in receipt["run_ids"] and receipt["error"] is None
+            assert receipt["next_action"] is None
+        full_size = len(polled.model_dump_json(by_alias=True, exclude_unset=True).encode("utf-8"))
+        with monkeypatch.context() as limits:
+            limits.setattr(mcp_protocol, "MAX_TOOL_RESULT_BYTES", full_size - 32)
+            compact = await sdk.call_tool("get_status", query)
+        text = json.loads(compact.content[0].text)
+        assert text["status"] == "succeeded" and text["alert_status"] == alert_outcome
+        assert text["alert_run_id"] == check_id
+        replay = await sdk.call_tool("run_agent", arguments)
+        assert not replay.is_error and replay.structured_content == observed[-1]
+        artifact = next(item for item in observed[-1]["artifacts"] if item["id"] == artifact_id)
+        original = await http.get(artifact["download_url"])
+        assert original.raise_for_status().content == b"Total\r\n27\r\n"
+    with session_factory()() as session:
+        assert list(session.scalars(select(McpOperation.id))) == [accepted["operation_id"]]
+    assert data_environment["calls"] == 1 and len(calls) == (0 if alert_outcome == "canceled" else 1)
+
+
 def test_stop_during_check_retains_the_successful_analysis(data_environment, monkeypatch):
     def stop(_params):
         with session_factory()() as session:

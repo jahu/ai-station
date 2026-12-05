@@ -6,7 +6,7 @@
 
 Chat, images, video, voices, music and agents — on your own computer.
 
-**[Download 0.8.1](https://github.com/jahu/ai-station/releases/tag/v0.8.1)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.8.1.md)
+**[Download 0.9.0](https://github.com/jahu/ai-station/releases/tag/v0.9.0)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.9.0.md)
 
 Linux & Windows · Local inference · Cloud optional · [Free for noncommercial use](LICENSE)
 
@@ -30,8 +30,8 @@ installation and everyday use. [Tell us what worked, what broke or what was conf
 
 | Your computer        | Official installer                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.8.1/AI-Station-0.8.1-windows-x64-Setup.exe) |
-| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.8.1/AI-Station-0.8.1-linux-amd64.deb)            |
+| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.9.0/AI-Station-0.9.0-windows-x64-Setup.exe) |
+| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.9.0/AI-Station-0.9.0-linux-amd64.deb)            |
 
 1. Install and open AI Station.
 2. Create your account and follow guided setup. Review model sizes and licenses
@@ -72,6 +72,15 @@ automatic learning is off until you enable it.
 creative tools, models and recurring jobs share the same workspace and history.
 You can inspect what ran, stop it and keep its results. Existing compatible local
 services can stay in place. [How it fits alongside other tools →](docs/alternatives.md)
+
+### Your local AI capabilities, available to external agents
+
+The optional MCP server lets external assistants use your AI Station
+conversation, media tools and Library over one authenticated endpoint. Enable it
+under **Settings → Integrations → MCP Server** and issue a scoped credential.
+AI Station queues the work and keeps it visible in its normal history. The guide
+includes Hermes Agent, Codex, Claude Code and generic client setup, with the
+current qualification status. [Connect an MCP client →](docs/mcp.md)
 
 ## Live: a different face, a different voice
 
@@ -133,15 +142,14 @@ impressions. These are demonstrations, not endorsements or built-in celebrity
 presets. Public media and its sources are recorded in [asset provenance](website/asset-provenance.json).
 Direct publishing to social networks is still planned.
 
-## New in 0.8.1
+## New in 0.9.0
 
-Turn on **Memory → Learn from conversations** to let AI Station remember useful
-details across chats. Review and correct what it saved in **Memory**, or switch
-it off for a single conversation. The control sits beside **Web search** in the
-composer. Background history updates also keep Chat responsive while the local
-database saves changes.
+Connect Hermes Agent or another compatible MCP client in **Settings →
+Integrations → MCP Server**. Send a request to your installed models, track it
+using its operation ID and retrieve the original file from your Library. MCP is
+off by default. Use a scoped credential over localhost or approved private HTTPS.
 
-[Release notes →](docs/releases/0.8.1.md)
+[Release notes →](docs/releases/0.9.0.md)
 
 ## Live face, portrait and voice
 

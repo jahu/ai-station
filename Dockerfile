@@ -29,4 +29,4 @@ COPY scripts/station_recovery/__init__.py scripts/station_recovery/storage.py sc
 COPY --from=frontend /build/dist /app/frontend/
 USER 1000:1000
 EXPOSE 8765
-CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8765"]
+CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8765", "--no-proxy-headers"]

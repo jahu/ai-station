@@ -35,11 +35,19 @@ def active_run(session, agent_id):
     )
 
 
+def execution_settings(agent: Agent) -> AgentSettings:
+    # Revalidate the saved definition without treating an already-due schedule as a new activation.
+    return AgentSettings.model_validate(
+        {key: getattr(agent, key) for key in AgentSettings.model_fields} | {"enabled": False}
+    )
+
+
 def launch_agent(
     session: Session,
     agent: Agent,
     *,
     triggered_by: str,
+    integration_id: str | None = None,
     definition=None,
     before_publish=None,
     avatar_appearance_recipe=...,
@@ -52,11 +60,7 @@ def launch_agent(
         raise ValueError("Enable the reviewed definition before running this agent")
     if active_run(session, agent.id):
         raise ValueError("This agent already has an active Run")
-    # Activation validated the future timestamp; an already-due one-shot time is
-    # expected here. Revalidate the rest of the persisted execution contract.
-    definition = definition or AgentSettings.model_validate(
-        {key: getattr(agent, key) for key in AgentSettings.model_fields} | {"enabled": False}
-    )
+    definition = definition or execution_settings(agent)
     if "create_media" in definition.tools and definition.media is None:
         raise ValueError("Review media output settings before running this agent")
     from app.market_feeds import stock_permissions, validate_stock_scope
@@ -221,8 +225,10 @@ def launch_agent(
     }
     now = utcnow()
     agent.last_run_at = now
+    deferred_schedule = integration_id is not None and agent.trigger == "datetime"
     if (
-        definition.require_approval
+        integration_id is not None
+        or definition.require_approval
         or coding_provider(definition.tools) is not None
         and definition.workflow_mode == "gated"
     ):
@@ -232,7 +238,11 @@ def launch_agent(
             session,
             run,
             action="agent.execute",
-            reason="This agent requires approval before each Run",
+            reason=(
+                "An integration requested this agent Run"
+                if integration_id is not None
+                else "This agent requires approval before each Run"
+            ),
             payload={
                 "agent_id": agent.id,
                 "name": agent.name,
@@ -242,6 +252,8 @@ def launch_agent(
                 "workflow_mode": definition.workflow_mode,
                 "steps": [step["key"] for step in steps],
                 "triggered_by": triggered_by,
+                **({"integration_id": integration_id} if integration_id is not None else {}),
+                **({"one_time_schedule_revision": agent.updated_at.isoformat()} if deferred_schedule else {}),
                 **(
                     {
                         "project_id": agent.project_id,
@@ -257,12 +269,33 @@ def launch_agent(
     else:
         agent.last_status = "queued"
     if triggered_by != "retry":
-        if agent.trigger == "datetime":
+        if agent.trigger == "datetime" and not deferred_schedule:
             agent.enabled, agent.next_run_at = False, None
         elif triggered_by == "scheduler":
             agent.next_run_at = compute_next(agent, after=now)
     session.flush()
     return run.id
+
+
+def consume_approved_one_time_schedule(session, run, approval):
+    revision = approval.payload.get("one_time_schedule_revision")
+    if (
+        revision is None
+        or approval.action != "agent.execute"
+        or not run.agent_id
+        or run.agent_id != approval.payload.get("agent_id")
+    ):
+        return
+    agent = session.get(Agent, run.agent_id)
+    if (
+        agent is not None
+        and agent.owner_id == run.owner_id
+        and agent.deleted_at is None
+        and agent.enabled
+        and agent.trigger == "datetime"
+        and agent.updated_at.isoformat() == revision
+    ):
+        agent.enabled, agent.next_run_at = False, None
 
 
 def workflow_retryable(session: Session, source: Run) -> bool:

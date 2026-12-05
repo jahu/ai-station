@@ -3,10 +3,22 @@
 from sqlalchemy import select
 
 from app.creation_context import eligible, plain
+from app.mcp_turn_policy import merged_reply_sources, reply_sources_visible
 from app.models import Artifact, Message, Run
 
 
-def prior_context(session, conversation, user, *, excluded, limit=32):
+def attached_artifact_ids(message):
+    return list(
+        dict.fromkeys(
+            str(item["id"])
+            for key in ("images", "attachments")
+            for item in message.metadata_json.get(key) or ()
+            if isinstance(item, dict) and item.get("id")
+        )
+    )
+
+
+def prior_context(session, conversation, user, *, excluded, limit=32, capabilities=None):
     messages = list(
         session.scalars(
             select(Message)
@@ -30,12 +42,6 @@ def prior_context(session, conversation, user, *, excluded, limit=32):
     for message in messages:
         if message.role != "user":
             continue
-        ids = [
-            str(item["id"])
-            for key in ("images", "attachments")
-            for item in message.metadata_json.get(key, [])
-            if isinstance(item, dict) and item.get("id")
-        ]
         source_run = session.get(Run, message.run_id) if message.run_id else None
         if source_run is not None and (
             source_run.owner_id != conversation.owner_id or source_run.conversation_id != conversation.id
@@ -65,7 +71,7 @@ def prior_context(session, conversation, user, *, excluded, limit=32):
                     and all(key in item for key in ("artifact_id", "relative_path", "size_bytes", "sha256"))
                 }
             )
-        for aid in ids:
+        for aid in attached_artifact_ids(message):
             sources.setdefault(aid, message.id)
             if aid in seen or len(inputs) >= limit:
                 continue
@@ -92,25 +98,55 @@ def prior_context(session, conversation, user, *, excluded, limit=32):
             inputs.append(
                 {"snapshot": snapshot, "origin": "previous_attachment", "source_message_id": message.id}
             )
-    history, budget = [], 6000
+    history, source_records, budget = [], [], 6000
     for message in messages:
+        provenance = message.metadata_json
+        if (
+            message.role == "assistant"
+            and capabilities is not None
+            and not reply_sources_visible(session, conversation.owner_id, capabilities, provenance)
+        ):
+            continue
         text = plain(message)[: min(1600, budget)]
         if text:
             history.append({"role": message.role, "content": text})
+            if message.role == "assistant":
+                source_records.append(provenance)
             budget -= len(text)
         if len(history) >= 8 or budget <= 0:
             break
-    return {"inputs": inputs, "sources": sources, "history": list(reversed(history))}
+    return {
+        "inputs": inputs,
+        "sources": sources,
+        "history": list(reversed(history)),
+        "reply_sources": merged_reply_sources(source_records),
+    }
 
 
-def reference_context(entries):
+def reference_context(session, entries):
     images = [item for item in entries if item["type"] == "image"]
     current = [item["alias"] for item in images if item.get("origin") == "current_attachment"]
-    results = [
-        item["alias"] for item in images if item.get("origin") in {"current_result", "previous_result"}
-    ]
+    current_results = [item["alias"] for item in images if item.get("origin") == "current_result"]
+    active = current or current_results[-1:]
+    if not active:
+        # Older references can be carried through several turns, so alias order
+        # does not establish the creation order of previous results.
+        previous = {
+            item["snapshot"]["id"]: item["alias"]
+            for item in images
+            if item.get("origin") == "previous_result"
+        }
+        if previous:
+            latest = session.scalar(
+                select(Artifact.id)
+                .where(Artifact.id.in_(previous))
+                .order_by(Artifact.created_at.desc(), Artifact.id.desc())
+                .limit(1)
+            )
+            if latest is not None:
+                active = [previous[latest]]
     return {
-        "active_images": current or results[-1:] or [item["alias"] for item in images[:1]],
+        "active_images": active or [item["alias"] for item in images[:1]],
         "available_images": [
             {
                 key: value

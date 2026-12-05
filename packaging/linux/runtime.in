@@ -1,4 +1,4 @@
 # Native media decoding/mixing and the desktop supervisor; no test packages.
 python-dotenv
-av
+av>=19.0.2,<20
 numpy

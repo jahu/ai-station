@@ -73,11 +73,11 @@ def test_controller_observes_current_validation_and_preserves_superseded_failure
             assert tick(s, "repaired-site-check") == second_id
             second = s.get(Run, second_id)
             assert second.status == ("succeeded" if repaired else "failed")
-            root = SimpleNamespace(owner_id=wrapper.owner_id, conversation_id=cid)
-            active, result = observation(
+            root = SimpleNamespace(owner_id=wrapper.owner_id, conversation_id=cid, parameters={})
+            active, result, blocking_edit = observation(
                 s, root, {"index": 1, "tool": "project.create_code", "run_id": wrapper.id}
             )
-            assert not active and result["status"] == second.status
+            assert not active and blocking_edit is None and result["status"] == second.status
             assert result["recovered_errors"][0]["error"] == first.error_message[:500]
             assert bool(result["errors"]) is not repaired
             assert ("archive" in result["produced_types"]) is repaired

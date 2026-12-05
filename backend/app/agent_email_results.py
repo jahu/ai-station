@@ -44,7 +44,7 @@ def artifact_content(artifact, *, text=False, binary=False):
     return b"".join(data).decode("utf-8") if text else b"".join(data) if binary else None
 
 
-def verified_result(session, source, root, definition, *, media_metadata_only=False):
+def verified_result(session, source, root, definition, *, media_metadata_only=False, artifact_visible=None):
     if (
         source.status != "succeeded"
         or source.agent_id != root.agent_id
@@ -69,6 +69,15 @@ def verified_result(session, source, root, definition, *, media_metadata_only=Fa
         artifacts = accepted_artifacts(session, source)
     if any(item.metadata_json.get("partial") is True for item in artifacts):
         raise ValueError("Partial artifacts cannot be delivered as a completed result")
+
+    def require_visible(item):
+        if artifact_visible is not None and not artifact_visible(item.id):
+            raise ValueError("The saved result is unavailable")
+
+    def read(item):
+        require_visible(item)
+        return artifact_content(item, text=True)
+
     family, report, report_artifact, review = None, None, None, None
     if definition.media:
         kind = definition.media.kind
@@ -114,7 +123,7 @@ def verified_result(session, source, root, definition, *, media_metadata_only=Fa
             raise ValueError("The data report is not bound to its completed Python execution")
         from app.data_agents import DataAnswer
 
-        answer = DataAnswer.model_validate_json(artifact_content(report_artifact, text=True))
+        answer = DataAnswer.model_validate_json(read(report_artifact))
         if any(result.get(key) != value for key, value in answer.model_dump().items()):
             raise ValueError("The saved data answer differs from its verified report")
         report = answer.answer
@@ -143,7 +152,7 @@ def verified_result(session, source, root, definition, *, media_metadata_only=Fa
         ]
         if len(reports) != 1:
             raise ValueError("The coding result is missing its unique verified review report")
-        review = json.loads(artifact_content(reports[0], text=True))
+        review = json.loads(read(reports[0]))
         if not isinstance(review, dict):
             raise ValueError("The saved coding review is not a structured object")
         if (
@@ -168,7 +177,7 @@ def verified_result(session, source, root, definition, *, media_metadata_only=Fa
         ]
         if len(reports) == 1:
             report_artifact = reports[0]
-            report = artifact_content(report_artifact, text=True)
+            report = read(report_artifact)
             artifacts = [report_artifact]
     elif source.executor_type == "agent" and source.parent_run_id == root.id:
         family = "report"
@@ -182,7 +191,7 @@ def verified_result(session, source, root, definition, *, media_metadata_only=Fa
         ]
         if len(reports) == 1:
             report_artifact = reports[0]
-            report = artifact_content(report_artifact, text=True)
+            report = read(report_artifact)
             artifacts = [report_artifact]
     if (
         family is None
@@ -196,8 +205,10 @@ def verified_result(session, source, root, definition, *, media_metadata_only=Fa
     for item in artifacts:
         # Conversation media context quotes publication metadata only. No image,
         # audio or video bytes enter inference; SMTP keeps strict byte checks.
-        if item is not report_artifact and not (family == "media" and media_metadata_only):
-            artifact_content(item)
+        if item is not report_artifact:
+            require_visible(item)
+            if not (family == "media" and media_metadata_only):
+                artifact_content(item)
         references.append(
             {
                 "id": item.id,

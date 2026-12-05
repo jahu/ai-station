@@ -994,6 +994,42 @@ validation and credential-free HTTP bounds apply; see [source reading](agent-sea
 
 ## Operator credential
 
+The [MCP server](mcp.md) issues random account-bound integration tokens through
+the authenticated Settings UI. The station stores their SHA-256 verification
+digests and displays plaintext once. MCP bearer calls cannot authenticate to
+the browser API. Tokens grant selected capabilities and ordinary owner scope,
+even when an administrator creates one for their account. Operations and
+conversation continuity also bind to the issuing integration. Dedicated Host
+and Origin checks protect the MCP transport. Remote endpoints require a
+configured private HTTPS origin and trusted TLS ingress. The authenticated
+integration services use control-plane sessions for credentials, operation
+records and mutation receipts. MCP requests for external inference require
+explicit consent and the Custom credential's External AI grant. The worker
+checks the Run's External AI permission before starting planner inference. The
+MCP Library query applies the image edit publication gate to listing, byte
+delivery and reuse as input. Inherited artifact references require the artifact
+grant and current Library eligibility. This applies to generated results and
+browser attachments.
+MCP history and operation status recheck the grants and Library eligibility for
+transcript and agent-result sources recorded on a saved reply. History preserves
+the message position when the reply text is unavailable to the integration.
+Planner, summary, and completion context carries those source identities and
+hashes when reusing an earlier reply. Queued work checks them again at dispatch.
+The controller also rechecks outputs from the same turn against current Library
+eligibility before passing references to a queued decision or resolving them in a
+dependent tool. The credential's stage grants govern that same-turn use. Saved
+personal Memory requires an explicit Custom credential
+grant and the owner's current Memory consent. The permission is captured when
+the integration opens the conversation and checked by normal recall, learning,
+and history ingestion.
+
+Disabling an account or changing its role revokes its active integration
+credentials in the transaction that revokes browser sessions and stops owned
+work. The audit event identifies the acting administrator. A password change
+requires token rotation to restore the same integration identity. Settings
+shows when rotation is required and clears the former token's connection
+diagnostic from the view.
+
 The `operator_auth` setting stores PBKDF2-SHA256 material only. Responses omit password, salt and hash. Rotation and removal require the current password. After the hash exists, the UI/API are gated by `ais_operator` (HMAC in `operator_session` or a token-derived per-device setting, httpOnly, SameSite=strict; Secure for configured HTTPS origins). The cookie idles out after 30 minutes without authenticated API use; activity refreshes `last_seen_at` and the idle `Max-Age`. A 12-hour absolute expiry still wins. Idle or absolute expiry deletes that device’s HMAC and clears its cookie. Up to ten device sessions coexist; logout affects that device, while password rotation/removal revokes all. Login has a persistent global budget of ten attempts per minute. Removing the password is forbidden while private access is configured. Health and login remain public so the workstation can unlock itself. Node invitations require that hash to exist; join tokens are HMAC-SHA256 and returned once. Registration is accepted only on the loopback API and still needs the session. Remote execution-node transport stays unpublished. Private UI transport is separate and does not grant native TCP access.
 
 SQLite backups require `manage_station` and write under the data root. Inspecting a copy re-opens that file read-only and never restores over the live database. Compose image inspect asks the Host Runner to compare the `ai-station:local` tag with running API/worker/scheduler containers; it does not build, tag, start or stop. Compose shutdown does not pass `--volumes`. Interrupted-run acknowledgement records inspection only and does not replay side effects. Held-lease status is inspect-only and does not recover or restore. See [operations](operations.md).
@@ -1480,9 +1516,10 @@ quiescence. Staging uses an explicit Alembic connection, validates paths and
 retained artifact files, preserves raw originals and atomically replaces only
 the offline application database. Durable pending identity blocks startup until
 finish/abort validates the prepared bytes. No recovery command stops other
-services. Current credentials/rate budgets survive; restored sessions and node
-tokens are revoked, agents paused, approvals denied and uncertain Runs parked
-for inspection. Corrupt current credentials require a new private password.
+services. Current account and operator credentials and rate budgets survive.
+Restore revokes sessions, node tokens and MCP integration tokens, disables MCP,
+pauses agents, denies approvals and parks uncertain Runs for inspection.
+Corrupt current credentials require a new private password.
 Receipt paths are data-relative and contain no credential values. See
 [operator procedure](operations.md#offline-database-recovery).
 

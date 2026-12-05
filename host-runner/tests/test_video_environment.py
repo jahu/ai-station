@@ -14,6 +14,7 @@ def test_reviewed_video_recipe_has_one_coherent_dependency_set():
     assert len(value["inputs"]) == 102
     versions = {v["name"]: v["version"] for v in value["inputs"] if v["kind"] == "wheel"}
     assert len(versions) == 97
+    assert versions["av"] == "19.0.2"
     assert versions["torch"] == versions["torchaudio"] == "2.11.0"
     assert versions["torchvision"] == "0.26.0"
     assert sum(v["size_bytes"] for v in value["inputs"] if v["kind"] == "model") == 18144966705

@@ -9,6 +9,14 @@ from sqlalchemy import select
 from app.chat_providers import completion_stream, require_external_permission
 from app.db import utcnow
 from app.events import append_event
+from app.mcp_turn_policy import (
+    REPLY_SOURCE_UNAVAILABLE,
+    reply_controller,
+    reply_sources_visible,
+    scope_legacy_attachment_history,
+    scope_legacy_task_history,
+    scoped_prerequisite_history,
+)
 from app.models import Conversation, Message
 from app.providers import ProviderError
 from app.run_checkpoint import RunClaimLost, checkpoint
@@ -143,6 +151,7 @@ class ChatExecutor:
         return "done"
 
     async def _consume(self, session, run, message, claim, deadline):
+        from app.conversation_summary import summary_visible_to_mcp
         from app.web_search import context
 
         if run.parameters.get("page_read"):
@@ -155,6 +164,16 @@ class ChatExecutor:
             transition(session, run, RunStatus.CANCELED, event_type="run.canceled", payload={})
             session.commit()
             return
+        conversation = session.get(Conversation, run.conversation_id) if run.conversation_id else None
+        external = (
+            conversation is not None
+            and conversation.owner_id == run.owner_id
+            and conversation.mcp_integration_id is not None
+        )
+        if external and (run.parameters.get("controller_tool_context") or {}).get("tool") == "chat.reply":
+            from app.assistant_reply_context import scope_saved_final_answer
+
+            messages = scope_saved_final_answer(messages)
         if (
             run.parameters.get("image_followup")
             and not message.metadata_json.get("page_read")
@@ -172,6 +191,31 @@ class ChatExecutor:
         )
         if prepared is not None:
             messages = prepared
+        controller = reply_controller(session, run, conversation)
+        capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
+        if capabilities is not None:
+            from app.assistant_controller_tools import reply_document_observations_current
+
+            summary_id = (run.parameters.get("summary_source") or {}).get("id")
+            if not (
+                reply_sources_visible(
+                    session, run.owner_id, capabilities, run.parameters, current_root_id=controller.id
+                )
+                and summary_visible_to_mcp(session, conversation, summary_id, capabilities)
+                and reply_document_observations_current(session, controller, run)
+            ):
+                raise ProviderError(REPLY_SOURCE_UNAVAILABLE)
+            if not run.parameters.get("mcp_scoped_history"):
+                messages = scope_legacy_task_history(messages)
+            if not run.parameters.get("mcp_plain_history"):
+                messages = scope_legacy_attachment_history(session, run, messages)
+        if external and run.parameters.get("audio_analysis_source_run_id"):
+            from app.audio_analysis import mcp_answer_source_available
+
+            if not mcp_answer_source_available(session, run):
+                raise ProviderError(REPLY_SOURCE_UNAVAILABLE)
+        if external:
+            messages = scoped_prerequisite_history(messages, roles=("assistant", "system"))
         params = {**run.parameters, "messages": messages}
         stream = completion_stream(session, params)
         # Binding the provider can read private/model records. Finish that

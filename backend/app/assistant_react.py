@@ -242,6 +242,10 @@ async def take_action(context, invoke, correction=None):
                 "tool": "chat.reply",
                 "arguments": {"instruction": context["instruction"]},
             }
+        from app.assistant_decisions import pending_soundtrack_detail
+
+        if detail := pending_soundtrack_detail(pending):
+            raise ValueError(detail)
         raise ValueError(
             "Requested actions remain unfinished. Choose the next real tool, or ask_user for a genuinely missing input; do not claim completion"
         )

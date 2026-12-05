@@ -123,8 +123,11 @@ python3 scripts/build_linux_package.py --output /path/to/new/ai-station-linux --
 ```
 
 The builder refuses existing output and dirty sources. `--allow-dirty` is only
-for private experiments. It includes only an explicit source allowlist, a normal
-native wheel, checked Python and hash-pinned runtime dependencies; developer
+for private experiments. A dirty preview uses the built control-plane image ID
+in its bundle identity. Changes that affect the image produce a distinct
+preview tag and package version even while the changed files are untracked.
+The bundle includes an explicit source allowlist, a normal native wheel,
+checked Python and hash-pinned runtime dependencies. Developer
 credentials, `.env`, application data, model weights and test artifacts are not
 included. The pinned CPython 3.12.14 source/hash is taken from
 [Astral's versioned download metadata](https://github.com/astral-sh/uv/blob/0.12.16/crates/uv-python/download-metadata.json).

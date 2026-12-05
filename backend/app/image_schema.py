@@ -1,6 +1,6 @@
 """Pure typed image settings shared by HTTP, conversations and agents."""
 
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
 from pydantic import (
@@ -15,6 +15,40 @@ from pydantic import (
 )
 
 from app.media_translation_text import TranslationOptions
+
+ImageDimension = Annotated[int, Field(ge=256, le=2048, multiple_of=32)]
+ImageSteps = Annotated[int, Field(ge=1, le=150)]
+ImageCfg = Annotated[float, Field(ge=0, le=30, allow_inf_nan=False)]
+ImageMaxSide = Annotated[int, Field(ge=256, le=4096, multiple_of=32)]
+KREA_MAX_STEPS = 100
+KREA_MAX_PIXELS = 2_097_152
+KREA_CFG_MIN = 1
+KREA_CFG_MAX = 10
+
+
+class ImageModelLimitError(ValueError):
+    """An actionable limit from the selected model's render validation."""
+
+
+def validate_krea_render_limits(*, width: int | None, height: int | None, steps: int | None) -> None:
+    if steps is not None and steps > KREA_MAX_STEPS:
+        raise ImageModelLimitError(
+            f"Image steps {steps} is unsupported. Krea supports at most {KREA_MAX_STEPS} steps."
+        )
+    if width is not None and height is not None and width * height > KREA_MAX_PIXELS:
+        raise ImageModelLimitError(
+            f"Image dimensions {width}×{height} are unsupported. Krea output must be at most two megapixels."
+        )
+
+
+class ImageRenderIntent(BaseModel):
+    """Capture the requested settings before checking execution limits."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model: str | None = Field(default=None, min_length=1, max_length=200)
+    width: int | None = Field(default=None, strict=True)
+    height: int | None = Field(default=None, strict=True)
+    steps: int | None = Field(default=None, strict=True)
 
 
 class ImageRequest(BaseModel):
@@ -36,12 +70,12 @@ class ImageRequest(BaseModel):
     prompt_style: Literal["pipeline", "prompt", "instruction"] = "pipeline"
     negative: str | None = Field(default=None, max_length=10_000)
     edit_prompt: str = Field(default="", max_length=10_000)
-    width: int | None = Field(default=None, ge=256, le=2048, multiple_of=32)
-    height: int | None = Field(default=None, ge=256, le=2048, multiple_of=32)
-    steps: int | None = Field(default=None, ge=1, le=150)
-    cfg: float | None = Field(default=None, ge=0, le=30, allow_inf_nan=False)
+    width: ImageDimension | None = None
+    height: ImageDimension | None = None
+    steps: ImageSteps | None = None
+    cfg: ImageCfg | None = None
     seed: int | None = Field(default=None, ge=0, le=4294967295)
-    max_side: int | None = Field(default=None, ge=256, le=4096, multiple_of=32)
+    max_side: ImageMaxSide | None = None
     gpu: str = Field(default="auto", pattern=r"^(auto|[0-9]+)$", max_length=12)
     input_artifact_ids: list[UUID] = Field(default_factory=list, max_length=8)
     upscale_result: StrictBool = False
@@ -128,15 +162,13 @@ class ImageRequest(BaseModel):
         if krea and (self.model_id is None or self.mode == "upscale"):
             raise ValueError("Krea requires a selected image model and supports Generate, Edit or Recompose")
         if krea and self.mode == "recompose" and count > 2:
-            raise ValueError("Krea Recompose supports at most two references")
+            raise ImageModelLimitError("Krea Recompose supports at most two references")
         if not krea and any(
             value is not None for value in (self.reference_strength, self.reference_layout, self.grounding_px)
         ):
             raise ValueError("These reference controls apply only to Krea")
-        if krea and (
-            (self.cfg is not None and self.cfg < 1) or (self.cfg or 1) > 10 or (self.steps or 8) > 100
-        ):
-            raise ValueError("Krea requires CFG 1–10 and at most 100 steps")
+        if krea and self.cfg is not None and not KREA_CFG_MIN <= self.cfg <= KREA_CFG_MAX:
+            raise ImageModelLimitError(f"Krea requires CFG {KREA_CFG_MIN}–{KREA_CFG_MAX}")
         if self.mode != "t2i" and self.backend not in {"qwen", "krea2"}:
             raise ValueError("Backend selection applies only to Generate")
         if not krea and (self.mode != "t2i" or self.backend != "juggernaut"):
@@ -144,15 +176,14 @@ class ImageRequest(BaseModel):
                 raise ValueError("Negative prompt is supported only by Juggernaut")
             if self.mode == "upscale" and self.seed is not None:
                 raise ValueError("Upscale does not use a seed")
-        if self.mode in {"t2i", "recompose"}:
+        fixed_dimensions = self.mode in {"t2i", "recompose"}
+        if fixed_dimensions:
             self.width = self.width or (768 if krea else 832)
             self.height = self.height or (1024 if krea else 1216)
             self.steps = self.steps or (8 if krea else 35 if self.mode == "t2i" else 30)
             self.cfg = (
                 self.cfg if self.cfg is not None else (1.0 if krea else 5.0 if self.mode == "t2i" else 6.0)
             )
-            if krea and self.width * self.height > 2_097_152:
-                raise ValueError("Krea output must be at most two megapixels")
         if self.mode == "img2img":
             self.max_side = self.max_side or (1024 if krea else 1216)
             self.steps = self.steps or (8 if krea else 30)
@@ -161,6 +192,11 @@ class ImageRequest(BaseModel):
         if self.mode == "t2i" and self.backend == "juggernaut" and self.seed is None:
             self.seed = 42
         if krea:
+            validate_krea_render_limits(
+                width=self.width if fixed_dimensions else None,
+                height=self.height if fixed_dimensions else None,
+                steps=self.steps,
+            )
             self.cfg = self.cfg if self.cfg is not None else 1.0
             if self.mode != "t2i":
                 self.reference_strength = (

@@ -23,7 +23,7 @@ from app.studio_schema import Fields, Storyboard, TimingPolicy
 from app.studio_shots import ShotRequest, enqueue_shot, production
 from app.studio_soundtrack import audio_source, router
 from app.studio_storyboard import source_end_seconds
-from app.task_control import cancel_task, lock_task
+from app.task_control import cancel_task, lock_task, unconfirmed_stop_run
 
 NAME = "studio_production_step"
 INTENT = "studio.material.produce"
@@ -90,6 +90,31 @@ def all_runs(session, root):
     task_ids = [root.task_id] + [t.id for t in children(session, root)]
     return list(
         session.scalars(select(Run).where(Run.task_id.in_(task_ids)).order_by(Run.created_at, Run.id))
+    )
+
+
+def registered_export_run(root, runs):
+    render_id = root.metadata_json.get("render_run_id")
+    task_id = next(
+        (
+            item["task_id"]
+            for item in root.metadata_json.get("child_tasks", [])
+            if item["run_id"] == render_id
+        ),
+        None,
+    )
+    if task_id is None:
+        return None
+    return next(
+        (
+            run
+            for run in runs
+            if run.id == render_id
+            and run.task_id == task_id
+            and run.owner_id == root.owner_id
+            and run.executor_type == "motion_render"
+        ),
+        None,
     )
 
 
@@ -618,6 +643,40 @@ def stop(material_id: UUID, run_id: UUID, session: DB):
     return result
 
 
+def production_progress(session, root, runs):
+    active = [r for r in runs if r.status not in TERMINAL]
+    render = registered_export_run(root, runs)
+    output = None
+    if render and render.status == "succeeded":
+        output = session.scalar(
+            select(Artifact).where(
+                Artifact.run_id == render.id,
+                Artifact.owner_id == root.owner_id,
+                Artifact.artifact_type == "video",
+                Artifact.mime_type == "video/mp4",
+            )
+        )
+    if output and (output.metadata_json.get("partial") or output.metadata_json.get("internal_media")):
+        output = None
+    stopped = root.task.metadata_json.get("stop_requested_at")
+    unconfirmed = unconfirmed_stop_run(root, runs) if stopped and not active else None
+    # Prefer the stage outcome over failures propagated through its dependents.
+    failed = unconfirmed or min(
+        (run for run in runs if run.status in {"failed", "interrupted", "canceled"}),
+        key=lambda run: (run.error_type == "PrerequisiteFailed", run.status == "canceled"),
+        default=None,
+    )
+    if stopped:
+        status = "cancel_requested" if active else "interrupted" if unconfirmed else "canceled"
+    elif active:
+        status = "running"
+    elif output:
+        status = "succeeded"
+    else:
+        status = failed.status if failed else "interrupted"
+    return status, output, failed
+
+
 @router.get("/{material_id}/productions")
 def history(material_id: UUID, session: DB):
     row = get_material(session, material_id)
@@ -634,43 +693,19 @@ def history(material_id: UUID, session: DB):
     values = []
     for root in roots:
         runs = all_runs(session, root)
-        active = [r for r in runs if r.status not in TERMINAL]
-        render = session.get(Run, root.metadata_json.get("render_run_id", ""))
-        output = (
-            session.scalar(
-                select(Artifact).where(
-                    Artifact.run_id == render.id,
-                    Artifact.artifact_type == "video",
-                    Artifact.mime_type == "video/mp4",
-                    Artifact.trashed_at.is_(None),
-                    Artifact.purged_at.is_(None),
-                    Artifact.purge_run_id.is_(None),
-                )
-            )
-            if render and render.status == "succeeded"
-            else None
-        )
-        if output and (output.metadata_json.get("partial") or output.metadata_json.get("internal_media")):
-            output = None
-        failed = next((r for r in runs if r.status in {"failed", "interrupted", "canceled"}), None)
-        stopped = root.task.metadata_json.get("stop_requested_at")
-        status = (
-            ("cancel_requested" if active else "canceled")
-            if stopped
-            else "succeeded"
-            if output and not active
-            else "failed"
-            if failed
-            else "running"
-            if active
-            else "interrupted"
+        status, output, failed = production_progress(session, root, runs)
+        available = (
+            output is not None
+            and output.trashed_at is None
+            and output.purged_at is None
+            and output.purge_run_id is None
         )
         values.append(
             {
                 "root_run": run_dict(root),
                 "status": status,
                 "runs": [run_dict(r) for r in runs],
-                "output": artifact_dict(output) if output else None,
+                "output": artifact_dict(output) if available else None,
                 "requested_duration_seconds": get_revision(
                     session, row, root.parameters["studio_revision_id"]
                 ).options["duration_seconds"],

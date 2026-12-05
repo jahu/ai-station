@@ -108,3 +108,46 @@ def test_stopped_and_running_runs_never_present_old_wait_as_current(session):
         run.status = status
         assert run_dict(run)["resource_wait"] is None
         assert latest_resource_wait([run]) is None
+
+
+def test_legacy_resource_wait_keeps_polling_and_prefers_dated_observations(session):
+    from app.resources import latest_resource_wait
+
+    task = create_task(session, title="RAM", prompt="", capability="test")
+    legacy = create_run(session, task, run_type="test", capability="test", executor_type="fake")
+    current = create_run(session, task, run_type="test", capability="test", executor_type="fake")
+    legacy.metadata_json = {"resource_wait": {"reason": "memory", "required_mib": 16384}}
+    current.metadata_json = {"resource_wait": {"reason": "gpu", "checked_at": "2026-10-23T12:00:00+00:00"}}
+
+    assert latest_resource_wait([legacy]) == {"run_id": legacy.id, "reason": "memory", "required_mib": 16384}
+    assert latest_resource_wait([legacy, current])["run_id"] == current.id
+
+
+@pytest.mark.parametrize("managed", [False, True], ids=["embedding", "managed-llama"])
+def test_memory_deferral_records_when_the_scheduler_checked(session, monkeypatch, managed):
+    from app.embedding_process import reserve_cpu
+    from app.llama import reserve
+    from app.resources import latest_resource_wait
+    from app.runs import transition
+    from app.state import RunStatus
+
+    task = create_task(session, title="RAM", prompt="", capability="test")
+    run = create_run(
+        session,
+        task,
+        run_type="test",
+        capability="test",
+        executor_type="fake",
+        parameters={"gpus": [7], "runtime_profile": "fixture", "ram_mib": 16384},
+    )
+    if managed:
+        assert not reserve(session, run, [7], hardware={"memory": {"available_mib": 1024}})
+    else:
+        for status in (RunStatus.CLAIMED, RunStatus.PREPARING, RunStatus.RUNNING):
+            transition(session, run, status, event_type="fixture.resource")
+        monkeypatch.setattr("app.control_memory.available_mib", lambda: 1024)
+        assert not reserve_cpu(session, run)
+
+    observation = latest_resource_wait([run])
+    assert observation["reason"] == "memory" and observation["checked_at"]
+    assert observation["run_id"] == run.id and observation["available_mib"] == 1024

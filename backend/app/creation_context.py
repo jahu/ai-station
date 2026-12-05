@@ -35,8 +35,11 @@ def plain(message):
 
 
 def eligible(message):
-    return message.role in {"user", "assistant"} and not any(
-        message.metadata_json.get(key) for key in ("superseded", "partial", "routing_only")
+    metadata = message.metadata_json
+    return (
+        isinstance(metadata, dict)
+        and message.role in {"user", "assistant"}
+        and not any(metadata.get(key) for key in ("superseded", "partial", "routing_only"))
     )
 
 

@@ -187,6 +187,17 @@ def test_media_requires_its_final_output_stage_not_just_preparation(session, kin
     assert workflow_outcome(session, root) == {"status": "succeeded", "result_run_id": final.id}
 
 
+def test_agent_media_outcome_keeps_failure_without_a_retry_receipt(session):
+    root = graph(session)
+    root.parameters = {"definition": {"tools": ["create_media"], "media": {"kind": "image"}}}
+    first = child(session, root, executor="photo_pipe", status="failed")
+    later = child(session, root, executor="photo_pipe")
+    later.parent_run_id = first.id
+    first.metadata_json = {"retry_run_id": later.id}
+
+    assert workflow_outcome(session, root) == {"status": "failed"}
+
+
 @pytest.mark.parametrize("problem", ["interrupted", "wrong_error", "cleanup", "result_link"])
 def test_uncertain_python_failure_is_never_hidden_by_a_repair_marker(session, problem):
     root = graph(session, tools=["python_data"])

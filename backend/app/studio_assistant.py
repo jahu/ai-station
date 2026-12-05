@@ -27,6 +27,7 @@ class StudioSourceUnavailable(ValueError):
 def request_parameters(session, root, raw):
     from app.assistant_controller import missing_outcomes
     from app.assistant_controller_tools import catalog
+    from app.studio_assistant_contract import exhausted_studio_outcomes, stopped_studio_outcomes
 
     args = StudioCall.model_validate(raw)
     outcomes = root.metadata_json.get("controller_outcomes", [])
@@ -42,8 +43,8 @@ def request_parameters(session, root, raw):
     observations = [
         s["observation"] for s in root.metadata_json.get("controller_steps", []) if s.get("observation")
     ]
-    from app.studio_assistant_contract import exhausted_studio_outcomes
-
+    if index in stopped_studio_outcomes(observations):
+        raise ValueError("This Studio outcome was stopped in this turn. A new instruction can resume work.")
     if index in exhausted_studio_outcomes(observations):
         raise ValueError(
             "This Studio outcome exhausted its bounded planning corrections. Preserve the failed draft and explain the actual failure; a new instruction may revise it. Do not recreate the whole workflow with a paraphrase."
@@ -198,15 +199,25 @@ def stage_runs(session, kind, primary):
     if kind == "production":
         from app.studio_production import all_runs
 
-        return all_runs(session, primary)
-    return list(session.scalars(select(Run).where(Run.task_id == primary.task_id)))
+        rows = all_runs(session, primary)
+    else:
+        rows = list(session.scalars(select(Run).where(Run.task_id == primary.task_id)))
+    if any(run.owner_id != primary.owner_id for run in rows):
+        raise ValueError("Studio stage crossed its owner boundary")
+    return rows
 
 
-def final_output(session, wrapper):
-    """Only a completed verified renderer from this full production is publishable."""
+def recorded_final_output(session, wrapper):
+    """Find a registered, completed export, including an unavailable Library record."""
     from app.assistant_controller import verify_wrapper
-    from app.studio_production import children, complete_media
+    from app.studio_production import registered_export_run
 
+    if (
+        wrapper.executor_type != NAME
+        or wrapper.parent_run_id is None
+        or wrapper.parameters.get("controller_parent_id") != wrapper.parent_run_id
+    ):
+        raise ValueError("Invalid Studio controller binding")
     verify_wrapper(session, wrapper)
     production = next((p for k, p in child_tasks(session, wrapper) if k == "production"), None)
     if production is None:
@@ -214,31 +225,59 @@ def final_output(session, wrapper):
     rows = stage_runs(session, "production", production)
     if any(r.status != "succeeded" for r in rows):
         return None
-    render = session.get(Run, production.metadata_json.get("render_run_id", ""))
-    owned = {t.id for t in children(session, production)}
-    if not render or render.executor_type != "motion_render" or render.task_id not in owned:
+    render = registered_export_run(production, rows)
+    if render is None:
         return None
-    outputs = list(
-        session.scalars(
-            select(Artifact).where(
-                Artifact.run_id == render.id,
-                Artifact.artifact_type == "video",
-                Artifact.mime_type == "video/mp4",
-                Artifact.trashed_at.is_(None),
-                Artifact.purged_at.is_(None),
-                Artifact.purge_run_id.is_(None),
-            )
-        )
+    query = select(Artifact).where(
+        Artifact.run_id == render.id, Artifact.artifact_type == "video", Artifact.mime_type == "video/mp4"
     )
+    if wrapper.status == "canceled":
+        stopped_at = wrapper.cancellation_requested_at or wrapper.finished_at
+        if stopped_at is None or render.finished_at is None or render.finished_at > stopped_at:
+            return None
+        query = query.where(Artifact.created_at <= stopped_at)
+    outputs = list(session.scalars(query))
     if not outputs:
-        return None  # Historical conversation remains readable after Library Trash/purge.
+        return None
     if len(outputs) != 1:
         raise ValueError("A complete Studio export must have one final MP4")
     output = outputs[0]
     if output.owner_id != wrapper.owner_id:
         raise ValueError("Studio final output owner changed")
+    if not output.relative_path.startswith("artifacts/") or any(
+        output.metadata_json.get(key) for key in ("partial", "internal_media", "internal_data_output")
+    ):
+        return None
+    return output
+
+
+def available_final_output(session, output):
+    from app.studio_production import complete_media
+
+    if output is None or output.trashed_at or output.purged_at or output.purge_run_id:
+        return None
     complete_media(session, output.id, "video")
     return output
+
+
+def final_output(session, wrapper):
+    return available_final_output(session, recorded_final_output(session, wrapper))
+
+
+def studio_result_data(session, wrapper, output):
+    params = wrapper.parameters
+    return {
+        "material_id": wrapper.metadata_json["studio_material_id"],
+        "revision_id": session.get(Run, output.run_id).parameters["studio_revision_id"],
+        "outcome_index": params["outcome_index"],
+        "options": params["options"],
+        "project": params["project_snapshot"].get("name"),
+        "artifact_id": output.id,
+        "requested_duration_seconds": params["options"]["duration_seconds"],
+        "actual_duration_seconds": output.metadata_json["frames"] / 30
+        if isinstance(output.metadata_json.get("frames"), int) and output.metadata_json.get("fps") == 30
+        else None,
+    }
 
 
 class AssistantStudioExecutor:
@@ -420,8 +459,6 @@ class AssistantStudioExecutor:
             kids = child_tasks(session, run)
         kind, primary = kids[-1]
         rows = stage_runs(session, kind, primary)
-        if any(r.owner_id != run.owner_id for r in rows):
-            raise ValueError("Studio stage crossed its owner boundary")
         active = [r for r in rows if r.status not in TERMINAL]
         if active:
             wait_for(session, run, active)
@@ -515,19 +552,7 @@ class AssistantStudioExecutor:
                     raise ValueError("Studio production has no complete final film")
                 run.metadata_json = {
                     **run.metadata_json,
-                    "controller_tool_result": {
-                        "material_id": run.metadata_json["studio_material_id"],
-                        "revision_id": session.get(Run, output.run_id).parameters["studio_revision_id"],
-                        "outcome_index": params["outcome_index"],
-                        "options": params["options"],
-                        "project": params["project_snapshot"].get("name"),
-                        "artifact_id": output.id,
-                        "requested_duration_seconds": params["options"]["duration_seconds"],
-                        "actual_duration_seconds": output.metadata_json["frames"] / 30
-                        if isinstance(output.metadata_json.get("frames"), int)
-                        and output.metadata_json.get("fps") == 30
-                        else None,
-                    },
+                    "controller_tool_result": studio_result_data(session, run, output),
                 }
                 run.summary = "Complete Studio film is ready"
                 transition(session, run, RunStatus.SUCCEEDED, event_type="studio.assistant.completed")
@@ -535,19 +560,107 @@ class AssistantStudioExecutor:
         return "done"
 
 
+def stopped_studio_stage(session, children):
+    from app.studio_production import production_progress
+    from app.task_control import unconfirmed_stop_run
+
+    if not children:
+        return None
+    kind, primary = children[-1]
+    runs = stage_runs(session, kind, primary)
+    if any(run.status not in TERMINAL for run in runs):
+        return None
+    unconfirmed = unconfirmed_stop_run(primary, runs)
+    if unconfirmed is not None:
+        return unconfirmed, "interrupted"
+    if kind == "production":
+        status, _, stopped = production_progress(session, primary, runs)
+        if status == "canceled":
+            return stopped if stopped and stopped.status == "canceled" else primary, status
+    elif stopped := next((run for run in runs if run.status == "canceled"), None):
+        return stopped, "canceled"
+    return None
+
+
+def recover_studio_stops(session, root):
+    """Recheck older failed observations using the turn's own Studio registry."""
+    saved = root.metadata_json.get("controller_steps", [])
+    steps = list(saved)
+    restored = False
+    pending = {}
+    for index, step in enumerate(saved):
+        prior = step.get("observation") or {}
+        if step["tool"] != "studio.produce" or prior.get("status") != "failed":
+            continue
+        # Older code could store an ordinary failure with the coordinator's
+        # canceled state before inspecting its descendants.
+        if "studio_stop" in prior and (
+            prior["studio_stop"]
+            or all(error.get("status") != "canceled" for error in prior.get("errors", []))
+        ):
+            continue
+        active, current = observed_result(session, root, step)
+        pending.update((run.id, run) for run in active)
+        if current is None:
+            continue
+        stop = current.get("studio_stop")
+        observed = {**prior, "studio_stop": stop}
+        if stop:
+            restored = True
+            observed["errors"] = current["errors"]
+        steps[index] = {**step, "observation": observed}
+    if pending:
+        return list(pending.values()), False
+    if steps != saved:
+        root.metadata_json = {**root.metadata_json, "controller_steps": steps}
+    return [], restored
+
+
 def observed_result(session, root, step):
     from app.assistant_controller import verify_wrapper
     from app.assistant_controller_tools import subtree
+    from app.task_control import cancel_studio_work, unconfirmed_stop_run
 
     rows = subtree(session, root, step["run_id"])
     wrapper = rows[0]
-    if wrapper.executor_type != NAME or len(rows) != 1:
+    if (
+        wrapper.executor_type != NAME
+        or wrapper.parent_run_id != root.id
+        or wrapper.task_id != root.task_id
+        or wrapper.parameters.get("controller_parent_id") != root.id
+        or len(rows) != 1
+    ):
         raise ValueError("Studio observation requires its composed tool")
     verify_wrapper(session, wrapper)
     if wrapper.status not in TERMINAL:
         return [wrapper], None
-    output = final_output(session, wrapper) if wrapper.status == "succeeded" else None
-    succeeded = output is not None
+    recorded = (
+        recorded_final_output(session, wrapper) if wrapper.status in {"succeeded", "canceled"} else None
+    )
+    output = available_final_output(session, recorded)
+    succeeded = output is not None or (wrapper.status == "canceled" and recorded is not None)
+    children = [] if succeeded else child_tasks(session, wrapper)
+    if wrapper.status == "canceled" and not succeeded:
+        # Also apply a Stop saved by an older worker before it forwarded the
+        # request to the registered child Tasks.
+        cancel_studio_work(session, wrapper)
+        stages = [run for kind, primary in children for run in stage_runs(session, kind, primary)]
+        # A shared startup can be retained for another consumer by Task Stop.
+        active = [
+            run for run in stages if run.status not in TERMINAL and run.cancellation_requested_at is not None
+        ]
+        if active:
+            return active, None
+        unconfirmed = unconfirmed_stop_run(wrapper, stages)
+        stopped = (unconfirmed, "interrupted") if unconfirmed else (wrapper, "canceled")
+    else:
+        stopped = stopped_studio_stage(session, children)
+    failure, failure_status = stopped if stopped else (wrapper, wrapper.status)
+    failure_message = (
+        "A required Studio stage was canceled."
+        if failure_status == "canceled"
+        else failure.error_message[:1000] or "The complete film was not produced"
+    )
     aliases = (
         []
         if output is None
@@ -566,22 +679,40 @@ def observed_result(session, root, step):
     return [], {
         "tool": "studio.produce",
         "status": "succeeded" if succeeded else "failed",
-        "summaries": [wrapper.summary] if wrapper.summary else [],
+        "summaries": (
+            ["The completed film's Library file is unavailable."]
+            if succeeded and output is None
+            else [wrapper.summary]
+            if wrapper.summary
+            else []
+        ),
         "responses": [],
         "errors": []
         if succeeded
         else [
             {
                 "capability": "studio.produce",
-                "status": wrapper.status,
-                "error": wrapper.error_message[:1000] or "The complete film was not produced",
+                "status": failure_status,
+                "error": failure_message,
             }
         ],
         "artifacts": aliases,
         "produced_types": ["video"] if succeeded else [],
-        "tool_data": [wrapper.metadata_json["controller_tool_result"]] if succeeded else [],
+        "tool_data": (
+            [
+                wrapper.metadata_json.get("controller_tool_result")
+                or studio_result_data(session, wrapper, output)
+            ]
+            if output is not None
+            else []
+        ),
         "agent_ids": [],
         "studio_outcome_index": wrapper.parameters["outcome_index"],
+        **(
+            {"studio_stop": {"status": failure_status, "run_id": failure.id} if stopped else None}
+            if not succeeded
+            else {}
+        ),
         **(
             {"studio_attempt_exhausted": True}
             if wrapper.error_type == "StudioSourceUnavailable"
@@ -589,7 +720,7 @@ def observed_result(session, root, step):
                 kind == "plan"
                 and child.status == "failed"
                 and child.metadata_json.get("studio_planning_exhausted") is True
-                for kind, child in child_tasks(session, wrapper)
+                for kind, child in children
             )
             else {}
         ),

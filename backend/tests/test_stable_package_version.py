@@ -1,8 +1,12 @@
 """Stable package provenance and actual Debian ordering; no OS installation."""
 
+import hashlib
+import io
 import json
 import shutil
 import subprocess
+import tarfile
+from pathlib import Path
 from unittest.mock import Mock
 
 import build_linux_package as builder
@@ -85,6 +89,87 @@ def test_invalid_stable_build_refuses_before_download_or_process_dispatch(source
     acquire.assert_not_called()
     dispatch.assert_not_called()
     assert not (root / "output").exists()
+
+
+def test_dirty_preview_identity_distinguishes_untracked_mcp_image_source(source, monkeypatch):
+    root, head = source
+    module = root / "backend/app/mcp_http.py"
+    module.write_text('TRANSPORT = "preview one"\n')
+    lock = root / "packaging/linux/requirements.lock"
+    lock.parent.mkdir(parents=True)
+    lock.write_text("# synthetic lock\n")
+    monkeypatch.setattr(builder, "SOURCE", ("host-runner/ai_station_runner",))
+    monkeypatch.setattr(builder.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(builder.platform, "machine", lambda: "x86_64")
+    built = set()
+    tags = {}
+    real_check_output = subprocess.check_output
+
+    def python_archive(path):
+        data = b"synthetic Python executable, never invoked"
+        member = tarfile.TarInfo("python/bin/python3")
+        member.size = len(data)
+        with tarfile.open(path, "w:gz") as archive:
+            archive.addfile(member, io.BytesIO(data))
+
+    def run(*args, **kwargs):
+        match args:
+            case ("uv", "pip", "install", *_):
+                return
+            case ("uv", "build", "--wheel", "--out-dir", output, _):
+                wheels = Path(output)
+                wheels.mkdir()
+                (wheels / "fixture.whl").touch()
+            case (python, "-I", "-c", _) if Path(python).name == "python3":
+                assert Path(python).is_file()
+            case ("docker", "build", option, value, context):
+                assert Path(context) == root
+                image = "sha256:" + hashlib.sha256(module.read_bytes()).hexdigest()
+                built.add(image)
+                if option == "--iidfile":
+                    Path(value).write_text(image + "\n")
+                else:
+                    assert option == "-t"
+                    tags[value] = image
+            case ("docker", "tag", image, tag):
+                assert image in built
+                tags[tag] = image
+            case ("docker", "save", "--output", output, tag):
+                Path(output).write_text(tags[tag])
+            case _:
+                pytest.fail(f"Unexpected fixture command {args!r}")
+
+    def check_output(args, **kwargs):
+        match args:
+            case ["docker", "image", "inspect", tag, "--format", "{{.Id}}"]:
+                return tags[tag] + "\n"
+            case ["git", *_]:
+                return real_check_output(args, **kwargs)
+            case _:
+                pytest.fail(f"Unexpected fixture command {args!r}")
+
+    monkeypatch.setattr(builder, "python_archive", python_archive)
+    monkeypatch.setattr(builder, "run", run)
+    monkeypatch.setattr(subprocess, "check_output", check_output)
+
+    def build_preview(name):
+        assert real_check_output(["git", "diff", "HEAD"], cwd=root) == b""
+        output = root / name
+        result = builder.build(output, allow_dirty=True)
+        assert result["source_head"] == head and result["source_dirty"]
+        assert tags[result["image_tag"]] == result["image_id"]
+        assert (output / "control-plane.tar").read_text() == result["image_id"]
+        assert result["image_tag"] == "ai-station:desktop-" + result["bundle_id"][:16]
+        return result
+
+    first = build_preview("preview-1")
+    repeated = build_preview("preview-1-again")
+    assert repeated["bundle_id"] == first["bundle_id"]
+    module.write_text('TRANSPORT = "preview two"\n')
+    second = build_preview("preview-2")
+    assert second["image_id"] != first["image_id"]
+    assert second["bundle_id"] != first["bundle_id"]
+    assert builder.debian_version(second) != builder.debian_version(first)
 
 
 @pytest.mark.parametrize("change", ["backend", "runner", "dynamic", "duplicate"])

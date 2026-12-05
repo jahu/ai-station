@@ -93,6 +93,10 @@ def director(monkeypatch):
         elif first.startswith("You are the Studio narration editor"):
             state.setdefault("narration_edits", []).append(messages)
             yield json.dumps({"lines": [{"scene": 0, "text": state.get("repair_text", "Still short.")}]})
+        elif state.get("studio_stop_reply") and not any(
+            m["content"].startswith("CURRENT REQUEST AND AVAILABLE STATE:") for m in messages
+        ):
+            yield state["studio_stop_reply"]
         else:
             current = next(
                 m["content"]
@@ -101,7 +105,11 @@ def director(monkeypatch):
             )
             context = json.loads(current.split("\n", 1)[1])
             state.setdefault("react_states", []).append(context)
-            if context.get("missing_outcomes") and "Tool Name: studio_produce" not in first:
+            if state.get("studio_stop_reply") and [
+                o["kind"] for o in context.get("missing_outcomes", [])
+            ] == ["text"]:
+                yield 'Thought: Explain the prism.\nAction: chat_reply\nAction Input: {"instruction":"Explain how a prism separates light."}'
+            elif context.get("missing_outcomes") and "Tool Name: studio_produce" not in first:
                 if state.get("missing_source_question"):
                     yield (
                         "Thought: The prior source changed; confirm the current input.\nAction: ask_user\nAction Input: "
@@ -114,6 +122,8 @@ def director(monkeypatch):
                     "instruction": "Explain a prism with an actual visual and the requested sound",
                     "title": "A prism film",
                 }
+                if state.get("studio_retry_title") and state["plans"]:
+                    args["title"] = state["studio_retry_title"]
                 eligible = [o for o in context["missing_outcomes"] if not o.get("studio_planning_exhausted")]
                 if eligible:
                     args["outcome_index"] = eligible[0]["outcome_index"]
@@ -312,8 +322,8 @@ def test_stop_during_production_reaches_capability_tasks_without_canceling_unrel
                 step = root.metadata_json["controller_steps"][0]
                 from app.assistant_controller_tools import observation
 
-                active, observed = observation(db, root, step)
-                assert active == [wrapper] and observed is None  # director/visuals are not a final film
+                active, observed, blocking_edit = observation(db, root, step)
+                assert active == [wrapper] and observed is None and blocking_edit is None
                 task = create_task(db, title="Unrelated", prompt="An unrelated task", capability="test")
                 other = create_run(db, task, run_type="test", capability="test", executor_type="fake")
                 cancel_task(db, root.task)

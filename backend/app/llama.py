@@ -269,21 +269,24 @@ def loadable_model(row):
     )
 
 
-def vision_projector(session, model, companions=None):
-    """Only an unambiguous installed companion in the same discovered folder."""
-    matches = [
-        row
-        for row in (
-            companions
-            if companions is not None
-            else session.scalars(
-                select(ModelFile).where(
-                    ModelFile.format == "gguf",
-                    ModelFile.availability == "present",
-                    ModelFile.filename.ilike("mmproj%"),
-                )
+def vision_companions(session):
+    return list(
+        session.scalars(
+            select(ModelFile).where(
+                ModelFile.format == "gguf",
+                ModelFile.availability == "present",
+                ModelFile.filename.ilike("mmproj%"),
             )
         )
+    )
+
+
+def vision_projector(session, model, companions=None):
+    """Only an unambiguous installed companion in the same discovered folder."""
+    candidates = vision_companions(session) if companions is None else companions
+    matches = [
+        row
+        for row in candidates
         if row.filename.lower().startswith("mmproj")
         and row.host_path is not None
         and model.host_path is not None
@@ -296,15 +299,7 @@ def vision_projector(session, model, companions=None):
 def catalog(session: DB):
     from app.gguf_bindings import size_of
 
-    companions = list(
-        session.scalars(
-            select(ModelFile).where(
-                ModelFile.format == "gguf",
-                ModelFile.availability == "present",
-                ModelFile.filename.ilike("mmproj%"),
-            )
-        )
-    )
+    companions = vision_companions(session)
     return {
         "models": [
             {
@@ -635,13 +630,18 @@ def reserve(session, run, indexes, *, hardware=None):
         if run.metadata_json.get("dispatch_attempted") and not existing_ram:
             raise ValueError("The dispatched runtime lost its RAM reservation; inspect it")
         if not existing_ram and not reserve_memory(session, run, free, needed):
-            wait = {"reason": "memory", **memory_observation(session, run, free, needed)}
+            now = utcnow()
+            wait = {
+                "reason": "memory",
+                "checked_at": now.isoformat(),
+                **memory_observation(session, run, free, needed),
+            }
             run.metadata_json = {**run.metadata_json, "resource_wait": wait}
             lock_task(session, run.task)
             run.task.metadata_json = {
                 **run.task.metadata_json,
                 RESOURCE_WAIT_KEY: (
-                    utcnow() + timedelta(seconds=max(2, get_settings().heartbeat_seconds * 2))
+                    now + timedelta(seconds=max(2, get_settings().heartbeat_seconds * 2))
                 ).isoformat(),
             }
             append_event(session, run.id, "resource.waiting", wait)

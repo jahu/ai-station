@@ -26,6 +26,7 @@ from app.runs import create_run, create_task
 from fastapi.testclient import TestClient
 from launch import ensure_recovery_finished
 from sqlalchemy import URL, create_engine
+from test_account_private_api import private_app as private_app
 
 PREVIOUS, TARGET = "a" * 64, "b" * 64
 HEAD = ScriptDirectory.from_config(alembic_config()).get_current_head()
@@ -57,12 +58,21 @@ def rows(path):
                 values = [(*row, 1) for row in values]
             if name == "creative_sessions" and "creative_project_id" not in columns:
                 values = [(*row, None) for row in values]
+            if name == "conversations" and "mcp_integration_id" not in columns:
+                values = [(*row, None) for row in values]
+            if name == "conversations" and "mcp_personal_memory_granted" not in columns:
+                values = [(*row, 0) for row in values]
+            if name == "conversations" and "mcp_integration_name" not in columns:
+                values = [(*row, None) for row in values]
             result[name] = sorted(values, key=repr)
-        # 0046 introduces an empty collection; retain and compare its contents
-        # normally once populated, while preserving older table inventories.
+        # Treat tables introduced by later migrations as empty in older copies.
+        # Tables that already exist still have every row compared.
         result.setdefault("creative_projects", [])
         result.setdefault("studio_materials", [])
         result.setdefault("studio_revisions", [])
+        result.setdefault("mcp_credentials", [])
+        result.setdefault("mcp_operations", [])
+        result.setdefault("mcp_mutation_receipts", [])
         return result
 
 
@@ -130,6 +140,230 @@ def test_prepare_publish_preserves_all_rows_cookie_agents_jobs_and_artifact(save
     with control_session_factory()() as session:
         assert authenticate(session, token) is not None
     assert "synthetic upgrade account password" not in json.dumps(result)
+
+
+def test_desktop_upgrade_keeps_enabled_mcp_credential_grants_and_operation(saved):
+    from app.db import utcnow
+    from app.mcp_credentials import ENABLED_KEY, rotate
+    from app.mcp_credentials import authenticate as authenticate_mcp
+    from app.models import IntegrationCredential, McpOperation, Run, Setting
+    from sqlalchemy import select
+
+    root, identity, _ = saved
+    path = root / "db/ai-station.sqlite"
+    with control_session_factory()() as session:
+        conversation = session.scalar(select(Conversation))
+        credential = IntegrationCredential(
+            owner_id=conversation.owner_id, name="Upgrade fixture", profile="custom", capabilities=["text"]
+        )
+        token = rotate(credential, None, utcnow())
+        session.add_all([credential, Setting(key=ENABLED_KEY, value={"enabled": True})])
+        session.flush()
+        conversation.mcp_integration_id = credential.id
+        run = session.scalar(select(Run))
+        run.task.owner_id = run.owner_id = conversation.owner_id
+        run.task.conversation_id = run.conversation_id = conversation.id
+        receipt = McpOperation(
+            integration_id=credential.id,
+            task_id=run.task_id,
+            run_id=run.id,
+            conversation_id=conversation.id,
+            tool="chat",
+            request_hash="b" * 64,
+        )
+        session.add(receipt)
+        session.commit()
+        credential_id, operation_id, conversation_id = credential.id, receipt.id, conversation.id
+        assert authenticate_mcp(session, token, accounts_active=True).id == credential_id
+    reset_engine()
+    engine = create_engine(URL.create("sqlite", database=str(path)))
+    try:
+        with engine.begin() as connection:
+            config = alembic_config()
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0050")
+    finally:
+        engine.dispose()
+
+    before = rows(path)
+    result = prepare(saved)
+    assert rows(root / result["backup_relative"]) == before
+    assert upgrade.publish(root, identity)["phase"] == "applied"
+    after = rows(path)
+    assert before.pop("alembic_version") == [("0050",)]
+    assert after.pop("alembic_version") == [(HEAD,)]
+    # Revision 0052 backfills the label of the integration that owns this conversation.
+    [old_conversation] = before["conversations"]
+    assert old_conversation[-1] is None
+    before["conversations"] = [(*old_conversation[:-1], "Upgrade fixture")]
+    assert after == before
+    migrate()
+    with control_session_factory()() as session:
+        grant = authenticate_mcp(session, token, accounts_active=True)
+        assert grant is not None and grant.id == credential_id and grant.capabilities == {"text"}
+        assert session.get(McpOperation, operation_id).conversation_id == conversation_id
+        assert session.get(Conversation, conversation_id).mcp_integration_id == credential_id
+        assert session.get(Conversation, conversation_id).mcp_integration_name == "Upgrade fixture"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("baseline", ["0050", "0051"], ids=["before-memory-grant", "with-memory-grant"])
+async def test_mcp_sdk_recovers_its_operation_across_desktop_package_upgrade(
+    saved, private_app, monkeypatch, baseline
+):
+    pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
+    import base64
+    from contextlib import asynccontextmanager
+
+    import httpx2
+    from app.config import clear_settings_cache
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    monkeypatch.setenv("AI_STATION_PORT", "8791")
+    clear_settings_cache()
+    root, identity, _ = saved
+    origin = "http://127.0.0.1:8791"
+    endpoint = origin + "/mcp"
+    settings_url = "/api/mcp/settings"
+    memory_granted = baseline == "0051"
+    grants = ["artifacts", "personal_memory", "text"] if memory_granted else ["artifacts", "text"]
+    record = b"Benign evidence from the desktop lifecycle fixture."
+    upload = {
+        "kind": "document",
+        "filename": "desktop-evidence.txt",
+        "data_base64": base64.b64encode(record).decode("ascii"),
+        "idempotency_key": "desktop-upgrade-upload",
+    }
+
+    @asynccontextmanager
+    async def connect(token):
+        async with (
+            httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=private_app),
+                headers={"Authorization": f"Bearer {token}"},
+            ) as transport,
+            streamable_http_client(endpoint, http_client=transport) as (read, write),
+            ClientSession(read, write, read_timeout_seconds=5) as sdk,
+        ):
+            assert (await sdk.initialize()).server_info.name == "ai-station"
+            yield sdk, transport
+
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=private_app), base_url=origin
+    ) as browser:
+        async with private_app.router.lifespan_context(private_app):
+            (
+                await browser.post(
+                    "/api/auth/login",
+                    json={"username": "Owner", "password": "synthetic upgrade account password"},
+                )
+            ).raise_for_status()
+            settings = (await browser.get(settings_url)).raise_for_status().json()
+            assert settings["enabled"] is False and settings["endpoint"] == endpoint
+            (await browser.put(settings_url, json={"enabled": True})).raise_for_status()
+            credential = (
+                (
+                    await browser.post(
+                        "/api/mcp/credentials",
+                        json={
+                            "name": "Desktop preview client",
+                            "profile": "custom",
+                            "capabilities": grants,
+                        },
+                    )
+                )
+                .raise_for_status()
+                .json()
+            )
+            async with connect(credential["token"]) as (sdk, _):
+                capabilities = (await sdk.call_tool("get_capabilities", {})).structured_content
+                assert capabilities["capabilities"] == grants
+                saved_file = await sdk.call_tool("upload_artifact", upload)
+                assert not saved_file.is_error
+                artifact_id = saved_file.structured_content["id"]
+                args = {
+                    "message": "Keep this operation pending through the upgrade.",
+                    "preferences": {"model": "fixture"},
+                    "input_artifact_ids": [artifact_id],
+                    "idempotency_key": "desktop-upgrade-retry",
+                }
+                result = await sdk.call_tool("chat", args)
+                assert not result.is_error, result.structured_content
+                accepted = result.structured_content
+                assert accepted["status"] == "queued"
+
+            preceding_token = None
+            if memory_granted:
+                preceding_token = credential["token"]
+                integration_id = credential["credential"]["id"]
+                rotated = (
+                    (await browser.post(f"/api/mcp/credentials/{integration_id}/rotate"))
+                    .raise_for_status()
+                    .json()
+                )
+                assert rotated["credential"]["id"] == integration_id
+                assert rotated["token"] != preceding_token
+                credential = rotated
+
+        reset_engine()
+        path = root / "db/ai-station.sqlite"
+        engine = create_engine(URL.create("sqlite", database=str(path)))
+        try:
+            with engine.begin() as connection:
+                config = alembic_config()
+                config.attributes["connection"] = connection
+                command.downgrade(config, baseline)
+        finally:
+            engine.dispose()
+        prepared = prepare(saved)
+        assert rows(root / prepared["backup_relative"])["alembic_version"] == [(baseline,)]
+        assert upgrade.publish(root, identity)["phase"] == "applied"
+
+        async with (
+            private_app.router.lifespan_context(private_app),
+            connect(credential["token"]) as (sdk, http),
+        ):
+            settings = (await browser.get(settings_url)).raise_for_status().json()
+            assert settings["enabled"] and settings["operational"]
+            assert settings["endpoint"] == endpoint and settings["credentials"] == [credential["credential"]]
+            grants_after = await sdk.call_tool("get_capabilities", {})
+            assert not grants_after.is_error and grants_after.structured_content["capabilities"] == grants
+            if preceding_token is not None:
+                retired = await http.get(endpoint, headers={"Authorization": f"Bearer {preceding_token}"})
+                assert retired.status_code == 401
+            status = await sdk.call_tool("get_status", {"operation_id": accepted["operation_id"]})
+            assert not status.is_error
+            assert status.structured_content == accepted
+            replay = await sdk.call_tool("chat", args)
+            assert not replay.is_error and replay.structured_content == accepted
+            repeated_upload = await sdk.call_tool("upload_artifact", upload)
+            assert not repeated_upload.is_error
+            assert repeated_upload.structured_content == saved_file.structured_content
+            conflicting_upload = await sdk.call_tool("upload_artifact", {**upload, "filename": "other.txt"})
+            assert conflicting_upload.is_error and conflicting_upload.structured_content["status_code"] == 409
+            listed = await sdk.call_tool("list_artifacts", {"kind": "text"})
+            assert not listed.is_error
+            assert [item["id"] for item in listed.structured_content["artifacts"]] == [artifact_id]
+            original = await sdk.call_tool(
+                "get_artifact", {"artifact_id": artifact_id, "delivery": "download"}
+            )
+            assert not original.is_error
+            url = original.structured_content["download_url"]
+            assert url == f"{endpoint}/artifacts/{artifact_id}"
+            assert (await http.get(url)).raise_for_status().content == record
+
+            conversation = f"/api/chat/conversations/{accepted['conversation_id']}"
+            view = (await browser.get(conversation)).raise_for_status().json()
+            assert view["mcp_integration_name"] == "Desktop preview client"
+            assert view["personal_memory"] is memory_granted
+            assert view["personal_memory_available"] is memory_granted
+            (await browser.put(settings_url, json={"enabled": False})).raise_for_status()
+            assert (await http.post(endpoint, json={})).status_code == 401
+            assert (await http.get(url)).status_code == 401
+            assert (await browser.get(conversation)).raise_for_status().json() == view
+            browser_file = await browser.get(f"/api/artifacts/{artifact_id}/file")
+            assert browser_file.raise_for_status().content == record
 
 
 def test_existing_same_filesystem_upgrade_keeps_its_request_and_staging_layout(saved):

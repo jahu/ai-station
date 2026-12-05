@@ -5,10 +5,19 @@ from sqlalchemy import inspect, select
 from app.models import Artifact, Run, User
 
 
+def station_backup_artifact():
+    runs = Run.__table__.alias("backup_source")
+    # Backup reports live in the Library's normal artifact directory.
+    return Artifact.relative_path.startswith("backups/", autoescape=True) | (
+        select(runs.c.id)
+        .where(runs.c.id == Artifact.run_id, runs.c.executor_type == "sqlite_backup")
+        .exists()
+    )
+
+
 def artifact_access(user_id):
     """A demoted owner must not keep access to other users through an old backup."""
     users = User.__table__.alias("backup_reader")
-    runs = Run.__table__.alias("backup_source")
     administrator = (
         select(users.c.id)
         .where(
@@ -19,14 +28,7 @@ def artifact_access(user_id):
         )
         .exists()
     )
-    # Uploads have no Run. EXISTS stays false for NULL run_id even when backup
-    # Runs exist; NOT(NULL IN populated_query) would hide ordinary member files.
-    backup = Artifact.relative_path.startswith("backups/", autoescape=True) | (
-        select(runs.c.id)
-        .where(runs.c.id == Artifact.run_id, runs.c.executor_type == "sqlite_backup")
-        .exists()
-    )
-    return ~backup | administrator
+    return ~station_backup_artifact() | administrator
 
 
 def require_administrator(session, run=None):

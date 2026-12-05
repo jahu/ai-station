@@ -20,7 +20,7 @@ from ai_station_runner.speech_environment import (
 
 PROFILE = "wan22-svi-pro-q4-linux-x86-64-python312-v1"
 RECIPE = Path(__file__).with_name("recipes") / (PROFILE + ".json")
-BASE_MANIFEST = "13014b57a58c515483d8528a1fc2cb81a39bb698e6962a8cc606081d13314386"
+BASE_MANIFEST = "d45f97ac53a2eda86f2c4b0e4765e940bd653b246ec64b28bb05b69ee6f6b2cf"
 # Release admission policy; complete native setup and resource readiness are still required.
 QUALIFIED = True
 ROLES = frozenset(

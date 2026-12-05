@@ -186,6 +186,8 @@ the configured model server determines its own inference capacity.
 
 A claim is an `UPDATE ... WHERE status = 'queued'` under SQLite `IMMEDIATE` transactions. Exactly one worker can win. The claim sets `worker_id`, `claimed_at`, and `lease_expires_at`.
 
+When a dependency requires success and the prerequisite ends unsuccessfully, the worker closes the dependent Run's pending approval. The dependent Run records a prerequisite failure, or is canceled when all its unsuccessful prerequisites were canceled. The browser rejects approval grants for a blocked Run. Observation-only dependencies can proceed after a prerequisite fails.
+
 The worker refreshes the lease on runs it is actively handling. The interval is `AI_STATION_HEARTBEAT_SECONDS`. The lease length is `AI_STATION_LEASE_SECONDS`. `GET /api/system/status` lists held leases and expired-lease counts for inspection. System shows registered workers as one keyboard sequence (arrows, Home, End) with unique Worker names; there is no inspectable heartbeat Run. Held leases are a separate sequence (arrows, Home, End, Enter inspects the Run) with unique Inspect names. That endpoint never recovers, requeues or restores; the next worker tick still runs `recover_stale`.
 
 ## Recovery policy

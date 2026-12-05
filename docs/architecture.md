@@ -1026,6 +1026,14 @@ Saved project test/lint/build commands now run through the worker and a managed 
 
 ## Conversation orchestration
 
+The [MCP server](mcp.md) runs as a Streamable HTTP route in the control plane.
+It authenticates an integration before entering the existing owner scope and
+submits through the unified conversation controller. The same transaction saves
+the canonical Task and Run with an integration-scoped operation receipt. Polling
+uses read projections of the canonical graph. Library operations reuse the same
+artifact storage. The controller freezes the integration's capability grants and
+applies them at both tool selection and dispatch.
+
 The default entry point is the [platform assistant](orchestrator.md). Dedicated workspaces remain available. Conversation intent is compiled into typed capability actions, dispatched as ordinary Runs, and projected back into the conversation with live state and artifacts. Coding review in that conversation and on the Run inspector lists files as a keyboard listbox that shows only the selected patch, labels cumulative diffs against the task base, lists saved validation commands from that validation Run with unique Command names, and links the stored patch artifact without changing commit or publication permissions. There is no inspectable validation-command child Run. That file list reuses the shared list keyboard; Enter does not open a Run. Repository exploration steps use the same sequence with unique Step names and do not invent an exploration Run. Explicit assistant file checkboxes reuse that sequence with unique Edit file names; Space or Enter removes the focused path and does not enqueue a coding Run. Staged Chat text attachments and assistant image references reuse that list keyboard with unique Attachment and Image reference names; Remove and reorder stay on the selected item and Enter does not send. Saved Chat transcript attachments are a nested sequence with unique Saved attachment names; Enter opens the selected file and does not inspect a Run. Images workspace sources use the same sequence with unique Source names; Enter does not queue a photo Run. The assistant shares domain services with workspaces; it cannot bypass their permissions, resource scheduling or native boundaries.
 
 ## Owned llama.cpp instances

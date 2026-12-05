@@ -352,7 +352,10 @@ def update_user(session: Session, actor: Principal, user_id: str, *, enabled: bo
         raise AccountError(409, "At least one enabled administrator is required")
     # Revocation on either role change prevents stale privileged principals.
     if user.enabled != enabled or user.is_admin != is_admin:
+        from app.mcp_credentials import revoke_account_credentials
+
         revoke_sessions(session, user.id)
+        revoke_account_credentials(session, user.id, actor.user_id)
         stop_account_work(session, user.id)
     user.enabled, user.is_admin = enabled, is_admin
     _audit(session, "account.updated", user, actor)

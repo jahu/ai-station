@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -85,7 +85,7 @@ def choice(session, identifier):
         raise HTTPException(422, "Choose an installed compatible image model") from exc
     row = session.get(ModelDefinition, identifier)
     file = session.get(ModelFile, row.file_id) if row and row.file_id else None
-    metadata = (row.metadata_json or {}).get("image") if row else None
+    metadata = row.metadata_fields.get("image") if row else None
     if row is None or row.category != "image" or not isinstance(metadata, dict):
         raise HTTPException(422, "Image model definition is unavailable")
     backend = metadata.get("backend")
@@ -169,9 +169,20 @@ def frozen_model(session, identifier, mode):
     return selected, snapshot
 
 
+def same_model(first, second):
+    if first is None or second is None:
+        return first is second
+    return (
+        isinstance(first, dict)
+        and isinstance(second, dict)
+        and {key: value for key, value in first.items() if key != "name"}
+        == {key: value for key, value in second.items() if key != "name"}
+    )
+
+
 def resolve_request(session, body):
     """Resolve defaults before queuing; explicit legacy backend callers keep authority."""
-    from app.image_schema import ImageRequest
+    from app.image_schema import ImageModelLimitError, ImageRequest
 
     automatic = None
     if body.model_selection == "auto":
@@ -224,7 +235,11 @@ def resolve_request(session, body):
         values["model_id"] = snapshot["definition_id"]
     try:
         resolved = ImageRequest.model_validate(values)
-    except ValueError as exc:
+    except ValidationError as exc:
+        for issue in exc.errors(include_input=False):
+            limit = issue.get("ctx", {}).get("error")
+            if isinstance(limit, ImageModelLimitError):
+                raise HTTPException(422, str(limit)) from exc
         raise HTTPException(422, "Selected image model is incompatible with these parameters") from exc
     resolved._selection = automatic
     return resolved, snapshot
@@ -268,7 +283,7 @@ def image_choices(session: DB):
     for row in session.scalars(
         select(ModelDefinition).where(ModelDefinition.category == "image").order_by(ModelDefinition.name)
     ):
-        if isinstance(row.metadata_json.get("image"), dict):
+        if isinstance(row.metadata_fields.get("image"), dict):
             items.append(choice(session, row.id))
     return {"items": items, "defaults": defaults(session)}
 

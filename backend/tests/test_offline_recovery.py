@@ -373,7 +373,18 @@ def test_migration_receives_only_the_private_connection_and_supports_known_ances
 
 
 def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_old_tokens(backup):
-    from app.models import Approval, ResourceLock, RunEvent, RuntimeInstance, Setting, StationNode, WorkerRow
+    from app.db import utcnow
+    from app.mcp_credentials import ENABLED_KEY, enabled, operator_binding, rotate
+    from app.models import (
+        Approval,
+        IntegrationCredential,
+        ResourceLock,
+        RunEvent,
+        RuntimeInstance,
+        Setting,
+        StationNode,
+        WorkerRow,
+    )
     from app.operator_auth import save_secret, verify_password
     from sqlalchemy import URL, create_engine, select
     from sqlalchemy.orm import Session
@@ -386,8 +397,14 @@ def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_ol
     try:
         with Session(engine) as session:
             save_secret(session, "old-backup-password")
+            integration = IntegrationCredential(
+                name="Backup fixture", profile="custom", capabilities=["text"]
+            )
+            rotate(integration, operator_binding(session), utcnow())
             session.add_all(
                 [
+                    integration,
+                    Setting(key=ENABLED_KEY, value={"enabled": True}),
                     Setting(key="operator_session", value={"token_hash": "old"}),
                     Setting(key="operator_session:stale", value={"token_hash": "stale"}),
                     Setting(key="operator_login_budget", value={"attempts": ["old"]}),
@@ -419,6 +436,7 @@ def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_ol
             "runs_interrupted": 1,
             "sessions_revoked": 2,
             "node_tokens_revoked": 1,
+            "integration_tokens_revoked": 1,
             "approvals_denied": 1,
             "operator_password_reset": False,
             "automatic_replay": False,
@@ -426,6 +444,8 @@ def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_ol
         with Session(engine) as session:
             assert verify_password(session, "current-operator-password")
             assert not verify_password(session, "old-backup-password")
+            assert not enabled(session)
+            assert session.scalar(select(IntegrationCredential)).revoked_at is not None
             assert session.get(Setting, "operator_login_budget").value == {"attempts": ["current"]}
             assert not [s for s in session.scalars(select(Setting)) if s.key.startswith("operator_session")]
             agent = session.query(Agent).one()
