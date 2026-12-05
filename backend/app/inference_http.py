@@ -1,5 +1,6 @@
 """OpenAI-compatible ingress over AI Station's existing private access transport."""
 
+import asyncio
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
@@ -11,7 +12,7 @@ from app.mcp_credentials import INFERENCE_TOKEN_PATTERN
 from app.mcp_http import origin_for, require_request_authority
 
 router = APIRouter(prefix="/v1", tags=["Managed inference"])
-_PATHS = frozenset({"/v1/models"})
+_PATHS = frozenset({"/v1/models", "/v1/chat/completions"})
 
 
 def is_inference_surface(path):
@@ -106,3 +107,79 @@ async def models(request: Request):
     except HTTPException as error:
         return ingress_failure(request_id, error)
     return JSONResponse(data, headers=headers_for(request_id))
+
+
+def authorize_inference(request):
+    token = bearer(request)
+    with control_session_factory()() as session:
+        read_projection(session)
+        origin_for(request, control=session)
+        if authenticate(session, token, accounts_active=account_mode(request)) is None:
+            raise HTTPException(401, "An active inference credential is required")
+    return token
+
+
+async def completion_body(request):
+    from ai_station_runner.inference_contract import MAX_BODY_BYTES, ChatCompletion
+    from pydantic import ValidationError
+    from starlette.concurrency import run_in_threadpool
+    from starlette.requests import ClientDisconnect
+
+    from app.inference_admission import AdmissionError
+
+    if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
+        raise AdmissionError(415, "unsupported_content_type", "Send an application/json body")
+    length = request.headers.get("content-length")
+    if length is not None and (len(length) > 10 or not length.isascii() or not length.isdecimal()):
+        raise AdmissionError(400, "invalid_body_length", "Invalid request body size")
+    if length is not None and int(length) > MAX_BODY_BYTES:
+        raise AdmissionError(413, "body_too_large", "The inference body exceeds 8 MiB")
+    try:
+        data = bytearray()
+        async with asyncio.timeout(10):
+            async for chunk in request.stream():
+                data.extend(chunk)
+                if len(data) > MAX_BODY_BYTES:
+                    raise AdmissionError(413, "body_too_large", "The inference body exceeds 8 MiB")
+    except TimeoutError:
+        raise AdmissionError(
+            408, "body_timeout", "The inference request body did not arrive in time"
+        ) from None
+    except ClientDisconnect:
+        raise AdmissionError(499, "request_canceled", "The inference client disconnected") from None
+    try:
+        return await run_in_threadpool(ChatCompletion.model_validate_json, data)
+    except ValidationError as error:
+        # Never include Pydantic's input/context, potentially entire private messages.
+        problem = error.errors(include_url=False, include_context=False, include_input=False)[0]
+        field = str(problem["loc"][0]) if problem["loc"] else "request"
+        if field not in ChatCompletion.model_fields:
+            field = "request"
+        raise AdmissionError(
+            400, "invalid_request", f"Unsupported or invalid {field}. Check the model request format."
+        ) from None
+
+
+@router.post("/chat/completions")
+async def chat_completions(request: Request):
+    from app.inference_admission import AdmissionError
+    from app.inference_service import complete
+
+    request_id = str(uuid4())
+    try:
+        token = await require_request_authority(request, lookup=authorize_inference)
+    except HTTPException as error:
+        return ingress_failure(request_id, error)
+    try:
+        body = await completion_body(request)
+        return await complete(
+            request, body, token, accounts_active=account_mode(request), headers=headers_for(request_id)
+        )
+    except AdmissionError as error:
+        return error_response(
+            request_id,
+            error.status,
+            str(error),
+            error.code,
+            retry_after=1 if error.status in {429, 503} else None,
+        )

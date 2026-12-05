@@ -191,6 +191,7 @@ def preset(instance):
         **fields(meta),
         gpus=meta["gpus"],
         gpu_identities=meta.get("gpu_identities"),
+        managed_inference=meta.get("managed_inference", False),
         context_size=meta["context_size"],
         cache_type=meta.get("cache_type", "f16"),
         projector_file_id=meta.get("projector_file_id"),
@@ -373,7 +374,11 @@ class LlamaResumeConsumerExecutor:
             # I/O under the Task lock. The normal native load rechecks admission,
             # file observation and context fit before any process is dispatched.
             load = enqueue_load(
-                LoadModel.model_validate(p["preset"]), session, task=run.task, _fitted_context=True
+                LoadModel.model_validate(p["preset"]),
+                session,
+                task=run.task,
+                _fitted_context=True,
+                inference_policy=old.metadata_json.get("inference_policy"),
             )
             load.metadata_json = {**load.metadata_json, "runtime_handoff_resume_id": run.id}
             instance = session.get(RuntimeInstance, load.parameters["instance_id"])

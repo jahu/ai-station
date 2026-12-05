@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import case, select, update
 from sqlalchemy.orm import Session, aliased
 
 from app.config import get_settings
@@ -194,7 +194,15 @@ def claim_next(session: Session, worker_id: str) -> Run | None:
             dispatch_allowed(),
             internal_claim_allowed(),
         )
-        .order_by(Run.queued_at, Run.created_at)
+        .order_by(
+            case(
+                (Run.queued_at <= now - timedelta(seconds=15), 0),
+                (Run.parameters["inference_policy"]["priority"].as_string() == "interactive", 1),
+                else_=2,
+            ),
+            Run.queued_at,
+            Run.created_at,
+        )
         .limit(1)
     )
     if candidate is None:

@@ -155,3 +155,17 @@ def test_reconfiguring_endpoint_rechecks_queued_but_preserves_active_revision(ga
                 session, session.get(InferenceRequest, queued_id), identity_for(session, token), now=utcnow()
             )
         assert (error.value.status, error.value.code) == (409, "endpoint_changed")
+
+
+def test_age_prevents_interactive_admission_from_jumping_older_work():
+    with control_session_factory()() as session:
+        early = create_first_party(session, "llamacpp:other")
+        early.queued_at = utcnow() - timedelta(seconds=3)
+        interactive = create_first_party(session, "llamacpp:fixture")
+        interactive.parameters = {**interactive.parameters, "inference_policy": {"priority": "interactive"}}
+        assert claim_next(session, "test-worker").id == interactive.id
+        old = create_first_party(session, "llamacpp:older")
+        old.queued_at = utcnow() - timedelta(seconds=16)
+        later = create_first_party(session, "llamacpp:fixture")
+        later.parameters = {**later.parameters, "inference_policy": {"priority": "interactive"}}
+        assert claim_next(session, "test-worker").id == old.id

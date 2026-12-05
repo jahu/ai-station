@@ -68,3 +68,25 @@ def test_binding_rejects_reenumeration_and_device_loss():
         verify_cuda_binding(
             [7, 2], ["GPU-B", "GPU-A"], {"gpus": [{**first, "index": 7}, {**second, "index": 2}]}
         )
+
+
+def test_existing_reservation_remaps_to_the_current_index_without_releasing_its_original_key():
+    from app.db import control_session_factory
+    from app.resources import active_locks, record_gpu_binding, reserve_gpu
+    from app.runs import create_run, create_task
+
+    original = {"gpus": [{"index": 3, "uuid": "GPU-first"}, {"index": 9, "uuid": "GPU-second"}]}
+    changed = {"gpus": [{"index": 9, "uuid": "GPU-first"}, {"index": 3, "uuid": "GPU-second"}]}
+    with control_session_factory()() as session:
+        task = create_task(session, title="GPU resource fixture", prompt="", capability="test")
+        run = create_run(
+            session, task, run_type="test", capability="test", executor_type="test", requested_gpu="3"
+        )
+        assert reserve_gpu(session, run, [3, 9]) == "3"
+        record_gpu_binding(run, original)
+        session.commit()
+        assert active_locks(session, original) == {"gpu:3"}
+        assert active_locks(session, changed) == {"gpu:3", "gpu:9"}
+        run.metadata_json = {"dispatch_attempted": True}
+        record_gpu_binding(run, changed)
+        assert run.allocated_resources["gpu_identity_by_index"] == {"3": "GPU-first"}

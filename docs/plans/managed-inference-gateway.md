@@ -56,8 +56,8 @@ installation, existing Hermes profiles/messaging or unrelated services for this 
 | Stage | Intended result | Progress |
 |---|---|---|
 | M1 Preflight | MCP baseline, dependency and host inventory, verified tools | Base and initial boundaries verified. MCP baseline recorded below. |
-| M2 Shared ownership | Stable hardware mapping, common admission/leases, lifecycle, fairness and recovery | Stable CUDA identity and SQLite one-slot admission are verified in simulations. Native request completion proof, placement and active lock reconciliation remain open. |
-| M3 Gateway | Managed definitions, scoped discovery and genuine OpenAI inference/stream/embeddings | Migration 0053, alias administration, isolated scopes and authenticated discovery implemented. Request admission and inference transport pending. |
+| M2 Shared ownership | Stable hardware mapping, common admission/leases, lifecycle, fairness and recovery | Stable CUDA identity, dynamic placement, reserved-device filtering and SQLite slot admission tested. Native completion receipts and one physical CUDA load/reuse/unload verified. Multi-workload and recovery qualification pending. |
+| M3 Gateway | Managed definitions, scoped discovery and genuine OpenAI inference/stream/embeddings | Alias administration, scoped discovery and Chat Completions implemented. Real OpenAI SDK cold/warm, streaming and tool round trip passed. Embeddings and broader protocol qualification pending. |
 | M4 Security | Transport/auth, privacy, quotas, local-only execution, race and negative tests | Pending. |
 | M5 Product UI | Setup/diagnostics and safe Hermes profile export | Pending. |
 | M6 Interoperability | SDK, Hermes main/auxiliary profiles, local UI, MCP artifacts and restart | Pending. |
@@ -80,23 +80,23 @@ HTTP/SDK transports and real hardware results will be recorded separately.
 
 | Scenario | Verification needed |
 |---|---|
-| A01 | Partial protocol: authorized discovery includes an enabled unloaded alias. Real SDK and lazy startup pending. |
+| A01 | Verified on Linux CUDA: OpenAI SDK discovered unloaded test-local, a worker loaded it on demand, and it returned BINGO. |
 | A02 | Installed Hermes on isolated local profile, actual managed model route |
-| A03 | Native tool call, execution in client, accepted result and continuations |
+| A03 | Partial: real native add tool round trip through OpenAI SDK, with function executed in the client. Repeat with actual Hermes. |
 | A04 | Restricted single device inference → real image → same alias inference |
 | A05 | Physical multi-device model and equivalent real tool/media sequence |
 | A06 | Disjoint feasible allocations on large/asymmetric inventory; distinguish physical and simulated |
 | A07 | Local Hermes UI → MCP chat → durable media → retrieved/renderable artifact → local continuation |
 | A08 | Non-preemptible media exhausts capacity; bounded wait/failure without process termination |
 | A09 | Reserved resources, priority and aging without starvation |
-| A10 | Partial: separate SQLite connections cannot claim one ready runtime simultaneously. Cold-start coalescing pending. |
-| A11 | Partial: expired or unconfirmed active requests retain the slot and stop/worker admission respects it. Real response draining and native confirmation pending. |
+| A10 | Partial: separate SQLite connections cannot claim one ready runtime simultaneously. Four SDK requests reused one loaded Runtime. Simultaneous cold-start qualification still pending. |
+| A11 | Partial: expired/unconfirmed requests retain occupancy. Native streaming emits a completion receipt after confirmed idle; verify real disconnect and recovery. |
 | A12 | Queued/loading/partial-stream failures leave no unsafe capacity or false success |
 | A13 | Partial: revision conflict and stable alias tested; in-flight frozen snapshot pending. |
 | A14 | Unavailable local model fails or waits; no hidden fallback |
 | A15 | Partial: independent inference/MCP switches and token types, exact endpoint grants, account isolation, revocation and HTTP Host/Origin checks tested. Resource limits, payload validation and MCP local-only audit pending. |
 | A16 | Isolated restart persistence, reconciliation, subsequent on-demand inference |
-| A17 | Independent OpenAI SDK contract including streaming tool deltas and errors |
+| A17 | Partial: real OpenAI SDK discovery, non-streaming, streaming usage and native tool round trip. Streaming tool round trip and auxiliary features need physical verification. |
 | A18 | Scoped network isolation proof with actual local inference and real MCP media |
 | A19 | Qualified CPU/hybrid behavior and explicit unsupported-device errors |
 | A20 | Partial simulation: 0/1/2/3/4/8/16/23 devices, uneven capacity, disjoint groups, permutation, stale binding rejected by worker and Runner. Reconciliation of active allocations and mixed workloads pending. |
@@ -118,3 +118,13 @@ HTTP/SDK transports and real hardware results will be recorded separately.
 - Migration `0054` adds metadata-only request tickets in the existing SQLite authority. An active or draining ticket blocks first-party claims for the same runtime and idle eviction, and makes desktop updates wait. Tickets expire before admission, and claimed leases retain occupancy until cleanup is confirmed. Alias changes reject waiting requests with a revision conflict, while an active request retains its admitted revision. The separate-connection race test acquires a single runtime slot exactly once.
 - `backend/tests/test_inference_admission.py backend/tests/test_llama.py backend/tests/test_inference_settings.py` → 61 passed. `host-runner/tests/test_inference_contract.py` → 21 passed, including tool call history, input limits, verified image decoding and arbitrary path/URL rejection. Ruff check and formatting passed for backend, Runner, scripts and packaging.
 - The installed pinned Docker image identifies llama.cpp source `aa39d7a3e145a88202793a89462d65e94a5fc25f`. Its [native server routes](https://github.com/ggml-org/llama.cpp/blob/aa39d7a3e145a88202793a89462d65e94a5fc25f/tools/server/server.cpp) expose a chat input token counting route, and its [server documentation](https://github.com/ggml-org/llama.cpp/blob/aa39d7a3e145a88202793a89462d65e94a5fc25f/tools/server/README.md) defines slot state. Use pinned-runtime counting and confirmed generation completion where these features are supported. This source inspection is not inference qualification.
+
+### First physical CUDA qualification
+
+- Isolated Linux deployment: separate SQLite and data root under a task-owned temporary directory, loopback Uvicorn, independent worker and private Runner Unix socket. Existing installed Qwen3.5 9B Q6_K GGUF and pinned CUDA llama.cpp image, no new model weights. OpenAI Python SDK 2.54.0 in a disposable venv, retries disabled. This run used the actual local services over HTTP, the native runner and Docker.
+- Authenticated discovery found the enabled alias before any Runtime existed. Cold completion: 25.876 s end to end, including 25.525 s queue/startup and 0.281 s recorded inference. Result `BINGO`, 21 input and 4 output tokens.
+- Warm streaming: 0.205 s to first visible SDK token, 0.502 s end to end. Server measured 0.141 s to first output during inference, 12 output tokens and 0.439 s inference. One owned runtime served all four requests. The client received a native `add` function call, executed it, returned its tool result and received 42.
+- Actual single-device VRAM sample during load: 6,893 MiB used versus 567 MiB before the run. The ordinary stop Run succeeded, removed the caller-owned Docker runtime and left zero active resource reservations in the smoke database. Post-test GPU baseline was 547 MiB. This checks one device of a physical two-device host. It does not qualify multi-device inference, Hermes, MCP media, or offline orchestration.
+- First smoke attempt was rejected before load by the typed model-inspection permission contract. The verified registry lookup now uses the existing internal `filesystem_read` and `manage_models` operation; the bearer does not receive those permissions. Re-run succeeded.
+- Focused validation: native stack and gateway tests → 178 passed. Resource-policy and media/handoff coverage → 65 passed. Stable binding projection and gateway/resource regressions → 68 passed. The repository-wide check is a separate running verification, not a pass.
+- Next acceptance work: qualified auxiliary embeddings, endpoint Settings and Hermes profile export, real Hermes with MCP media and local-only enforcement, multi-device contention/disconnect evidence, remaining security and deployment audit.

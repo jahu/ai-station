@@ -8,6 +8,8 @@ import time
 from sqlalchemy.exc import OperationalError
 
 from app.db import control_session_factory, migrate, sqlite_busy, utcnow
+from app.inference_recovery import expire_residency
+from app.inference_recovery import recover as recover_inference
 from app.llama import reconcile
 from app.models import Setting
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
@@ -30,6 +32,9 @@ def main() -> None:
             scheduler_tick(session)
             session.commit()
             try:
+                recover_inference(session)
+                expire_residency(session)
+                session.commit()
                 reconcile(session, runner)
                 # Reconcile may finish with a read transaction (even no models).
                 # SQLite reserves its writer on BEGIN; never hold it over telemetry I/O.

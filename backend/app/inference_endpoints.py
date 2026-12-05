@@ -103,6 +103,7 @@ def model_source(session, config):
     """Resolve installed models through existing definitions without accepting paths."""
     from app.llama import LoadModel, loadable_model, vision_projector
     from app.model_definitions import preset_of
+    from app.model_selection import definition_id
 
     definition = session.get(ModelDefinition, str(config.model_definition_id))
     if definition is None or definition.status == "removed":
@@ -123,7 +124,7 @@ def model_source(session, config):
         ):
             raise HTTPException(422, "Use the context and cache type configured for the prepared CPU model")
         return definition, LoadModel.model_validate(
-            {**preset, "model_file_id": file.id, "model_definition_id": definition.id}
+            {**preset, "model_file_id": file.id, "model_definition_id": definition_id(definition)}
         )
     projector = vision_projector(session, file) if profile.vision else None
     if profile.vision and projector is None:
@@ -132,7 +133,11 @@ def model_source(session, config):
 
 
 def save(session, config: EndpointCreate | EndpointUpdate, *, endpoint=None):
+    from app.inference_resources import validate_reservation
+
     model_source(session, config)
+    if config.enabled:
+        validate_reservation(session, config.profile, endpoint.id if endpoint else None)
     if endpoint is None:
         if not isinstance(config, EndpointCreate):
             raise TypeError("Endpoint creation requires an alias")

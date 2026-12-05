@@ -196,3 +196,24 @@ def test_discovery_only_advertises_the_enabled_granted_alias_over_private_ingres
     monkeypatch.setenv("AI_STATION_LAN_HOST", "192.168.10.8")
     clear_settings_cache()
     assert public.get("/v1/models", headers=headers).status_code == 403
+
+
+def test_reserved_device_groups_reject_overlap_and_filter_by_identity(model_id):
+    from app.inference_resources import eligible_hardware
+
+    station = browser()
+    station.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+    profile = {"kind": "chat", "placement": "reserved", "device_identities": ["GPU-abc123"]}
+    first = station.post(ENDPOINTS, json=configuration(model_id, alias="reserved-one", profile=profile))
+    assert first.status_code == 201, first.text
+    conflict = station.post(ENDPOINTS, json=configuration(model_id, alias="reserved-two", profile=profile))
+    assert conflict.status_code == 409
+    hardware = {
+        "gpus": [{"index": 45, "uuid": "GPU-abc123"}, {"index": 2, "uuid": "GPU-other"}, {"index": 19}]
+    }
+    with control_session_factory()() as session:
+        assert eligible_hardware(session, hardware) is hardware
+    station.put(SETTINGS, json={"enabled": True}).raise_for_status()
+    with control_session_factory()() as session:
+        assert eligible_hardware(session, hardware)["gpus"] == [{"index": 2, "uuid": "GPU-other"}]
+        assert eligible_hardware(session, hardware, endpoint_id=first.json()["id"]) is hardware

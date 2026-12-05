@@ -1,0 +1,106 @@
+"""Reconcile abandoned request slots without assuming expiry means idleness."""
+
+from urllib.parse import urlencode
+
+from sqlalchemy import or_, select
+
+from app.db import read_projection, utcnow
+from app.inference_admission import ACTIVE, finish
+from app.models import InferenceRequest
+from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
+
+
+def recover(session, runner=None):
+    now = utcnow()
+    read_projection(session)
+    observations = list(
+        session.execute(
+            select(InferenceRequest.id, InferenceRequest.runtime_id, InferenceRequest.expires_at)
+            .where(
+                InferenceRequest.runtime_id.is_not(None),
+                InferenceRequest.state.in_(ACTIVE),
+                or_(InferenceRequest.state == "draining", InferenceRequest.expires_at <= now),
+            )
+            .order_by(InferenceRequest.expires_at)
+            .limit(4)
+        ).all()
+    )
+    session.commit()
+    runner = runner or RunnerClient(timeout=3)
+    for request_id, runtime_id, deadline in observations:
+        query = urlencode({"deadline": deadline.isoformat()})
+        try:
+            proof = runner.request("GET", f"/v1/llama/{runtime_id}/inference/{request_id}?{query}")
+        except (RunnerError, RunnerUnavailable):
+            continue
+        if proof.get("state") not in {"finished", "not_started", "gone", "idle"}:
+            continue
+        row = session.get(InferenceRequest, request_id)
+        if (
+            row is not None
+            and row.runtime_id == runtime_id
+            and row.expires_at == deadline
+            and row.state in ACTIVE
+        ):
+            canceled = row.state == "draining" and row.error_code == "client_disconnected"
+            finish(
+                session,
+                request_id,
+                "canceled" if canceled else "failed",
+                confirmed=True,
+                code=row.error_code or "request_interrupted",
+            )
+        session.commit()
+
+
+def expire_residency(session):
+    """Retire ordinary idle aliases using the existing ownership-checked stop Run."""
+    from datetime import timedelta
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+    from sqlalchemy import func
+
+    from app.inference_admission import pending
+    from app.inference_runtime import _owner_session
+    from app.llama import instances, request_stop
+    from app.models import Run, RuntimeInstance, User
+
+    now = utcnow()
+    for runtime in instances(session):
+        policy = runtime.metadata_json.get("inference_policy") or {}
+        seconds = policy.get("idle_timeout_seconds")
+        if runtime.status != "ready" or policy.get("residency") == "prefer_warm" or type(seconds) is not int:
+            continue
+        if session.scalar(
+            select(InferenceRequest.id)
+            .where(InferenceRequest.runtime_id == runtime.id, pending(now))
+            .limit(1)
+        ):
+            continue
+        loader = session.get(Run, runtime.metadata_json.get("load_run_id"))
+        if loader is None or loader.finished_at is None:
+            continue
+        last_gateway = session.scalar(
+            select(func.max(InferenceRequest.finished_at)).where(InferenceRequest.runtime_id == runtime.id)
+        )
+        last_internal = session.scalar(
+            select(func.max(Run.finished_at)).where(
+                Run.parameters["endpoint"].as_string() == runtime.endpoint
+            )
+        )
+        last_use = max(
+            value for value in (loader.finished_at, last_gateway, last_internal) if value is not None
+        )
+        if last_use + timedelta(seconds=seconds) > now:
+            continue
+        if loader.owner_id:
+            owner = session.get(User, loader.owner_id)
+            if owner is None or not owner.enabled or owner.bootstrap_pending:
+                continue
+        try:
+            with _owner_session(session, SimpleNamespace(owner_id=loader.owner_id)) as scoped:
+                request_stop(scoped, scoped.get(RuntimeInstance, runtime.id))
+        except HTTPException as error:
+            if error.status_code != 409:
+                raise

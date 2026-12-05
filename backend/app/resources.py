@@ -52,18 +52,45 @@ def resource_ready_condition(now):
     )
 
 
-def active_locks(session: Session) -> set[str]:
+def active_locks(session: Session, hardware=None) -> set[str]:
     # Physical availability is shared. Expose only resource keys, never another
     # account's Run IDs or workload data, and keep reservation in this transaction.
-    return set(
-        session.connection()
-        .execute(
-            select(ResourceLock.resource_key).where(
-                ResourceLock.released_at.is_(None), ResourceLock.resource_key.like("gpu:%")
-            )
-        )
-        .scalars()
+    statement = select(ResourceLock.resource_key).where(
+        ResourceLock.released_at.is_(None), ResourceLock.resource_key.like("gpu:%")
     )
+    connection = session.connection()
+    keys = set(connection.scalars(statement))
+    if not keys or hardware is None:
+        return keys
+    current = {row["uuid"]: row["index"] for row in hardware.get("gpus", []) if row.get("uuid")}
+    if not current:
+        return keys
+    owners = connection.execute(
+        select(ResourceLock.resource_key, Run.allocated_resources)
+        .join(Run, Run.id == ResourceLock.run_id)
+        .where(ResourceLock.released_at.is_(None), ResourceLock.resource_key.in_(keys))
+    )
+    for key, allocation in owners:
+        observation = (allocation or {}).get("gpu_identity_by_index") or {}
+        identity = observation.get(key.removeprefix("gpu:"))
+        if identity in current:
+            keys.add(f"gpu:{current[identity]}")
+    return keys
+
+
+def record_gpu_binding(run, hardware):
+    allocated = run.allocated_resources
+    if run.metadata_json.get("dispatch_attempted") and allocated.get("gpu_identity_by_index"):
+        return
+    indices = allocated.get("gpus") or [allocated.get("gpu")]
+    requested = {str(index) for index in indices if index is not None}
+    visible = {
+        str(row["index"]): row["uuid"]
+        for row in hardware.get("gpus", [])
+        if row.get("uuid") and str(row["index"]) in requested
+    }
+    if requested and set(visible) == requested:
+        run.allocated_resources = {**allocated, "gpu_identity_by_index": visible}
 
 
 def reserve_gpu(session: Session, run: Run, available: list[int]) -> str | None:

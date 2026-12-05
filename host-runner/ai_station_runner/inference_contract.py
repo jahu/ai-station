@@ -8,9 +8,10 @@ import io
 import json
 import re
 from typing import Annotated, Literal
+from uuid import UUID
 
 from PIL import Image
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 MAX_BODY_BYTES = 8 * 1024**2
 MAX_IMAGE_BYTES = 2 * 1024**2
@@ -283,6 +284,8 @@ class ChatCompletion(Contract):
 class OwnedCompletion(Contract):
     """The control plane supplies the exact admitted runtime context and token limit."""
 
+    request_id: UUID = Field(strict=False)
+    deadline: AwareDatetime = Field(strict=False)
     request: ChatCompletion
     context_size: int = Field(ge=512, le=262144)
     output_limit: int = Field(ge=1, le=262144)

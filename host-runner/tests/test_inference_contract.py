@@ -1,5 +1,7 @@
 import base64
 import io
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from ai_station_runner.inference_contract import ChatCompletion, OwnedCompletion
@@ -34,7 +36,13 @@ def test_stream_options_and_native_tool_history_round_trip():
     request = completion(
         messages=history, tools=[tool()], stream=True, stream_options={"include_usage": True}, max_tokens=50
     )
-    owned = OwnedCompletion(request=request, context_size=4096, output_limit=50)
+    owned = OwnedCompletion(
+        request_id=uuid4(),
+        deadline=datetime.now(UTC) + timedelta(seconds=60),
+        request=request,
+        context_size=4096,
+        output_limit=50,
+    )
     wire = owned.model_dump(mode="json", exclude_none=True, by_alias=True)
     assistant, result = wire["request"]["messages"][2:]
     assert assistant["tool_calls"][0]["function"]["arguments"] == arguments
@@ -71,7 +79,13 @@ def test_schema_does_not_allow_remote_resolution_and_owned_output_cannot_be_incr
             }
         )
     with pytest.raises(ValidationError, match="admitted context"):
-        OwnedCompletion(request=completion(max_tokens=32), context_size=4096, output_limit=64)
+        OwnedCompletion(
+            request_id=uuid4(),
+            deadline=datetime.now(UTC) + timedelta(seconds=60),
+            request=completion(max_tokens=32),
+            context_size=4096,
+            output_limit=64,
+        )
 
 
 def inline_image(fmt="PNG", size=(10, 10)):
