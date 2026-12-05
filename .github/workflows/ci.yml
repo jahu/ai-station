@@ -18,7 +18,7 @@ permissions:
   contents: read
 jobs:
   python:
-    if: inputs.operation == 'checks'
+    if: false # Diagnostic branch only: run the existing native job.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,14 +30,17 @@ jobs:
       - run: .venv/bin/pip install --no-deps -e backend -e host-runner
       - run: ./scripts/check.sh
   windows-contracts:
-    if: inputs.operation == 'checks'
+    if: inputs.operation == 'checks' && github.event.repository.private == false && github.repository == 'jahu/ai-station' && github.ref == 'refs/heads/diag/windows-guestupdate-b859bdb-312f91'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Native Windows PowerShell lifecycle contracts
         shell: powershell
         run: |
-          if ($PSVersionTable.PSEdition -ne 'Desktop' -or $PSVersionTable.PSVersion.Major -ne 5) { throw 'Use native Windows PowerShell 5.1 for these contracts.' }
+          if ($PSVersionTable.PSEdition -ne 'Desktop' -or $PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Use native Windows PowerShell 5.1 for these contracts.' }
+          Write-Host ('Native runtime: ' + $PSVersionTable.PSVersion)
           $tests = @('WindowsCompatibility', 'WindowsSupport', 'WslExecutable', 'StartupFailure', 'DesktopProcess', 'InstallFiles', 'UpdateCoordinator', 'GuestUpdate', 'NativeGuest', 'ReleaseChannel', 'UpdateBridge', 'AutomaticUpdate', 'NativeUpdateCompletion', 'NativeUpdateButtons', 'NativeStopRequest')
           foreach ($test in $tests) {
             # Fake native seams stay inside their own process; one contract must
@@ -46,7 +49,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Native contract failed: $test" }
           }
   frontend:
-    if: inputs.operation == 'checks'
+    if: false # Diagnostic branch only: run the existing native job.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +63,7 @@ jobs:
       - run: npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
         working-directory: frontend
   docker:
-    if: inputs.operation == 'checks'
+    if: false # Diagnostic branch only: run the existing native job.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
