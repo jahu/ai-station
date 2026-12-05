@@ -17,6 +17,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from app import __version__
 from app import studio_narration as studio_narration  # noqa: F401
@@ -65,6 +66,9 @@ from app.llama import router as llama_router
 from app.local_coding import router as local_coding_router
 from app.maintenance import router as maintenance_router
 from app.market_feeds import router as market_feed_router
+from app.mcp_http import install_routes as install_mcp_routes
+from app.mcp_http import is_mcp_surface, transport_lifespan
+from app.mcp_settings import router as mcp_settings_router
 from app.media_jobs import router as media_jobs_router
 from app.media_translation import router as generation_router
 from app.memory_api import router as memory_router
@@ -124,13 +128,22 @@ async def lifespan(_app):
             from app.bootstrap_setup import ensure_setup_proof
 
             ensure_setup_proof(session)
-    yield
+    async with transport_lifespan(_app):
+        yield
 
 
 app = FastAPI(title="AI Station", version=__version__, lifespan=lifespan)
 
 
-@app.middleware("http")
+class LocalRequestsMiddleware(BaseHTTPMiddleware):
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and is_mcp_surface(scope["path"]):
+            # MCP authenticates its own requests and bounds writes to the actual client's send.
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
+
 async def local_requests(request: Request, call_next):
     if not await run_in_threadpool(valid_host, request.headers.get("host", "")):
         return JSONResponse({"detail": "Invalid host header"}, status_code=400)
@@ -202,6 +215,9 @@ async def local_requests(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+app.add_middleware(LocalRequestsMiddleware, dispatch=local_requests)
 
 
 @app.exception_handler(RequestValidationError)
@@ -551,6 +567,8 @@ app.include_router(site_preview_router)
 app.include_router(creative_router)
 app.include_router(studio_material_router)
 app.include_router(creative_project_router)
+app.include_router(mcp_settings_router)
+install_mcp_routes(app)
 
 if get_settings().access_profile == "accounts":
     from app.account_http import install_account_access

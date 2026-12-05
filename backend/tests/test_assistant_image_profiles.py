@@ -1,12 +1,140 @@
 from types import SimpleNamespace
 
 import pytest
-from app.assistant_image_profiles import inventory, request_profile
+from app.assistant_decisions import Outcome
+from app.assistant_image_profiles import bind_requested_render_settings, inventory, request_profile
 from app.image_models import DefaultsWrite, change_default
-from app.models import Artifact, Run
+from app.models import Artifact, ModelDefinition, Run
 from app.runs import create_run, create_task
 from app.state import RunStatus
 from test_image_models import registered
+
+
+def test_planner_default_requires_a_frozen_profile():
+    from app.providers import ProviderError
+
+    root = SimpleNamespace(parameters={"content": "Generate an image of a glass pavilion at dusk"})
+    outcome = Outcome(
+        kind="image",
+        description="A glass pavilion at dusk",
+        reference_mode="independent",
+        render={"model": "default"},
+    )
+    with pytest.raises(ProviderError, match="Image model 'default' is unavailable or ambiguous"):
+        bind_requested_render_settings(root, [outcome])
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Generate an image using image model Default or Qwen Image.",
+        'Generate an image using either Qwen Image or "Default".',
+        "Use image model Default or Qwen Image. Generate an image of a glass pavilion.",
+        'Generate an image using Qwen Image. Use the image model named "Default".',
+    ],
+)
+def test_unresolved_model_clause_does_not_delegate_to_the_configured_profile(session, prompt):
+    from app.providers import ProviderError
+
+    root = SimpleNamespace(
+        parameters={"content": prompt, "controller_image_catalog": inventory(session, prompt)}
+    )
+    outcome = Outcome(
+        kind="image",
+        description="A glass pavilion at dusk",
+        reference_mode="independent",
+        render={"model": "default"},
+    )
+    with pytest.raises(ProviderError, match="Choose an installed model by exact name or ID"):
+        bind_requested_render_settings(root, [outcome])
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Generate an image of Warsaw without using LUSTIFY v10 with 768x1024 resolution and eight steps.",
+        "Generate an image with a sign reading “using LUSTIFY v10 with 768x1024 resolution and eight steps”.",
+        "Generate an image with a sign reading 'using LUSTIFY v10'.",
+        "Generate an image using either Qwen or LUSTIFY v10.",
+    ],
+)
+def test_render_binding_preserves_negated_quoted_and_alternative_model_mentions(session, prompt):
+    model, _ = registered(session)
+    model.name = "LUSTIFY v10"
+    session.flush()
+    root = SimpleNamespace(
+        parameters={"content": prompt, "controller_image_catalog": inventory(session, prompt)}
+    )
+    outcome = Outcome(
+        kind="image",
+        description="Warsaw",
+        reference_mode="independent",
+        render={"model": "qwen"},
+    )
+    bind_requested_render_settings(root, [outcome])
+    assert outcome.render.model == "qwen"
+    assert outcome.render.width is None and outcome.render.steps is None
+
+
+@pytest.mark.parametrize("selection", ["built-in", "registered"])
+def test_exact_image_id_takes_priority_over_another_models_display_name(session, selection):
+    model, file = registered(session)
+    if selection == "built-in":
+        identifier = "qwen"
+        model.name = identifier
+    else:
+        identifier = model.id
+        session.add(
+            ModelDefinition(
+                name=identifier,
+                category="image",
+                file_id=file.id,
+                binding_key="fixture-alternate-definition",
+                status="registered",
+                metadata_json=model.metadata_json,
+            )
+        )
+    session.flush()
+    reference = identifier if selection == "built-in" else identifier.upper()
+    prompt = f"Generate an image of Warsaw using {reference} with 768x1024 and eight steps."
+    root = SimpleNamespace(
+        parameters={"content": prompt, "controller_image_catalog": inventory(session, prompt)}
+    )
+    outcome = Outcome(kind="image", description="Warsaw", reference_mode="independent")
+
+    bind_requested_render_settings(root, [outcome])
+    assert outcome.render.model == identifier
+    assert (outcome.render.width, outcome.render.height, outcome.render.steps) == (768, 1024, 8)
+
+
+@pytest.mark.parametrize("recorded", [True, False], ids=["registry-intake", "frozen-fallback"])
+@pytest.mark.parametrize("steps", [8, 9], ids=["consistent-settings", "conflicting-settings"])
+def test_repeated_image_model_identity_preserves_explicit_settings(session, recorded, steps):
+    from app.providers import ProviderError
+
+    model, _ = registered(session)
+    prompt = (
+        f"Generate an image of Warsaw. Use model {model.name} with 768x1024 resolution and eight steps. "
+        f"Use image model {model.id} with {steps} steps."
+    )
+    root = SimpleNamespace(
+        parameters={
+            "content": prompt,
+            "controller_image_catalog": inventory(session, prompt if recorded else ""),
+        }
+    )
+    outcome = Outcome(
+        kind="image", description="Warsaw", reference_mode="independent", render={"model": "qwen"}
+    )
+
+    if steps != 8:
+        with pytest.raises(ProviderError, match="The requested image choices conflict"):
+            bind_requested_render_settings(root, [outcome])
+        return
+
+    bind_requested_render_settings(root, [outcome])
+    assert outcome.render.model == model.id
+    assert (outcome.render.width, outcome.render.height, outcome.render.steps) == (768, 1024, 8)
 
 
 def test_explicit_model_overrides_workspace_default_without_sampling_regression(session):

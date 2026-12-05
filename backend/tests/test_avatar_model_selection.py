@@ -1,6 +1,8 @@
 """Installed avatar choice follows source -> Run -> artifact and resume, with fake inference."""
 
+import asyncio
 import copy
+import hashlib
 import wave
 from uuid import uuid4
 
@@ -151,6 +153,88 @@ def submit(api, identity, state, **changes):
 def settle():
     for _ in range(6):
         work()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("speech", "stop"),
+    [(False, False), (True, False), (True, True)],
+    ids=["recording", "speech-handoff", "stop-after-handoff"],
+)
+async def test_mcp_selects_installed_avatar_and_waits_for_the_finished_film(generation, speech, stop):
+    pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
+    import httpx2
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+    from test_mcp_credentials import PASSWORD, SETTINGS, browser, issue
+
+    api = browser()
+    model_id = await asyncio.to_thread(installed, api)
+    api.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+    api.put(SETTINGS, json={"enabled": True}).raise_for_status()
+    grant = issue(api, profile="custom", capabilities=["video", "audio", "artifacts"])
+    endpoint = "http://127.0.0.1:8765/mcp"
+    async with (
+        app.router.lifespan_context(app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), headers={"Authorization": f"Bearer {grant['token']}"}
+        ) as http,
+        streamable_http_client(endpoint, http_client=http) as (read, write),
+        ClientSession(read, write, read_timeout_seconds=10) as sdk,
+    ):
+        await sdk.initialize()
+        request = {
+            "model_id": model_id,
+            "image_artifact_id": generation["image"],
+            "audio_artifact_id": generation["audio"],
+            "idempotency_key": "fixture-avatar",
+            **({"speech_text": "Dzień dobry."} if speech else {}),
+        }
+        queued = await sdk.call_tool("generate_avatar", request)
+        assert not queued.is_error, queued.structured_content
+        operation = {"operation_id": queued.structured_content["operation_id"]}
+        assert queued.structured_content["status"] == "queued" and not generation["starts"]
+        replayed = await sdk.call_tool("generate_avatar", request)
+        assert (
+            not replayed.is_error and replayed.structured_content["operation_id"] == operation["operation_id"]
+        )
+        invalid = await sdk.call_tool("generate_avatar", {**request, "frames": 33})
+        assert invalid.is_error and invalid.structured_content["status_code"] == 422
+        missing = await sdk.call_tool(
+            "generate_avatar", {**request, "model_id": str(uuid4()), "idempotency_key": "missing-avatar"}
+        )
+        assert missing.is_error and missing.structured_content["status_code"] == 409
+
+        if speech:
+            await asyncio.to_thread(work)
+            await asyncio.to_thread(work)
+            handoff = (await sdk.call_tool("get_status", operation)).structured_content
+            assert not handoff["terminal"] and not generation["starts"]
+            [job] = handoff["media_jobs"]
+            assert job["mode"] == "whole_recording" and job["completed_stages"] == 2
+            assert job["total_stages"] == 3
+
+        if stop:
+            stopped = await sdk.call_tool("cancel", operation)
+            assert not stopped.is_error and stopped.structured_content["status"] == "canceled"
+            await asyncio.to_thread(settle)
+            result = (await sdk.call_tool("get_status", operation)).structured_content
+            assert result["status"] == "canceled" and result["terminal"] and not generation["starts"]
+            return
+
+        await asyncio.to_thread(settle)
+        result = (await sdk.call_tool("get_status", operation)).structured_content
+        assert result["status"] == "succeeded" and result["terminal"], result
+        [selection] = result["media_models"]
+        assert selection["model_id"] == model_id and selection["capability"] == "avatar.animate"
+        assert selection["settings"]["steps"] == 25
+        [job] = result["media_jobs"]
+        video = next(item for item in result["artifacts"] if item["id"] == job["final_artifact_id"])
+        assert video["mime_type"] == "video/mp4"
+        download = (await http.get(video["download_url"])).raise_for_status()
+        assert hashlib.sha256(download.content).hexdigest() == video["sha256"]
+        assert len(generation["starts"]) == 1 and generation["default_calls"] == 0
+        assert generation["starts"][0]["checkpoint"]["profile"] == "sonic-whole-unet-v1"
 
 
 @pytest.mark.parametrize("speech", [False, True])

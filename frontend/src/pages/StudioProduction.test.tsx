@@ -23,6 +23,7 @@ function setup({
   loseAck = false,
   checking = false,
   finished = false,
+  filmAvailable = true,
   avatarAvailable = true,
   supported = true,
 } = {}) {
@@ -45,9 +46,10 @@ function setup({
     },
     status: finished ? "succeeded" : failed ? "failed" : "running",
     runs: [],
-    output: finished
-      ? { id: "finished-film", original_filename: "film.mp4" }
-      : null,
+    output:
+      finished && filmAvailable
+        ? { id: "finished-film", original_filename: "film.mp4" }
+        : null,
     requested_duration_seconds: 8,
     actual_duration_seconds: finished ? 8.5 : null,
     failed_run: failed ? { error_message: "The render failed" } : null,
@@ -221,6 +223,19 @@ it("reports measured finished timing separately from the original request", asyn
   expect(screen.getByLabelText("Produced film").getAttribute("src")).toBe(
     "/api/artifacts/finished-film/file",
   );
+});
+
+it("keeps a completed production recognizable when its film is unavailable", async () => {
+  setup({ finished: true, filmAvailable: false });
+  await screen.findByRole("heading", { name: "Production complete" });
+  expect(
+    screen.getByText("The finished film is unavailable in the Library."),
+  ).toBeTruthy();
+  expect(screen.getByText(/8.5s finished.*8s requested/)).toBeTruthy();
+  expect(screen.queryByLabelText("Produced film")).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Continue · reuse completed media" }),
+  ).toBeNull();
 });
 
 it("selects a WebP presenter, position and installed model for the complete film", async () => {

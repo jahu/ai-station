@@ -8,9 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import session_scope
+from app.hub_speech_candidates import PROFILE, SLOT
 from app.models import ModelDefinition, ModelFile
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
-from app.runtime_readiness import reject_checking
+from app.runtime_readiness import reject_checking, valid_managed_model_binding
 
 router = APIRouter(prefix="/api/audio/models", tags=["speech"])
 DB = Annotated[Session, Depends(session_scope, scope="function")]
@@ -19,7 +20,7 @@ DB = Annotated[Session, Depends(session_scope, scope="function")]
 def frozen_model(session, identity, *, recheck=False):
     definition = session.get(ModelDefinition, str(identity))
     file = session.get(ModelFile, definition.file_id) if definition and definition.file_id else None
-    speech = definition.metadata_json.get("speech") if definition else None
+    speech = definition.metadata_fields.get("speech") if definition else None
     binding = speech.get("binding") if isinstance(speech, dict) else None
     if (
         definition is None
@@ -27,11 +28,11 @@ def frozen_model(session, identity, *, recheck=False):
         or (definition.status != "registered" and not recheck)
         or file is None
         or file.availability != "present"
-        or not binding
+        or not valid_managed_model_binding(binding, PROFILE)
         or file.sha256 != speech.get("sha256")
         or not file.sha256
         or file.relative_path != "models/store/" + file.sha256
-        or binding.get("checkpoint_profile") != "chatterbox-v3-t3-v1"
+        or binding.get("checkpoint_profile") != SLOT
         or binding.get("cpu_offload") is not False
     ):
         raise HTTPException(409, "Selected speech model is unavailable or needs its reviewed workload")
@@ -99,7 +100,7 @@ def choices(session: DB):
     for row in session.scalars(
         select(ModelDefinition).where(ModelDefinition.category == "audio").order_by(ModelDefinition.name)
     ):
-        if not isinstance(row.metadata_json.get("speech"), dict):
+        if not isinstance(row.metadata_fields.get("speech"), dict):
             continue
         try:
             frozen_model(session, row.id)

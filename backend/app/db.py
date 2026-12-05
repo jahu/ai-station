@@ -169,9 +169,17 @@ def session_scope() -> Iterator[Session]:
 
 
 def reset_engine() -> None:
+    """Discard the engine after its users have closed (tests and smoke tools)."""
     global _engine, _session_factory
     if _engine is not None:
         _engine.dispose()
+        _engine.clear_compiled_cache()
+        # Unlike the Engine's SELECT cache, SQLAlchemy's ORM flush caches
+        # live on the process-wide mappers. Their keys retain the old dialect
+        # and their values retain compiled SQL trees across isolated databases.
+        for mapper in Base.registry.mappers:
+            if cache := vars(mapper).get("_compiled_cache"):
+                cache.clear()
     _engine = None
     _session_factory = None
 

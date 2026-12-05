@@ -5,6 +5,9 @@ from fractions import Fraction
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
+MAX_MEDIA_SEGMENTS = 256
+MAX_MEDIA_REVISIONS = 20
+
 
 class Segment(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -20,7 +23,7 @@ class MediaTimeline(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     fps: StrictInt = Field(ge=15, le=25)
     target_frames: StrictInt = Field(ge=1, le=7500)
-    segments: tuple[Segment, ...] = Field(min_length=1, max_length=256)
+    segments: tuple[Segment, ...] = Field(min_length=1, max_length=MAX_MEDIA_SEGMENTS)
 
     @model_validator(mode="after")
     def contiguous(self):

@@ -602,7 +602,7 @@ The Python archives come from the
 wheel files/versions/sizes/hashes were selected from their official PyPI release
 metadata. No source build or target interpreter execution is needed on the builder.
 
-The selected [PyAV 19.0.1 files](https://pypi.org/project/av/19.0.1/#files) require
+The selected [PyAV 19.0.2 files](https://pypi.org/project/av/19.0.2/#files) require
 macOS 14 for Apple Silicon; that layer's minimum is 14.0. The Intel layer retains
 13.3, matching the native model SDK's floor. These are layer minima, not a complete
 consumer compatibility claim: Docker Desktop/bridge and application acceptance

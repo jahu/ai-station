@@ -1717,7 +1717,7 @@ def test_local_coding_applies_unique_snippet_replacements(repository, owned_runn
 
 
 def test_local_coding_large_source_uses_typed_context_and_reviewed_commit(
-    repository, owned_runner, local_coding_bridge
+    repository, owned_runner, local_coding_bridge, validation_sandbox
 ):
     original = "".join(f"# retain {n}\n" for n in range(12000)) + "ORIGINAL_LARGE_TARGET\n"
     (repository / "README.md").write_text(original)

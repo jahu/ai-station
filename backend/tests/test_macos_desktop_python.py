@@ -39,7 +39,7 @@ def test_builtin_inputs_are_complete_pinned_native_wheels_with_explicit_minima(a
         "httpx",
         "python-dotenv",
     } <= set(wheels)
-    assert wheels["av"]["version"] == "19.0.1"
+    assert wheels["av"]["version"] == "19.0.2"
     assert (
         "macosx_14_0_arm64" in wheels["av"]["filename"]
         if architecture == "arm64"

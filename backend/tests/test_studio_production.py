@@ -7,6 +7,7 @@ from unittest.mock import create_autospec
 from uuid import uuid4
 
 import pytest
+from ai_station_runner.motion_contract import Composition
 from app.api import app
 from app.artifacts import register_file
 from app.db import session_factory, utcnow
@@ -60,6 +61,10 @@ class FakeRender:
                 mime_type="video/mp4",
                 original_filename="synthetic.mp4",
                 run_id=run.id,
+                metadata={
+                    "frames": Composition.model_validate(run.parameters["composition"]).frames,
+                    "fps": 30,
+                },
             )
         transition(session, run, RunStatus.SUCCEEDED, event_type="run.completed")
         return "done"

@@ -1,0 +1,218 @@
+"""Long-lived account integrations, independent of browser device sessions."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import secrets
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Literal
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, model_validator
+from sqlalchemy import and_, func, select, update
+from sqlalchemy.orm import undefer
+
+from app.db import utcnow
+from app.models import AccountEvent, IntegrationCredential, Setting, User
+from app.operator_auth import stored_secret
+
+ENABLED_KEY = "mcp.enabled"
+TOKEN_PATTERN = re.compile(r"ais_mcp_[A-Za-z0-9_-]{43}")
+MAX_CREDENTIALS = 25
+Capability = Literal[
+    "text",
+    "images",
+    "video",
+    "audio",
+    "artifacts",
+    "research",
+    "studio",
+    "documents",
+    "agents",
+    "coding",
+    "external_ai",
+    "personal_memory",
+]
+CHAT_FIRST = ("text", "images", "video", "audio", "artifacts", "studio")
+EXTENDED = (*CHAT_FIRST, "research", "documents", "agents", "coding")
+CAPABILITIES = (*EXTENDED, "external_ai", "personal_memory")
+
+
+class CredentialBody(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: str = Field(min_length=1, max_length=100)
+    profile: Literal["chat-first", "extended", "custom"] = "chat-first"
+    capabilities: list[Capability] | None = Field(default=None, min_length=1, max_length=len(CAPABILITIES))
+    expires_at: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def choose_capabilities(self):
+        if (self.profile == "custom") != (self.capabilities is not None):
+            raise ValueError("Select capabilities only for the custom profile")
+        if TOKEN_PATTERN.search(self.name):
+            raise ValueError("Use a label for the integration name")
+        return self
+
+
+class SwitchBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: StrictBool
+
+
+@dataclass(frozen=True)
+class Integration:
+    id: str
+    owner_id: str | None
+    profile: str
+    capabilities: frozenset[str]
+    credential_revision: datetime
+    name: str
+
+
+def _digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def operator_binding(session) -> str | None:
+    record = stored_secret(session)
+    return _digest(f"mcp:{record['salt']}:{record['hash']}") if record else None
+
+
+def enabled(session) -> bool:
+    row = session.get(Setting, ENABLED_KEY)
+    return row is not None and row.value.get("enabled") is True
+
+
+def _find_live(session, token: str, now: datetime):
+    if not TOKEN_PATTERN.fullmatch(token) or not enabled(session):
+        return None
+    row = session.scalar(
+        select(IntegrationCredential)
+        .options(undefer(IntegrationCredential.operator_binding))
+        .where(IntegrationCredential.token_hash == _digest(token))
+    )
+    if row is None or row.revoked_at is not None or (row.expires_at is not None and row.expires_at <= now):
+        return None
+    return row
+
+
+def authenticate(session, token: str, *, accounts_active: bool, now: datetime | None = None):
+    row = _find_live(session, token, now or utcnow())
+    if row is None:
+        return None
+    owner = session.get(User, row.owner_id) if accounts_active and row.owner_id else None
+    binding = None if accounts_active else operator_binding(session)
+    if not authority_matches(row, owner, binding):
+        return None
+    return Integration(
+        row.id, row.owner_id, row.profile, frozenset(row.capabilities), row.updated_at, row.name
+    )
+
+
+def authority_matches(row, owner, binding):
+    if row.owner_id is None:
+        return binding is not None and row.operator_binding == binding
+    return (
+        owner is not None
+        and owner.id == row.owner_id
+        and row.operator_binding is None
+        and owner.enabled
+        and not owner.bootstrap_pending
+        and (owner.password_changed_at is None or owner.password_changed_at <= row.updated_at)
+    )
+
+
+def public(row: IntegrationCredential, *, requires_rotation=False) -> dict:
+    expired = row.expires_at is not None and row.expires_at <= utcnow()
+    return {
+        "id": row.id,
+        "owner_id": row.owner_id,
+        "name": row.name,
+        "profile": row.profile,
+        "capabilities": row.capabilities,
+        "created_at": row.created_at,
+        "updated_at": row.updated_at,
+        "expires_at": row.expires_at,
+        "revoked_at": row.revoked_at,
+        "expired": expired,
+        "requires_rotation": requires_rotation and row.revoked_at is None and not expired,
+    }
+
+
+def audit(session, action, owner_id, *, actor_id=None, **details):
+    session.add(
+        AccountEvent(
+            action=f"mcp.{action}",
+            subject_user_id=owner_id,
+            actor_user_id=actor_id if actor_id is not None else owner_id,
+            details=details,
+        )
+    )
+
+
+def owner_credentials(owner_id):
+    return select(IntegrationCredential).where(IntegrationCredential.owner_id == owner_id)
+
+
+def active_credential_filter(now):
+    return and_(
+        IntegrationCredential.revoked_at.is_(None),
+        (IntegrationCredential.expires_at.is_(None) | (IntegrationCredential.expires_at > now)),
+    )
+
+
+def _active_credentials(owner_id, now):
+    return owner_credentials(owner_id).where(active_credential_filter(now))
+
+
+def active_count(session, owner_id, now):
+    rows = _active_credentials(owner_id, now)
+    return session.scalar(select(func.count()).select_from(rows.subquery()))
+
+
+def revoke_account_credentials(session, owner_id, actor_id):
+    now = utcnow()
+    for row in session.scalars(_active_credentials(owner_id, now)):
+        row.revoked_at = row.updated_at = now
+        audit(
+            session,
+            "credential_revoked",
+            owner_id,
+            actor_id=actor_id,
+            integration_id=row.id,
+            reason="account_authority_changed",
+        )
+
+
+def require_account_credential_rotation(session, owner_id):
+    # Named credentials with a non-null binding already require rotation (e.g.
+    # after operator-to-account adoption). Set that state in the password
+    # transaction without revoking the integration or changing its history.
+    session.execute(
+        update(IntegrationCredential)
+        .where(
+            IntegrationCredential.owner_id == owner_id,
+            IntegrationCredential.operator_binding.is_(None),
+            IntegrationCredential.revoked_at.is_(None),
+        )
+        .values(operator_binding="password-changed")
+    )
+
+
+def rotate(row, binding, now, *, password_changed_at=None):
+    if row.owner_id is not None:
+        # Keep the legacy timestamp fence for stored credentials. New account
+        # tokens must clear it, and an in-flight reply may still carry the old
+        # revision, so do not reuse that revision even if the clock rolls back.
+        if password_changed_at is not None:
+            now = max(now, password_changed_at)
+        if row.updated_at is not None:
+            now = max(now, row.updated_at + timedelta(microseconds=1))
+    token = "ais_mcp_" + secrets.token_urlsafe(32)
+    row.token_hash = _digest(token)
+    row.operator_binding = binding
+    row.updated_at = now
+    return token

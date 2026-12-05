@@ -118,6 +118,28 @@ def test_ambiguous_legacy_ownership_is_not_guessed_or_published(monkeypatch):
         assert session.get(m.Setting, KEY) is None
 
 
+def test_account_activation_does_not_assign_an_operator_integration_across_users(monkeypatch):
+    from app.mcp_credentials import ENABLED_KEY, authenticate, rotate
+
+    with control_session_factory()() as session:
+        credential = m.IntegrationCredential(name="Legacy fixture", profile="custom", capabilities=["text"])
+        token = rotate(credential, "a" * 64, utcnow())
+        session.add_all(
+            [
+                credential,
+                m.User(username="Other", normalized_username="other"),
+                m.Setting(key=ENABLED_KEY, value={"enabled": True}),
+            ]
+        )
+        session.commit()
+        strict(monkeypatch)
+        receipt = prepare_profile(session)
+        session.commit()
+        assert receipt["legacy_owner_id"] is None
+        assert credential.owner_id is None
+        assert authenticate(session, token, accounts_active=True) is None
+
+
 @pytest.mark.parametrize("activated", [False, True])
 def test_activated_or_multiuser_data_refuses_operator_profile(monkeypatch, activated):
     strict(monkeypatch)

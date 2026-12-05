@@ -7,7 +7,13 @@ $folder=Join-Path ([IO.Path]::GetTempPath()) ('station-guest-transport-'+[Guid]:
 $process=$null;$old=$env:WSLENV
 try{
  $env:WSLENV='SYNTHETIC_SHOULD_NOT_REACH_GUEST'
- $script='[Console]::WriteLine((@{fixture="native-transport";stdin_closed=($null -eq [Console]::ReadLine());no_forwarding=([string]::IsNullOrEmpty($env:WSLENV))}|ConvertTo-Json -Compress))'
+ # .NET Framework can emit the console encoding's UTF-8 preamble even
+ # without application input. Require EOF immediately or after that preamble.
+ $script=@'
+$stream=[Console]::OpenStandardInput();$first=$stream.ReadByte()
+$closed=($first -eq -1 -or ($first -eq 0xEF -and $stream.ReadByte() -eq 0xBB -and $stream.ReadByte() -eq 0xBF -and $stream.ReadByte() -eq -1))
+[Console]::WriteLine((@{fixture="native-transport";stdin_closed=$closed;no_forwarding=([string]::IsNullOrEmpty($env:WSLENV))}|ConvertTo-Json -Compress))
+'@
  $encoded=[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
  $binary=$(if($PSVersionTable.PSEdition -eq 'Desktop'){'powershell.exe'}elseif([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT){'pwsh.exe'}else{'pwsh'})
  $process=Start-StationWslProcess (Join-Path $PSHOME $binary) @('-NoProfile','-NonInteractive','-EncodedCommand',$encoded) $folder

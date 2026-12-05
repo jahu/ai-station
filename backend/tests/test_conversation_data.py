@@ -232,6 +232,7 @@ def test_failed_result_contract_stays_failed_after_repair_budget(data_environmen
         assert state["calls"] == 2 and len(state["jobs"]) == 2
 
 
+@pytest.mark.filterwarnings("error::sqlalchemy.exc.SAWarning")
 @pytest.mark.parametrize("change", ["uninspected", "trashed", "bytes"])
 def test_invalid_original_never_publishes_workspace(data_environment, change):
     from app.config import get_settings

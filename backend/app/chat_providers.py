@@ -36,6 +36,7 @@ from app.serialize import iso
 router = APIRouter(prefix="/api/chat")
 DB = Annotated[Session, Depends(session_scope, scope="function")]
 BUILTIN_KEY = LocalChatProvider.key
+BUILTIN_PROVIDER_KEYS = (BUILTIN_KEY, "openai-compatible")
 _KEY = re.compile(r"^[a-z][a-z0-9-]{1,78}$")
 
 
@@ -130,17 +131,32 @@ def ensure_builtin(session: Session) -> ChatProvider:
 
 
 def normalize_provider_key(identifier: str) -> str:
-    if not identifier or identifier in {"openai-compatible", BUILTIN_KEY}:
+    if not identifier or identifier in BUILTIN_PROVIDER_KEYS:
         return BUILTIN_KEY
     return identifier
 
 
-def get_provider(session: Session, identifier: str) -> ChatProvider:
-    ensure_builtin(session)
+def provider_reference(row: ChatProvider) -> str:
+    if normalize_provider_key(row.key) != row.key:
+        return row.id
+    try:
+        UUID(row.key)
+    except ValueError:
+        return row.key
+    return row.id
+
+
+def find_provider(session: Session, identifier: str) -> ChatProvider | None:
     identifier = normalize_provider_key(identifier)
     row = session.get(ChatProvider, identifier)
     if row is None:
         row = session.scalar(select(ChatProvider).where(ChatProvider.key == identifier))
+    return row
+
+
+def get_provider(session: Session, identifier: str) -> ChatProvider:
+    ensure_builtin(session)
+    row = find_provider(session, identifier)
     if row is None:
         raise HTTPException(404, "Chat provider not found")
     return row
@@ -157,6 +173,7 @@ def provider_dict(row: ChatProvider, *, models: list[str] | None = None, error: 
     payload = {
         "id": row.id,
         "key": row.key,
+        "reference": provider_reference(row),
         "name": row.name,
         "kind": row.kind,
         "location": row.location,
@@ -214,8 +231,14 @@ def chat_permissions(snapshot: dict, extra: list[str] | None = None) -> list[str
 
 def bind_completion(session: Session, params: dict) -> dict:
     location = params.get("location") or "local"
-    provider_key = normalize_provider_key(params.get("provider") or BUILTIN_KEY)
-    if provider_key == BUILTIN_KEY:
+    saved_key = params.get("provider") or BUILTIN_KEY
+    provider_id = params.get("provider_id")
+    row = session.get(ChatProvider, provider_id) if provider_id and saved_key != BUILTIN_KEY else None
+    # A legacy spelling without a saved ID still means the built-in provider.
+    # An explicit saved ID must continue to bind to the same configured row.
+    if normalize_provider_key(saved_key) == BUILTIN_KEY and (
+        saved_key == BUILTIN_KEY or not provider_id or (row is not None and row.key == BUILTIN_KEY)
+    ):
         live_endpoint = (
             model_endpoint(params["model"], session)
             if str(params.get("model", "")).startswith("llamacpp:")
@@ -223,8 +246,7 @@ def bind_completion(session: Session, params: dict) -> dict:
         )
         live_secret = "env:AI_STATION_LLM_API_KEY" if get_settings().llm_api_key else ""
     else:
-        row = session.get(ChatProvider, params.get("provider_id")) if params.get("provider_id") else None
-        if row is None or row.key != provider_key or not row.enabled:
+        if row is None or row.key != saved_key or not row.enabled:
             raise ProviderError("The selected chat provider is no longer available")
         live_endpoint = (
             model_endpoint(params["model"], session)
@@ -427,7 +449,11 @@ def delete_provider(provider_id: UUID, session: DB):
     row = get_provider(session, str(provider_id))
     if row.builtin:
         raise HTTPException(409, "The built-in local provider cannot be removed")
-    used = session.scalar(select(Conversation.id).where(Conversation.provider == row.key).limit(1))
+    references = {row.id}
+    key_owner = find_provider(session, row.key)
+    if key_owner is not None and key_owner.id == row.id:
+        references.add(row.key)
+    used = session.scalar(select(Conversation.id).where(Conversation.provider.in_(references)).limit(1))
     if used:
         raise HTTPException(409, "This provider is still selected by a conversation")
     clear_secret_file(row.secret_ref)

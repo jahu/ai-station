@@ -778,8 +778,11 @@ def read_receipt(session, artifact_id, expected):
 
 
 def cancel_media_translation(session, media):
-    receipt = media.metadata_json.get(RECEIPT, {})
-    prep = session.get(Run, receipt.get("preparation_run_id")) if receipt else None
+    receipt = media.metadata_json.get(RECEIPT) or {}
+    preparation_id = receipt.get("preparation_run_id")
+    if not preparation_id:
+        return
+    prep = session.get(Run, preparation_id)
     if (
         not prep
         or prep.parent_run_id != media.id

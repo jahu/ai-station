@@ -229,7 +229,7 @@ def data_environment(repository, owned_runner, monkeypatch, legacy_controller_pr
     return state
 
 
-def create(client, state, **changes):
+def create_definition(client, state, **changes):
     source = b"Item,Total\nApple,12\nPear,15\n"
     upload = client.post("/api/data/uploads", files={"file": ("sales.csv", source, "text/csv")})
     assert upload.status_code == 201
@@ -250,6 +250,11 @@ def create(client, state, **changes):
     assert response.status_code == 201, response.text
     agent = response.json()
     assert agent["data_readiness"]["ready"]
+    return agent, artifact, source
+
+
+def create(client, state, **changes):
+    agent, artifact, source = create_definition(client, state, **changes)
     run = client.post(
         "/api/agents/" + agent["id"] + "/run", json={"expected_updated_at": agent["updated_at"]}
     )
@@ -309,6 +314,57 @@ def test_agent_creates_workspace_and_returns_verified_answer_download_with_bound
             == b"Total\r\n27\r\n"
         )
         assert client.get("/api/artifacts/" + artifact["id"] + "/file").content == source
+
+
+@pytest.mark.parametrize("repair_succeeds", [True, False], ids=["repaired", "repair-exhausted"])
+def test_mcp_data_agent_follows_canonical_outcome_after_repair(data_environment, repair_succeeds):
+    from app.agent_outcome import workflow_outcome
+    from app.mcp_operations import integration_session
+    from app.mcp_results import get_operation
+    from app.mcp_tools import TOOLS
+    from test_mcp_credentials import PASSWORD, SETTINGS, browser, issue
+
+    data_environment["program_failures"] = 1 if repair_succeeds else 2
+    client = browser()
+    client.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+    client.put(SETTINGS, json={"enabled": True}).raise_for_status()
+    token = issue(client, profile="custom", capabilities=["agents", "documents", "artifacts"])["token"]
+    agent, _, _ = create_definition(client, data_environment)
+    tool = TOOLS["run_agent"]
+    args = tool.arguments(
+        agent_id=agent["id"], expected_updated_at=agent["updated_at"], idempotency_key="report-repair"
+    )
+    with integration_session(app, token, write=True) as (session, control, identity):
+        accepted, _ = tool.handler(session, control, identity, args, None)
+        assert accepted["status"] == "waiting_for_approval"
+        [root_id] = accepted["run_ids"]
+    client.post(f"/api/runs/{root_id}/approval", json={"resolution": "granted"}).raise_for_status()
+    rows = finish(client, accepted)
+    old_attempt = next(row[0] for row in rows if row[1:3] == ("python", "failed"))
+
+    with integration_session(app, token, write=True) as (session, control, identity):
+        canonical = workflow_outcome(session, session.get(Run, root_id))
+        completed = get_operation(session, control, identity, accepted["operation_id"])
+        assert completed["terminal"] and old_attempt in completed["run_ids"]
+        replay, _ = tool.handler(session, control, identity, args, None)
+        assert replay == completed
+        if repair_succeeds:
+            assert canonical["status"] == "succeeded"
+            assert completed["status"] == "succeeded" and completed["error"] is None
+            report = session.get(Run, canonical["result_run_id"]).metadata_json["data_result"]
+            original_id = report["download_artifact_id"]
+            assert original_id in {entry["id"] for entry in completed["artifacts"]}
+            artifact_tool = TOOLS["get_artifact"]
+            _, original = artifact_tool.handler(
+                session, control, identity, artifact_tool.arguments(artifact_id=original_id), None
+            )
+            assert original.data == b"Total\r\n27\r\n"
+        else:
+            assert canonical["status"] == "failed"
+            assert completed["status"] == "partially_completed"
+            assert completed["error"]["run_id"] != old_attempt
+            assert all(entry["filename"] != "result.csv" for entry in completed["artifacts"])
+    assert data_environment["calls"] == 2 and len(data_environment["jobs"]) == 2
 
 
 def test_stop_during_local_model_generation_never_writes_or_runs_code(data_environment):

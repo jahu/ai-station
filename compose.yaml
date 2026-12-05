@@ -49,6 +49,9 @@ x-control-plane: &control-plane
 services:
   ai-station:
     <<: *control-plane
+    environment:
+      <<: *environment
+      AI_STATION_MCP_PROXY_PEER: ${AI_STATION_MCP_PROXY_PEER:-}
     ports:
       - "127.0.0.1:${AI_STATION_PORT:-8765}:8765"
     healthcheck:

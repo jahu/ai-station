@@ -9,8 +9,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import session_scope
+from app.hub_video_candidates import PROFILE, SLOT
 from app.models import ModelDefinition, ModelFile
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
+from app.runtime_readiness import valid_managed_model_binding
 from app.svi_models import CHECKPOINT_PROFILE as SVI_CHECKPOINT_PROFILE
 from app.svi_models import checked_binding
 
@@ -18,30 +20,34 @@ router = APIRouter(prefix="/api/video/models", tags=["video"])
 DB = Annotated[Session, Depends(session_scope, scope="function")]
 
 
-def recurrent_recipe(report=None):
-    from app.svi_executor import RAM_MIB, geometry
+class VideoProfileUnobserved(HTTPException):
+    """The Runner could not return a video capability report."""
 
-    return {
+
+def recurrent_recipe(report=None):
+    from app.svi_executor import RAM_MIB, RESOLUTIONS, geometry
+
+    recipe = {
         "label": "SVI Pro",
         **geometry(report),
         "image_required": True,
         "memory_mib": RAM_MIB,
-        **(
-            {
-                "resolutions": [
-                    {"width": p["width"], "height": p["height"]} for p in report["generation_profiles"]
-                ]
-            }
-            if report and "generation_profiles" in report
-            else {}
-        ),
     }
+    if report is None:
+        recipe["candidate_resolutions"] = [
+            {"width": width, "height": height} for width, height in RESOLUTIONS.values()
+        ]
+    elif report.get("generation_profiles") is not None:
+        recipe["resolutions"] = [
+            {"width": p["width"], "height": p["height"]} for p in report["generation_profiles"]
+        ]
+    return recipe
 
 
 def frozen_model(session, identity, *, recheck=False):
     definition = session.get(ModelDefinition, str(identity))
     file = session.get(ModelFile, definition.file_id) if definition and definition.file_id else None
-    video = definition.metadata_json.get("video") if definition else None
+    video = definition.metadata_fields.get("video") if definition else None
     binding = video.get("binding") if isinstance(video, dict) else None
     if (
         definition is None
@@ -53,7 +59,8 @@ def frozen_model(session, identity, *, recheck=False):
         or file.sha256 != video.get("sha256")
         or not file.sha256
         or file.relative_path != "models/store/" + file.sha256
-        or binding.get("checkpoint_profile") not in {"wan22-5b-diffusion-v1", SVI_CHECKPOINT_PROFILE}
+        or binding.get("checkpoint_profile") not in (SLOT, SVI_CHECKPOINT_PROFILE)
+        or (binding["checkpoint_profile"] == SLOT and not valid_managed_model_binding(binding, PROFILE))
         or binding.get("cpu_offload") is not True
         or binding.get("workload_accepted") is not True
     ):
@@ -89,7 +96,49 @@ def same_model(first, second):
     )
 
 
-def profile_for(session, identity, observed=None, *, recheck=False, requested_geometry=None):
+def validate_recurrent_observation(report, selected):
+    from app.svi_executor import RAM_MIB, RESOLUTIONS, checked_recipe, generation_profile
+
+    if (
+        report.get("backend") != "wan22-svi-pro-q4"
+        or report.get("native_window_frames") != 81
+        or report.get("continuation_frames") != 4
+    ):
+        raise ValueError("The recurrent native window changed")
+    checked_recipe(
+        {
+            **report,
+            "frames": selected["frames"],
+            "managed_video_gpu_indices": report.get("eligible_gpu_indices"),
+        },
+        {"ram_mib": RAM_MIB},
+    )
+    if report.get("memory_estimate_mib") != RAM_MIB:
+        raise ValueError("The recurrent resource profile changed")
+    if any(report.get(key) != selected[key] for key in ("width", "height")):
+        raise ValueError("The recurrent output format differs from its requested profile")
+    profiles = report.get("generation_profiles")
+    if profiles is not None:
+        allowed = [
+            {"id": name, "width": width, "height": height} for name, (width, height) in RESOLUTIONS.items()
+        ]
+        if (
+            not isinstance(profiles, list)
+            or not 1 <= len(profiles) <= 2
+            or any(p not in allowed for p in profiles)
+            or len({p["id"] for p in profiles}) != len(profiles)
+            or not any(
+                p["width"] == selected["width"] and p["height"] == selected["height"] for p in profiles
+            )
+        ):
+            raise ValueError("The advertised recurrent formats changed")
+    elif generation_profile(selected) != "landscape":
+        raise ValueError("Portrait requires an explicitly qualified native format")
+
+
+def profile_for(
+    session, identity, observed=None, *, recheck=False, requested_geometry=None, probe_timeout=20
+):
     if identity is None:
         from app.video import capabilities
 
@@ -122,7 +171,7 @@ def profile_for(session, identity, observed=None, *, recheck=False, requested_ge
         report = (
             observed
             if cached
-            else RunnerClient(timeout=20).request(
+            else RunnerClient(timeout=probe_timeout).request(
                 "POST",
                 "/v1/video/svi/model-capabilities" if recurrent else "/v1/video/model-capabilities",
                 {
@@ -137,53 +186,19 @@ def profile_for(session, identity, observed=None, *, recheck=False, requested_ge
                 },
             )
         )
-    except (RunnerError, RunnerUnavailable):
-        raise HTTPException(409, "Connect the Host Runner to inspect the selected video model") from None
+    except (RunnerError, RunnerUnavailable, ValueError):
+        raise VideoProfileUnobserved(
+            409, "Connect the Host Runner to inspect the selected video model"
+        ) from None
+    if not isinstance(report, dict):
+        raise VideoProfileUnobserved(409, "Connect the Host Runner to inspect the selected video model")
     if not report.get("available") or report.get("managed_runtime") != model["binding"]["managed_runtime"]:
         raise HTTPException(
             409, report.get("reason") or "The selected video model's fixed engine is unavailable"
         )
     if recurrent:
-        from app.svi_executor import RAM_MIB, checked_recipe
-
         try:
-            if (
-                report.get("backend") != "wan22-svi-pro-q4"
-                or report.get("native_window_frames") != 81
-                or report.get("continuation_frames") != 4
-            ):
-                raise ValueError("The recurrent native window changed")
-            checked_recipe(
-                {
-                    **report,
-                    "frames": selected["frames"],
-                    "managed_video_gpu_indices": report.get("eligible_gpu_indices"),
-                },
-                {"ram_mib": RAM_MIB},
-            )
-            if report.get("memory_estimate_mib") != RAM_MIB:
-                raise ValueError("The recurrent resource profile changed")
-            if any(report.get(key) != selected[key] for key in ("width", "height")):
-                raise ValueError("The recurrent output format differs from its requested profile")
-            profiles = report.get("generation_profiles")
-            if profiles is not None:
-                allowed = [
-                    {"id": "landscape", "width": 832, "height": 480},
-                    {"id": "portrait", "width": 480, "height": 832},
-                ]
-                if (
-                    not isinstance(profiles, list)
-                    or not 1 <= len(profiles) <= 2
-                    or any(p not in allowed for p in profiles)
-                    or len({p["id"] for p in profiles}) != len(profiles)
-                    or not any(
-                        p["width"] == selected["width"] and p["height"] == selected["height"]
-                        for p in profiles
-                    )
-                ):
-                    raise ValueError("The advertised recurrent formats changed")
-            elif generation_profile(selected) != "landscape":
-                raise ValueError("Portrait requires an explicitly qualified native format")
+            validate_recurrent_observation(report, selected)
         except ValueError as exc:
             raise HTTPException(409, "The recurrent video recipe changed; refresh its capabilities") from exc
     return {
@@ -207,7 +222,8 @@ def choices(session: DB):
     for row in session.scalars(
         select(ModelDefinition).where(ModelDefinition.category == "video").order_by(ModelDefinition.name)
     ):
-        if not isinstance(row.metadata_json.get("video"), dict):
+        video = row.metadata_fields.get("video")
+        if not isinstance(video, dict):
             continue
         current_profile = None
         try:
@@ -217,9 +233,7 @@ def choices(session: DB):
             available = True
         except HTTPException:
             available = False
-        recurrent = (row.metadata_json["video"].get("binding") or {}).get(
-            "checkpoint_profile"
-        ) == SVI_CHECKPOINT_PROFILE
+        recurrent = (video.get("binding") or {}).get("checkpoint_profile") == SVI_CHECKPOINT_PROFILE
         items.append(
             {
                 "id": row.id,

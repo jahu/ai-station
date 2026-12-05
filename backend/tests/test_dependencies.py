@@ -35,6 +35,34 @@ def test_failed_dependency_propagates_without_executing_consumer(session):
     assert dependent.started_at is None
 
 
+def test_blocked_approvals_settle_required_edges_and_keep_observation_edges(session):
+    from app.approvals import latest_approval, request_run_approval, resolve_run_approval
+
+    prerequisite, first, second, observer = [queued(session) for _ in range(4)]
+    depend_on(session, first, prerequisite)
+    depend_on(session, second, first)
+    depend_on(session, observer, prerequisite, require_success=False)
+    for run in (prerequisite, first, second, observer):
+        request_run_approval(session, run, action="test", reason="Review the fixture", payload={})
+    resolve_run_approval(session, prerequisite, "denied")
+    session.commit()
+
+    assert tick(session, "approval-dependencies") == first.id
+    assert tick(session, "approval-dependencies") == second.id
+    assert tick(session, "approval-dependencies") is None
+    assert latest_approval(session, prerequisite.id).resolution == "denied"
+    for run in (first, second):
+        assert run.status == "canceled" and run.started_at is None
+        assert latest_approval(session, run.id).resolution == "canceled"
+
+    assert observer.status == "waiting_for_approval"
+    assert latest_approval(session, observer.id).resolution == "pending"
+    resolve_run_approval(session, observer, "granted")
+    session.commit()
+    assert tick(session, "approval-dependencies") == observer.id
+    assert observer.status == "succeeded"
+
+
 def test_cycles_rejected_and_canceling_consumer_preserves_shared_load(session):
     first, second, third = [queued(session) for _ in range(3)]
     depend_on(session, first, second)

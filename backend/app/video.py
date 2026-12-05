@@ -15,10 +15,17 @@ from app.models import Artifact
 from app.motion_artifacts import MotionArtifacts
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
 from app.runs import create_run, create_task, run_dict
+from app.video_schema import (
+    BOUNDED_VIDEO_LANDSCAPE,
+    BOUNDED_VIDEO_MINIMUM_STEPS,
+    BOUNDED_VIDEO_PORTRAIT,
+    BOUNDED_VIDEO_RESOLUTIONS,
+)
 from app.video_schema import VideoRequest as VideoRequest
 
 router = APIRouter(prefix="/api/video", tags=["video"])
 DB = Annotated[Session, Depends(session_scope, scope="function")]
+DEFAULT_NATIVE_WINDOW_FRAMES = 81
 
 
 def valid_guidance_observation(value):
@@ -33,25 +40,40 @@ def valid_guidance_observation(value):
     )
 
 
+def bounded_video_profile(profile):
+    profiles = profile.get("memory_profiles")
+    if not isinstance(profiles, list):
+        return None
+    return next(
+        (
+            row
+            for row in profiles
+            if isinstance(row, dict)
+            and row.get("id") == "bounded_11g"
+            and row.get("available") is True
+            and row.get("ram_mib") == 11264
+        ),
+        None,
+    )
+
+
+def require_bounded_video_profile(profile):
+    selected = bounded_video_profile(profile)
+    if profile.get("available") is not True or selected is None:
+        raise HTTPException(409, "The reduced-RAM video profile is unavailable; refresh Video setup")
+    return selected
+
+
 def recommended_profile(profile, available_mib):
     if profile.get("configuration_source") == "managed":
         return "bounded_11g"
     standard = profile.get("memory_estimate_mib")
-    bounded = any(
-        row.get("id") == "bounded_11g" and row.get("available") and row.get("ram_mib") == 11264
-        for row in profile.get("memory_profiles", [])
-    )
+    bounded = bounded_video_profile(profile)
+    windows = bounded.get("native_windows") if bounded is not None else None
     if (
         profile.get("available")
-        and bounded
-        and any(
-            row.get("id") == "bounded_11g"
-            and row.get("available")
-            and row.get("ram_mib") == 11264
-            and isinstance(row.get("native_windows"), list)
-            and {"width": 1280, "height": 704, "frames": 121} in (row.get("native_windows") or [])
-            for row in profile.get("memory_profiles", [])
-        )
+        and isinstance(windows, list)
+        and {"width": 1280, "height": 704, "frames": 121} in windows
     ):
         return "bounded_11g"
     if (
@@ -68,30 +90,34 @@ def recommended_profile(profile, available_mib):
     return "default"
 
 
-def native_window_frames(body, profile):
-    """Use only the selected recipe's qualified geometry; legacy plans stay 81."""
-    effective = "bounded_11g" if profile.get("configuration_source") == "managed" else body.memory_profile
-    if effective != "bounded_11g" or not profile.get("available"):
-        return 81
-    selected = next((row for row in profile.get("memory_profiles", []) if row.get("id") == effective), None)
-    if not selected or not selected.get("available") or selected.get("ram_mib") != 11264:
-        return 81
-    windows = selected.get("native_windows", [])
+def bounded_native_windows(profile):
+    bounded = bounded_video_profile(profile)
+    windows = bounded.get("native_windows", []) if bounded is not None else []
     if not isinstance(windows, list):
         raise HTTPException(409, "The Runner advertised an unsupported native video window")
-    result = 81
+    result = {}
     for window in windows:
         if (
             not isinstance(window, dict)
             or set(window) != {"width", "height", "frames"}
             or any(type(value) is not int for value in window.values())
             or window["frames"] != 121
-            or (window["width"], window["height"]) not in {(1280, 704), (704, 1280)}
+            or (window["width"], window["height"]) not in BOUNDED_VIDEO_RESOLUTIONS
         ):
             raise HTTPException(409, "The Runner advertised an unsupported native video window")
-        if (window["width"], window["height"]) == (body.width, body.height) and body.steps >= 20:
-            result = 121
+        result[window["width"], window["height"]] = window["frames"]
     return result
+
+
+def native_window_frames(body, profile):
+    """Use only the selected recipe's qualified geometry; legacy plans stay 81."""
+    effective = "bounded_11g" if profile.get("configuration_source") == "managed" else body.memory_profile
+    if effective != "bounded_11g" or not profile.get("available"):
+        return DEFAULT_NATIVE_WINDOW_FRAMES
+    windows = bounded_native_windows(profile)
+    if body.steps < BOUNDED_VIDEO_MINIMUM_STEPS:
+        return DEFAULT_NATIVE_WINDOW_FRAMES
+    return windows.get((body.width, body.height), DEFAULT_NATIVE_WINDOW_FRAMES)
 
 
 @router.get("/capabilities")
@@ -100,9 +126,7 @@ def capabilities():
         runner = RunnerClient()
         profile = runner.request("GET", "/v1/video/capabilities")
         available = None
-        if profile.get("available") and any(
-            row.get("available") for row in profile.get("memory_profiles", [])
-        ):
+        if profile.get("available") and bounded_video_profile(profile) is not None:
             try:
                 available = (runner.hardware().get("memory") or {}).get("available_mib")
             except (RunnerError, RunnerUnavailable):
@@ -121,46 +145,34 @@ def memory_reservation(body, observed_profile):
         return 11264
     if body.memory_profile == "default":
         return observed_profile.get("memory_estimate_mib", 16384)
-    selected = next(
-        (
-            item
-            for item in observed_profile.get("memory_profiles", [])
-            if item.get("id") == body.memory_profile
-        ),
-        None,
-    )
-    if (
-        not observed_profile.get("available")
-        or not selected
-        or not selected.get("available")
-        or selected.get("ram_mib") != 11264
-    ):
-        raise HTTPException(409, "The reduced-RAM video profile is unavailable; refresh Video setup")
+    selected = require_bounded_video_profile(observed_profile)
     validate_bounded_geometry(body, observed_profile)
     return selected["ram_mib"]
 
 
+def bounded_video_resolutions(profile):
+    selected = bounded_video_profile(profile)
+    resolutions = selected.get("resolutions") if selected is not None else None
+    width, height = BOUNDED_VIDEO_PORTRAIT
+    if isinstance(resolutions, list) and {"width": width, "height": height} in resolutions:
+        return BOUNDED_VIDEO_RESOLUTIONS
+    return (BOUNDED_VIDEO_LANDSCAPE,)
+
+
 def validate_bounded_geometry(body, profile):
     geometry = (body.width, body.height)
-    if geometry not in {(1280, 704), (704, 1280)} or body.steps < 20:
+    if geometry not in BOUNDED_VIDEO_RESOLUTIONS or body.steps < BOUNDED_VIDEO_MINIMUM_STEPS:
         raise HTTPException(
             422, "This video profile uses landscape 1280×704 or portrait 704×1280 and at least 20 steps"
         )
-    if geometry == (704, 1280) and not any(
-        row.get("id") == "bounded_11g"
-        and row.get("available")
-        and {"width": 704, "height": 1280} in row.get("resolutions", [])
-        for row in profile.get("memory_profiles", [])
-    ):
+    if geometry not in bounded_video_resolutions(profile):
         raise HTTPException(
             409,
             "This Host Runner does not advertise native portrait footage; update the video runtime before generating it",
         )
 
 
-def managed_parameters(body, profile):
-    if profile.get("configuration_source") != "managed":
-        return {}
+def managed_video_binding(profile):
     observed, eligible = profile.get("managed_runtime"), profile.get("eligible_gpu_indices")
     valid = isinstance(observed, dict) and set(observed) == {"profile", "manifest_sha256", "environment_id"}
     try:
@@ -181,6 +193,14 @@ def managed_parameters(body, profile):
         raise HTTPException(
             409, "The managed video profile requires its frozen environment and compatible GPUs"
         )
+    require_bounded_video_profile(profile)
+    return observed, eligible
+
+
+def managed_parameters(body, profile):
+    if profile.get("configuration_source") != "managed":
+        return {}
+    observed, eligible = managed_video_binding(profile)
     validate_bounded_geometry(body, profile)
     if body.gpu != "auto" and int(body.gpu) not in eligible:
         raise HTTPException(422, "Choose a GPU compatible with the prepared video profile")
@@ -193,6 +213,43 @@ def managed_parameters(body, profile):
             if profile.get("video_model")
             else {}
         ),
+    }
+
+
+def bounded_checkpoint_observation(profile):
+    observed = profile.get("profile_observation")
+    if (
+        not isinstance(observed, dict)
+        or set(observed) != {"wan_model", "wan_text_encoder", "wan_vae"}
+        or not all(
+            isinstance(item, dict)
+            and set(item) == {"size_bytes", "mtime"}
+            and type(item["size_bytes"]) is int
+            and item["size_bytes"] >= 0
+            and type(item["mtime"]) in (int, float)
+            and 0 <= item["mtime"] < math.inf
+            for item in observed.values()
+        )
+    ):
+        raise HTTPException(409, "The Runner must verify its video checkpoint files before generation")
+    return observed
+
+
+def managed_video_limits(profile):
+    managed_video_binding(profile)
+    bounded_checkpoint_observation(profile)
+    windows = bounded_native_windows(profile)
+    return {
+        "memory_profile": "bounded_11g",
+        "minimum_steps": BOUNDED_VIDEO_MINIMUM_STEPS,
+        "resolutions": [
+            {
+                "width": width,
+                "height": height,
+                "maximum_native_frames": windows.get((width, height), DEFAULT_NATIVE_WINDOW_FRAMES),
+            }
+            for width, height in bounded_video_resolutions(profile)
+        ],
     }
 
 
@@ -232,8 +289,10 @@ def create_video_run(
         raise HTTPException(409, "The selected Runner has not qualified larger native video windows")
     managed = managed_parameters(body, observed_profile)
     reservation = None
+    checkpoint_observation = None
     if body.memory_profile != "default" or managed:
         reservation = memory_reservation(body, observed_profile)
+        checkpoint_observation = bounded_checkpoint_observation(observed_profile)
     source = None
     if body.image_artifact_id:
         source = session.get(Artifact, str(body.image_artifact_id))
@@ -255,11 +314,7 @@ def create_video_run(
         "parent_artifact_ids": [source.id] if source else [],
         "backend": "wan2.2-5b",
         "fps": 24,
-        **(
-            {"profile_observation": observed_profile["profile_observation"]}
-            if reservation is not None
-            else {}
-        ),
+        **({"profile_observation": checkpoint_observation} if checkpoint_observation is not None else {}),
     }
     from app.vision_inputs import pin_media_inputs
 
@@ -288,7 +343,7 @@ def create_video_run(
 def generate(body: VideoRequest, session: DB):
     from app.video_models import profile_for
 
-    observed = profile_for(session, body.model_id)
+    observed = profile_for(session, body.model_id, requested_geometry=(body.width, body.height))
     if not observed["available"]:
         raise HTTPException(409, "Local video is unavailable; inspect Video setup before generating")
     run = create_video_run(session, body, observed_profile=observed)

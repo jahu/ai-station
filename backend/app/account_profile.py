@@ -8,7 +8,7 @@ from sqlalchemy import func, select, update
 
 from app.config import get_settings
 from app.db import utcnow
-from app.models import AccountEvent, Setting, User
+from app.models import AccountEvent, IntegrationCredential, Setting, User
 
 KEY = "auth.account_profile"
 
@@ -51,6 +51,19 @@ def prepare_profile(session, *, accounts_active: bool | None = None):
         unassigned[model.__tablename__] = count if owner is None else 0
     if any(unassigned.values()):
         raise RuntimeError("Unassigned legacy records require ownership inspection before account activation")
+    if owner is not None:
+        # Keep the integration identity for its saved work. The operator binding
+        # prevents account authentication until the owner rotates the token.
+        integrations = session.execute(
+            update(IntegrationCredential)
+            .where(
+                IntegrationCredential.owner_id.is_(None),
+                IntegrationCredential.operator_binding.is_not(None),
+            )
+            .values(owner_id=owner.id)
+        ).rowcount
+        if integrations:
+            adopted[IntegrationCredential.__tablename__] = integrations
     value = {
         "version": 1,
         "activated_at": utcnow().isoformat(),

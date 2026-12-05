@@ -16,6 +16,7 @@ def test_svi_recipe_keeps_dependencies_and_excludes_unused_five_billion_weights(
     assert all("ti2v_5B" not in row["filename"] and "wan2.2_vae" not in row["filename"] for row in models)
     versions = {row["name"]: row["version"] for row in frozen["inputs"] if row["kind"] == "wheel"}
     assert len(versions) == 98 and versions["gguf"] == "0.19.0"
+    assert versions["av"] == "19.0.2"
     assert versions["torch"] == versions["torchaudio"] == "2.11.0"
 
 

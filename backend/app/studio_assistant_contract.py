@@ -208,3 +208,15 @@ def exhausted_studio_outcomes(observations):
         and item.get("studio_attempt_exhausted") is True
         and type(item.get("studio_outcome_index")) is int
     }
+
+
+def stopped_studio_outcomes(observations):
+    """Return canonical Stop results for the current turn's Studio outcomes."""
+    return {
+        item["studio_outcome_index"]: item["studio_stop"]
+        for item in observations
+        if item.get("tool") == "studio.produce"
+        and item.get("status") == "failed"
+        and item.get("studio_stop")
+        and type(item.get("studio_outcome_index")) is int
+    }

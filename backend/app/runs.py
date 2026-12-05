@@ -252,6 +252,18 @@ def request_cancel(session: Session, run: Run) -> Run:
 
         cancel_task(session, run.task)
         return run
+    if run.executor_type == "assistant_studio":
+        from app.task_control import cancel_studio_work, lock_task
+
+        # Studio publishes its separate Tasks under this same lock.
+        lock_task(session, run.task)
+        session.refresh(run)
+        if not run.task.metadata_json.get("stop_requested_at") and (
+            run.status not in TERMINAL or run.status == "canceled"
+        ):
+            cancel_studio_work(session, run)
+        if run.status == "canceled":
+            return run
     if run.executor_type == "media_translate":
         from app.media_translation import cancel_translation_startup
 

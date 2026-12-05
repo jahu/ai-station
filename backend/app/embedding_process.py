@@ -24,13 +24,18 @@ def reserve_cpu(session, run):
         session.commit()
         return True
     release_run_locks(session, run.id)
+    now = utcnow()
     run.task.metadata_json = {
         **run.task.metadata_json,
-        RESOURCE_WAIT_KEY: (utcnow() + timedelta(seconds=5)).isoformat(),
+        RESOURCE_WAIT_KEY: (now + timedelta(seconds=5)).isoformat(),
     }
     run.metadata_json = {
         **run.metadata_json,
-        "resource_wait": memory_observation(session, run, available, 2048),
+        "resource_wait": {
+            "reason": "memory",
+            "checked_at": now.isoformat(),
+            **memory_observation(session, run, available, 2048),
+        },
     }
     transition(session, run, RunStatus.INTERRUPTED, event_type="resource.waiting")
     transition(session, run, RunStatus.QUEUED, event_type="run.requeued")

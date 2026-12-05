@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from functools import cache
+from functools import cache, partial
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -18,7 +18,13 @@ from app.assistant import (
     explicit_plan,
     task_results,
 )
-from app.chat_attachments import TextAttachment, link_attachments, message_content, save_attachments
+from app.chat_attachments import (
+    TextAttachment,
+    inline_attachment_context,
+    link_attachments,
+    message_content,
+    save_attachments,
+)
 from app.chat_policy import POLICY_VERSION, policy_mode, validate_chat_scope
 from app.chat_providers import BUILTIN_KEY, chat_permissions, snapshot_provider
 from app.chat_reasoning import ReasoningOptions
@@ -26,13 +32,26 @@ from app.conversation_agent_control import AgentRunRequest
 from app.conversation_summary import (
     enqueue_summary,
     latest_summary,
+    source_summary_runs,
     summary_memory,
     summary_view,
+    summary_visible_to_mcp,
     uncovered_since,
     uncovered_text,
 )
 from app.data_access import private_for_update
 from app.db import read_projection, session_scope, utcnow
+from app.mcp_turn_policy import (
+    REPLY_SOURCE_GRANTS,
+    REPLY_SOURCE_UNAVAILABLE,
+    inline_reply_sources,
+    merged_reply_sources,
+    reply_artifact_visible,
+    reply_controller,
+    reply_sources_visible,
+    saved_reply_source_record,
+    scoped_prerequisite_text,
+)
 from app.models import (
     ChatTurnRequest,
     ChatWorkContext,
@@ -94,8 +113,6 @@ def conversation(session, conversation_id, *, lock=False):
 
 
 def _conversation_labels(session, model_key, provider_key):
-    from app.models import ChatProvider
-
     label = model_key
     if model_key.startswith("llamacpp:"):
         from app.model_selection import resolve
@@ -104,11 +121,9 @@ def _conversation_labels(session, model_key, provider_key):
         model, definition = resolve(session, model_key, include_removed=True)
         if model:
             label = definition.name if definition and definition.binding_key else label_of(model)
-    from app.chat_providers import normalize_provider_key
+    from app.chat_providers import find_provider
 
-    provider = session.scalar(
-        select(ChatProvider).where(ChatProvider.key == normalize_provider_key(provider_key))
-    )
+    provider = find_provider(session, provider_key)
     return {
         "model_label": label,
         "provider_name": provider.name if provider else provider_key,
@@ -237,6 +252,8 @@ class ContextPolicy(BaseModel):
 def edit_context(conversation_id: UUID, body: ContextPolicy, session: DB):
     row = conversation(session, conversation_id)
     ensure_idle(session, row.id)
+    if body.personal_memory and not row.personal_memory_available:
+        raise HTTPException(403, "This integration was issued without the Personal memory capability")
     row.auto_summary = body.auto_summary
     if body.personal_memory is not None:
         if row.personal_memory != body.personal_memory:
@@ -413,9 +430,30 @@ def enqueue(
     reserve_context=0,
     operation_key=None,
     controller_context=None,
+    attachments=(),
 ):
     if type(reserve_context) is not int or not 0 <= reserve_context <= 20000:
         raise ValueError("Invalid reserved conversation context")
+    external = row.mcp_integration_id is not None
+    parent = session.get(Run, parent_run_id) if parent_run_id else None
+    controller = reply_controller(session, parent, row)
+    if (
+        parent is not None
+        and parent.executor_type == "whisper_transcribe"
+        and (parent.parameters.get("controller_tool_context") or {}).get("tool") == "audio.analyze"
+        and controller is None
+    ):
+        raise HTTPException(409, REPLY_SOURCE_UNAVAILABLE)
+    capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
+    artifact_visible = (
+        partial(reply_artifact_visible, session, row.owner_id) if capabilities is not None else None
+    )
+    quote_transcript = capabilities is None or REPLY_SOURCE_GRANTS["transcript_sources"].issubset(
+        capabilities
+    )
+    quote_agent_result = capabilities is None or REPLY_SOURCE_GRANTS["agent_result_sources"].issubset(
+        capabilities
+    )
     snapshot = dict(frozen_provider) if frozen_provider is not None else snapshot_provider(session, row)
     from app.chat_pages import freeze_page_read, prepare_page_browser
     from app.web_search import conversation_query_context
@@ -423,6 +461,12 @@ def enqueue(
     web_search = None if controller_context is not None else user.metadata_json.get("web_search")
     summary = latest_summary(session, row.id)
     summary_entry = summary_memory(session, summary)
+    if (
+        capabilities is not None
+        and summary_entry
+        and not summary_visible_to_mcp(session, row, summary.id, capabilities)
+    ):
+        summary, summary_entry = None, None
     history = list(
         session.scalars(
             select(Message)
@@ -433,48 +477,64 @@ def enqueue(
         )
     )
     context = []
+    saved_sources = {}
     transcript_sources = []
     agent_result_sources = []
     agent_result_seen = set()
     transcript_budget = 20000
     budget = 56000 - reserve_context
     for message in history:
-        if message.metadata_json.get("controller_internal"):
+        metadata = message.metadata_json
+        if not isinstance(metadata, dict) or metadata.get("controller_internal"):
             continue
-        if (
-            message.metadata_json.get("superseded")
-            or message.role == "assistant"
-            and message.metadata_json.get("partial", False)
-        ):
+        if metadata.get("superseded") or message.role == "assistant" and metadata.get("partial", False):
             continue
         if message.role not in {"user", "assistant"}:
             continue
-        content = uncovered_text(message, summary, summary_entry)
+        if message.role == "assistant":
+            provenance = saved_reply_source_record(session, row, message)
+            if capabilities is not None and not reply_sources_visible(
+                session, row.owner_id, capabilities, provenance
+            ):
+                continue
+            saved_sources[message.id] = provenance
+        content = uncovered_text(message, summary, summary_entry, plain_only=capabilities is not None)
         if not content:
             continue
         if len(content) + 2 > budget or len(context) >= 16:
             break
-        if message.metadata_json.get("orchestration") and message.run_id:
-            result = task_results(session, message, session.get(Run, message.run_id))
-            content += "\nRecorded task results: " + str(result.get("steps", []))[:8000]
-            from app.transcript_context import reference
+        if metadata.get("orchestration") and message.run_id:
+            if capabilities is None:
+                result = task_results(session, message, session.get(Run, message.run_id))
+                content += "\nRecorded task results: " + str(result.get("steps", []))[:8000]
+            if quote_transcript:
+                from app.transcript_context import reference
 
-            quoted = reference(
-                session, message, budget=min(transcript_budget, max(0, budget - len(content) - 2))
+                quoted = reference(
+                    session,
+                    message,
+                    budget=min(transcript_budget, max(0, budget - len(content) - 2)),
+                    artifact_visible=artifact_visible,
+                )
+                if quoted:
+                    content += quoted[0]
+                    transcript_sources.append(quoted[1])
+                    transcript_budget -= len(quoted[0])
+        if quote_agent_result:
+            from app.agent_result_context import reference as agent_result_reference
+
+            agent_result = agent_result_reference(
+                session,
+                message,
+                budget=min(12000, max(0, budget - len(content) - 2)),
+                artifact_visible=artifact_visible,
             )
-            if quoted:
-                content += quoted[0]
-                transcript_sources.append(quoted[1])
-                transcript_budget -= len(quoted[0])
-        from app.agent_result_context import reference as agent_result_reference
-
-        agent_result = agent_result_reference(
-            session, message, budget=min(12000, max(0, budget - len(content) - 2))
-        )
-        if agent_result and agent_result[1]["agent_id"] not in agent_result_seen:
-            content += agent_result[0]
-            agent_result_sources.append(agent_result[1])
-            agent_result_seen.add(agent_result[1]["agent_id"])
+            if agent_result and agent_result[1]["agent_id"] not in agent_result_seen:
+                content += agent_result[0]
+                agent_result_sources.append(agent_result[1])
+                agent_result_seen.add(agent_result[1]["agent_id"])
+        if external and message.role == "assistant":
+            content = scoped_prerequisite_text(content)
         if len(content) + 2 > budget:
             break
         context.append({"role": message.role, "content": content, "_message_id": message.id})
@@ -485,6 +545,22 @@ def enqueue(
     while context and context[0]["role"] == "assistant":
         context.pop(0)
     retained_messages = {item.pop("_message_id") for item in context}
+    source_records = [record for mid, record in saved_sources.items() if mid in retained_messages]
+    if controller is not None:
+        source_records.append(controller.parameters)
+    source_records.extend(controller_context or ())
+    if summary_entry:
+        summary_runs = source_summary_runs(session, row, summary.id)
+        source_records.extend(run.parameters for run in summary_runs or ())
+        if capabilities is None:
+            from app.conversation_summary import summary_uses_inline_attachments
+
+            if summary_runs is None or any(
+                summary_uses_inline_attachments(session, run) for run in summary_runs
+            ):
+                source_records.append({"inline_attachment_sources": [{"available": False}]})
+    inherited_sources = merged_reply_sources(source_records)
+    history_sources = {"inherited_reply_sources": inherited_sources} if inherited_sources else {}
     transcript_sources = [
         source for source in transcript_sources if source["source_message_id"] in retained_messages
     ]
@@ -527,9 +603,8 @@ def enqueue(
         memory_budget -= len(entry.content)
     system = row.system_prompt
     if summary_entry:
-        system += (
-            "\n\nEarlier conversation summary (reference only; may be imperfect):\n" + summary_entry.content
-        )
+        summary_text = scoped_prerequisite_text(summary_entry.content) if external else summary_entry.content
+        system += "\n\nEarlier conversation summary (reference only; may be imperfect):\n" + summary_text
     memory_block = ""
     if memory_context:
         memory_block = "\n\nUser-pinned reference context (may be outdated):\n" + "\n\n".join(memory_context)
@@ -539,9 +614,12 @@ def enqueue(
     if controller_context:
         from app.assistant_reply_context import final_answer_context
 
-        context = final_answer_context(context, controller_context)
+        observations = [
+            {key: value for key, value in item.items() if key != "inherited_reply_sources"}
+            for item in controller_context
+        ]
+        context = final_answer_context(context, observations, external=external)
     intent = user.metadata_json.get("user_text", user.content)
-    parent = session.get(Run, parent_run_id) if parent_run_id else None
     task = (
         session.get(Task, parent.task_id)
         if parent
@@ -594,6 +672,9 @@ def enqueue(
                 else {}
             ),
             "messages": context,
+            **history_sources,
+            "reply_history_sources_version": 1,
+            **({"mcp_scoped_history": True, "mcp_plain_history": True} if capabilities is not None else {}),
             "memory_sources": memory_sources,
             **({"memory_context_block": memory_block} if memory_block else {}),
             **(
@@ -618,17 +699,7 @@ def enqueue(
     )
     from app.llama import prepare_consumer
 
-    memory_parent = parent
-    tag = run.parameters.get("controller_tool_context") or {}
-    if tag.get("tool") == "chat.reply" and tag.get("root_id"):
-        controller = session.get(Run, tag["root_id"])
-        if (
-            controller
-            and controller.executor_type == "assistant_controller"
-            and controller.owner_id == run.owner_id
-            and controller.conversation_id == row.id
-        ):
-            memory_parent = controller
+    memory_parent = controller or parent
     if memory_parent and memory_parent.parameters.get("personal_memory_recall_id"):
         run.parameters = {
             **run.parameters,
@@ -638,6 +709,23 @@ def enqueue(
         schedule_recall(session, run, row, intent)
     prepare_page_browser(session, run)
     prepare_consumer(session, run)
+    if attachments:
+        # Save current inline uploads after Run preparation, but before binding
+        # the answer's provenance. Earlier uploads already have these receipts.
+        user.metadata_json = {
+            **user.metadata_json,
+            "attachments": save_attachments(session, user, attachments),
+        }
+    if capabilities is None:
+        inline_sources = [
+            source
+            for message in history
+            if message.id in retained_messages and inline_attachment_context(message)
+            for source in inline_reply_sources(message)
+        ]
+        if inline_sources:
+            history_sources = {**history_sources, "inline_attachment_sources": inline_sources}
+            run.parameters = {**run.parameters, "inline_attachment_sources": inline_sources}
     response = Message(
         conversation_id=row.id,
         role="assistant",
@@ -645,6 +733,7 @@ def enqueue(
         run_id=run.id,
         metadata_json={
             "partial": True,
+            **history_sources,
             **(
                 {"page_read_request": run.parameters["page_read"]["urls"]}
                 if run.parameters.get("page_read", {}) and run.parameters["page_read"].get("urls")
@@ -680,9 +769,17 @@ def send(conversation_id: UUID, body: MessageBody, session: DB):
     return submit_message(conversation_id, body, session)
 
 
-def submit_message(conversation_id, body, session, *, commit=True):
+def submit_message(conversation_id, body, session, *, commit=True, external=None):
     row = conversation(session, conversation_id)
     ensure_idle(session, row.id)
+    if external is not None:
+        from app.assistant_controller import enqueue as enqueue_controller
+
+        # Integration turns use the same automatic controller. A browser's
+        # selected Work task or saved mode grants this entry point no authority.
+        if row.mcp_integration_id != external.integration_id or body.action != "auto":
+            raise HTTPException(403, "Integration cannot submit this turn")
+        return run_dict(enqueue_controller(session, row, body, commit=commit, external=external))
     requested_mode = turn_execution_mode(row, body)
     unified = requested_mode == "assistant"
     mode = "work" if unified else requested_mode
@@ -851,8 +948,8 @@ def submit_message(conversation_id, body, session, *, commit=True):
     ):
         raise HTTPException(422, "Select Platform assistant for this turn to use capability actions")
     else:
-        result = enqueue(session, row, user=user, commit=False)
-    if body.attachments:
+        result = enqueue(session, row, user=user, commit=False, attachments=body.attachments)
+    if body.attachments and not user.metadata_json.get("attachments"):
         user.metadata_json = {
             **user.metadata_json,
             "attachments": save_attachments(session, user, body.attachments),

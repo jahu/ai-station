@@ -51,7 +51,7 @@ def requested(content):
     return bool((agent or saved) and re.search(reference, text, re.I))
 
 
-def capture(session, conversation_id, user, root, *, for_execution=False):
+def capture(session, conversation_id, user, root, *, controller=None, for_execution=False):
     from app.conversation_data import definition, verify_document_sources, verify_source_files
     from app.conversation_data_reference import source_reference
     from app.data_agents import freeze_inputs
@@ -63,16 +63,23 @@ def capture(session, conversation_id, user, root, *, for_execution=False):
         or user.conversation_id != conversation_id
     ):
         raise ValueError(ERROR)
-    reference = source_reference(session, user, root)
     scope = DataScope.model_validate(root.parameters["data"])
+    capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
+    if controller is not None and capabilities is not None:
+        # A same-turn file creation can feed the next stage with Documents alone.
+        # Earlier analyses and their original Library inputs are not same-turn outputs.
+        current_result = root.parameters.get("controller_parent_id") == controller.id
+        if "documents" not in capabilities or (
+            "artifacts" not in capabilities
+            and (not current_result or scope.input_artifact_ids or scope.documents)
+        ):
+            raise ValueError(ERROR)
+    reference = source_reference(session, user, root)
     frozen = freeze_inputs(session, scope.files(), research=bool(scope.context_tools()))
     if scope.documents:
         from app.agent_documents import reviewed_scope
 
         reviewed_scope(session, scope.documents)
-    if for_execution:
-        verify_source_files(frozen)
-        verify_document_sources(session, scope)
     result = session.scalar(
         select(Run).where(
             Run.task_id == root.task_id, Run.executor_type == "agent_data_result", Run.status == "succeeded"
@@ -81,6 +88,21 @@ def capture(session, conversation_id, user, root, *, for_execution=False):
     if result is None:
         raise ValueError(ERROR)
     result_data = result.metadata_json["data_result"]
+    if controller is not None and capabilities is not None:
+        from app.mcp_operations import library_artifacts_by_id
+
+        ids = {
+            *reference["artifact_ids"],
+            *(str(aid) for aid in scope.input_artifact_ids),
+            *(str(aid) for aid in (scope.documents.artifact_ids if scope.documents else ())),
+            result_data["report_artifact_id"],
+            result_data["download_artifact_id"],
+        }
+        if not ids.issubset(library_artifacts_by_id(session, controller.owner_id, ids)):
+            raise ValueError(ERROR)
+    if for_execution:
+        verify_source_files(frozen)
+        verify_document_sources(session, scope)
     artifacts = []
     for key in ("report_artifact_id", "download_artifact_id"):
         item = session.get(Artifact, result_data[key], populate_existing=True)
@@ -224,6 +246,7 @@ def verified(session, draft):
         raise ValueError("Agent draft lost its completed-analysis source")
     parent = session.get(Run, draft.parent_run_id)
     current = session.get(Message, parent.parameters.get("user_message_id")) if parent else None
+    controller = None
     controller_authority = False
     if parent is not None and parent.parameters.get("controller_parent_id"):
         from app.assistant_controller import verify_wrapper
@@ -261,7 +284,10 @@ def verified(session, draft):
         raise ValueError("Agent draft changed its originating analysis request")
     root = session.get(Run, source.get("source_run_id"))
     user = session.get(Message, source.get("source_user_message_id"))
-    if capture(session, draft.conversation_id, user, root, for_execution=True) != source:
+    if (
+        capture(session, draft.conversation_id, user, root, controller=controller, for_execution=True)
+        != source
+    ):
         raise ValueError("Completed analysis or its selected sources changed before agent creation")
     return source
 

@@ -59,6 +59,9 @@ ROOTS = (
 SHARED = (m.ModelFile, m.ModelDefinition, m.Runtime, m.RuntimeInstance, m.TelemetrySample)
 ADMIN = (m.Setting, m.StationNode, m.WorkerRow)
 ACCOUNTS = (m.User, m.UserSession, m.UserSetting, m.AccountEvent)
+# Integration services verify the bearer or Settings actor before using these records.
+CONTROL_ONLY = (m.IntegrationCredential, m.McpOperation, m.McpMutationReceipt)
+INTEGRATION_SERVICE_REQUIRED = "Use the authenticated integration service"
 
 # Each inherited record is visible only through all of its private parents.
 PARENTS = {
@@ -155,6 +158,8 @@ class ScopedSession(Session):
         row = super().get(entity, ident, **kwargs)
         if row is None:
             return None
+        if type(row) in CONTROL_ONLY:
+            raise DataAccessError(INTEGRATION_SERVICE_REQUIRED)
         if isinstance(row, m.Artifact):
             # Cached objects must also respect a subsequent administrator
             # demotion; apply the same fixed predicate as ordinary ORM reads.
@@ -267,6 +272,8 @@ def _filter(execute):
         raise DataAccessError("Use an owner-checked service for raw SQL and bulk changes")
     known = set(ROOTS) | set(PARENTS) | set(SHARED) | set(ADMIN) | set(ACCOUNTS)
     for mapper in execute.all_mappers:
+        if mapper.class_ in CONTROL_ONLY:
+            raise DataAccessError(INTEGRATION_SERVICE_REQUIRED)
         if mapper.class_ not in known:
             raise DataAccessError("No data ownership policy exists for this record")
         if mapper.class_ in ADMIN and not scope.administrator:
@@ -356,6 +363,8 @@ def _check_changes(session: ScopedSession, _context, _instances):
     ):
         raise DataAccessError("Administrative inspection is read-only")
     for row in set(session.new) | set(session.dirty) | set(session.deleted):
+        if type(row) in CONTROL_ONLY:
+            raise DataAccessError(INTEGRATION_SERVICE_REQUIRED)
         if isinstance(row, m.CreativeTurn) and row not in session.new:
             if row in session.deleted or session.is_modified(row):
                 raise DataAccessError("Creative history is append-only")

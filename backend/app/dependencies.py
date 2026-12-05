@@ -6,6 +6,8 @@ from app.events import append_event
 from app.models import Run, RunDependency
 from app.state import TERMINAL
 
+FAILED_PREREQUISITES_PREFIX = "Required Runs did not succeed: "
+
 
 def depend_on(session, run, prerequisite, *, require_success=True):
     if run.status not in {"queued", "waiting_for_tool"}:
@@ -43,19 +45,21 @@ def depend_on(session, run, prerequisite, *, require_success=True):
         session.flush()
 
 
-def failed_prerequisites(session, run):
-    return list(
-        session.scalars(
-            select(Run.id)
-            .join(RunDependency, RunDependency.prerequisite_id == Run.id)
-            .where(
-                RunDependency.run_id == run.id,
-                RunDependency.require_success.is_(True),
-                Run.status.in_(TERMINAL),
-                Run.status != "succeeded",
-            )
+def failed_prerequisite_rows(run_id):
+    return (
+        select(Run.id, Run.status)
+        .join(RunDependency, RunDependency.prerequisite_id == Run.id)
+        .where(
+            RunDependency.run_id == run_id,
+            RunDependency.require_success.is_(True),
+            Run.status.in_(TERMINAL),
+            Run.status != "succeeded",
         )
     )
+
+
+def failed_prerequisites(session, run):
+    return list(session.scalars(failed_prerequisite_rows(run.id)))
 
 
 def active_dependents(session, run, *, other_tasks=False, exclude_run_id=None):

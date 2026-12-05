@@ -172,25 +172,32 @@ def _model_voice(run):
     return mode == "model"
 
 
-def create_fish_run(session, body, source, *, task=None, parent_run_id=None):
-    ready = capabilities().get("engines", {}).get("fish_s2_pro", {})
+def validate_fish_profile(report):
+    engines = report.get("engines") if isinstance(report, dict) else None
+    ready = engines.get("fish_s2_pro") if isinstance(engines, dict) else None
+    if not isinstance(ready, dict):
+        ready = {}
     reject_checking(ready, "audio.speech")
+    observation = ready.get("observation")
     if (
         ready.get("available") is not True
         or ready.get("profile") != PROFILE
         or ready.get("gpu_count") != 2
         or ready.get("ram_mib") != RAM_MIB
-        or not re.fullmatch(r"[a-f0-9]{64}", ready.get("observation", ""))
+        or not isinstance(observation, str)
+        or not re.fullmatch(r"[a-f0-9]{64}", observation)
     ):
         raise HTTPException(
             409, ready.get("reason", "Expressive speech is not configured or still being verified")
         )
-    if ready.get("environment_id"):
+    environment_id = ready.get("environment_id")
+    if environment_id is not None:
         eligible = ready.get("eligible_gpu_indices", [])
         primary = ready.get("primary_gpu_indices", [])
         codec = ready.get("codec_gpu_indices", [])
         if (
-            not re.fullmatch(r"[a-f0-9]{64}", ready["environment_id"])
+            not isinstance(environment_id, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", environment_id)
             or any(
                 not isinstance(group, list) or any(type(i) is not int or i < 0 for i in group)
                 for group in (eligible, primary, codec)
@@ -202,10 +209,24 @@ def create_fish_run(session, body, source, *, task=None, parent_run_id=None):
             raise HTTPException(
                 409, "The prepared expressive voice profile is unavailable; inspect model setup"
             )
-        if body.gpu != "auto" and int(body.gpu) not in primary:
-            raise HTTPException(422, "Choose Auto or a compatible primary GPU for expressive voice")
+    return ready
+
+
+def fish_supports_generated_voice(profile):
+    sources = profile.get("voice_sources")
+    return isinstance(sources, list) and "model" in sources
+
+
+def create_fish_run(session, body, source, *, task=None, parent_run_id=None):
+    ready = validate_fish_profile(capabilities())
+    if (
+        ready.get("environment_id")
+        and body.gpu != "auto"
+        and int(body.gpu) not in ready["primary_gpu_indices"]
+    ):
+        raise HTTPException(422, "Choose Auto or a compatible primary GPU for expressive voice")
     if body.voice_source == "model":
-        if "model" not in ready.get("voice_sources", []):
+        if not fish_supports_generated_voice(ready):
             raise HTTPException(409, "Update the Host Runner before using generated Fish voices")
         if source is not None:
             raise HTTPException(422, "Generated voice cannot ignore a selected recording")

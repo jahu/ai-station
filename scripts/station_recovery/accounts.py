@@ -109,7 +109,7 @@ def current_authority(connection):
 
 
 def preserve_authority(session, authority, now, *, password=None, legacy_owner=None, admin_recovery=None):
-    from app.models import AccountEvent, User, UserSession, UserSetting
+    from app.models import AccountEvent, IntegrationCredential, User, UserSession, UserSetting
     from sqlalchemy import select, update
 
     from station_recovery.storage import RecoveryError
@@ -187,6 +187,7 @@ def preserve_authority(session, authority, now, *, password=None, legacy_owner=N
             for model, field in (
                 (UserSetting, "user_id"),
                 (UserSession, "user_id"),
+                (IntegrationCredential, "owner_id"),
                 (AccountEvent, "actor_user_id"),
                 (AccountEvent, "subject_user_id"),
             ):

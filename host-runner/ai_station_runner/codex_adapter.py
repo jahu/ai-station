@@ -39,8 +39,10 @@ def prepare_codex(directory: Path, *, prompt: str, selected: list[dict], guidanc
     binary = shutil.which("codex")
     if not binary:
         raise CodingUnavailable("Codex CLI is unavailable")
+    # The version probe must not import modules from the managed job's Python.
+    probe_env = {key: value for key, value in os.environ.items() if key not in {"PYTHONHOME", "PYTHONPATH"}}
     help_text = subprocess.run(
-        [binary, "exec", "--help"], capture_output=True, text=True, timeout=10, check=True
+        [binary, "exec", "--help"], env=probe_env, capture_output=True, text=True, timeout=10, check=True
     ).stdout
     if not all(
         flag in help_text

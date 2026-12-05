@@ -241,12 +241,63 @@ def test_accounts_and_machine_configuration_are_not_general_private_data(users):
 
 
 def test_every_mapped_table_has_an_explicit_policy():
-    from app.data_access import ACCOUNTS, ADMIN, PARENTS, ROOTS, SHARED
+    from app.data_access import ACCOUNTS, ADMIN, CONTROL_ONLY, PARENTS, ROOTS, SHARED
     from app.db import Base
 
-    groups = [set(ROOTS), set(PARENTS), set(SHARED), set(ADMIN), set(ACCOUNTS)]
+    groups = [set(ROOTS), set(PARENTS), set(SHARED), set(ADMIN), set(ACCOUNTS), set(CONTROL_ONLY)]
     assert sum(map(len, groups)) == len(set().union(*groups))
     assert {mapper.class_ for mapper in Base.registry.mappers} == set().union(*groups)
+
+
+def test_integration_control_records_require_the_authenticated_service(session, users):
+    admin, alice, _ = users
+    conversation_id, task_id, run_id, _ = records(alice)
+    credential = m.IntegrationCredential(
+        id=str(uuid4()),
+        owner_id=alice,
+        name="Fixture",
+        profile="custom",
+        capabilities=["text"],
+        token_hash="a" * 64,
+    )
+    operation = m.McpOperation(
+        id=str(uuid4()),
+        integration_id=credential.id,
+        request_hash="b" * 64,
+        tool="chat",
+        task_id=task_id,
+        run_id=run_id,
+        conversation_id=conversation_id,
+    )
+    receipt = m.McpMutationReceipt(
+        integration_id=credential.id, key_hash="c" * 64, request_hash="d" * 64, entity_id=conversation_id
+    )
+    entries = [(credential, credential.id), (operation, operation.id), (receipt, (credential.id, "c" * 64))]
+    session.add(credential)
+    session.flush()
+    session.add_all([operation, receipt])
+    session.commit()
+
+    with (
+        scoped(alice) as account,
+        ScopedSession(
+            bind=get_engine(), scope=DataScope(admin, inspect_all=True, administrator=True)
+        ) as inspector,
+    ):
+        for row, identifier in entries:
+            model = type(row)
+            session.expunge(row)
+            account.add(row)
+            with pytest.raises(DataAccessError, match="authenticated integration service"):
+                account.get(model, identifier)
+            with pytest.raises(DataAccessError, match="authenticated integration service"):
+                account.scalars(select(model)).all()
+            with pytest.raises(DataAccessError, match="authenticated integration service"):
+                inspector.scalars(select(model)).all()
+            account.delete(row)
+            with pytest.raises(DataAccessError, match="authenticated integration service"):
+                account.flush()
+            account.rollback()
 
 
 def test_all_private_root_families_are_filtered(users):

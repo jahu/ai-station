@@ -19,6 +19,7 @@ from app.accounts import authenticate
 from app.db import control_session_factory, migrate, reset_engine
 from app.models import Agent, Conversation, Run, User, UserSession
 from sqlalchemy import select
+from test_account_private_api import private_app as private_app
 from test_desktop_upgrade import saved  # noqa: F401
 
 IMAGE = "sha256:" + "c" * 64
@@ -99,6 +100,259 @@ def test_restore_stages_then_preserves_current_password_mfa_and_revokes_old_work
         assert authenticate(session, setup.token) is None
     assert (setup.root / "artifacts/keep.txt").read_text() == "existing artifact bytes"
     assert "newer private account password" not in json.dumps(result)
+
+
+def test_restore_revokes_historical_mcp_tokens_and_keeps_operation_history(setup, tmp_path, monkeypatch):
+    from app.db import utcnow
+    from app.mcp_credentials import ENABLED_KEY, enabled, rotate
+    from app.mcp_credentials import authenticate as authenticate_mcp
+    from app.models import IntegrationCredential, McpOperation, Setting
+
+    with control_session_factory()() as session:
+        owner = session.scalar(select(User).where(User.bootstrap_pending.is_(False)))
+        credential = IntegrationCredential(
+            owner_id=owner.id, name="Backup fixture", profile="custom", capabilities=["text"]
+        )
+        token = rotate(credential, None, utcnow())
+        session.add_all([credential, Setting(key=ENABLED_KEY, value={"enabled": True})])
+        session.flush()
+        conversation = session.scalar(select(Conversation))
+        conversation.mcp_integration_id = credential.id
+        run = session.scalar(select(Run))
+        operation = McpOperation(
+            integration_id=credential.id,
+            request_hash="a" * 64,
+            tool="chat",
+            task_id=run.task_id,
+            run_id=run.id,
+            conversation_id=conversation.id,
+        )
+        session.add(operation)
+        session.commit()
+        credential_id, operation_id, conversation_id = credential.id, operation.id, conversation.id
+        assert authenticate_mcp(session, token, accounts_active=True).id == credential_id
+    reset_engine()
+
+    output = tmp_path / "mcp-snapshot"
+    output.mkdir(mode=0o700)
+    monkeypatch.setattr(snapshot, "OUTPUT", output)
+    setup.backup = str(uuid4())
+    snapshot.export_database(setup.value, setup.backup, IMAGE)
+    monkeypatch.setattr(restore, "INPUT", output / "database.sqlite")
+    setup.digest = snapshot.digest(restore.INPUT)
+
+    with control_session_factory()() as session:
+        session.get(IntegrationCredential, credential_id).revoked_at = utcnow()
+        session.get(Setting, ENABLED_KEY).value = {"enabled": False}
+        session.commit()
+    reset_engine()
+    result = prepare(setup)
+    assert restore.publish(setup.value, setup.operation, IMAGE)["phase"] == "applied"
+    assert snapshot.digest(restore.INPUT) == setup.digest
+    migrate()
+
+    with control_session_factory()() as session:
+        was_enabled = enabled(session)
+        assert session.get(McpOperation, operation_id).conversation_id == conversation_id
+        assert session.get(Conversation, conversation_id).mcp_integration_id == credential_id
+        setting = session.get(Setting, ENABLED_KEY)
+        if setting is None:
+            session.add(Setting(key=ENABLED_KEY, value={"enabled": True}))
+        else:
+            setting.value = {"enabled": True}
+        session.flush()
+        assert authenticate_mcp(session, token, accounts_active=True) is None
+        assert not was_enabled
+        assert session.get(IntegrationCredential, credential_id).revoked_at is not None
+    assert result["actions"].get("integration_tokens_revoked") == 1
+    assert token not in json.dumps(result)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("historical", [False, True], ids=["current-schema", "revision-0050"])
+async def test_mcp_sdk_cannot_resume_restored_authority_or_work(
+    setup, private_app, tmp_path, monkeypatch, historical
+):
+    pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
+    import base64
+    from contextlib import asynccontextmanager
+
+    import httpx2
+    from alembic import command
+    from app.db import alembic_config
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+    from sqlalchemy import URL, create_engine
+
+    origin = "http://127.0.0.1:8765"
+    endpoint = origin + "/mcp"
+    settings_url, credentials_url = "/api/mcp/settings", "/api/mcp/credentials"
+    file_bytes = b"Benign file retained during a desktop restore."
+    replacement_bytes = b"New evidence from the replacement integration."
+    upload = {
+        "kind": "document",
+        "filename": "restore-evidence.txt",
+        "data_base64": base64.b64encode(file_bytes).decode("ascii"),
+        "idempotency_key": "desktop-restore-upload",
+    }
+    credentials = {
+        "name": "Desktop restore client",
+        "profile": "custom",
+        "capabilities": ["text", "artifacts"],
+    }
+    initialize = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-11-25",
+            "clientInfo": {"name": "restore fixture", "version": "1"},
+            "capabilities": {},
+        },
+    }
+    accept = {"Accept": "application/json, text/event-stream"}
+
+    @asynccontextmanager
+    async def connect(http, token):
+        http.headers["Authorization"] = f"Bearer {token}"
+        async with (
+            streamable_http_client(endpoint, http_client=http) as (read, write),
+            ClientSession(read, write, read_timeout_seconds=5) as sdk,
+        ):
+            assert (await sdk.initialize()).server_info.name == "ai-station"
+            yield sdk
+
+    transport = httpx2.ASGITransport(app=private_app)
+    login = {"username": "Owner", "password": "synthetic upgrade account password"}
+    async with (
+        httpx2.AsyncClient(transport=transport, base_url=origin) as browser,
+        httpx2.AsyncClient(transport=transport, base_url=origin) as integration,
+    ):
+        async with private_app.router.lifespan_context(private_app):
+            (await browser.post("/api/auth/login", json=login)).raise_for_status()
+            (await browser.put(settings_url, json={"enabled": True})).raise_for_status()
+            prior = (await browser.post(credentials_url, json=credentials)).raise_for_status().json()
+            async with connect(integration, prior["token"]) as sdk:
+                uploaded = await sdk.call_tool("upload_artifact", upload)
+                assert not uploaded.is_error
+                artifact_id = uploaded.structured_content["id"]
+                prompt = "Keep this operation pending until the restore fixture is ready."
+                accepted = await sdk.call_tool(
+                    "chat",
+                    {
+                        "message": prompt,
+                        "input_artifact_ids": [artifact_id],
+                        "preferences": {"model": "fixture"},
+                    },
+                )
+                assert not accepted.is_error
+                receipt = accepted.structured_content
+                assert receipt["status"] == "queued"
+                artifact_url = f"{endpoint}/artifacts/{artifact_id}"
+                assert (await integration.get(artifact_url)).raise_for_status().content == file_bytes
+
+        reset_engine()
+        if historical:
+            path = setup.root / "db/ai-station.sqlite"
+            engine = create_engine(URL.create("sqlite", database=str(path)))
+            try:
+                with engine.begin() as connection:
+                    config = alembic_config()
+                    config.attributes["connection"] = connection
+                    command.downgrade(config, "0050")
+                    conversations = Conversation.__table__
+                    connection.execute(
+                        conversations.update()
+                        .where(conversations.c.id == receipt["conversation_id"])
+                        .values(personal_memory=True)
+                    )
+            finally:
+                engine.dispose()
+        output = tmp_path / "mcp-sdk-snapshot"
+        output.mkdir(mode=0o700)
+        monkeypatch.setattr(snapshot, "OUTPUT", output)
+        setup.backup = str(uuid4())
+        exported = snapshot.export_database(setup.value, setup.backup, IMAGE)
+        if historical:
+            assert exported["database_revision"] == "0050"
+            migrate()
+            reset_engine()
+        monkeypatch.setattr(restore, "INPUT", output / "database.sqlite")
+        setup.digest = snapshot.digest(restore.INPUT)
+        assert setup.digest == exported["database_sha256"]
+        before = current(setup)
+        prepared = prepare(setup)
+        assert current(setup) == before
+        assert prepared["actions"]["integration_tokens_revoked"] == 1
+        assert restore.publish(setup.value, setup.operation, IMAGE)["phase"] == "applied"
+        assert snapshot.digest(restore.INPUT) == setup.digest
+
+        async with private_app.router.lifespan_context(private_app):
+            assert (await browser.get(settings_url)).status_code == 401
+            assert (await integration.post(endpoint, json=initialize, headers=accept)).status_code == 401
+            assert (await integration.get(artifact_url)).status_code == 401
+            (await browser.post("/api/auth/login", json=login)).raise_for_status()
+            settings = (await browser.get(settings_url)).raise_for_status().json()
+            assert not settings["enabled"] and not settings["operational"]
+            [restored] = settings["credentials"]
+            previous_id = prior["credential"]["id"]
+            assert restored["id"] == previous_id and restored["revoked_at"]
+            assert restored["profile"] == credentials["profile"]
+            assert set(restored["capabilities"]) == set(credentials["capabilities"])
+            assert settings["usage"][previous_id]["operations"] == 1
+            assert settings["usage"][previous_id]["active"] == 0
+            assert (await browser.post(f"{credentials_url}/{previous_id}/rotate")).status_code == 409
+
+            conversation_id, operation_id = receipt["conversation_id"], receipt["operation_id"]
+            view = (await browser.get(f"/api/chat/conversations/{conversation_id}")).raise_for_status().json()
+            assert view["mcp_integration_name"] == credentials["name"]
+            assert view["personal_memory_available"] is False and view["personal_memory"] is False
+            assert view["active_run"] is None
+            [message] = [item for item in view["messages"] if item["role"] == "user"]
+            assert message["content"] == prompt and message["run_status"] == "interrupted"
+            original = await browser.get(f"/api/artifacts/{artifact_id}/file")
+            assert original.raise_for_status().content == file_bytes
+
+            (await browser.put(settings_url, json={"enabled": True})).raise_for_status()
+            assert (await integration.post(endpoint, json=initialize, headers=accept)).status_code == 401
+            assert (await integration.get(artifact_url)).status_code == 401
+            fresh = (await browser.post(credentials_url, json=credentials)).raise_for_status().json()
+            assert fresh["credential"]["id"] != previous_id
+            async with connect(integration, fresh["token"]) as sdk:
+                status = await sdk.call_tool("get_status", {"operation_id": operation_id})
+                assert status.is_error and status.structured_content == {
+                    "error": "Operation not found",
+                    "status_code": 404,
+                }
+                continued = await sdk.call_tool(
+                    "chat", {"conversation_id": conversation_id, "message": "Continue"}
+                )
+                assert continued.is_error and continued.structured_content == {
+                    "error": "Conversation not found",
+                    "status_code": 404,
+                }
+                library = await sdk.call_tool(
+                    "get_artifact", {"artifact_id": artifact_id, "delivery": "download"}
+                )
+                assert not library.is_error
+                assert library.structured_content["download_url"] == artifact_url
+                assert (await integration.get(artifact_url)).raise_for_status().content == file_bytes
+                replacement_upload = {**upload, "data_base64": base64.b64encode(replacement_bytes).decode()}
+                created = await sdk.call_tool("upload_artifact", replacement_upload)
+                assert not created.is_error
+                new_file = created.structured_content
+                assert new_file["id"] != artifact_id
+                assert new_file["sha256"] != library.structured_content["sha256"]
+                downloaded = await integration.get(new_file["download_url"])
+                assert downloaded.raise_for_status().content == replacement_bytes
+                repeated = await sdk.call_tool("upload_artifact", replacement_upload)
+                assert not repeated.is_error and repeated.structured_content == new_file
+                listed = await sdk.call_tool("list_artifacts", {"kind": "text"})
+                assert not listed.is_error
+                assert {item["id"] for item in listed.structured_content["artifacts"]} == {
+                    artifact_id,
+                    new_file["id"],
+                }
 
 
 def test_lost_publication_ack_resumes_without_replacing_or_normalizing_twice(setup, monkeypatch):

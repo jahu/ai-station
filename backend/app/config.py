@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     bind_host: str = "127.0.0.1"
     lan_host: str = ""
     access_origins: str = ""
+    mcp_proxy_peer: str = ""
     port: int = 8765
     llm_base_url: str = "http://127.0.0.1:11434/v1"
     llm_transport: Literal["direct", "runner"] = "direct"

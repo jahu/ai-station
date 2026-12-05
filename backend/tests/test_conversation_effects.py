@@ -127,7 +127,15 @@ out.with_suffix('.json').write_text(json.dumps({'verified':True,'frames':frames,
     def launch(**kwargs):
         if kwargs["executor"] == "timeline_render":
             assert kwargs["argv"][:2] == ["/fixed-timeline-scope", "4096"]
-            kwargs = {**kwargs, "argv": [sys.executable, str(script), kwargs["argv"][-1]]}
+            kwargs = {
+                **kwargs,
+                "argv": [
+                    sys.executable,
+                    str(sound_bridge.get("timeline_script", script)),
+                    kwargs["argv"][-1],
+                ],
+                "env": {**kwargs["env"], **sound_bridge.get("timeline_test_environment", {})},
+            }
             from ai_station_runner.processes import ProcessManager
 
             return ProcessManager.start(manager, **kwargs)
@@ -197,7 +205,12 @@ def film_bridge(mix_bridge, monkeypatch):
             is_compose = run.executor_type == "media_compose"
             params = run.parameters
             source = get_settings().data_dir / (run.id + ".mp4")
-            source.write_bytes(b"synthetic generated movie")
+            frames = params["timeline"]["target_frames"] if is_compose else params["frames"]
+            if is_compose and (write_video := mix_bridge.get("write_video")):
+                write_video(source, params["width"], params["height"], frames)
+            else:
+                payload = mix_bridge.get("final_film_bytes") if is_compose else None
+                source.write_bytes(payload or b"synthetic generated movie")
             a = register_file(
                 session,
                 source=source,
@@ -206,7 +219,7 @@ def film_bridge(mix_bridge, monkeypatch):
                 original_filename="film.mp4",
                 run_id=run.id,
                 metadata={
-                    "frames": params["timeline"]["target_frames"] if is_compose else params["frames"],
+                    "frames": frames,
                     "fps": 24,
                     "width": params["width"],
                     "height": params["height"],
@@ -224,6 +237,62 @@ def film_bridge(mix_bridge, monkeypatch):
     monkeypatch.setitem(EXECUTORS, "wan_video", SyntheticFilm())
     monkeypatch.setitem(EXECUTORS, "media_compose", SyntheticFilm())
     return mix_bridge
+
+
+@pytest.fixture
+def cpu_film_bridge(film_bridge, tmp_path):
+    """Use synthetic source frames and the native CPU renderer from the typed queue."""
+    import os
+    import sys
+    from pathlib import Path
+
+    av = pytest.importorskip("av", reason="Requires the station's CPU media dependencies")
+    pytest.importorskip("numpy", reason="Requires the station's CPU media dependencies")
+
+    def write_video(path, width, height, frames):
+        with av.open(str(path), "w") as output:
+            stream = output.add_stream("libx264", rate=24)
+            stream.width, stream.height, stream.pix_fmt = width, height, "yuv420p"
+            stream.codec_context.thread_count = 2
+            stream.options = {"preset": "ultrafast"}
+            for index in range(frames):
+                frame = av.VideoFrame(width, height, "yuv420p")
+                for channel, plane in enumerate(frame.planes):
+                    plane.update(bytes([64 if channel == 0 else 128]) * plane.buffer_size)
+                frame.pts = index
+                for packet in stream.encode(frame):
+                    output.mux(packet)
+            for packet in stream.encode():
+                output.mux(packet)
+
+    script = tmp_path / "cpu-timeline-fixture.py"
+    script.write_text(
+        """import json
+import sys
+from pathlib import Path
+from ai_station_runner import timeline_job
+from ai_station_runner.timeline_contract import TimelineRequest
+
+root = Path.cwd()
+request = TimelineRequest.model_validate(json.loads(Path(sys.argv[1]).read_text())["request"])
+run_id = str(request.run_id)
+work = root / "runs" / run_id / "timeline-cpu-fixture"
+work.mkdir()
+(work / "memory.peak").write_text("4096")
+timeline_job.current_group = lambda: work
+output = root / "artifacts" / run_id[:2] / run_id[2:4] / (run_id + ".mp4")
+timeline_job.render(request, root, work, output)
+""",
+        encoding="utf-8",
+    )
+    film_bridge.update(
+        write_video=write_video,
+        timeline_script=script,
+        timeline_test_environment={
+            "PYTHONPATH": os.pathsep.join(str(Path(path).resolve()) for path in sys.path)
+        },
+    )
+    return film_bridge
 
 
 @pytest.mark.parametrize("duration", [None, 15])
@@ -474,6 +543,8 @@ def test_resume_failed_sound_reuses_completed_film_and_receipt_without_regenerat
         job = latest["media_job"]
         assert job["status"] == "succeeded", job
         assert len(latest["sound_edits"]) == 1 and len(latest["sound_runs"]) == 1
+        previous = next(step for step in latest["steps"] if step["id"] == failed[0])
+        assert previous["status"] == "failed" and previous["superseded"] is True
         with control_session_factory()() as db:
             after = list(
                 db.scalars(

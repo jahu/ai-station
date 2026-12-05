@@ -463,6 +463,28 @@ def test_read_observation_is_not_an_image_outcome():
     assert missing_outcomes(observed, expected)[0]["remaining"] == 1
 
 
+@pytest.mark.parametrize(
+    ("soundtrack", "tool_name", "produced", "complete"),
+    [
+        ("effects", "audio.effects", ["audio"], False),
+        ("effects", "audio.effects", ["audio", "video"], True),
+        ("effects", "audio.music", ["audio"], False),
+        ("music", "audio.music", ["audio"], False),
+        ("music", "audio.effects", ["audio", "video"], False),
+        ("music", "audio.mix_score", ["video"], True),
+        (None, "audio.music", ["audio"], True),
+    ],
+)
+def test_a_soundtrack_outcome_requires_the_requested_kind_of_mixed_film(
+    soundtrack, tool_name, produced, complete
+):
+    from app.assistant_controller import missing_outcomes
+
+    outcome = {"kind": "audio", "count": 1, **({"soundtrack": soundtrack} if soundtrack else {})}
+    observations = [{"tool": tool_name, "status": "succeeded", "produced_types": produced}]
+    assert missing_outcomes(observations, [outcome]) == ([] if complete else [{**outcome, "remaining": 1}])
+
+
 def test_image_intent_requires_reference_policy_and_rejects_invented_source_aliases():
     from app.assistant_decisions import validate_intent
 

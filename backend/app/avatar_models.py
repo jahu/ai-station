@@ -20,7 +20,7 @@ DB = Annotated[Session, Depends(session_scope, scope="function")]
 def frozen_model(session, identity, *, recheck=False):
     definition = session.get(ModelDefinition, str(identity))
     file = session.get(ModelFile, definition.file_id) if definition and definition.file_id else None
-    avatar = definition.metadata_json.get("avatar") if definition else None
+    avatar = definition.metadata_fields.get("avatar") if definition else None
     binding = avatar.get("binding") if isinstance(avatar, dict) else None
     if (
         definition is None
@@ -213,7 +213,7 @@ def choices(session: DB):
     for row in session.scalars(
         select(ModelDefinition).where(ModelDefinition.category == "video").order_by(ModelDefinition.name)
     ):
-        if not isinstance(row.metadata_json.get("avatar"), dict):
+        if not isinstance(row.metadata_fields.get("avatar"), dict):
             continue
         try:
             frozen_model(session, row.id)

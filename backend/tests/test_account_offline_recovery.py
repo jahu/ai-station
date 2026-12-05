@@ -187,17 +187,30 @@ def legacy_account_backup(private_backup):
 def test_explicit_legacy_owner_mapping_retains_ids_files_preferences_and_current_mfa(
     private_backup, legacy_account_backup
 ):
-    from app.models import Artifact, Run
+    from app.models import Artifact, IntegrationCredential, Run
 
     root, _, owner_id, *_ = private_backup
     stage, task_id, run_id, artifact_id = legacy_account_backup
-    result = normalize_copy(
-        stage, current_security(root / "db/ai-station.sqlite"), str(uuid4()), legacy_owner="OWNER"
-    )
-    assert result["legacy_owner_mapping"]["owner_id"] == owner_id and result["accounts_preserved"] == 3
-    previous = result["legacy_owner_mapping"]["previous_owner_id"]
+    credential_id = str(uuid4())
     engine = create_engine(f"sqlite:///{stage}")
     try:
+        with Session(engine) as session:
+            session.add(
+                IntegrationCredential(
+                    id=credential_id,
+                    owner_id=session.scalar(select(User.id)),
+                    name="Legacy migration fixture",
+                    profile="custom",
+                    capabilities=["text"],
+                    token_hash="a" * 64,
+                )
+            )
+            session.commit()
+        result = normalize_copy(
+            stage, current_security(root / "db/ai-station.sqlite"), str(uuid4()), legacy_owner="OWNER"
+        )
+        assert result["legacy_owner_mapping"]["owner_id"] == owner_id and result["accounts_preserved"] == 3
+        previous = result["legacy_owner_mapping"]["previous_owner_id"]
         with Session(engine) as session:
             assert session.get(User, previous) is None
             assert session.get(Task, task_id).owner_id == owner_id
@@ -210,6 +223,9 @@ def test_explicit_legacy_owner_mapping_retains_ids_files_preferences_and_current
                 == owner_id
             )
             assert session.get(User, owner_id).totp_enabled_at is not None
+            credential = session.get(IntegrationCredential, credential_id)
+            assert credential.owner_id == owner_id
+            assert credential.revoked_at is not None
             assert session.connection().exec_driver_sql("PRAGMA foreign_key_check").all() == []
             assert (root / "artifacts/legacy-account.txt").read_bytes() == b"old"
     finally:

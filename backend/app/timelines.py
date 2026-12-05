@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.artifacts import verify_artifact_file
 from app.config import get_settings
 from app.creative_sessions import get_session
 from app.db import session_scope, utcnow
@@ -59,26 +60,7 @@ def revision_dict(row):
 
 def verify_bytes(source):
     path = get_settings().data_dir.resolve() / source["relative_path"]
-    if path.resolve() != path:
-        raise ValueError("Timeline media traverses a symlink")
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(fd, "rb") as handle:
-        before = os.fstat(handle.fileno())
-        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size != source["size_bytes"]:
-            raise ValueError("Timeline source is not the recorded regular file")
-        actual = hashlib.file_digest(handle, "sha256").hexdigest()
-        after = os.fstat(handle.fileno())
-        current = path.stat(follow_symlinks=False)
-        if (
-            actual != source["sha256"]
-            or path.resolve() != path
-            or any(
-                (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
-                != (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
-                for s in (after, current)
-            )
-        ):
-            raise ValueError("Timeline source changed during inspection")
+    verify_artifact_file(path, source["size_bytes"], source["sha256"], label="Timeline")
 
 
 def source_snapshot(session, identity, *, verify=False):
@@ -327,6 +309,10 @@ class TimelineExecutor(HostMediaExecutor):
             or digest(saved.manifest) != run.parameters["manifest_sha256"]
         ):
             raise ValueError("The frozen timeline revision changed")
+        if (run.parameters.get("controller_tool_context") or {}).get("tool") == "audio.mix_score":
+            from app.effects_mix import verify_score_render
+
+            verify_score_render(session, run, manifest)
         if snapshots(session, manifest, verify=True) != saved.sources:
             raise ValueError("Timeline media changed")
         run.parameters = {

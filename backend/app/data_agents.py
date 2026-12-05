@@ -65,7 +65,8 @@ def freeze_inputs(session, scope, *, research=False):
     frozen = input_snapshots(session, body.input_artifact_ids)
     for item in frozen:
         artifact = session.get(Artifact, item["artifact_id"])
-        preview = session.get(Run, artifact.metadata_json.get("data_inspection_run_id", ""))
+        inspection_run_id = artifact.metadata_json.get("data_inspection_run_id")
+        preview = session.get(Run, inspection_run_id) if inspection_run_id else None
         if (
             item["suffix"] not in {".csv", ".xlsx", ".json"}
             or preview is None

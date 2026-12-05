@@ -1,4 +1,5 @@
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -81,6 +82,22 @@ def test_git_environment_cannot_redirect_repository(repo, tmp_path, monkeypatch)
     monkeypatch.setenv("GIT_DIR", str(other / ".git"))
     monkeypatch.setenv("GIT_WORK_TREE", str(other))
     assert validate_repo(repo)["repo_path"] == str(repo)
+    assert status(repo)["branch"] == "develop"
+
+
+def test_git_shim_does_not_inherit_runner_python_import_path(repo, tmp_path, monkeypatch):
+    real_git = shutil.which("git")
+    shim = tmp_path / "git"
+    shim.write_text(
+        f"#!/usr/bin/python3\nimport json, os, sys\nos.execv({real_git!r}, [{real_git!r}, *sys.argv[1:]])\n"
+    )
+    shim.chmod(0o700)
+    # Stand in for a module from the runner's incompatible Python standard library.
+    poison = tmp_path / "runner-stdlib"
+    poison.mkdir()
+    (poison / "json.py").write_text('raise RuntimeError("Wrong Python import path")\n')
+    monkeypatch.setenv("PYTHONPATH", str(poison))
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     assert status(repo)["branch"] == "develop"
 
 

@@ -3,7 +3,11 @@
 import io
 import json
 import os
+import shutil
 import socket
+import subprocess
+import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -104,6 +108,51 @@ def test_package_link_cannot_escape_its_bundle(tmp_path):
         desktop.manifest(source)
     with pytest.raises(ValueError):
         desktop.install_copy(source / "data", source, value)
+
+
+@pytest.mark.skipif(not shutil.which("dpkg-deb"), reason="Debian package inspection requires dpkg-deb")
+def test_desktop_deb_carries_the_verified_mcp_attachment_helper(tmp_path):
+    import build_linux_package as builder
+    from mcp_artifact_download import STAGING_LOCK_NAME
+
+    bundle = tmp_path / "desktop"
+    bundle.mkdir()
+    builder.copy_sources(bundle)
+    relative = "scripts/mcp_artifact_download.py"
+    metadata = {
+        "schema": 1,
+        "bundle_id": "a" * 64,
+        "image_id": "sha256:" + "b" * 64,
+        "image_tag": "ai-station:desktop-" + "a" * 16,
+        "source_epoch": 1793730000,
+        "files": builder.file_manifest(bundle),
+    }
+    assert metadata["files"][relative] == desktop.digest(builder.ROOT / relative)
+    (bundle / "desktop-manifest.json").write_text(json.dumps(metadata))
+    package = builder.deb(bundle, metadata)
+    extracted = tmp_path / "extracted"
+    subprocess.run(["dpkg-deb", "--extract", str(package), str(extracted)], check=True)
+    installed = extracted / "usr/lib/ai-station"
+    desktop.verify(installed, desktop.manifest(installed))
+    assert desktop.digest(installed / relative) == metadata["files"][relative]
+
+    attachments = tmp_path / "attachments"
+    slot = attachments / "ai-station-download-1"
+    attachments.mkdir(mode=0o700)
+    slot.mkdir(mode=0o700)
+    expired = slot / f"attachment-{'1' * 32}-{'2' * 32}.txt"
+    expired.write_text("Synthetic expired attachment")
+    stamp = time.time() - 2 * 86400
+    os.utime(expired, (stamp, stamp))
+    result = subprocess.check_output(
+        [sys.executable, "-IB", str(installed / relative), "--prune-expired"],
+        env={"AI_STATION_MCP_DOWNLOAD_DIR": str(attachments)},
+        text=True,
+        timeout=10,
+    )
+    assert result.strip() == "Reclaimed 1 expired staging slot(s)."
+    [lock] = attachments.iterdir()
+    assert lock.name == STAGING_LOCK_NAME and lock.is_file() and lock.stat().st_size == 0
 
 
 def test_new_desktop_configuration_uses_private_accounts_and_preserves_existing_settings(tmp_path):

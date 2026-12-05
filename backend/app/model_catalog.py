@@ -53,7 +53,13 @@ class ModelCatalog(BaseModel):
 
 
 def build_catalog(session, *, discover_provider=None):
-    from app.chat_providers import BUILTIN_KEY, _provider_models, ensure_builtin, provider_dict
+    from app.chat_providers import (
+        BUILTIN_KEY,
+        _provider_models,
+        ensure_builtin,
+        provider_dict,
+        provider_reference,
+    )
     from app.llama import catalog
 
     ensure_builtin(session)
@@ -62,16 +68,22 @@ def build_catalog(session, *, discover_provider=None):
     providers = list(
         session.scalars(select(ChatProvider).order_by(ChatProvider.builtin.desc(), ChatProvider.name))
     )
-    if discover_provider is not None and discover_provider not in {p.key for p in providers}:
-        raise HTTPException(404, "Chat provider not found")
+    if discover_provider is not None and discover_provider not in {provider_reference(p) for p in providers}:
+        target = next((p for p in providers if p.id == discover_provider), None)
+        if target is None:
+            target = next((p for p in providers if p.key == discover_provider), None)
+        if target is None:
+            raise HTTPException(404, "Chat provider not found")
+        discover_provider = provider_reference(target)
     entries, summaries = [], []
     for provider in providers:
+        reference = provider_reference(provider)
         public = provider_dict(provider)
         enabled = public["status"] == "available" and (
             provider.location != "external" or public["secret_present"]
         )
         models, error = [], None
-        observed = enabled and provider.key == discover_provider
+        observed = enabled and reference == discover_provider
         if observed:
             models, error = _provider_models(session, provider)
         reported = set(models)
@@ -79,7 +91,7 @@ def build_catalog(session, *, discover_provider=None):
             models.append(provider.default_model)
         summaries.append(
             {
-                "key": provider.key,
+                "key": reference,
                 "name": provider.name,
                 "location": provider.location,
                 "builtin": provider.builtin,
@@ -97,8 +109,8 @@ def build_catalog(session, *, discover_provider=None):
                 available = "unavailable"
             entries.append(
                 CatalogModel(
-                    model_ref=f"provider:{provider.key}:{quote(model, safe='')}",
-                    provider_key=provider.key,
+                    model_ref=f"provider:{reference}:{quote(model, safe='')}",
+                    provider_key=reference,
                     provider_name=provider.name,
                     model_key=model,
                     display_name=model,

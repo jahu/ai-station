@@ -80,13 +80,24 @@ def original_bytes(session, snapshot):
 
 @router.post("/uploads", status_code=201)
 def upload(session: DB, file: Annotated[UploadFile, File()]):
-    name = Path((file.filename or "").replace("\\", "/")).name[:200]
+    name = document_filename(file.filename)
+    limit = MAX_PDF_BYTES if Path(name).suffix.lower() == ".pdf" else MAX_TEXT_BYTES
+    row = save_document_upload(session, name, file.file.read(limit + 1))
+    session.commit()
+    return artifact_dict(row)
+
+
+def document_filename(filename):
+    return Path((filename or "").replace("\\", "/")).name[:200]
+
+
+def save_document_upload(session, filename, data, *, pending_files=None):
+    name = document_filename(filename)
     suffix = Path(name).suffix.lower()
     mime = {".pdf": "application/pdf", ".txt": "text/plain", ".md": "text/markdown"}.get(suffix)
     if not mime:
         raise HTTPException(422, "Upload a PDF, UTF-8 text or Markdown document")
     limit = MAX_PDF_BYTES if suffix == ".pdf" else MAX_TEXT_BYTES
-    data = file.file.read(limit + 1)
     if not data or len(data) > limit:
         raise HTTPException(413, "Use PDF up to 8 MiB or UTF-8 text/Markdown up to 256 KiB")
     if suffix == ".pdf":
@@ -110,9 +121,9 @@ def upload(session: DB, file: Annotated[UploadFile, File()]):
             original_filename=name,
             run_id=None,
             metadata={"source": "upload", "document_input": True},
+            pending_files=pending_files,
         )
-    session.commit()
-    return artifact_dict(row)
+    return row
 
 
 async def read_document(session, run, data, mime, deadline):

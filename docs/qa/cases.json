@@ -1,5 +1,5 @@
 {
-  "version": 63,
+  "version": 64,
   "status": "Versioned operator QA catalog; release-specific exports distinguish final handoff from drafts and preserve untested answers.",
   "sources": [
     "docs/product-completion.md",
@@ -7317,9 +7317,45 @@
       ],
       "resources": "Bez nowych modeli. Użyj zwykłej pracy operatora.",
       "minutes": 5
+    },
+    {
+      "id": "MCP-101",
+      "area": "Integracje",
+      "priority": "P1",
+      "requirements": ["MCP §10–12", "MCP §13 J"],
+      "title": "Pierwsze połączenie Hermesa z MCP",
+      "prerequisites": ["Oddzielna instancja testowa i Hermes Agent z obsługą Streamable HTTP."],
+      "steps": ["Sprawdź, że MCP jest wyłączone w świeżej instalacji. Włącz MCP i utwórz poświadczenie Chat-first.", "Załaduj token przez chronioną konfigurację klienta. Połącz się przez localhost lub zatwierdzone prywatne HTTPS. Cofnij token i powtórz próbę."],
+      "expected": ["Hermes wykrywa siedem narzędzi. Token nie znajduje się w adresie ani w logach.", "Cofnięte poświadczenie nie daje dostępu. Inne poświadczenia pozostają ważne."],
+      "resources": "docs/mcp.md; bez uruchamiania GPU.",
+      "minutes": 10
+    },
+    {
+      "id": "MCP-102",
+      "area": "Integracje",
+      "priority": "P1",
+      "requirements": ["MCP §5–6", "MCP §13 A i E"],
+      "title": "Oryginalny plik z MCP po ponownym połączeniu",
+      "prerequisites": ["MCP i klient Hermes działają; dostępny jest lokalny model obrazu lub mowy."],
+      "steps": ["Zleć wygenerowanie neutralnego obrazu lub nagrania. Zapisz identyfikator operacji i połącz się ponownie w trakcie pracy.", "Odczytaj status i pobierz oryginalny plik z Biblioteki. Porównaj jego SHA-256 z metadanymi MCP."],
+      "expected": ["Operacja nie dubluje się po ponownym połączeniu.", "Pobrany oryginał jest kompletny i jego suma kontrolna się zgadza."],
+      "resources": "Neutralny plik referencyjny z prawem do użycia, jeśli wybrany model go wymaga.",
+      "minutes": 15
+    },
+    {
+      "id": "MCP-103",
+      "area": "Integracje",
+      "priority": "P1",
+      "requirements": ["MCP §10", "MCP §13 F i G"],
+      "title": "Ograniczenia tokenu i izolacja kont",
+      "prerequisites": ["Dwa odrębne konta testowe i plik przypisany do pierwszego konta."],
+      "steps": ["Zaloguj się do klienta drugim tokenem i spróbuj odczytać znany identyfikator pliku pierwszego konta.", "Sprawdź też odmowę wykonania narzędzia poza zakresem tokenu."],
+      "expected": ["Klient nie otrzymuje pliku, treści ani metadanych z pierwszego konta.", "Niedozwolone narzędzie nie tworzy zadania."],
+      "resources": "Dwa krótkotrwałe poświadczenia testowe, unieważnione po teście.",
+      "minutes": 10
     }
   ],
-  "scope_notice": "Wydanie 0.8.1: Linux i Windows oraz wspólne funkcje platformy. macOS jest niedostępny i odłożony decyzją właściciela z 2026-11-03. Przypadki SETUP-155–158 zachowano na przyszłość poza aktywnym arkuszem; nie wykonuj testów Maca. Wyniki użytkownika pozostają Nie testowano. Właściciel wykona testy GPU na fizycznym Windowsie (SETUP-164) i ocenę próbek głosu/filmu po release; pozostają Nie testowano, a nie OK. Instalator Windows jest świadomie wydawany bez podpisu; ostrzeżenia lub blokada systemowa nie są automatycznie obchodzone.",
+  "scope_notice": "Wydanie 0.9.0: Linux i Windows oraz wspólne funkcje platformy. macOS jest niedostępny i odłożony decyzją właściciela z 2026-11-03. Przypadki SETUP-155–158 zachowano na przyszłość poza aktywnym arkuszem; nie wykonuj testów Maca. Wyniki użytkownika pozostają Nie testowano. Właściciel wykona testy GPU na fizycznym Windowsie (SETUP-164) i ocenę próbek głosu/filmu po release; pozostają Nie testowano, a nie OK. Instalator Windows jest świadomie wydawany bez podpisu; ostrzeżenia lub blokada systemowa nie są automatycznie obchodzone.",
   "deferred_cases": [
     {
       "id": "SETUP-155",

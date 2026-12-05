@@ -143,6 +143,24 @@ AgentMediaScope = Annotated[
 ]
 
 
+def input_artifact_ids(scope: AgentMediaScope) -> tuple[UUID, ...]:
+    request = scope.request
+    match scope.kind:
+        case "image":
+            return tuple(request.input_artifact_ids)
+        case "video":
+            sources = (request.image_artifact_id,)
+        case "speech":
+            sources = (request.reference_artifact_id,)
+        case "avatar":
+            sources = (request.image_artifact_id, request.audio_artifact_id)
+        case "effects":
+            sources = (request.video_artifact_id,)
+        case "music":
+            return ()
+    return tuple(source for source in sources if source is not None)
+
+
 def fixed_media_only(definition):
     return (
         definition.tools == ["create_media"]
