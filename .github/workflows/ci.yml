@@ -96,10 +96,8 @@ jobs:
             $pe = [BitConverter]::ToInt32($bytes,0x3c)
             if ($pe -lt 0 -or $pe -gt $bytes.Length-128 -or [BitConverter]::ToUInt32($bytes,$pe) -ne 0x4550 -or [BitConverter]::ToUInt16($bytes,$pe+4) -ne 0x8664 -or [BitConverter]::ToUInt16($bytes,$pe+24) -ne 0x20b) { throw 'Expected x64 PE32+ setup' }
             $versionInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($setup.FullName)
-            if ($versionInfo.ProductVersion -cne '0.0.999') {
-              $observed = @{ProductVersion=$versionInfo.ProductVersion; FileVersion=$versionInfo.FileVersion; ProductName=$versionInfo.ProductName} | ConvertTo-Json -Compress
-              throw "Unexpected synthetic setup version resource: $observed"
-            }
+            # Inno reserves trailing ASCII spaces in its PE version strings.
+            if (([string]$versionInfo.ProductVersion).TrimEnd([char]' ') -cne '0.0.999' -or ([string]$versionInfo.ProductName).TrimEnd([char]' ') -cne 'AI Station') { throw 'Unexpected synthetic setup version or product name' }
             if ((Get-AuthenticodeSignature -LiteralPath $setup.FullName).Status -ne 'NotSigned') { throw 'Unexpected signature disposition on disposable setup' }
             Write-Output 'SYNTHETIC PASS: unchanged native builder and Inno compiled x64 PE32+ setup, version 0.0.999; host source and file hashes verified; Setup NotSigned as expected; never executed or exported.'
           } finally {
