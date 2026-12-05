@@ -79,6 +79,7 @@ for($i=0;$i -lt $data.Length;$i++){if($data[$i] -ne [byte]($i%256)){throw 'Binar
  try {
   $result=Send-StationGuestUpdate $process ([pscustomobject]@{Stream=$memory}) ([Text.Encoding]::UTF8.GetBytes("{`"fixture`":true}`n"))
   Check ($result.status -ceq 'updated' -and $result.data_preserved -and -not $result.backup_available) 'Binary native transport did not confirm receipt'
+  Write-Host '[guestdiag-312f91] binary receive passed'
  } finally {$memory.Dispose()}
 
  # A rejected update can close stdin before the archive arrives. Preserve a
@@ -88,7 +89,12 @@ for($i=0;$i -lt $data.Length;$i++){if($data[$i] -ne [byte]($i%256)){throw 'Binar
  $process=[Diagnostics.Process]::Start($info)
  $memory=[IO.MemoryStream]::new([byte[]]::new(4MB),$false);$message=''
  try {
-  try {[void](Send-StationGuestUpdate $process ([pscustomobject]@{Stream=$memory}) ([Text.Encoding]::UTF8.GetBytes("{`"fixture`":true}`n")))}catch{$message=$_.Exception.Message}
+  try {[void](Send-StationGuestUpdate $process ([pscustomobject]@{Stream=$memory}) ([Text.Encoding]::UTF8.GetBytes("{`"fixture`":true}`n")))}catch{
+   $message=$_.Exception.Message
+   $cause=$_.Exception
+   while($null -ne $cause){Write-Host ('[guestdiag-312f91] fixture caught: {0} 0x{1:X8}' -f $cause.GetType().FullName,$cause.HResult);$cause=$cause.InnerException}
+  }
+  Write-Host ('[guestdiag-312f91] fixture threw={0} safePrefix={1} containsPrivateMarker={2}' -f ($message.Length -gt 0),($message -like 'The local update stopped before receiving the complete package.*'),($message -like '*Synthetic private fixture detail*'))
   Check ($message -like 'The local update stopped before receiving the complete package.*') 'Early rejection lost its safe update explanation'
   Check ($message -notlike '*Synthetic private fixture detail*') 'Private native output escaped into the presentation'
  } finally {$memory.Dispose()}
