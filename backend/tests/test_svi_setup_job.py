@@ -1,6 +1,8 @@
 """Real account/API/worker/download path with tiny inputs and a fake native SDK."""
 
+import hashlib
 import json
+from copy import deepcopy
 from datetime import timedelta
 from uuid import uuid4
 
@@ -9,7 +11,7 @@ from app import runtime_setup_api
 from app.api import app
 from app.db import control_session_factory, utcnow
 from app.engine import tick
-from app.models import Artifact, ModelFile, ResourceLock, Run, User
+from app.models import Artifact, ModelDefinition, ModelFile, ResourceLock, Run, Task, User
 from app.svi_setup_client import SviSetupClient
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -29,8 +31,6 @@ def svi_source(bundle_source, monkeypatch):
         "model_repository": entry.repository,
         "inputs": [],
     }
-    import hashlib
-
     payloads = bundle_source["payloads"]
     payloads.update({"python.bin": b"python runtime", "sdk.bin": b"SDK source", "wheel.bin": b"fixed wheel"})
     payloads.update(
@@ -191,6 +191,122 @@ def test_complete_video_install_uses_owned_queue_verified_inputs_and_native_supe
             assert len(list(session.scalars(select(Artifact)))) == 1
             assert not list(session.scalars(select(ResourceLock).where(ResourceLock.released_at.is_(None))))
         assert "runtime.svi.prepared" in api.get("/api/runs/" + completed["run"]["id"] + "/stream").text
+
+
+def test_svi_reprepare_registers_a_new_choice_without_rewriting_history(svi_source, monkeypatch):
+    from app.artifacts import register_file
+    from app.config import get_settings
+    from app.runner_client import RunnerClient
+    from app.svi_executor import GEOMETRY, RAM_MIB
+    from PIL import Image
+
+    active = None
+
+    def observe(_, method, path, payload):
+        assert (method, path) == ("POST", "/v1/video/svi/model-capabilities")
+        if payload["managed_runtime"] != active:
+            return {"available": False, "reason": "The reviewed engine is no longer available"}
+        return {
+            "available": True,
+            "managed_runtime": active,
+            "backend": "wan22-svi-pro-q4",
+            **GEOMETRY,
+            "native_window_frames": 81,
+            "continuation_frames": 4,
+            "memory_estimate_mib": RAM_MIB,
+            "eligible_gpu_indices": [7],
+        }
+
+    with TestClient(app) as api:
+        old_request = body(svi_source)
+        old = api.post("/api/setup/runtimes", json=old_request)
+        old.raise_for_status()
+        assert work() == old.json()["run"]["id"]
+        with control_session_factory()() as session:
+            definition = session.scalar(select(ModelDefinition))
+            old_id = definition.id
+            old_metadata = deepcopy(definition.metadata_json)
+            active = old_runtime = old_metadata["video"]["binding"]["managed_runtime"]
+            original_receipt = session.scalar(select(Artifact)).id
+            image = get_settings().data_dir / "upgrade-anchor.png"
+            Image.new("RGB", (64, 64), "navy").save(image)
+            anchor = register_file(
+                session,
+                source=image,
+                artifact_type="image",
+                mime_type="image/png",
+                original_filename=image.name,
+                run_id=None,
+            )
+            image_id = anchor.id
+            session.commit()
+        original_file = api.get(f"/api/artifacts/{original_receipt}/file")
+        original_file.raise_for_status()
+        with monkeypatch.context() as native:
+            native.setattr(RunnerClient, "request", observe)
+            film = {
+                "model_id": old_id,
+                "image_artifact_id": image_id,
+                "duration_seconds": 10,
+                "prompt": "A paper boat floats past",
+                "translation": {"mode": "off"},
+                **{key: value for key, value in GEOMETRY.items() if key not in {"fps", "frames"}},
+            }
+            old_film = api.post("/api/media/jobs/video", json={**film, "client_request_id": str(uuid4())})
+            assert old_film.status_code == 202, old_film.text
+            old_task = old_film.json()["task_id"]
+            api.post(f"/api/media/jobs/{old_task}/cancel", json={}).raise_for_status()
+        with control_session_factory()() as session:
+            saved_plan = deepcopy(session.get(Task, old_task).metadata_json["media_plan"])
+
+        # Tiny recipes from two hypothetical versions; change only the wheel.
+        recipe = deepcopy(svi_source["recipe"])
+        wheel = next(item for item in recipe["inputs"] if item["kind"] == "wheel")
+        data = b"replacement fixed wheel"
+        svi_source["source"]["payloads"]["wheel.bin"] = data
+        wheel.update(sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data))
+        svi_source.update(recipe=recipe, manifest_sha256=runtime_setup_api.fingerprint(recipe))
+        stale = api.post("/api/setup/runtimes", json={**old_request, "client_request_id": str(uuid4())})
+        assert stale.status_code == 409, stale.text
+        new = api.post("/api/setup/runtimes", json=body(svi_source))
+        new.raise_for_status()
+        assert work() == new.json()["run"]["id"]
+        completed = api.get(f"/api/setup/runtimes/preparations/{new.json()['id']}").json()
+        assert completed["run"]["status"] == "succeeded", completed
+        with control_session_factory()() as session:
+            assert session.get(ModelDefinition, old_id).metadata_json == old_metadata
+            replacement = session.scalar(select(ModelDefinition).where(ModelDefinition.id != old_id))
+            new_id = replacement.id
+            new_binding = replacement.metadata_json["video"]["binding"]
+            assert new_binding["components"] == old_metadata["video"]["binding"]["components"]
+            active = new_runtime = new_binding["managed_runtime"]
+            assert new_runtime != old_runtime
+
+        monkeypatch.setattr(RunnerClient, "request", observe)
+        assert api.get(f"/api/video/models/{old_id}/capabilities").status_code == 409
+        selected = api.get(f"/api/video/models/{new_id}/capabilities")
+        selected.raise_for_status()
+        assert selected.json()["managed_runtime"] == new_runtime
+        resumed = api.post(
+            f"/api/media/jobs/{old_task}/resume",
+            json={
+                "client_request_id": str(uuid4()),
+                "expected_revision": 1,
+            },
+        )
+        assert resumed.status_code == 409 and "no longer available" in resumed.text
+        new_film = api.post(
+            "/api/media/jobs/video", json={**film, "model_id": new_id, "client_request_id": str(uuid4())}
+        )
+        assert new_film.status_code == 202, new_film.text
+        with control_session_factory()() as session:
+            assert session.get(Task, old_task).metadata_json["media_plan"] == saved_plan
+            plan = session.get(Task, new_film.json()["task_id"]).metadata_json["media_plan"]
+            assert plan["managed_runtime"] == new_runtime
+            assert plan["request"]["image_artifact_id"] == image_id
+        assert api.get(f"/api/artifacts/{original_receipt}/file").content == original_file.content
+        assert [name for name, _ in svi_source["source"]["calls"]].count("wheel.bin") == 2
+        assert len(svi_source["source"]["calls"]) == len(recipe["inputs"]) + 1
 
 
 def test_corrupt_input_never_starts_or_publishes_a_video_environment(svi_source):

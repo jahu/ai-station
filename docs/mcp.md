@@ -475,7 +475,7 @@ For Claude Code, use an `mcpServers` entry with `type: "http"` in `.mcp.json` an
 }
 ```
 
-For a generic client, enable Streamable HTTP and set the endpoint. Store the token in the client's private credential store and use it to supply the `Authorization: Bearer` header. Use environment variable expansion when the client supports it. Negotiate MCP and list tools before invoking them. Cursor versions that support HTTP MCP and headers can use the equivalent `mcpServers` entry. Client-specific wire and UI qualification are recorded in the evidence ledger. [Implementation evidence](mcp-implementation-evidence.md)
+For a generic client, enable Streamable HTTP and set the endpoint. Store the token in the client's private credential store and use it to supply the `Authorization: Bearer` header. Use environment variable expansion when the client supports it. Negotiate MCP and list tools before invoking them. Cursor versions that support HTTP MCP and headers can use the equivalent `mcpServers` entry. See [Verification and owner acceptance](#verification-and-owner-acceptance) for what the tests cover and what to verify on your own installation.
 
 ## Troubleshoot
 
@@ -499,7 +499,7 @@ Select **Refresh diagnostics** after running your client's MCP connection check.
 
 ## Verification and owner acceptance
 
-Backend tests use isolated databases, the canonical scheduler and fake executors where described. Automated protocol tests do not establish that a local model, a private HTTPS endpoint or a messaging integration is ready on your station. Verify these separately before relying on them.
+The [automated HTTP and SDK loopback tests](../backend/tests/test_mcp_loopback.py) exercise the server with an MCP SDK client, including tool calls and original-file delivery. Backend fixtures use isolated databases, the canonical scheduler and fake executors where described. These tests do not qualify the Codex, Claude Code or Cursor UI, a deployed private HTTPS endpoint, a local model, a messaging gateway or Windows/WSL. Verify those separately before relying on them. See the [0.9.0 release notes](releases/0.9.0.md) for the scope of the Linux Hermes check.
 
 The owner decides when a review instance and a disposable Hermes profile can be used for live qualification. Use a separate station data root, port, Compose project and test account. Keep the current station, existing gateway sessions, private WhatsApp credentials and unrelated workloads untouched. The owner or reviewer should capture the client and server versions, chosen model, operation and Run IDs, timestamps and artifact hash, with prompts and credentials omitted from shared logs where possible.
 

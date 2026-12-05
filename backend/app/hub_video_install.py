@@ -9,12 +9,17 @@ from sqlalchemy import select
 from app.artifacts import register_file
 from app.db import utcnow
 from app.events import append_event
-from app.hub_video_candidates import recommendation
+from app.hub_video_candidates import PROFILE, recommendation
 from app.models import ModelDefinition, ModelFile, User
 from app.runs import transition
+from app.runtime_readiness import valid_managed_model_binding
 from app.state import RunStatus
 from app.task_control import lock_task
 from app.video_setup_client import VideoSetupClient
+
+# Reviewed Wan recipes before and after the 0.9.0 PyAV wheel replacement.
+WAN_081_MANIFEST = "13014b57a58c515483d8528a1fc2cb81a39bb698e6962a8cc606081d13314386"
+WAN_090_MANIFEST = "d45f97ac53a2eda86f2c4b0e4765e940bd653b246ec64b28bb05b69ee6f6b2cf"
 
 
 def adopt(session, run, entry, path, runner, hardware, check):
@@ -126,14 +131,40 @@ def adopt(session, run, entry, path, runner, hardware, check):
         "maximum_frames": 81,
     }
     definition = session.scalar(
-        select(ModelDefinition).where(
-            ModelDefinition.file_id == file.id, ModelDefinition.binding_key.is_(None)
-        )
+        select(ModelDefinition)
+        .where(ModelDefinition.file_id == file.id, ModelDefinition.binding_key.is_(None))
+        .with_for_update()
     )
-    if definition is not None and (
-        definition.category != "video" or definition.metadata_json.get("video", {}).get("binding") != binding
-    ):
-        raise ValueError("This checkpoint already has a different video runtime binding")
+    if definition is not None:
+        video = definition.metadata_json.get("video")
+        if (
+            definition.category != "video"
+            or not isinstance(video, dict)
+            or video.get("sha256") != file.sha256
+        ):
+            raise ValueError("This checkpoint already has a different video runtime binding")
+        previous = video.get("binding")
+        if previous != binding:
+            # Only a freshly reviewed/adopted 0.9.0 engine may replace the known
+            # 0.8.1 binding on the same verified file/graph and workload. Never
+            # alias old native receipts or rewrite frozen Runs and artifacts.
+            if not (
+                isinstance(previous, dict)
+                and valid_managed_model_binding(previous, PROFILE)
+                and previous["managed_runtime"]["manifest_sha256"] == WAN_081_MANIFEST
+                and valid_managed_model_binding(binding, PROFILE)
+                and runtime["manifest_sha256"] == WAN_090_MANIFEST
+                and {**previous, "managed_runtime": runtime} == binding
+            ):
+                raise ValueError("This checkpoint already has a different video runtime binding")
+            definition.metadata_json = {
+                **definition.metadata_json,
+                "video": {**video, "binding": binding},
+                "native_checkpoint": proof,
+                "locally_qualified": False,
+            }
+            definition.status = "registered"
+            definition.last_verify_run_id = run.id
     if definition is None:
         definition = ModelDefinition(
             name=entry.name,

@@ -206,10 +206,10 @@ def video_bridge(monkeypatch):
     clear_settings_cache()
 
 
-def plan(api):
+def plan(api, *, source="publisher/new-video"):
     response = api.post(
         "/api/model-hub/inspections",
-        json={"client_request_id": str(uuid4()), "source": "publisher/new-video"},
+        json={"client_request_id": str(uuid4()), "source": source},
     )
     assert response.status_code == 202, response.text
     work()
@@ -276,6 +276,78 @@ def test_complete_video_source_install_native_verification_and_generation(video_
         assert video_bridge["starts"][0]["checkpoint"]["sha256"] == video_bridge["sha"]
         assert run["requested_resources"]["ram_mib"] == 11264
         assert len(api.get("/api/artifacts?run_id=" + run["id"]).json()) == 1
+
+
+# Fingerprint of the 0.8.1 Wan setup recipe (release source 170b9b25).
+WAN_081_MANIFEST = "13014b57a58c515483d8528a1fc2cb81a39bb698e6962a8cc606081d13314386"
+
+
+@pytest.mark.parametrize("change", [None, "unknown_manifest", "changed_graph", "changed_workload"])
+def test_fresh_review_rebinds_only_the_known_081_wan_engine(video_bridge, change):
+    runtime = video_bridge["runtime"]
+    current_runtime = runtime.copy()
+    legacy_manifest = "0" * 64 if change == "unknown_manifest" else WAN_081_MANIFEST
+    with TestClient(app) as api:
+        previous = prepared(api)
+        model_id = previous["definition_id"]
+        runtime.update(manifest_sha256=legacy_manifest, environment_id="a" * 64)
+        with control_session_factory()() as db:
+            definition = db.get(ModelDefinition, model_id)
+            video = copy.deepcopy(definition.metadata_json["video"])
+            video["binding"]["managed_runtime"] = runtime.copy()
+            definition.metadata_json = {**definition.metadata_json, "video": video}
+            db.commit()
+        run = api.post("/api/video/runs", json={"model_id": model_id, "prompt": "A quiet river"})
+        assert run.status_code == 202, run.text
+        work()
+        original_run = api.get("/api/runs/" + run.json()["id"]).json()
+        assert original_run["status"] == "succeeded", original_run
+        artifacts = api.get("/api/artifacts?run_id=" + original_run["id"]).json()
+        assert len(artifacts) == 1
+        assert api.patch(f"/api/models/definitions/{model_id}", json={"name": "My Wan"}).status_code == 200
+
+        with control_session_factory()() as db:
+            definition = db.get(ModelDefinition, model_id)
+            saved_metadata = copy.deepcopy(definition.metadata_json)
+            binding = saved_metadata["video"]["binding"]
+            if change == "changed_graph":
+                binding["schema_sha256"] = "0" * 64
+            if change == "changed_workload":
+                binding["ram_mib"] += 1
+            definition.metadata_json = saved_metadata
+            db.commit()
+        model = api.get(f"/api/models/definitions/{model_id}").json()
+        pinned = model["publisher_source"]["pinned_url"]
+        runtime.update(current_runtime)
+        response = install(api, plan(api, source=pinned))
+        assert response.status_code == 202, response.text
+        work()
+        recovered = api.get("/api/setup/downloads/" + response.json()["id"]).json()
+        expected = "succeeded" if change is None else "failed"
+        assert recovered["run"]["status"] == expected, recovered["run"]["error_message"]
+        assert api.get("/api/runs/" + original_run["id"]).json()["parameters"] == original_run["parameters"]
+        assert api.get("/api/artifacts?run_id=" + original_run["id"]).json() == artifacts
+        with control_session_factory()() as db:
+            definitions = list(db.scalars(select(ModelDefinition)))
+            assert len(definitions) == 1
+            definition = definitions[0]
+            assert (definition.id, definition.file_id, definition.name) == (
+                model_id,
+                previous["model_file_id"],
+                "My Wan",
+            )
+            assert definition.metadata_json["source"] == saved_metadata["source"]
+            if change is None:
+                assert definition.metadata_json["video"]["binding"]["managed_runtime"] == current_runtime
+            else:
+                assert definition.metadata_json == saved_metadata
+        if expected == "succeeded":
+            assert recovered["definition_id"] == model_id
+            after = api.post("/api/video/runs", json={"model_id": model_id, "prompt": "A new river"})
+            assert after.status_code == 202, after.text
+            work()
+            assert api.get("/api/runs/" + after.json()["id"]).json()["status"] == "succeeded"
+            assert video_bridge["starts"][-1]["managed_runtime"] == current_runtime
 
 
 def test_workload_offload_consent_is_separate_from_the_model_license(video_bridge):
