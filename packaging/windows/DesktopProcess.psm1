@@ -39,19 +39,14 @@ function New-StationWslFailure {
 
 function Wait-StationWslProcess {
     param($Process,[bool]$KeepOutput=$false,
-          [Threading.CancellationToken]$CancellationToken=[Threading.CancellationToken]::None,
-          [string]$FailureFallback)
+          [Threading.CancellationToken]$CancellationToken=[Threading.CancellationToken]::None)
     $output=$Process.StandardOutput.ReadToEndAsync()
     $errors=$Process.StandardError.ReadToEndAsync()
     try {
         while (-not $Process.WaitForExit(200)) { $CancellationToken.ThrowIfCancellationRequested() }
         $CancellationToken.ThrowIfCancellationRequested()
         $text=$output.GetAwaiter().GetResult();$errorText=$errors.GetAwaiter().GetResult()
-        if ($Process.ExitCode -ne 0) {
-            $failure=@{StandardOutput=$text;StandardError=$errorText}
-            if ($FailureFallback) { $failure.Fallback=$FailureFallback }
-            throw (New-StationWslFailure @failure)
-        }
+        if ($Process.ExitCode -ne 0) { throw (New-StationWslFailure $text $errorText) }
         if ($KeepOutput) {
             if ([Text.Encoding]::UTF8.GetByteCount($text) -gt 16384) { throw 'The fixed WSL response exceeds its expected size.' }
             return $text

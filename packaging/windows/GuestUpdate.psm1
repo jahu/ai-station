@@ -85,8 +85,7 @@ function Send-StationGuestUpdate {
   Wait-StationUpdateInput $transfer $deadline.Token
   $Process.StandardInput.Close()
   $waiting=$true # Wait owns this exact client and its disposal from this point.
-  # A completed pipe write does not prove that the guest consumed the package.
-  $text=Wait-StationWslProcess $Process -KeepOutput $true -CancellationToken $deadline.Token -FailureFallback 'The local update did not confirm completion. Inspect this installation before retrying.'
+  $text=Wait-StationWslProcess $Process -KeepOutput $true -CancellationToken $deadline.Token
   $result=$text|ConvertFrom-Json -ErrorAction Stop
   if ((@($result.PSObject.Properties.Name|Sort-Object)-join '|') -cne 'backup_available|data_preserved|status' -or $result.status -cne 'updated' -or $result.data_preserved -isnot [bool] -or -not $result.data_preserved -or $result.backup_available -isnot [bool]) { throw 'The guest did not confirm the exact preserved-data update. Inspect before starting.' }
   return $result
