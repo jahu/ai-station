@@ -264,7 +264,10 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
                     {
                         "tool": step["tool"],
                         "status": observed["status"],
-                        "summaries": observed["summaries"][:2],
+                        # Historical audio summaries have no independent receipt.
+                        "summaries": []
+                        if external is not None and step["tool"] == "audio.analyze"
+                        else observed["summaries"][:2],
                         "agent_ids": observed["agent_ids"],
                     }
                 )

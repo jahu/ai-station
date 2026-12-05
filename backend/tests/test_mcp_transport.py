@@ -6505,6 +6505,10 @@ async def test_standards_client_can_transcribe_an_uploaded_recording_via_chat(mo
         "allowed-history",
         "withdrawn-history",
         "legacy-answer",
+        "completed-legacy-answer",
+        "completed-missing-lineage",
+        "completed-missing-receipt",
+        "cached-legacy-answer",
     ],
 )
 async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
@@ -6650,6 +6654,7 @@ async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
                     answer = session.get(Run, answer_id)
                     assert answer.status == "queued", answer.error_message
                     assert answer.parameters["transcript_sources"][-1]["artifact_id"] == txt
+                    root_id = answer.parameters["controller_tool_context"]["root_id"]
                     if stage == "provider-uuid":
                         assert answer.parameters["provider_id"] == configured["id"]
                     break
@@ -6703,15 +6708,59 @@ async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
                 assert answer.status == "failed"
                 assert "previous result is no longer available" in answer.error_message
                 assert len(model["calls"]) == before
-        if stage == "planner-dispatch":
-            trash_transcript()
+        if stage == "planner-dispatch" or stage.startswith(("completed-", "cached-")):
+            if stage == "planner-dispatch":
+                trash_transcript()
+            else:
+                with control_session_factory()() as session:
+                    answer = session.get(Run, answer_id)
+                    answer.summary = quotation
+                    session.commit()
+                if stage == "cached-legacy-answer":
+                    # Let the controller freeze the observation before removing the scoped-history proof.
+                    assert await asyncio.to_thread(work, "mcp-recording-analysis-observe") == root_id
+                with control_session_factory()() as session:
+                    answer = session.get(Run, answer_id)
+                    missing = {
+                        "completed-missing-receipt": {"transcript_sources"},
+                        "completed-missing-lineage": {"controller_tool_context"},
+                    }.get(stage, {"mcp_scoped_history", "mcp_plain_history"})
+                    answer.parameters = {
+                        key: value for key, value in answer.parameters.items() if key not in missing
+                    }
+                    session.commit()
             slot = len(model["calls"])
             model["reply"] = "The transcript is unavailable."
             await asyncio.to_thread(drain)
             assert model["calls"][slot:]
             assert all(quotation not in str(call["messages"]) for call in model["calls"][slot:])
+            with control_session_factory()() as session:
+                answer = session.get(Run, answer_id)
+                assert answer.status == "succeeded"
+                message = session.scalar(select(Message).where(Message.run_id == answer.id))
+                assert message.content == quotation
+                query = {"conversation_id": answer.conversation_id}
+            history = await sdk.call_tool("get_conversation", query)
+            assert not history.is_error
+            assert quotation not in history.model_dump_json()
+            if stage == "cached-legacy-answer":
+                model["decisions"] = [tool("chat.reply", instruction="Write a short reply")]
+                slot = len(model["calls"])
+                followup = await sdk.call_tool(
+                    "chat",
+                    {
+                        "conversation_id": query["conversation_id"],
+                        "message": "Continue with what is available.",
+                    },
+                )
+                assert not followup.is_error
+                await asyncio.to_thread(drain)
+                assert model["calls"][slot:]
+                assert all(quotation not in str(call["messages"]) for call in model["calls"][slot:])
         elif stage in {"tool-reply", "clarification", "provider-uuid"}:
+            slot = len(model["calls"])
             await asyncio.to_thread(drain)
+            assert quotation in str(model["calls"][slot]["messages"])
             operation = {"operation_id": accepted.structured_content["operation_id"]}
             conversation = {"conversation_id": accepted.structured_content["conversation_id"]}
             finished = await sdk.call_tool("get_status", operation)
@@ -6719,6 +6768,21 @@ async def test_mcp_audio_analysis_rechecks_the_transcript_before_model_dispatch(
             status = "waiting_for_clarification" if stage == "clarification" else "succeeded"
             assert finished.structured_content["status"] == status
             assert finished.structured_content["assistant_message"] == quotation
+            if stage in {"tool-reply", "clarification"}:
+                # The final reply also depends on the proof attached to the observed audio answer.
+                with control_session_factory()() as session:
+                    answer = session.get(Run, answer_id)
+                    original = answer.parameters
+                    answer.parameters = {
+                        key: value for key, value in original.items() if key != "mcp_plain_history"
+                    }
+                    session.commit()
+                unavailable = await sdk.call_tool("get_status", operation)
+                assert unavailable.structured_content["assistant_message_source_unavailable"]
+                assert quotation not in unavailable.model_dump_json()
+                with control_session_factory()() as session:
+                    session.get(Run, answer_id).parameters = original
+                    session.commit()
             if stage == "provider-uuid":
                 calls = model["calls"] + model["intent_calls"]
                 assert {call["endpoint"] for call in calls} == {configured["endpoint"]}

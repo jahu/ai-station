@@ -15,6 +15,7 @@ from app.mcp_turn_policy import (
     reply_sources_visible,
     scope_legacy_attachment_history,
     scope_legacy_task_history,
+    scoped_audio_answer_history,
     scoped_prerequisite_history,
 )
 from app.models import Conversation, Message
@@ -194,15 +195,13 @@ class ChatExecutor:
         controller = reply_controller(session, run, conversation)
         capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
         if (run.parameters.get("controller_tool_context") or {}).get("tool") == "audio.analyze" and (
-            controller is None
-            or capabilities is not None
-            and not (run.parameters.get("mcp_scoped_history") and run.parameters.get("mcp_plain_history"))
+            controller is None or capabilities is not None and not scoped_audio_answer_history(run)
         ):
             # Pre-fix audio answers may contain untracked browser dialogue. The
             # recorded prompt cannot be made safe by checking today's transcript.
             raise ProviderError(REPLY_SOURCE_UNAVAILABLE)
         if capabilities is not None:
-            from app.assistant_controller_tools import reply_document_observations_current
+            from app.assistant_controller_tools import reply_source_observations_current
 
             summary_id = (run.parameters.get("summary_source") or {}).get("id")
             if not (
@@ -210,7 +209,7 @@ class ChatExecutor:
                     session, run.owner_id, capabilities, run.parameters, current_root_id=controller.id
                 )
                 and summary_visible_to_mcp(session, conversation, summary_id, capabilities)
-                and reply_document_observations_current(session, controller, run)
+                and reply_source_observations_current(session, controller, run)
             ):
                 raise ProviderError(REPLY_SOURCE_UNAVAILABLE)
             if not run.parameters.get("mcp_scoped_history"):

@@ -8,8 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 
 from app.mcp_turn_policy import (
+    audio_answer_has_proof,
     eligible_artifact_refs,
     merged_reply_sources,
+    reply_controller,
     reply_sources_visible,
 )
 from app.media_retry_projection import (
@@ -17,7 +19,7 @@ from app.media_retry_projection import (
     is_registered_media_run,
     registered_media_stages,
 )
-from app.models import Artifact, Message, Run
+from app.models import Artifact, Conversation, Message, Run
 from app.state import TERMINAL
 from app.studio_assistant_contract import StudioCall
 from app.video_schema import MAX_VIDEO_SECONDS, VideoScene
@@ -451,6 +453,32 @@ def _document_read_source(root, read):
     return {"available": bool(snapshots), "artifacts": snapshots}
 
 
+def _audio_answer_source_records(session, root, rows):
+    from app.conversation_summary import summary_visible_to_mcp
+
+    answers = [row for row in rows if row.executor_type == "chat"]
+    registered = {
+        row.metadata_json["answer_run_id"]
+        for row in rows
+        if row.executor_type == "whisper_transcribe" and row.metadata_json.get("answer_run_id")
+    }
+    if registered != {answer.id for answer in answers}:
+        return None
+    if not answers:
+        return []
+    conversation = session.get(Conversation, root.conversation_id)
+    capabilities = root.parameters["mcp_capabilities"]
+    for answer in answers:
+        if not (
+            audio_answer_has_proof(session, answer, conversation, root)
+            and summary_visible_to_mcp(
+                session, conversation, (answer.parameters.get("summary_source") or {}).get("id"), capabilities
+            )
+        ):
+            return None
+    return [answer.parameters for answer in answers]
+
+
 def withdrawn_observations(session, root, steps):
     capabilities = root.parameters.get("mcp_capabilities")
     if capabilities is None:
@@ -462,6 +490,15 @@ def withdrawn_observations(session, root, steps):
         if step["tool"] == "artifact.read" and observed.get("status") == "succeeded":
             source = _document_read_source(root, session.get(Run, step["run_id"]))
             observed = {"document_read_sources": [source]}
+        elif step["tool"] == "audio.analyze" and observed:
+            # A cached observation is not proof that the answer used scoped history.
+            rows = subtree(session, root, step["run_id"])
+            records = _audio_answer_source_records(session, root, rows)
+            if records is None or merged_reply_sources([observed, *records]) != merged_reply_sources(
+                [observed]
+            ):
+                withdrawn.add(step["index"])
+                continue
         elif not observed.get("inherited_reply_sources"):
             continue
         if not reply_sources_visible(session, root.owner_id, capabilities, observed, current_root_id=root.id):
@@ -513,12 +550,16 @@ def reply_observations(session, root, steps):
     ]
 
 
-def reply_document_observations_current(session, root, reply):
+def reply_source_observations_current(session, root, reply):
     parent = session.get(Run, reply.parent_run_id) if reply.parent_run_id else None
     if parent is None:
         return False
     frozen = parent.parameters.get("controller_reply_context", [])
-    if not any(item["tool"] == "artifact.read" and item["status"] == "succeeded" for item in frozen):
+    if not any(
+        (item["tool"] == "artifact.read" and item["status"] == "succeeded")
+        or (item["tool"] == "audio.analyze" and item["status"] != "unavailable")
+        for item in frozen
+    ):
         return True
     steps = root.metadata_json.get("controller_steps", [])
     for index, step in enumerate(steps):
@@ -526,6 +567,50 @@ def reply_document_observations_current(session, root, reply):
             # Only the observations preceding this particular reply were frozen.
             return frozen == reply_observations(session, root, steps[:index])
     return False
+
+
+def saved_audio_observations_current(session, run, conversation):
+    # A final reply can paraphrase an audio answer, so a valid transcript
+    # receipt alone cannot establish that the answer used scoped history.
+    if run.executor_type == "chat":
+        parent = session.get(Run, run.parent_run_id) if run.parent_run_id else None
+        if parent is None or not any(
+            item["tool"] == "audio.analyze" for item in parent.parameters.get("controller_reply_context", ())
+        ):
+            return True
+        root = reply_controller(session, run, conversation)
+        return (
+            root is not None
+            and root.parameters.get("mcp_capabilities") is not None
+            and reply_source_observations_current(session, root, run)
+        )
+
+    steps = {
+        step["index"]: step
+        for step in run.metadata_json.get("controller_steps", ())
+        if step["tool"] == "audio.analyze" and step.get("observation")
+    }
+    if not steps:
+        return True
+    decision_id = run.metadata_json.get("decision_run_id")
+    decision = session.get(Run, decision_id) if decision_id else None
+    if decision is None or (
+        decision.parent_run_id,
+        decision.executor_type,
+        decision.task_id,
+        decision.status,
+    ) != (run.id, "assistant_decision", run.task_id, "succeeded"):
+        return False
+    observations = decision.parameters.get("decision_context", {}).get("observations")
+    if not isinstance(observations, list):
+        return False
+    audio = {item["index"]: item for item in observations if item["tool"] == "audio.analyze"}
+    if audio.keys() != steps.keys():
+        return False
+    used = [steps[index] for index, item in audio.items() if item["status"] != "unavailable"]
+    return not used or (
+        run.parameters.get("mcp_capabilities") is not None and not withdrawn_observations(session, run, used)
+    )
 
 
 def resolve(entries, aliases, kind):
@@ -750,10 +835,16 @@ def observation(session, root, step):
                 tool_data.append(row.metadata_json[key])
     responses = [message for message in messages if message.content][-3:]
     inherited = {}
-    if root.parameters.get("mcp_capabilities") is not None:
+    capabilities = root.parameters.get("mcp_capabilities")
+    sources_available = True
+    if capabilities is not None:
         records = [message.metadata_json for message in responses]
         if step["tool"] == "artifact.read" and not failures:
             records.append({"document_read_sources": [_document_read_source(root, rows[0])]})
+        if step["tool"] == "audio.analyze":
+            answer_records = _audio_answer_source_records(session, root, rows)
+            sources_available = answer_records is not None
+            records.extend(answer_records or ())
         inherited = merged_reply_sources(records)
     result = {
         "tool": step["tool"],
@@ -780,6 +871,8 @@ def observation(session, root, step):
             dict.fromkeys(row.metadata_json["agent_id"] for row in rows if row.metadata_json.get("agent_id"))
         ),
     }
+    if not sources_available:
+        result = {**scope_source_observation(result, step["index"], {step["index"]}), "artifacts": aliases}
     return [], result, blocking_edit
 
 

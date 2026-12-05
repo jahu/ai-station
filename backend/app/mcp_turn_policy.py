@@ -187,6 +187,33 @@ def reply_controller(session, run, conversation):
     return root
 
 
+def scoped_audio_answer_history(run):
+    return (
+        run.parameters.get("mcp_scoped_history") is True and run.parameters.get("mcp_plain_history") is True
+    )
+
+
+def audio_answer_has_proof(session, answer, conversation, controller):
+    from app.audio_analysis import mcp_answer_source_available
+
+    if not (
+        controller is not None
+        and controller.parameters.get("mcp_capabilities") is not None
+        and (answer.parameters.get("controller_tool_context") or {}).get("tool") == "audio.analyze"
+        and scoped_audio_answer_history(answer)
+        and reply_controller(session, answer, conversation) is controller
+        and mcp_answer_source_available(session, answer)
+    ):
+        return False
+    transcription = session.get(Run, answer.parent_run_id)
+    return (
+        transcription.metadata_json.get("answer_run_id") == answer.id
+        and answer.parameters["transcript_sources"][-1].get("current_root_id") == controller.id
+        and answer.parameters["transcript_sources"][-1].get("artifact_id")
+        == transcription.metadata_json.get("transcription", {}).get("artifacts", {}).get("txt")
+    )
+
+
 def reply_artifact_visible(session, owner_id, artifact_id):
     from app.mcp_operations import library_artifacts_by_id
 
@@ -289,6 +316,19 @@ def saved_reply_source_record(session, conversation, message):
     from app.chat_attachments import ATTACHMENT_CONTEXT_SEPARATOR
 
     params = run.parameters
+    if run.executor_type == "chat" and (
+        params.get("audio_analysis_source_run_id")
+        or (params.get("controller_tool_context") or {}).get("tool") == "audio.analyze"
+    ):
+        controller = reply_controller(session, run, conversation)
+        if not audio_answer_has_proof(session, run, conversation, controller):
+            return {**metadata, "transcript_sources": [{"available": False}]}
+        metadata = {**metadata, "inherited_reply_sources": merged_reply_sources([params, metadata])}
+    elif run.executor_type in {"chat", "assistant_controller"}:
+        from app.assistant_controller_tools import saved_audio_observations_current
+
+        if not saved_audio_observations_current(session, run, conversation):
+            return {**metadata, "transcript_sources": [{"available": False}]}
     marker = ATTACHMENT_CONTEXT_SEPARATOR.strip()
     inline = merged_reply_sources([params, metadata]).get("inline_attachment_sources", [])
     if run.executor_type == "chat" and not params.get("reply_history_sources_version"):

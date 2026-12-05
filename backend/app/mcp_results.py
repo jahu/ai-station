@@ -26,7 +26,7 @@ from app.mcp_operations import (
     recorded_library_artifacts,
 )
 from app.mcp_transfer import artifact_metadata
-from app.mcp_turn_policy import reply_sources_visible, scoped_prerequisite_text
+from app.mcp_turn_policy import reply_sources_visible, saved_reply_source_record, scoped_prerequisite_text
 from app.media_retry_projection import (
     canonical_audio_run_id,
     current_recorded_attempt,
@@ -35,7 +35,17 @@ from app.media_retry_projection import (
     retire_attempts,
     retired_revision_runs,
 )
-from app.models import Approval, Artifact, McpOperation, Message, Run, RunDependency, RunEvent, Task
+from app.models import (
+    Approval,
+    Artifact,
+    Conversation,
+    McpOperation,
+    Message,
+    Run,
+    RunDependency,
+    RunEvent,
+    Task,
+)
 from app.redact import redact, redact_obj
 from app.resources import latest_resource_wait
 from app.runtime_coordination import (
@@ -681,6 +691,11 @@ def chat_transcriptions(session, root, query):
 def assistant_text(session, root, rows, capabilities):
     if root.conversation_id is None:
         return None
+    conversation = None
+    if any(step["tool"] == "audio.analyze" for step in root.metadata_json.get("controller_steps", ())):
+        conversation = session.get(Conversation, root.conversation_id)
+        if conversation is None or conversation.owner_id != root.owner_id:
+            return _UNAVAILABLE_ASSISTANT_TEXT
     uses_child_reply = root.metadata_json.get("controller_outcome") == "replied"
     original_response = Message.run_id == root.id
     response = original_response
@@ -710,7 +725,13 @@ def assistant_text(session, root, rows, capabilities):
             ):
                 continue
             if not reply_sources_visible(
-                session, root.owner_id, capabilities, metadata, current_root_id=root.id
+                session,
+                root.owner_id,
+                capabilities,
+                saved_reply_source_record(session, conversation, message)
+                if conversation is not None
+                else metadata,
+                current_root_id=root.id,
             ):
                 return _UNAVAILABLE_ASSISTANT_TEXT
             return redact(scoped_prerequisite_text(message.content))

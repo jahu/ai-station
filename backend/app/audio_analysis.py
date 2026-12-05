@@ -18,13 +18,18 @@ PROVIDER_FIELDS = ("provider", "provider_id", "location", "endpoint", "secret_re
 def mcp_answer_source_available(session, answer):
     from app.mcp_operations import library_artifacts_by_id
 
-    source_id = answer.parameters["audio_analysis_source_run_id"]
+    source_id = answer.parameters.get("audio_analysis_source_run_id")
     references = answer.parameters.get("transcript_sources", [])
-    if answer.parent_run_id != source_id or not references:
+    if (
+        not source_id
+        or answer.parent_run_id != source_id
+        or not isinstance(references, list)
+        or not references
+    ):
         return False
     # Publication appends this Run's own transcript after any prior conversation sources.
     current = references[-1]
-    artifact_id = current.get("artifact_id")
+    artifact_id = current.get("artifact_id") if isinstance(current, dict) else None
     if not artifact_id or current.get("run_id") != source_id or current.get("available") is not True:
         return False
     artifact = library_artifacts_by_id(session, answer.owner_id, [artifact_id]).get(artifact_id)
