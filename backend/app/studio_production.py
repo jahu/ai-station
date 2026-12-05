@@ -418,6 +418,9 @@ class StudioProductionExecutor:
             raise ValueError(
                 "Continue the original material production; its coordinator cannot move to another Task"
             )
+        from app.studio_assistant import recheck_production_source
+
+        recheck_production_source(session, root)
         row = get_material(session, root.parameters["studio_material_id"], active=True)
         original = get_revision(session, row, root.parameters["studio_revision_id"])
         if digest(original.storyboard) != root.parameters["revision_sha256"]:

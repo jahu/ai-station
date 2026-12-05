@@ -202,6 +202,51 @@ def recheck_director_source(session, run):
     )
 
 
+def recheck_production_source(session, production):
+    # Continuations share the production Task; only its primary Run links to the wrapper.
+    wrapper_id = production.task.metadata_json.get("studio_assistant_parent_id")
+    if wrapper_id is None and production.parent_run_id is None:
+        return  # Standalone browser production.
+    wrapper = session.get(Run, wrapper_id) if wrapper_id else None
+    if wrapper is None or wrapper.id != production.parent_run_id or wrapper.executor_type != NAME:
+        raise ValueError("Invalid Studio production wrapper binding")
+    captured = wrapper.parameters.get("source_material")
+    if not captured:
+        return
+    controller = session.get(Run, wrapper.parent_run_id) if wrapper.parent_run_id else None
+    if controller is None or wrapper.parameters.get("controller_parent_id") != controller.id:
+        raise ValueError("The Studio revision has no originating controller")
+    capabilities = controller.parameters.get("mcp_capabilities")
+    if capabilities is None:
+        return  # Browser assistant revision.
+
+    from app.assistant_controller import verify_wrapper
+    from app.studio_conversation import require_library_sources, source_material
+
+    verify_wrapper(session, wrapper)
+    if ("production", production) not in child_tasks(session, wrapper):
+        raise ValueError("The production does not belong to this Studio revision")
+    try:
+        source_material(
+            session,
+            captured,
+            owner_id=production.owner_id,
+            conversation_id=production.conversation_id,
+            capabilities=capabilities,
+            check_version=False,  # The revision itself may have advanced the material version.
+            lock=False,  # The production worker already holds the Task write lock.
+        )
+        if wrapper.parameters.get("studio_inherited_presenter") and production.parameters["request"].get(
+            "presenter"
+        ):
+            require_library_sources(
+                session, production.owner_id, {wrapper.parameters["presenter"]["image_artifact_id"]}
+            )
+    except (ValueError, HTTPException, OSError) as exc:
+        reason = str(exc.detail) if isinstance(exc, HTTPException) else str(exc)
+        raise StudioSourceUnavailable(reason) from exc
+
+
 def attach(session, wrapper, primary, kind):
     if any(k == kind for k, _ in child_tasks(session, wrapper)):
         raise ValueError("Studio assistant stage already published")
@@ -506,9 +551,12 @@ class AssistantStudioExecutor:
                     if failure
                     else "A required Run did not finish successfully"
                 )
-                raise ValueError(
-                    f"Studio {kind} did not complete: {reason}. Finished results remain available."
+                error = (
+                    StudioSourceUnavailable
+                    if failure and failure.error_type == "StudioSourceUnavailable"
+                    else ValueError
                 )
+                raise error(f"Studio {kind} did not complete: {reason}. Finished results remain available.")
             if kind == "plan":
                 revision = session.scalar(
                     select(StudioRevision).where(StudioRevision.source_run_id == primary.id)

@@ -62,7 +62,10 @@ def director(monkeypatch):
             audio = context["options"]["audio"]
             if state.get("revise_from_parent") and context.get("prior_storyboard"):
                 revised = deepcopy(context["prior_storyboard"])
-                for visual in context.get("prior_visuals", []):
+                prior_visuals = (
+                    [] if state["studio"].get("refresh_visuals") else context.get("prior_visuals", [])
+                )
+                for visual in prior_visuals:
                     shot = revised["scenes"][visual["scene"]]
                     shot.update(
                         visual_kind="library",

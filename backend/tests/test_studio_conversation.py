@@ -303,6 +303,109 @@ def test_mcp_studio_queued_director_rechecks_inherited_visual_before_inference(c
     assert len(director["plans"]) == plans_before
 
 
+@pytest.mark.parametrize(
+    ("resumed", "withdrawn", "browser"),
+    [
+        pytest.param(False, None, False, id="eligible-initial"),
+        pytest.param(True, None, False, id="eligible-resumed"),
+        pytest.param(False, "visual", False, id="hidden-visual-initial"),
+        pytest.param(True, "visual", False, id="hidden-visual-resumed"),
+        pytest.param(False, "grant", False, id="missing-grant-initial"),
+        pytest.param(True, "grant", False, id="missing-grant-resumed"),
+        pytest.param(False, "visual", True, id="browser-control"),
+    ],
+)
+def test_studio_production_rechecks_inherited_mcp_media(
+    completed, director, movie, resumed, withdrawn, browser
+):
+    from sqlalchemy import select
+
+    alice, _, _, conversation_id, catalog = completed
+    alias, frozen = next(iter(catalog.items()))
+    director["studio"] = {
+        "source_material": alias,
+        "project_resolution": "inherit",
+        "refresh_visuals": resumed,
+    }
+    director["revise_from_parent"] = True
+    if browser:
+        controller_id = followup(alice, conversation_id)
+    else:
+        with owned(alice) as db:
+            controller_id = mcp_studio_followup(db, conversation_id, artifacts=True).id
+    wrapper_id = reach_wrapper(controller_id, movie)
+    for _ in range(12):
+        advance(movie, count=1)
+        with owned(alice) as db:
+            wrapper = db.get(Run, wrapper_id)
+            assert wrapper.status != "failed", wrapper.error_message
+            receipts = wrapper.metadata_json.get("studio_assistant_children", [])
+            if receipts and receipts[-1]["kind"] == "production":
+                production_id = receipts[-1]["run_id"]
+                production = db.get(Run, production_id)
+                assert production.status == "queued"
+                assert production.parameters["request"]["reuse_export_run_id"] == frozen["export_run_id"]
+                revision_id = production.parameters["studio_revision_id"]
+                break
+    else:
+        raise AssertionError("Expected a queued Studio production coordinator")
+
+    stage_id, shot_id = production_id, None
+    if resumed:
+        advance(movie, count=1)
+        with owned(alice) as db:
+            production = db.get(Run, production_id)
+            assert production.status == "succeeded", production.error_message
+            stage = db.scalar(select(Run).where(Run.task_id == production.task_id, Run.id != production.id))
+            assert stage.status == "queued" and stage.parameters["pending"]["kind"] == "shot"
+            stage_id = stage.id
+            shot_id = stage.parameters["pending"]["run_id"]
+        for _ in range(8):
+            advance(movie, count=1)
+            with owned(alice) as db:
+                if db.get(Run, shot_id).status == "succeeded":
+                    break
+
+    with owned(alice) as db:
+        assert db.get(Run, stage_id).status == "queued"
+        if shot_id is not None:
+            assert db.get(Run, shot_id).status == "succeeded"
+            assert db.scalar(select(Artifact).where(Artifact.run_id == shot_id)) is not None
+        old_render = db.get(Run, frozen["export_run_id"])
+        visual_id = old_render.parameters["bindings"][0]["artifact_id"]
+        if withdrawn == "visual":
+            # Withdraw Library visibility without changing the frozen media bytes.
+            visual = db.get(Artifact, visual_id)
+            visual.metadata_json = {**visual.metadata_json, "internal_data_output": True}
+        elif withdrawn == "grant":
+            controller = db.get(Run, controller_id)
+            capabilities = [cap for cap in controller.parameters["mcp_capabilities"] if cap != "artifacts"]
+            controller.parameters = {**controller.parameters, "mcp_capabilities": capabilities}
+        db.commit()
+    advance(movie)
+    with owned(alice) as db:
+        stage = db.get(Run, stage_id)
+        production = db.get(Run, production_id)
+        wrapper = db.get(Run, wrapper_id)
+        if withdrawn and not browser:
+            reason = "unavailable in the Library" if withdrawn == "visual" else "Artifacts grants"
+            assert stage.status == "failed" and reason in stage.error_message, stage.error_message
+            assert production.metadata_json.get("render_run_id") is None
+            assert wrapper.error_type == "StudioSourceUnavailable", wrapper.error_message
+            steps = db.get(Run, controller_id).metadata_json["controller_steps"]
+            assert len(steps) == 1 and steps[0]["observation"]["studio_attempt_exhausted"]
+        else:
+            assert stage.status == "succeeded", stage.error_message
+            assert db.get(Run, production.metadata_json["render_run_id"]).status == "succeeded"
+            assert wrapper.status == "succeeded", wrapper.error_message
+        assert db.get(StudioRevision, revision_id) is not None
+        assert db.get(Run, frozen["export_run_id"]).status == "succeeded"
+        assert db.get(Artifact, visual_id) is not None
+        if shot_id is not None:
+            assert db.get(Run, shot_id).status == "succeeded"
+            assert db.scalar(select(Artifact).where(Artifact.run_id == shot_id)) is not None
+
+
 @pytest.mark.parametrize("after_dispatch", [False, True])
 @pytest.mark.parametrize("clarify", [False, True])
 def test_stale_source_closes_outcome_without_recreating_whole_workflow(
