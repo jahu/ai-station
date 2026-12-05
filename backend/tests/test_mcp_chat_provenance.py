@@ -10,8 +10,11 @@ from test_assistant_controller import model as model
 from test_mcp_credentials import PASSWORD, SETTINGS, browser, issue
 
 
-@pytest.mark.parametrize("scope", ["text-only", "no-documents", "allowed", "trashed", "legacy"])
-async def test_mcp_browser_inline_reply_history_is_scoped(model, scope):
+@pytest.mark.parametrize(
+    "scope", ["text-only", "no-documents", "no-artifacts", "allowed", "trashed", "legacy"]
+)
+@pytest.mark.parametrize("reply_mode", ["chat", "assistant"])
+async def test_mcp_browser_inline_reply_history_is_scoped(model, scope, reply_mode):
     pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
     import httpx2
     from mcp import ClientSession
@@ -21,9 +24,9 @@ async def test_mcp_browser_inline_reply_history_is_scoped(model, scope):
     client.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
     client.put(SETTINGS, json={"enabled": True}).raise_for_status()
     capabilities = ["text"]
-    if scope != "text-only":
+    if scope not in {"text-only", "no-artifacts"}:
         capabilities.append("artifacts")
-    if scope in {"allowed", "trashed", "legacy"}:
+    if scope in {"no-artifacts", "allowed", "trashed", "legacy"}:
         capabilities.append("documents")
     grant = issue(client, profile="custom", capabilities=capabilities)
     with control_session_factory()() as session:
@@ -41,25 +44,43 @@ async def test_mcp_browser_inline_reply_history_is_scoped(model, scope):
     followup = "The synthetic browser follow-up paraphrases ALMOND-WINDOW."
     prompt = "What does my browser note say?"
 
-    async def send_browser(question, reply, **extra):
+    async def send_browser(question, reply, *, mode="chat", **extra):
         model["reply"] = reply
+        if mode == "assistant":
+            model["outcomes"] = [{"kind": "text", "description": "A short reply"}]
+            model["decisions"] = [{"kind": "clarify", "reason": "Ask for detail", "response": reply}]
         run = (
             client.post(
-                path + "/messages", json={"content": question, "web_search": {"enabled": False}, **extra}
+                path + "/messages",
+                json={"content": question, "execution_mode": mode, "web_search": {"enabled": False}, **extra},
             )
             .raise_for_status()
             .json()
         )
-        assert run["executor_type"] == "chat"
+        assert run["executor_type"] == ("assistant_controller" if mode == "assistant" else "chat")
         await asyncio.to_thread(drain)
         return run["id"]
 
     await send_browser("A plain browser question.", plain)
-    reply_run_id = await send_browser(prompt, quoted, attachments=[{"name": "fixture.txt", "content": raw}])
+    reply_run_id = await send_browser(
+        prompt,
+        quoted,
+        mode=reply_mode,
+        attachments=[
+            {"name": "fixture.txt", "content": raw},
+            {"name": "second.txt", "content": "More notes."},
+        ],
+    )
     assert raw in str(model["calls"][-1]["messages"])
     if scope == "legacy":
         with control_session_factory()() as session:
             run = session.get(Run, reply_run_id)
+            if reply_mode == "assistant":
+                # One surviving input receipt is not a complete source record.
+                run.parameters = {
+                    **run.parameters,
+                    "controller_inputs": run.parameters["controller_inputs"][:1],
+                }
             run.parameters = {
                 key: value
                 for key, value in run.parameters.items()

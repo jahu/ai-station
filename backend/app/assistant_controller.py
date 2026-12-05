@@ -27,6 +27,7 @@ from app.dependencies import depend_on
 from app.events import append_event
 from app.image_control_contract import MODEL_FIT_POLICY
 from app.mcp_turn_policy import (
+    CONTROLLER_REFERENCE_CHARS,
     REPLY_SOURCE_UNAVAILABLE,
     controller_reply_sources_visible,
     eligible_artifact_refs,
@@ -411,7 +412,7 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
             "controller_video_catalog": video_catalog,
             **({"controller_video_model_reference": video_reference} if video_reference else {}),
             **({"controller_video_model_ambiguous": True} if video_ambiguous else {}),
-            "reference_text": user.content[len(body.content) :][:24000],
+            "reference_text": user.content[len(body.content) :][:CONTROLLER_REFERENCE_CHARS],
             "web_search": body.web_search.model_dump(),
             **({"mcp_capabilities": sorted(external.capabilities)} if external is not None else {}),
             **{name: request.get(name) for name in ("coding", "data", "effects")},

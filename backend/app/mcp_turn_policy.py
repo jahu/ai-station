@@ -21,6 +21,7 @@ REPLY_SOURCE_GRANTS = {
     "inline_attachment_sources": {"artifacts"},
 }
 INLINE_ATTACHMENT_SCOPE = {"text": "documents", "pdf": "documents", "image": "images"}
+CONTROLLER_REFERENCE_CHARS = 24000
 REPLY_SOURCE_UNAVAILABLE = "A previous result is no longer available. Submit the follow-up again."
 
 TOOL_SCOPES = {
@@ -203,7 +204,7 @@ def merged_reply_sources(records):
     return {key: list(sources.values()) for key, sources in groups.items()}
 
 
-def inline_reply_sources(message):
+def inline_reply_sources(message) -> list[dict]:
     """Record only artifact receipts, never the text expanded into the prompt."""
     attachments = message.metadata_json.get("attachments") or ()
     if not attachments:
@@ -231,6 +232,50 @@ def summary_inline_sources_unknown(session, conversation, summary_id):
     return runs is None or any(summary_uses_inline_attachments(session, run) for run in runs)
 
 
+def _controller_inline_sources(session, run):
+    from app.chat_attachments import ATTACHMENT_CONTEXT_SEPARATOR, inline_attachment_context
+
+    unavailable = [{"available": False}]
+    request = run.parameters.get("controller_request")
+    user_id = request.get("user_message_id") if isinstance(request, dict) else None
+    user = session.get(Message, user_id) if user_id else None
+    if user is None or (user.run_id, user.conversation_id) != (run.id, run.conversation_id):
+        return unavailable
+    expanded = inline_attachment_context(user)
+    if not expanded or expanded[:CONTROLLER_REFERENCE_CHARS] != run.parameters["reference_text"]:
+        return unavailable
+    # Read the full saved expansion, not the planner's possibly truncated copy.
+    try:
+        manifest = json.loads(expanded.removeprefix(ATTACHMENT_CONTEXT_SEPARATOR))
+    except ValueError:
+        return unavailable
+    attachments = user.metadata_json.get("attachments") or []
+    if not isinstance(manifest, list) or not manifest or len(manifest) != len(attachments):
+        return unavailable
+    snapshots = {
+        snapshot["id"]: snapshot
+        for item in run.parameters.get("controller_inputs") or ()
+        if isinstance(item, dict)
+        and item.get("origin") == "current_attachment"
+        and item.get("source_message_id") == user.id
+        and isinstance(snapshot := item.get("snapshot"), dict)
+        and isinstance(snapshot.get("id"), str)
+    }
+    sources = inline_reply_sources(user)
+    for entry, attachment, source in zip(manifest, attachments, sources, strict=True):
+        if (
+            not source["available"]
+            or not isinstance(entry, dict)
+            or any(entry.get(key) != attachment.get(key) for key in ("name", "kind"))
+        ):
+            return unavailable
+        [reference] = source["artifacts"]
+        snapshot = snapshots.get(reference["id"], {})
+        if any(snapshot.get(key) != value for key, value in reference.items()):
+            return unavailable
+    return sources
+
+
 def saved_reply_source_record(session, conversation, message):
     """Carry inline source receipts, or fail closed for identifiable legacy input."""
     metadata = message.metadata_json
@@ -255,9 +300,7 @@ def saved_reply_source_record(session, conversation, message):
         ) or (summary_id and summary_inline_sources_unknown(session, conversation, summary_id)):
             inline.append({"available": False})
     if run.executor_type == "assistant_controller" and marker in (params.get("reference_text") or ""):
-        # A browser controller can answer directly from its attachment context
-        # without creating a Chat child with receipts.
-        inline.append({"available": False})
+        inline.extend(_controller_inline_sources(session, run))
     return {**metadata, "inline_attachment_sources": inline} if inline else metadata
 
 
