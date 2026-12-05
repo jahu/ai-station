@@ -57,8 +57,10 @@ def request_parameters(session, root, raw):
     source = None
     captured_source = None
     if intent.source_material:
-        from app.studio_conversation import source_material
+        from app.studio_conversation import require_revision_grant, source_material
 
+        capabilities = root.parameters.get("mcp_capabilities")
+        require_revision_grant(capabilities)
         if root.parameters.get("controller_studio_revision_policy") != "source-v1":
             raise ValueError("This request did not capture Studio revision authority")
         captured_source = root.parameters.get("controller_studio_materials", {}).get(intent.source_material)
@@ -68,7 +70,11 @@ def request_parameters(session, root, raw):
             raise ValueError("Keep revision feedback within 8000 characters")
         try:
             source = source_material(
-                session, captured_source, owner_id=root.owner_id, conversation_id=root.conversation_id
+                session,
+                captured_source,
+                owner_id=root.owner_id,
+                conversation_id=root.conversation_id,
+                capabilities=capabilities,
             )
             chosen = selected_context(
                 session, root.parameters.get("controller_creative_projects", {}), intent, source=source
@@ -167,6 +173,33 @@ def child_tasks(session, wrapper):
             root_run(session, primary.id, wrapper.metadata_json.get("studio_material_id"))
         result.append((receipt["kind"], primary))
     return result
+
+
+def recheck_director_source(session, run):
+    wrapper = session.get(Run, run.parent_run_id) if run.parent_run_id else None
+    if wrapper is None or wrapper.executor_type != NAME or not wrapper.parameters.get("source_material"):
+        return
+    from app.assistant_controller import verify_wrapper
+    from app.studio_conversation import source_material
+
+    controller = session.get(Run, wrapper.parent_run_id)
+    if controller is None:
+        raise ValueError("The Studio revision has no originating controller")
+    capabilities = controller.parameters.get("mcp_capabilities")
+    if capabilities is None:
+        return
+    verify_wrapper(session, wrapper)
+    if ("plan", run) not in child_tasks(session, wrapper):
+        raise ValueError("The director does not belong to this Studio revision")
+    source_material(
+        session,
+        wrapper.parameters["source_material"],
+        owner_id=run.owner_id,
+        conversation_id=run.conversation_id,
+        capabilities=capabilities,
+        check_version=False,
+        lock=False,
+    )
 
 
 def attach(session, wrapper, primary, kind):
@@ -342,6 +375,7 @@ class AssistantStudioExecutor:
                         params["source_material"],
                         owner_id=run.owner_id,
                         conversation_id=run.conversation_id,
+                        capabilities=controller.parameters.get("mcp_capabilities"),
                     )
                     selected_context(
                         session,
@@ -511,28 +545,42 @@ class AssistantStudioExecutor:
                     session.commit()
                     return "done"
                 reuse_export = None
-                if params.get("source_material") and (
-                    not params.get("presenter") or params.get("studio_inherited_presenter")
-                ):
-                    from app.studio_conversation import source_material
+                if params.get("source_material"):
+                    from app.studio_conversation import require_library_sources, source_material
                     from app.studio_revision_reuse import audio_contract
 
-                    try:
-                        _, old_revision, old_render = source_material(
-                            session,
-                            params["source_material"],
-                            owner_id=run.owner_id,
-                            conversation_id=run.conversation_id,
-                            check_version=False,
-                        )
-                    except (ValueError, HTTPException, OSError) as exc:
-                        raise StudioSourceUnavailable(str(exc)) from exc
-                    if audio_contract(old_revision) == audio_contract(revision):
-                        reuse_export = old_render.id
-                    elif old_render.parameters.get("presenter") and not params.get("presenter"):
-                        raise ValueError(
-                            "The revised narration needs a new presenter take; choose its portrait before producing it"
-                        )
+                    controller = session.get(Run, params["controller_parent_id"])
+                    capabilities = controller.parameters.get("mcp_capabilities")
+                    reuse_candidate = not params.get("presenter") or params.get("studio_inherited_presenter")
+                    if capabilities is not None or reuse_candidate:
+                        try:
+                            _, old_revision, old_render = source_material(
+                                session,
+                                params["source_material"],
+                                owner_id=run.owner_id,
+                                conversation_id=run.conversation_id,
+                                capabilities=capabilities,
+                                check_version=False,
+                            )
+                        except (ValueError, HTTPException, OSError) as exc:
+                            raise StudioSourceUnavailable(str(exc)) from exc
+                        if reuse_candidate and audio_contract(old_revision) == audio_contract(revision):
+                            reuse_export = old_render.id
+                        elif old_render.parameters.get("presenter") and not params.get("presenter"):
+                            raise ValueError(
+                                "The revised narration needs a new presenter take; choose its portrait before producing it"
+                            )
+                    if (
+                        capabilities is not None
+                        and params.get("studio_inherited_presenter")
+                        and not reuse_export
+                    ):
+                        try:
+                            require_library_sources(
+                                session, run.owner_id, {params["presenter"]["image_artifact_id"]}
+                            )
+                        except ValueError as exc:
+                            raise StudioSourceUnavailable(str(exc)) from exc
                 production = create_production(
                     session,
                     revision.material_id,

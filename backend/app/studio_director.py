@@ -150,6 +150,8 @@ class StudioDirector:
         return asyncio.run(self.execute_async(session, run))
 
     async def execute_async(self, session, run):
+        from app.studio_assistant import recheck_director_source
+
         database = partial(
             self.database,
             session,
@@ -164,6 +166,7 @@ class StudioDirector:
             if run.parameters.get("location") != "local":
                 raise ValueError("Studio direction uses the selected local provider")
             transition(session, run, RunStatus.PREPARING, event_type="executor.preparing")
+            recheck_director_source(session, run)
             sources = run.parameters["sources"]
             for identity, frozen_source in sources.items():
                 if source_snapshot(session, identity, verify=True) != frozen_source:
@@ -183,6 +186,7 @@ class StudioDirector:
                 row = get_material(session, run.parameters["studio_material_id"], lock=True, active=True)
                 if self.stopped(session, run):
                     return "done"
+                recheck_director_source(session, run)
                 saved = session.scalar(select(StudioRevision).where(StudioRevision.source_run_id == run.id))
                 if saved is None:
                     parent = get_revision(session, row, run.parameters["parent_revision_id"])

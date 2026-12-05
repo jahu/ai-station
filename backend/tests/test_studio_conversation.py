@@ -4,8 +4,12 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from app.assistant_controller import decision_context, enqueue
+from app.chat import MessageBody
 from app.db import utcnow
+from app.mcp_turn_policy import ExternalTurn
 from app.models import Artifact, Conversation, Run, StudioMaterial, StudioRevision
+from app.studio_assistant import request_parameters
 from app.studio_conversation import material_catalog, public_materials, source_material
 from test_account_private_api import accounts as accounts
 from test_account_private_api import private_app as private_app
@@ -182,6 +186,121 @@ def reach_wrapper(identity, movie):
             if steps:
                 return steps[0]["run_id"]
     pytest.fail("The revision did not dispatch its Studio wrapper")
+
+
+def mcp_studio_followup(db, conversation_id, *, artifacts=False):
+    grants = {"studio", "images", "audio", "video"}
+    if artifacts:
+        grants.add("artifacts")
+    return enqueue(
+        db,
+        db.get(Conversation, conversation_id),
+        MessageBody(content="Make an edited explanatory film"),
+        external=ExternalTurn("synthetic-integration", frozenset(grants), (), True),
+    )
+
+
+def test_studio_without_artifacts_can_create_but_cannot_discover_or_bind_prior_material(completed, movie):
+    alice, _, _, conversation_id, catalog = completed
+    alias = next(iter(catalog))
+    with owned(alice) as db:
+        allowed = mcp_studio_followup(db, conversation_id, artifacts=True)
+        assert alias in decision_context(db, allowed)["studio_materials"]
+        # Do not let the positive-control turn compete for the production fixtures.
+        from app.task_control import cancel_task
+
+        cancel_task(db, allowed.task)
+        db.commit()
+        fresh = mcp_studio_followup(db, conversation_id)
+        assert fresh.parameters["controller_studio_materials"] == {}
+        assert decision_context(db, fresh)["studio_materials"] == {}
+        identity = fresh.id
+    advance(movie)
+    with owned(alice) as db:
+        fresh = db.get(Run, identity)
+        assert fresh.status == "succeeded", fresh.error_message
+        outcome = fresh.metadata_json["controller_outcomes"][0]
+        # Simulate a previously queued, pre-fix receipt retaining the alias despite missing scope.
+        fresh.parameters = {**fresh.parameters, "controller_studio_materials": catalog}
+        fresh.metadata_json = {
+            **fresh.metadata_json,
+            "controller_steps": [],
+            "controller_outcomes": [{**outcome, "studio": {**outcome["studio"], "source_material": alias}}],
+        }
+        with pytest.raises(ValueError, match="Artifacts grant"):
+            request_parameters(db, fresh, {"instruction": "Refresh the first title", "title": "Revised"})
+
+
+@pytest.mark.parametrize("completed", ["voice_music"], indirect=True)
+@pytest.mark.parametrize("withdrawn", [None, "export", "visual", "soundtrack"])
+def test_mcp_studio_reuses_only_currently_eligible_sources_after_dispatch(
+    completed, director, movie, withdrawn
+):
+    alice, _, _, conversation_id, catalog = completed
+    alias, frozen = next(iter(catalog.items()))
+    director["studio"] = {"source_material": alias, "project_resolution": "inherit"}
+    director["revise_from_parent"] = True
+    plans_before = len(director["plans"])
+    with owned(alice) as db:
+        root = mcp_studio_followup(db, conversation_id, artifacts=True)
+        assert alias in decision_context(db, root)["studio_materials"]
+        identity = root.id
+    wrapper_id = reach_wrapper(identity, movie)
+    if withdrawn:
+        with owned(alice) as db:
+            render = db.get(Run, frozen["export_run_id"])
+            ids = {
+                "export": frozen["export_artifact_id"],
+                "visual": render.parameters["bindings"][0]["artifact_id"],
+                "soundtrack": render.parameters["soundtrack_artifact_id"],
+            }
+            row = db.get(Artifact, ids[withdrawn])
+            row.metadata_json = {**row.metadata_json, "internal_data_output": True}
+            db.commit()
+            assert decision_context(db, db.get(Run, identity))["studio_materials"] == {}
+    advance(movie)
+    with owned(alice) as db:
+        wrapper = db.get(Run, wrapper_id)
+        if withdrawn:
+            assert wrapper.status == "failed" and wrapper.error_type == "StudioSourceUnavailable"
+            assert not wrapper.metadata_json.get("studio_assistant_children")
+        else:
+            assert wrapper.status == "succeeded", wrapper.error_message
+            assert wrapper.metadata_json["studio_source_revision_id"] == frozen["revision_id"]
+    assert len(director["plans"]) == plans_before + (0 if withdrawn else 1)
+
+
+def test_mcp_studio_queued_director_rechecks_inherited_visual_before_inference(completed, director, movie):
+    from app.db import control_session_factory
+    from app.engine import tick
+
+    alice, _, _, conversation_id, catalog = completed
+    alias, frozen = next(iter(catalog.items()))
+    director["studio"] = {"source_material": alias, "project_resolution": "inherit"}
+    director["revise_from_parent"] = True
+    plans_before = len(director["plans"])
+    with owned(alice) as db:
+        identity = mcp_studio_followup(db, conversation_id, artifacts=True).id
+    wrapper_id = reach_wrapper(identity, movie)
+    plan_id = None
+    for i in range(12):
+        with control_session_factory()() as db:
+            tick(db, f"queue-revision-plan-{i}", executors=movie)
+            children = db.get(Run, wrapper_id).metadata_json.get("studio_assistant_children", [])
+            if children:
+                plan_id = children[0]["run_id"]
+                assert db.get(Run, plan_id).status == "queued"
+                visual_id = db.get(Run, frozen["export_run_id"]).parameters["bindings"][0]["artifact_id"]
+                visual = db.get(Artifact, visual_id)
+                visual.metadata_json = {**visual.metadata_json, "internal_data_output": True}
+                db.commit()
+                break
+    assert plan_id is not None, "Expected a queued Studio director"
+    advance(movie)
+    with owned(alice) as db:
+        plan = db.get(Run, plan_id)
+        assert plan.status == "failed" and "unavailable in the Library" in plan.error_message
+    assert len(director["plans"]) == plans_before
 
 
 @pytest.mark.parametrize("after_dispatch", [False, True])

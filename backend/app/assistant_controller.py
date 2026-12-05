@@ -370,6 +370,7 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
             owner_id=conversation.owner_id,
             conversation_id=conversation.id,
             location=snapshot["location"],
+            capabilities=external_capabilities,
         )
     task = create_task(
         session,
@@ -506,7 +507,10 @@ def sources(session, root):
 
 def analysis_catalog(session, root):
     """Read existing typed analysis provenance; never infer intent from wording."""
-    if root.parameters["controller_provider"]["location"] != "local":
+    capabilities = root.parameters.get("mcp_capabilities")
+    if root.parameters["controller_provider"]["location"] != "local" or (
+        capabilities is not None and "documents" not in capabilities
+    ):
         return {}
     from app.data_agent_draft import capture
 
@@ -527,7 +531,7 @@ def analysis_catalog(session, root):
         if not source.parameters.get("data") or source.owner_id != root.owner_id:
             continue
         try:
-            snapshot = capture(session, root.conversation_id, user, source)
+            snapshot = capture(session, root.conversation_id, user, source, controller=root)
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
         entries[f"analysis:{source.id}"] = snapshot
@@ -543,6 +547,35 @@ def decision_reference_context(session, root):
     return {
         "inputs_and_results": public_catalog(entries),
         "reference_context": reference_context(session, entries.values()),
+    }
+
+
+def decision_saved_sources(session, root, *, queued=None):
+    from app.studio_conversation import current_materials, public_materials
+
+    materials = (
+        public_materials(current_materials(session, root))
+        if queued is None or queued.get("studio_materials")
+        else {}
+    )
+    analyses = (
+        [
+            {"alias": alias, "goal": source["definition"]["goal"], "input_names": source["input_names"]}
+            for alias, source in analysis_catalog(session, root).items()
+        ]
+        if queued is None or queued.get("analysis_results")
+        else []
+    )
+    if queued is None:
+        return {"studio_materials": materials, "analysis_results": analyses}
+    # Revalidate a queued decision without adding aliases it did not capture.
+    return {
+        "studio_materials": {
+            alias: entry
+            for alias, entry in queued.get("studio_materials", {}).items()
+            if materials.get(alias) == entry
+        },
+        "analysis_results": [entry for entry in queued.get("analysis_results", []) if entry in analyses],
     }
 
 
@@ -586,24 +619,19 @@ def decision_context(session, root):
         TOOLS[name].arguments.__name__: TOOLS[name].arguments.model_json_schema() for name in available
     }
     from app.studio_assistant_contract import public_projects
-    from app.studio_conversation import public_materials
 
     context = {
         "saved_user_context": recalled(session, root),
         "creative_projects": public_projects(root.parameters.get("controller_creative_projects", {})),
-        "studio_materials": public_materials(root.parameters.get("controller_studio_materials", {})),
         "instruction": root.parameters["content"],
         "current_time": utcnow().isoformat(),
         "recent_context": root.parameters.get("planner_context", []),
         "recent_work": root.parameters.get("recent_work"),
         "selected_data": root.parameters.get("data"),
-        "analysis_results": [
-            {"alias": alias, "goal": source["definition"]["goal"], "input_names": source["input_names"]}
-            for alias, source in analysis_catalog(session, root).items()
-        ],
         "reference_text": root.parameters.get("reference_text", ""),
         "tools": available,
         "argument_types": schemas,
+        **decision_saved_sources(session, root),
         **decision_reference_context(session, root),
         "image_models": {
             key: value
@@ -1183,8 +1211,12 @@ class AssistantControllerExecutor:
                     mark_failed(session, run, "ProviderError", REPLY_SOURCE_UNAVAILABLE)
                     return "done"
                 withdrawn = withdrawn_observations(session, run, state.get("controller_steps", []))
+                queued = decision.parameters.get("decision_context", {})
                 if any(
                     item["index"] in withdrawn and item["status"] != "unavailable" for item in observations
+                ) or any(
+                    entries != queued.get(key, type(entries)())
+                    for key, entries in decision_saved_sources(session, run, queued=queued).items()
                 ):
                     # An authorized planner may have already used the now-withdrawn text.
                     decision_run(session, run, replaces=decision.id)

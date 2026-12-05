@@ -16,6 +16,31 @@ MAX_MATERIALS = 6
 MAX_WRAPPERS = 24
 
 
+def require_revision_grant(capabilities):
+    if capabilities is not None and not {"studio", "artifacts"}.issubset(capabilities):
+        raise ValueError("Revising an earlier Studio material requires the Studio and Artifacts grants")
+
+
+def require_library_sources(session, owner_id, ids):
+    from app.mcp_operations import library_artifacts_by_id
+
+    if not ids.issubset(library_artifacts_by_id(session, owner_id, ids)):
+        raise ValueError("The source Studio material or its media is unavailable in the Library")
+
+
+def check_revision_library(session, owner_id, export_id, revision, render):
+    ids = {
+        export_id,
+        *revision.sources,
+        *(binding["artifact_id"] for binding in render.parameters["bindings"]),
+    }
+    if soundtrack := render.parameters.get("soundtrack_artifact_id"):
+        ids.add(soundtrack)
+    # Private presenter segments aren't Library inputs. The existing reuse
+    # contract verifies their role, originating registry and exact snapshots.
+    require_library_sources(session, owner_id, ids)
+
+
 def prior_visuals(session, revision, render):
     """Actual completed story sources, not the edited MP4 used as new B-roll."""
     from app.studio_materials import source_snapshot
@@ -51,8 +76,12 @@ def revision_fingerprint(revision):
     )
 
 
-def material_catalog(session, *, owner_id, conversation_id, location):
+def material_catalog(session, *, owner_id, conversation_id, location, capabilities=None):
     if location != "local":
+        return {}
+    try:
+        require_revision_grant(capabilities)
+    except ValueError:
         return {}
     from app.studio_assistant import final_output
 
@@ -87,6 +116,8 @@ def material_catalog(session, *, owner_id, conversation_id, location):
             revision = get_revision(session, material, render.parameters["studio_revision_id"])
             if revision is None:
                 continue
+            if capabilities is not None:
+                check_revision_library(session, owner_id, output.id, revision, render)
             result[alias] = {
                 "wrapper_id": wrapper.id,
                 "material_id": material.id,
@@ -117,10 +148,35 @@ def public_materials(catalog):
     return {alias: deepcopy(entry["public"]) for alias, entry in catalog.items()}
 
 
-def source_material(session, captured, *, owner_id, conversation_id, check_version=True):
+def current_materials(session, root):
+    catalog = root.parameters.get("controller_studio_materials", {})
+    capabilities = root.parameters.get("mcp_capabilities")
+    if capabilities is None:
+        return catalog
+    eligible = {}
+    for alias, captured in catalog.items():
+        try:
+            source_material(
+                session,
+                captured,
+                owner_id=root.owner_id,
+                conversation_id=root.conversation_id,
+                capabilities=capabilities,
+                lock=False,
+            )
+        except (HTTPException, ValueError, KeyError, TypeError, OSError):
+            continue
+        eligible[alias] = captured
+    return eligible
+
+
+def source_material(
+    session, captured, *, owner_id, conversation_id, capabilities=None, check_version=True, lock=True
+):
     """Revalidate the frozen parent before any revision-side queue publication."""
     from app.studio_assistant import final_output
 
+    require_revision_grant(capabilities)
     wrapper = session.get(Run, captured["wrapper_id"])
     if not (
         wrapper
@@ -130,7 +186,7 @@ def source_material(session, captured, *, owner_id, conversation_id, check_versi
         and wrapper.status in {"succeeded", "canceled"}
     ):
         raise ValueError("Choose a completed Studio material from this conversation")
-    material = get_material(session, captured["material_id"], lock=True, active=True)
+    material = get_material(session, captured["material_id"], lock=lock, active=True)
     if material.owner_id != owner_id:
         raise ValueError("The source material owner changed")
     if check_version and material.version != captured["material_version"]:
@@ -156,4 +212,6 @@ def source_material(session, captured, *, owner_id, conversation_id, check_versi
         or render.parameters.get("studio_revision_id") != revision.id
     ):
         raise ValueError("The source film no longer matches its saved storyboard")
+    if capabilities is not None:
+        check_revision_library(session, owner_id, output.id, revision, render)
     return material, revision, render

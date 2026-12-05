@@ -397,7 +397,12 @@ class AssistantDecisionExecutor:
     name = "assistant_decision"
 
     def execute(self, session, run):
-        from app.assistant_controller import decision_reference_context, missing_outcomes, sources
+        from app.assistant_controller import (
+            decision_reference_context,
+            decision_saved_sources,
+            missing_outcomes,
+            sources,
+        )
         from app.assistant_controller_tools import (
             TOOLS,
             bind_image_arguments,
@@ -439,6 +444,7 @@ class AssistantDecisionExecutor:
                     context["sources"] = sources(session, controller)
                 if queued_context.get("inputs_and_results"):
                     context.update(decision_reference_context(session, controller))
+                context.update(decision_saved_sources(session, controller, queued=queued_context))
                 if context != queued_context:
                     run.parameters = {**run.parameters, "decision_context": context}
         claim = run.worker_id, run.claimed_at
