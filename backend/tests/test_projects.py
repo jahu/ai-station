@@ -228,6 +228,39 @@ def owned_runner(repository):
     module.reset_manager()
 
 
+@pytest.fixture(autouse=True)
+def trace_focused_project_runs(request, monkeypatch, tmp_path):
+    # Diagnostic branch only. The workflow invokes only disposable fake providers.
+    from app.models import Run, RunEvent
+
+    original_tick = tick
+
+    def traced_tick(session, worker_id, **kwargs):
+        run_id = original_tick(session, worker_id, **kwargs)
+        if run_id is None:
+            print(f"[PROJECT-CI-64e27d] {worker_id}: no run")
+            return None
+        with session_factory()() as probe:
+            run = probe.get(Run, run_id)
+            print(f"[PROJECT-CI-64e27d] {worker_id} {run.executor_type} {run.status} "
+                  f"{run.error_type}: {run.error_message[:1200]}")
+            for event in probe.scalars(select(RunEvent).where(RunEvent.run_id == run_id).order_by(RunEvent.sequence)):
+                if event.event_type not in {"run.log", "run.output"}:
+                    allowed = {key: event.payload[key] for key in ("reason", "error_type", "exit_code", "status")
+                               if key in event.payload}
+                    print(f"[PROJECT-CI-64e27d] event {event.event_type}: {allowed!r}")
+            stderr = tmp_path / "data" / "runs" / run_id / "stderr.log"
+            if stderr.is_file() and run.executor_type in {"local_proposal", "codex_proposal", "project_validate"}:
+                print(f"[PROJECT-CI-64e27d] synthetic worker stderr: {stderr.read_text(errors='replace')[-1500:]!r}")
+        return run_id
+
+    monkeypatch.setattr(request.module, "tick", traced_tick)
+    yield
+    marker = tmp_path / "codex.trace"
+    if marker.is_file():
+        print(f"[PROJECT-CI-64e27d] fake Codex stages: {marker.read_text()!r}")
+
+
 def enqueue_worktree(client, project):
     response = client.post(
         f"/api/projects/{project['id']}/worktrees", json={"expected_updated_at": project["updated_at"]}
@@ -2724,7 +2757,14 @@ def fake_codex(validation_sandbox, tmp_path, monkeypatch):
     binary = tmp_path / "codex"
     binary.write_text("""#!/usr/bin/python3
 import json,os,pathlib,sys,time
+def trace(value):
+ with pathlib.Path(__file__).with_suffix('.trace').open('a') as f:f.write(str(value)+'\\n')
+def only_line(kind, value, tb):
+ while tb.tb_next is not None:tb=tb.tb_next
+ trace(f'{kind.__name__} at fake Codex line {tb.tb_lineno}')
+sys.excepthook=only_line
 args=sys.argv[1:]
+trace('help' if '--help' in args else 'proposal')
 if '--help' in args:
  print('--ignore-user-config --ignore-rules --strict-config --ephemeral');sys.exit(0)
 assert '--ignore-user-config' in args and '--ignore-rules' in args
@@ -2736,6 +2776,7 @@ assert 'web_search="disabled"' in args
 assert not list(pathlib.Path.cwd().iterdir())
 assert pathlib.Path.cwd()==pathlib.Path(args[args.index('-C')+1])
 assert 'AI_STATION_TEST_SECRET' not in os.environ
+trace('assertions-passed')
 mode=args[args.index('--model')+1] if '--model' in args else 'success'
 if mode=='wait':
  pathlib.Path(__file__).with_suffix('.started').write_text('started')
