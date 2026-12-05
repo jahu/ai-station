@@ -77,25 +77,21 @@ function Send-StationGuestUpdate {
  $deadline=[Threading.CancellationTokenSource]::CreateLinkedTokenSource($CancellationToken)
  $deadline.CancelAfter([TimeSpan]::FromMinutes(15))
  $waiting=$false
- $diagnosticStage='header'
  try {
   $deadline.Token.ThrowIfCancellationRequested()
   $headerTransfer=$Process.StandardInput.BaseStream.WriteAsync($Header,0,$Header.Length,$deadline.Token)
   Wait-StationUpdateInput $headerTransfer $deadline.Token
-  $diagnosticStage='archive'
   $transfer=$Archive.Stream.CopyToAsync($Process.StandardInput.BaseStream,65536,$deadline.Token)
   Wait-StationUpdateInput $transfer $deadline.Token
-  $diagnosticStage='stdin-close'
   $Process.StandardInput.Close()
   $waiting=$true # Wait owns this exact client and its disposal from this point.
-  $diagnosticStage='child-result'
   $text=Wait-StationWslProcess $Process -KeepOutput $true -CancellationToken $deadline.Token
   $result=$text|ConvertFrom-Json -ErrorAction Stop
   if ((@($result.PSObject.Properties.Name|Sort-Object)-join '|') -cne 'backup_available|data_preserved|status' -or $result.status -cne 'updated' -or $result.data_preserved -isnot [bool] -or -not $result.data_preserved -or $result.backup_available -isnot [bool]) { throw 'The guest did not confirm the exact preserved-data update. Inspect before starting.' }
   return $result
  } catch {
   $cause=$_.Exception;$pipeFailure=$false
-  while($null -ne $cause){Write-Host ('[guestdiag-312f91] transfer {0}: {1} 0x{2:X8}' -f $diagnosticStage,$cause.GetType().FullName,$cause.HResult);if($cause -is [IO.IOException]){$pipeFailure=$true};$cause=$cause.InnerException}
+  while($null -ne $cause){if($cause -is [IO.IOException]){$pipeFailure=$true};$cause=$cause.InnerException}
   if(-not $waiting -and $pipeFailure -and -not $deadline.IsCancellationRequested) {
    throw [InvalidOperationException]::new('The local update stopped before receiving the complete package. Your existing installation and saved work were preserved. Check setup before retrying.',$_.Exception)
   }
@@ -116,7 +112,7 @@ function Send-StationGuestUpdate {
       # child was reaped. Do not replace the useful transfer failure with that
       # secondary broken-pipe error; unexpected cleanup failures still surface.
       $cause=$_.Exception;$closedPipe=$false
-      while($null -ne $cause){Write-Host ('[guestdiag-312f91] cleanup stdin-close: {0} 0x{1:X8}' -f $cause.GetType().FullName,$cause.HResult);if($cause -is [IO.IOException] -or $cause -is [ObjectDisposedException]){$closedPipe=$true};$cause=$cause.InnerException}
+      while($null -ne $cause){if($cause -is [IO.IOException] -or $cause -is [ObjectDisposedException]){$closedPipe=$true};$cause=$cause.InnerException}
       if(-not $closedPipe -or -not $Process.HasExited){throw}
      }
     } finally { $Process.Dispose() }

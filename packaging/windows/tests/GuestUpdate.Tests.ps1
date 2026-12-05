@@ -56,7 +56,7 @@ $state.Phase='reserved';Refuses { Get-StationGuestUpdatePlan $state $root $old $
 $folder=Join-Path ([IO.Path]::GetTempPath()) ('ai-station-update-transport-'+[guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($folder)
 try {
- $receiver=@'
+ $readFixture=@'
 $stream=[Console]::OpenStandardInput();$header=[Collections.Generic.List[byte]]::new()
 do{$b=$stream.ReadByte();if($b -lt 0){throw 'Missing fixture header'};if($b -ne 10){$header.Add([byte]$b)}}while($b -ne 10 -and $header.Count -lt 16384)
 # .NET Framework can emit the console input encoding's preamble when it
@@ -68,8 +68,8 @@ $value=[Text.UTF8Encoding]::new($false,$true).GetString($bytes,$start,$bytes.Len
 if(-not $value.fixture){throw 'Wrong fixture header'}
 $body=[IO.MemoryStream]::new();$stream.CopyTo($body);$data=$body.ToArray();if($data.Length -ne 262144){throw 'Wrong binary length'}
 for($i=0;$i -lt $data.Length;$i++){if($data[$i] -ne [byte]($i%256)){throw 'Binary transfer changed'}}
-[Console]::WriteLine('{"status":"updated","data_preserved":true,"backup_available":false}')
 '@
+ $receiver=$readFixture+"`n"+'[Console]::WriteLine(''{"status":"updated","data_preserved":true,"backup_available":false}'')'
  $info=[Diagnostics.ProcessStartInfo]::new();$info.FileName=(Get-Process -Id $PID).Path
  $info.Arguments='-NoLogo -NoProfile -NonInteractive -EncodedCommand '+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($receiver));$info.UseShellExecute=$false
  $info.RedirectStandardInput=$true;$info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
@@ -79,25 +79,31 @@ for($i=0;$i -lt $data.Length;$i++){if($data[$i] -ne [byte]($i%256)){throw 'Binar
  try {
   $result=Send-StationGuestUpdate $process ([pscustomobject]@{Stream=$memory}) ([Text.Encoding]::UTF8.GetBytes("{`"fixture`":true}`n"))
   Check ($result.status -ceq 'updated' -and $result.data_preserved -and -not $result.backup_available) 'Binary native transport did not confirm receipt'
-  Write-Host '[guestdiag-312f91] binary receive passed'
  } finally {$memory.Dispose()}
 
- # A rejected update can close stdin before the archive arrives. Preserve a
- # useful bounded explanation instead of exposing the platform pipe exception.
- $early="[Console]::Error.WriteLine('Synthetic private fixture detail');exit 7"
- $info.Arguments='-NoLogo -NoProfile -NonInteractive -EncodedCommand '+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($early))
- $process=[Diagnostics.Process]::Start($info)
- $memory=[IO.MemoryStream]::new([byte[]]::new(4MB),$false);$message=''
- try {
-  try {[void](Send-StationGuestUpdate $process ([pscustomobject]@{Stream=$memory}) ([Text.Encoding]::UTF8.GetBytes("{`"fixture`":true}`n")))}catch{
-   $message=$_.Exception.Message
-   $cause=$_.Exception
-   while($null -ne $cause){Write-Host ('[guestdiag-312f91] fixture caught: {0} 0x{1:X8}' -f $cause.GetType().FullName,$cause.HResult);$cause=$cause.InnerException}
-  }
-  Write-Host ('[guestdiag-312f91] fixture threw={0} safePrefix={1} containsPrivateMarker={2}' -f ($message.Length -gt 0),($message -like 'The local update stopped before receiving the complete package.*'),($message -like '*Synthetic private fixture detail*'))
-  Check ($message -like 'The local update stopped before receiving the complete package.*') 'Early rejection lost its safe update explanation'
-  Check ($message -notlike '*Synthetic private fixture detail*') 'Private native output escaped into the presentation'
- } finally {$memory.Dispose()}
+ # An early rejection may fault the write or surface only as a failed exit.
+ # A rejection after reading stdin must not claim a partial transfer.
+ $reject="[Console]::Error.WriteLine('Synthetic private fixture detail');exit 7"
+ $received=Join-Path $folder 'received'
+ $info.EnvironmentVariables['AI_STATION_TEST_RECEIVED']=$received
+ foreach($early in @($false,$true)) {
+  if($early){$receiver=$reject;$inputBytes=[byte[]]::new(4MB)}
+  else{$receiver=$readFixture+"`n"+'[IO.File]::WriteAllText($env:AI_STATION_TEST_RECEIVED,''ok'');'+$reject;$inputBytes=$data}
+  $info.Arguments='-NoLogo -NoProfile -NonInteractive -EncodedCommand '+[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($receiver))
+  $process=[Diagnostics.Process]::Start($info)
+  $memory=[IO.MemoryStream]::new($inputBytes,$false);$message=''
+  try {
+   try {[void](Send-StationGuestUpdate $process ([pscustomobject]@{Stream=$memory}) ([Text.Encoding]::UTF8.GetBytes("{`"fixture`":true}`n")))}catch{$message=$_.Exception.Message}
+   $unconfirmed=$message -like 'The local update did not confirm completion.*'
+   $incomplete=$message -like 'The local update stopped before receiving the complete package.*'
+   if($early){Check ($unconfirmed -or $incomplete) 'Early rejection lost its safe update explanation'}
+   else{
+    Check ([IO.File]::Exists($received)) 'The rejection fixture did not receive the complete package before exiting'
+    Check $unconfirmed 'Failed exit after input lost its safe, noncommittal update explanation'
+   }
+   Check ($message -notlike '*Synthetic private fixture detail*') 'Private native output escaped into the presentation'
+  } finally {$memory.Dispose()}
+ }
 
  # A token does not interrupt Windows PowerShell's pending anonymous-pipe write.
  # Exercise both an oversized header and body backpressure against a real child
