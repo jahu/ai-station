@@ -3498,6 +3498,7 @@ async def test_slow_wait_read_releases_response_and_holds_slot_until_completion(
     entered, release = Event(), Event()
     calls = []
     original_call = mcp_protocol.scoped_call
+    original_read = mcp_protocol.bounded_status_read
     blocked = TOOLS["get_status" if phase == "poll" else "wait_for_result"]
     unavailable = {
         "status_code": 503,
@@ -3511,8 +3512,12 @@ async def test_slow_wait_read_releases_response_and_holds_slot_until_completion(
             assert release.wait(timeout=5), "Fixture did not release the blocked read"
         return original_call(request, tool, args)
 
-    monkeypatch.setattr(mcp_limits, "MAX_INFLIGHT_WAIT_READS", 1, raising=False)
-    monkeypatch.setattr(mcp_protocol, "WAIT_READ_TIMEOUT", 0.2, raising=False)
+    async def bound_stalled_read(request, tool, args, budget):
+        # Shorten the deadline only while exercising the injected stall.
+        if tool is blocked and not release.is_set():
+            budget = min(budget, 0.2)
+        return await original_read(request, tool, args, budget)
+
     async with (
         app.router.lifespan_context(app),
         httpx2.AsyncClient(
@@ -3525,8 +3530,12 @@ async def test_slow_wait_read_releases_response_and_holds_slot_until_completion(
         accepted = await sdk.call_tool(
             "chat", {"message": "Fixture work", "preferences": {"model": "fixture"}}
         )
-        assert not accepted.is_error
+        assert not accepted.is_error and accepted.structured_content.get("status") == "queued", (
+            accepted.structured_content
+        )
+        monkeypatch.setattr(mcp_limits, "MAX_INFLIGHT_WAIT_READS", 1)
         monkeypatch.setattr(mcp_protocol, "scoped_call", slow_status)
+        monkeypatch.setattr(mcp_protocol, "bounded_status_read", bound_stalled_read)
         operation_id = accepted.structured_content["operation_id"]
         args = {
             "operation_id": operation_id,
@@ -3536,7 +3545,9 @@ async def test_slow_wait_read_releases_response_and_holds_slot_until_completion(
         }
         waiting = asyncio.create_task(sdk.call_tool("wait_for_result", args))
         try:
-            assert await asyncio.to_thread(entered.wait, 3)
+            assert await asyncio.to_thread(entered.wait, 3), (
+                waiting.result().structured_content if waiting.done() else "The blocked read did not start"
+            )
             completed, _ = await asyncio.wait({waiting}, timeout=1)
             assert waiting in completed, "A stalled status read delayed the wait response"
             receipt = waiting.result()
