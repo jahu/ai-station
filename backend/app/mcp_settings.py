@@ -174,7 +174,8 @@ def issue(body: CredentialBody, request: Request, response: Response, session: D
         created_at=now,
         expires_at=body.expires_at,
     )
-    token = rotate(row, binding, now)
+    owner = session.get(User, owner_id) if owner_id else None
+    token = rotate(row, binding, now, password_changed_at=owner.password_changed_at if owner else None)
     session.add(row)
     session.flush()
     audit(session, "credential_created", owner_id, integration_id=row.id, profile=row.profile)
@@ -197,7 +198,8 @@ def rotate_credential(credential_id: UUID, request: Request, response: Response,
     now = utcnow()
     if row.revoked_at is not None or (row.expires_at is not None and row.expires_at <= now):
         raise HTTPException(409, "Create a new credential to replace this revoked or expired integration")
-    token = rotate(row, binding, now)
+    owner = session.get(User, row.owner_id) if row.owner_id else None
+    token = rotate(row, binding, now, password_changed_at=owner.password_changed_at if owner else None)
     audit(session, "credential_rotated", row.owner_id, integration_id=row.id)
     session.commit()
     response.headers["Cache-Control"] = "no-store"

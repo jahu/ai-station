@@ -6,6 +6,7 @@ from sqlalchemy import or_, select
 
 from app.account_credentials import password_record_valid
 from app.db import utcnow
+from app.mcp_credentials import require_account_credential_rotation
 from app.models import Setting, UserSession
 from app.operator_auth import SESSION_KEY, SETUP_KEY, parse_time
 
@@ -29,6 +30,7 @@ def refresh(session, users):
     sessions = list(session.scalars(select(UserSession).where(UserSession.user_id == user.id)))
     now = utcnow()
     if changed or not valid:
+        require_account_credential_rotation(session, user.id)
         for row in sessions:
             row.revoked_at = row.revoked_at or now
     pending = user.bootstrap_pending

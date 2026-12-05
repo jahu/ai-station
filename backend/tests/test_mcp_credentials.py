@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from app.api import app
@@ -384,21 +384,29 @@ def test_settings_shows_accepted_work_after_credential_retires(
     assert submit(current, "Capacity after Stop").id != accepted.id
 
 
-@pytest.mark.parametrize("named_account", [False, True], ids=["operator", "named-account"])
-def test_password_change_updates_settings_and_allows_rotating_the_same_integration(request, named_account):
+@pytest.mark.parametrize(
+    "change, clock_shift",
+    [("operator", None), ("self", None), ("self", 0), ("self", -1), ("admin", 0), ("admin", -1)],
+    ids=["operator", "self", "self-equal", "self-backward", "admin-equal", "admin-backward"],
+)
+def test_password_change_updates_settings_and_allows_rotating_the_same_integration(
+    request, monkeypatch, change, clock_shift
+):
     from app.mcp_http import MAX_BODY
-    from app.mcp_operations import Chat, enqueue_chat, integration_session
+    from app.mcp_operations import Chat, Preferences, enqueue_chat, integration_session
     from app.mcp_results import get_operation
     from test_account_private_api import PASSWORD as ACCOUNT_PASSWORD
 
-    if named_account:
-        administrator, client, _ = request.getfixturevalue("accounts")
-    else:
+    other = None
+    if change == "operator":
         client = administrator = browser()
         client.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+    else:
+        administrator, client, other = request.getfixturevalue("accounts")
     administrator.put(SETTINGS, json={"enabled": True}).raise_for_status()
     grant = issue(client)
     identity = grant["credential"]["id"]
+    other_grant = issue(other) if other is not None else None
 
     def observe(token):
         return browser().post(
@@ -408,22 +416,38 @@ def test_password_change_updates_settings_and_allows_rotating_the_same_integrati
     before = observe(grant["token"])
     assert before.status_code == 413
     assert identity in client.get(SETTINGS).raise_for_status().json()["recent_requests"]
-    with integration_session(app, grant["token"], write=True) as (session, control, integration):
+    with integration_session(app, grant["token"], write=True) as (session, control, prior_identity):
         operation = enqueue_chat(
-            session, control, integration, Chat(message="Fixture turn", preferences={"model": "fixture"})
+            session,
+            control,
+            prior_identity,
+            Chat(message="Fixture turn", preferences=Preferences(model="fixture")),
         )
     new_password = "different synthetic password"
-    if named_account:
+    changed_at = None
+    if clock_shift is not None:
+        original_time = datetime.fromisoformat(grant["credential"]["updated_at"])
+        changed_at = original_time + timedelta(seconds=clock_shift)
+        monkeypatch.setattr("app.accounts.utcnow", lambda: changed_at)
+        monkeypatch.setattr("app.mcp_settings.utcnow", lambda: changed_at)
+    if change == "self":
         client.post(
             "/api/account/password", json={"password": ACCOUNT_PASSWORD, "new_password": new_password}
         ).raise_for_status()
-        client.post(
-            "/api/auth/login", json={"username": "Alice", "password": new_password}
+    elif change == "admin":
+        administrator.post(
+            f"/api/admin/users/{grant['credential']['owner_id']}/credentials",
+            json={"password": ACCOUNT_PASSWORD, "new_password": new_password},
         ).raise_for_status()
     else:
         client.put(
             "/api/operator-auth", json={"password": new_password, "current_password": PASSWORD}
         ).raise_for_status()
+    if change != "operator":
+        client.post(
+            "/api/auth/login", json={"username": "Alice", "password": new_password}
+        ).raise_for_status()
+        assert other_grant and observe(other_grant["token"]).status_code == 413
 
     obsolete = observe(grant["token"])
     assert obsolete.status_code == 401
@@ -433,6 +457,9 @@ def test_password_change_updates_settings_and_allows_rotating_the_same_integrati
     assert credential["revoked_at"] is None
     replacement = client.post(f"{CREDENTIALS}/{identity}/rotate").raise_for_status().json()
     assert replacement["credential"]["id"] == identity and not replacement["credential"]["requires_rotation"]
+    # A request authenticated before the password change may finish logging after rotation.
+    app.state.mcp_admission.record_response(prior_identity, before.headers["X-Request-ID"], "protocol", 413)
+    assert client.get(SETTINGS).raise_for_status().json()["recent_requests"] == {}
     after = observe(replacement["token"])
     assert after.status_code == 413
     recent = client.get(SETTINGS).raise_for_status().json()["recent_requests"]
@@ -440,6 +467,9 @@ def test_password_change_updates_settings_and_allows_rotating_the_same_integrati
     with integration_session(app, replacement["token"]) as (session, control, integration):
         saved = get_operation(session, control, integration, operation.id)
         assert saved["conversation_id"] == operation.conversation_id and saved["status"] == "queued"
+    if changed_at is not None:
+        monkeypatch.setattr("app.mcp_settings.utcnow", lambda: changed_at - timedelta(seconds=1))
+        assert observe(issue(client)["token"]).status_code == 413
 
 
 def test_mcp_upgrade_preserves_an_existing_conversation():

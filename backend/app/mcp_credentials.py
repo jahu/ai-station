@@ -6,11 +6,11 @@ import hashlib
 import re
 import secrets
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, model_validator
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.orm import undefer
 
 from app.db import utcnow
@@ -187,7 +187,30 @@ def revoke_account_credentials(session, owner_id, actor_id):
         )
 
 
-def rotate(row, binding, now):
+def require_account_credential_rotation(session, owner_id):
+    # Named credentials with a non-null binding already require rotation (e.g.
+    # after operator-to-account adoption). Set that state in the password
+    # transaction without revoking the integration or changing its history.
+    session.execute(
+        update(IntegrationCredential)
+        .where(
+            IntegrationCredential.owner_id == owner_id,
+            IntegrationCredential.operator_binding.is_(None),
+            IntegrationCredential.revoked_at.is_(None),
+        )
+        .values(operator_binding="password-changed")
+    )
+
+
+def rotate(row, binding, now, *, password_changed_at=None):
+    if row.owner_id is not None:
+        # Keep the legacy timestamp fence for stored credentials. New account
+        # tokens must clear it, and an in-flight reply may still carry the old
+        # revision, so do not reuse that revision even if the clock rolls back.
+        if password_changed_at is not None:
+            now = max(now, password_changed_at)
+        if row.updated_at is not None:
+            now = max(now, row.updated_at + timedelta(microseconds=1))
     token = "ais_mcp_" + secrets.token_urlsafe(32)
     row.token_hash = _digest(token)
     row.operator_binding = binding
