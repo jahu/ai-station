@@ -31,7 +31,12 @@ BASE_CONFIG = [
 def git_environment() -> dict:
     # Shell launch environments can carry GIT_DIR, GIT_WORK_TREE, injected config,
     # or external helpers. Inspection always targets the validated repository.
-    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    # A Git shim may use a different Python than the managed runner job.
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("GIT_") and key not in {"PYTHONHOME", "PYTHONPATH"}
+    }
     env.update(
         GIT_CONFIG_NOSYSTEM="1",
         GIT_CONFIG_GLOBAL="/dev/null",
