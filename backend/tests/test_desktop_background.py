@@ -171,6 +171,7 @@ def test_reopening_with_background_flag_never_opens_native_controls(shell, monke
     root, browser, prerequisites, supervise = shell
     desktop.publish_ready(root, "http://127.0.0.1:8766")
     manager = Mock()
+    monkeypatch.setattr(desktop.shutil, "which", lambda name: "/usr/bin/zenity" if name == "zenity" else None)
     monkeypatch.setattr(desktop, "existing_controls", manager)
     monkeypatch.setattr(sys, "argv", ["desktop.py", *(["--background"] if background else [])])
     with live_owner(root):
