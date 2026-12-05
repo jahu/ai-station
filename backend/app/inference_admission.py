@@ -6,12 +6,13 @@ permission to reconcile, never evidence that a native runtime slot is free.
 
 from datetime import timedelta
 
-from sqlalchemy import exists, func, or_, select, update
+from sqlalchemy import case, exists, func, or_, select, update
+from sqlalchemy.orm import aliased
 
 from app.db import utcnow
 from app.inference_credentials import authorized_endpoints
 from app.inference_endpoints import endpoint_config
-from app.models import InferenceEndpoint, InferenceRequest, Run, RuntimeInstance
+from app.models import InferenceEndpoint, InferenceRequest, IntegrationCredential, Run, RuntimeInstance
 from app.station_update_gate import dispatch_allowed
 
 ACTIVE = ("active", "draining")
@@ -20,6 +21,7 @@ TERMINAL = ("succeeded", "failed", "canceled")
 MAX_PENDING = 32
 MAX_INTEGRATION_PENDING = 4
 MAX_PER_MINUTE = 120
+INTERACTIVE_AGING = timedelta(seconds=15)
 FIRST_PARTY_ACTIVE = ("claimed", "preparing", "running", "cancel_requested")
 
 
@@ -137,6 +139,50 @@ def internal_claim_allowed():
     )
 
 
+def _first_waiting(session, row, instance, now):
+    domain = InferenceRequest.endpoint_id == row.endpoint_id
+    if instance is not None:
+        domain = or_(domain, InferenceRequest.runtime_id == instance.id)
+    priority = InferenceEndpoint.configuration["profile"]["priority"].as_string()
+    busy = aliased(InferenceRequest)
+    owns_other_slot = exists(
+        select(busy.id).where(
+            busy.state.in_(ACTIVE),
+            or_(
+                busy.credential_id == InferenceRequest.credential_id,
+                busy.endpoint_id == InferenceRequest.endpoint_id,
+            ),
+        )
+    )
+    return session.scalar(
+        select(InferenceRequest.id)
+        .join(InferenceEndpoint, InferenceEndpoint.id == InferenceRequest.endpoint_id)
+        .join(IntegrationCredential, IntegrationCredential.id == InferenceRequest.credential_id)
+        .where(
+            domain,
+            ~owns_other_slot,
+            InferenceRequest.state == "queued",
+            InferenceRequest.expires_at > now,
+            InferenceEndpoint.enabled.is_(True),
+            InferenceEndpoint.archived_at.is_(None),
+            InferenceRequest.endpoint_revision == InferenceEndpoint.revision,
+            InferenceRequest.credential_revision == IntegrationCredential.updated_at,
+            IntegrationCredential.revoked_at.is_(None),
+            or_(IntegrationCredential.expires_at.is_(None), IntegrationCredential.expires_at > now),
+        )
+        .order_by(
+            case(
+                (InferenceRequest.created_at <= now - INTERACTIVE_AGING, 0),
+                (priority == "interactive", 1),
+                else_=2,
+            ),
+            InferenceRequest.created_at,
+            InferenceRequest.id,
+        )
+        .limit(1)
+    )
+
+
 def claim(session, row, identity, *, instance=None, now=None):
     """Claim the single native slot, or yield to another ready consumer.
 
@@ -174,6 +220,8 @@ def claim(session, row, identity, *, instance=None, now=None):
         ):
             return False
         row.runtime_id = instance.id
+    if _first_waiting(session, row, instance, now) != row.id:
+        return False
     row.state = "active"
     row.started_at = now
     row.expires_at = now + timedelta(seconds=endpoint_config(endpoint).queue.inference_seconds)

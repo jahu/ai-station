@@ -169,3 +169,18 @@ def test_age_prevents_interactive_admission_from_jumping_older_work():
         later = create_first_party(session, "llamacpp:fixture")
         later.parameters = {**later.parameters, "inference_policy": {"priority": "interactive"}}
         assert claim_next(session, "test-worker").id == old.id
+
+
+def test_gateway_queue_ages_across_aliases_on_one_runtime(gateway):
+    _, (first, second), runtime_id = gateway
+    with control_session_factory()() as session:
+        now = utcnow()
+        runtime = session.get(RuntimeInstance, runtime_id)
+        older = submit(session, first, "first", now=now - timedelta(seconds=20))
+        newer = submit(session, second, "second", now=now)
+        older.runtime_id = newer.runtime_id = runtime_id
+        session.flush()
+        assert not admission.claim(session, newer, identity_for(session, second), instance=runtime, now=now)
+        assert admission.claim(session, older, identity_for(session, first), instance=runtime, now=now)
+        admission.finish(session, older.id, "succeeded", confirmed=True, now=now)
+        assert admission.claim(session, newer, identity_for(session, second), instance=runtime, now=now)

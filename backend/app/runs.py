@@ -172,7 +172,7 @@ def transition(
 
 
 def claim_next(session: Session, worker_id: str) -> Run | None:
-    from app.inference_admission import internal_claim_allowed
+    from app.inference_admission import INTERACTIVE_AGING, internal_claim_allowed
     from app.runtime_coordination import runtime_ready_condition
     from app.station_update_gate import dispatch_allowed
 
@@ -196,7 +196,7 @@ def claim_next(session: Session, worker_id: str) -> Run | None:
         )
         .order_by(
             case(
-                (Run.queued_at <= now - timedelta(seconds=15), 0),
+                (Run.queued_at <= now - INTERACTIVE_AGING, 0),
                 (Run.parameters["inference_policy"]["priority"].as_string() == "interactive", 1),
                 else_=2,
             ),
