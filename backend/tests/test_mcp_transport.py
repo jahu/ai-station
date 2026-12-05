@@ -12695,6 +12695,48 @@ async def test_original_rejects_replacement_between_verification_and_open(
             assert restored.content == (data[6:] if range_header else data)
 
 
+@pytest.mark.parametrize(
+    "range_header, status, body",
+    [("items=0-1", 400, b"Only support bytes range"), ("bytes=1000-", 416, b"")],
+    ids=["malformed", "unsatisfiable"],
+)
+def test_original_range_errors_keep_download_safeguards(tmp_path, range_header, status, body):
+    from uuid import UUID
+
+    from app.artifacts import register_file
+    from app.mcp_operations import integration_session
+
+    operator = browser()
+    operator.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+    operator.put(SETTINGS, json={"enabled": True}).raise_for_status()
+    grant = issue(operator)
+    source = tmp_path / "source.txt"
+    data = b"Synthetic Library document.\n"
+    source.write_bytes(data)
+    with integration_session(app, grant["token"], write=True) as (session, _, _):
+        artifact = register_file(
+            session,
+            source=source,
+            artifact_type="text",
+            mime_type="text/plain",
+            original_filename=source.name,
+            run_id=None,
+        )
+        url = f"/mcp/artifacts/{artifact.id}"
+
+    denied = browser().get(url, headers={"Range": range_header})
+    assert denied.status_code == 401 and "content-range" not in denied.headers
+    response = browser().get(
+        url, headers={"Authorization": f"Bearer {grant['token']}", "Range": range_header}
+    )
+    assert response.status_code == status and response.content == body
+    assert response.headers.get("content-range") == (f"bytes */{len(data)}" if status == 416 else None)
+    assert "etag" not in response.headers and "content-disposition" not in response.headers
+    assert response.headers["cache-control"] == "private, no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert UUID(response.headers["x-request-id"]).version == 4
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("change", ["replace", "edit"])
 @pytest.mark.parametrize("when", ["headers", "first-chunk"])

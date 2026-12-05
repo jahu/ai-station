@@ -20,6 +20,7 @@ from PIL import Image
 from pydantic import AwareDatetime, ConfigDict, Field, model_validator
 from sqlalchemy import and_, or_, select
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import MutableHeaders
 
 from app.artifacts import THUMBNAIL_MAX_EDGE, file_identity, open_artifact_file, verify_artifact_file
 from app.config import get_settings
@@ -155,6 +156,12 @@ class VerifiedOriginalResponse(FileResponse):
         async def checked_send(message):
             if message["type"] == "http.response.start":
                 await authorize()
+                if message["status"] in (400, 416):
+                    # Starlette sends a separate plain-text response for range errors.
+                    headers = MutableHeaders(scope=message)
+                    for name in ("Cache-Control", "X-Content-Type-Options", "X-Request-ID"):
+                        if name in self.headers:
+                            headers[name] = self.headers[name]
             if file_identity(await run_in_threadpool(os.fstat, descriptor)) != observed:
                 if message["type"] == "http.response.start":
                     raise HTTPException(409, CHANGED_ORIGINAL)
