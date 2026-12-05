@@ -524,8 +524,11 @@ def conversation_selection(session, row, preferences):
         or (preferences.model is None and not provider_credentials_available(provider))
     ):
         provider = get_provider(session, BUILTIN_KEY)
-    if provider.location != "local" and preferences.local_only:
-        raise HTTPException(403, "Choose a configured local conversation provider")
+    if provider.location != "local":
+        if preferences.local_only:
+            raise HTTPException(403, "Choose a configured local conversation provider")
+        if selected_provider is None:
+            raise HTTPException(403, "Select an external provider explicitly with preferences.provider")
     previous_model = (
         default.model if normalize_provider_key(default.provider) in {provider.key, provider.id} else ""
     )

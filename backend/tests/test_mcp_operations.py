@@ -302,6 +302,57 @@ def test_chat_discovery_and_default_select_the_same_configured_local_provider(
         assert (conversation.provider, conversation.model) == ("fixture-local", "fixture-text")
 
 
+def test_continued_chat_requires_an_explicit_external_provider(integration, monkeypatch):
+    from app.mcp_operations import Chat, Preferences, enqueue_chat, integration_session
+    from app.mcp_results import cancel_operation
+    from app.models import ChatProvider, McpOperation
+
+    _, client = integration
+    monkeypatch.setenv("AI_STATION_OPENAI_API_KEY", "synthetic-provider-authorization")
+    with control_session_factory()() as session:
+        external = ChatProvider(
+            key="fixture-external",
+            name="Fixture external provider",
+            kind="openai-compatible",
+            location="external",
+            endpoint="https://fixture.invalid/v1",
+            secret_ref="env:AI_STATION_OPENAI_API_KEY",
+            default_model="fixture-external-model",
+        )
+        session.add(external)
+        session.flush()
+        provider_id = external.id
+        session.commit()
+    grant = issue(client, profile="custom", capabilities=["text", "external_ai"])
+    selected = Preferences(provider="fixture-external", local_only=False)
+    with integration_session(app, grant["token"], write=True) as (session, control, identity):
+        first = enqueue_chat(session, control, identity, Chat(message="First turn", preferences=selected))
+        assert cancel_operation(session, control, identity, first.id)["status"] == "canceled"
+
+    def continue_chat(preferences):
+        with integration_session(app, grant["token"], write=True) as (session, control, identity):
+            return enqueue_chat(
+                session,
+                control,
+                identity,
+                Chat(
+                    message="Follow-up", conversation_id=UUID(first.conversation_id), preferences=preferences
+                ),
+            )
+
+    with pytest.raises(HTTPException) as missing:
+        continue_chat(Preferences(local_only=False))
+    assert missing.value.status_code == 403 and "preferences.provider" in missing.value.detail
+    with control_session_factory()() as session:
+        assert session.scalar(select(func.count()).select_from(McpOperation)) == 1
+    continued = continue_chat(selected)
+    assert continued.conversation_id == first.conversation_id
+    with control_session_factory()() as session:
+        assert (
+            session.get(Run, continued.run_id).parameters["controller_provider"]["provider_id"] == provider_id
+        )
+
+
 @pytest.mark.parametrize("context", ["new", "continued", "provider-removed"])
 def test_chat_model_only_selects_the_discovered_configured_provider(integration, context):
     from app.mcp_operations import Chat, enqueue_chat, integration_session
