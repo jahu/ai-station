@@ -302,6 +302,7 @@ def test_other_finished_media_retries_use_the_same_independent_stop_contract(
             }
         cancel_task(session, task)
         session.commit()
+        stopped_at = task.metadata_json["stop_requested_at"]
         response = client.post(
             f"/api/generation/media/{run.id}/retry",
             json={"translation": "original" if reused_receipt else "reuse"},
@@ -316,6 +317,13 @@ def test_other_finished_media_retries_use_the_same_independent_stop_contract(
             validate_media_translation(session, session.get(Run, response.json()["id"]))
         else:
             assert response.json()["parameters"] == params
+        session.commit()
+        retry_id = response.json()["id"]
+        stopped = client.post(f"/api/runs/{retry_id}/cancel")
+        assert stopped.status_code == 200, stopped.text
+        assert read(client, retry_id)["status"] == "canceled"
+        session.refresh(task)
+        assert task.metadata_json["stop_requested_at"] == stopped_at
 
 
 @pytest.mark.parametrize("existing", [False, True])

@@ -1,17 +1,18 @@
 """Long queues keep their complete final result; no model inference or real video."""
 
 from datetime import datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from app.api import app
 from app.artifacts import register_file
 from app.assistant import task_results
-from app.assistant_controller_tools import observation, wrapper_parameters
+from app.assistant_controller_tools import observation, subtree, wrapper_parameters
 from app.db import session_factory, utcnow
-from app.media_jobs import LongVideoRequest, publish_video
+from app.media_jobs import LongVideoRequest, ResumeRequest, publish_video, resume
 from app.models import Conversation, Message, Run
 from app.runs import create_run, create_task
+from app.task_control import cancel_task
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from test_assistant_controller import submit
@@ -48,9 +49,13 @@ def test_five_minute_queue_covers_every_frame_and_whole_stop_cancels_without_gen
         assert bridge == []
 
 
-@pytest.mark.parametrize("separate_task", [False, True])
+@pytest.mark.parametrize(
+    ("separate_task", "revisions"),
+    [(False, 1), (True, 1), (True, 4)],
+    ids=["same-task", "separate-task", "resumed-history"],
+)
 def test_final_film_survives_many_internal_artifacts_and_bounded_recent_activity(
-    bridge, tmp_path, separate_task
+    bridge, tmp_path, separate_task, revisions
 ):
     # Synthetic completed rows exercise publication/provenance only, not media quality.
     with session_factory()() as db:
@@ -111,6 +116,19 @@ def test_final_film_survives_many_internal_artifacts_and_bounded_recent_activity
             parent_run_id=wrapper.id,
             _prepare_translation=False,
         )
+        if separate_task:
+            wrapper.metadata_json = {"child_run_id": queue.metadata_json["media_plan"]["segment_run_ids"][0]}
+        for revision in range(1, revisions):
+            cancel_task(db, queue)
+            resumed = resume(
+                UUID(queue.id),
+                ResumeRequest(client_request_id=uuid4(), expected_revision=revision),
+                db,
+            )
+            assert resumed["revision"] == revision + 1
+        if revisions > 1:
+            registered = list(db.scalars(select(Run).where(Run.task_id == queue.id)))
+            assert len(registered) > 256
         plan = queue.metadata_json["media_plan"]
         ids = plan["segment_run_ids"] + [plan["compose_run_id"]]
         source = tmp_path / "synthetic.txt"
@@ -129,8 +147,6 @@ def test_final_film_survives_many_internal_artifacts_and_bounded_recent_activity
                 metadata={"internal_media": rid != plan["compose_run_id"]},
             )
         wrapper.status = "succeeded"
-        if separate_task:
-            wrapper.metadata_json = {"child_run_id": ids[0]}
         queue.metadata_json = {
             **queue.metadata_json,
             "media_plan": {**plan, "final_artifact_id": artifact.id},
@@ -147,10 +163,70 @@ def test_final_film_survives_many_internal_artifacts_and_bounded_recent_activity
         projected = task_results(db, message, wrapper)
         assert [a["id"] for a in projected["artifacts"]] == [artifact.id]
         assert plan["compose_run_id"] in {s["id"] for s in projected["steps"]}
-        active, result = observation(db, root, {"index": 1, "tool": "video.generate", "run_id": wrapper.id})
-        assert not active and result["status"] == "succeeded", result
+        active, result, blocking_edit = observation(
+            db, root, {"index": 1, "tool": "video.generate", "run_id": wrapper.id}
+        )
+        assert not active and blocking_edit is None and result["status"] == "succeeded", result
         assert len(result["artifacts"]) == 1 and result["artifacts"][0]["snapshot"]["id"] == artifact.id
         assert result["produced_types"] == ["video"]
+        if revisions > 1:
+            assert result["recovered_errors"]
+
+
+def test_media_plan_does_not_remove_the_limit_for_unregistered_controller_runs(bridge, session):
+    task = create_task(session, title="Film", prompt="A coastal film", capability="video.long")
+    wrapper = create_run(
+        session, task, run_type="orchestration", capability="assistant.tool", executor_type="orchestrator"
+    )
+    publish_video(
+        session,
+        LongVideoRequest(client_request_id=uuid4(), prompt="A coastal film", duration_seconds=5),
+        task=task,
+        parent_run_id=wrapper.id,
+        _prepare_translation=False,
+    )
+    [stage_id, *_] = task.metadata_json["media_plan"]["segment_run_ids"]
+    preparation = create_run(
+        session,
+        task,
+        run_type="preparation",
+        capability="media.prompt.translate",
+        executor_type="media_translate",
+        operation_key=f"media-translation:{stage_id}",
+        parameters={"consumer_run_id": stage_id},
+        parent_run_id=stage_id,
+    )
+    review = create_run(
+        session,
+        task,
+        run_type="preparation",
+        capability="media.prompt.review",
+        executor_type="media_translation_apply",
+        operation_key=f"translation-review:{stage_id}",
+        parameters={"consumer_run_id": stage_id},
+        parent_run_id=preparation.id,
+    )
+    for _ in range(255):
+        create_run(
+            session,
+            task,
+            run_type="fixture",
+            capability="unregistered.fixture",
+            executor_type="fixture",
+            parent_run_id=wrapper.id,
+        )
+    assert {preparation.id, review.id} <= {run.id for run in subtree(session, wrapper, wrapper.id)}
+    create_run(
+        session,
+        task,
+        run_type="preparation",
+        capability="unregistered.fixture",
+        executor_type="media_translate",
+        parameters={"consumer_run_id": stage_id},
+        parent_run_id=stage_id,
+    )
+    with pytest.raises(ValueError, match="Controller tool graph exceeds its inspection bound"):
+        subtree(session, wrapper, wrapper.id)
 
 
 def test_chat_tool_accepts_the_same_duration_bound_and_has_a_long_workflow_budget(react_model):

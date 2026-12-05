@@ -97,6 +97,8 @@ import { visionReplies, canRegenerateResponse } from "./vision-replies";
 import { ConversationProviderChoiceList } from "./ChatSettingsChoiceLists";
 
 type Conversation = {
+  mcp_integration_id?: string;
+  mcp_integration_name?: string | null;
   id: string;
   execution_mode?: "local" | "orchestrator" | "chat" | "work" | "assistant";
   settings_version?: number;
@@ -204,12 +206,19 @@ type Detail = Conversation & {
   work_context?: WorkContext | null;
   auto_summary: boolean;
   personal_memory?: boolean;
+  personal_memory_available?: boolean;
   summary_update: { id: string; status: string; error_message: string } | null;
   messages: Message[];
   active_run: Run | null;
   summary: Summary | null;
 };
 type Provider = ChatProviderInfo;
+function providerForSelection(provider: Provider): Provider {
+  return provider.reference && provider.reference !== provider.key
+    ? { ...provider, key: provider.reference }
+    : provider;
+}
+
 const json = (body: unknown) => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
@@ -408,6 +417,7 @@ export default function Chat({ assistant = false }: { assistant?: boolean }) {
   const providers = useQuery({
     queryKey: ["chat-providers"],
     queryFn: () => api<Provider[]>("/chat/providers"),
+    select: (rows) => rows.map(providerForSelection),
     retry: false,
   });
   const [providerKey, setProviderKey] = useState("");
@@ -420,6 +430,7 @@ export default function Chat({ assistant = false }: { assistant?: boolean }) {
   const provider = useQuery({
     queryKey: ["chat-provider", selectedKey],
     queryFn: () => api<Provider>(`/chat/providers/${selectedKey}`),
+    select: providerForSelection,
     enabled: !!selectedKey,
     retry: false,
   });
@@ -1203,6 +1214,7 @@ function ConversationView({
   const selected = useQuery({
     queryKey: ["chat-provider", conversation.provider],
     queryFn: () => api<Provider>(`/chat/providers/${conversation.provider}`),
+    select: providerForSelection,
     retry: false,
   });
   const preferences = useQuery({
@@ -1452,6 +1464,13 @@ function ConversationView({
       <div className="chat-heading">
         <div>
           <h2>{conversation.title}</h2>
+          {conversation.mcp_integration_id && (
+            <p className="muted wrap-anywhere">
+              {conversation.mcp_integration_name
+                ? `Started by ${conversation.mcp_integration_name} via MCP`
+                : "Started by an MCP integration"}
+            </p>
+          )}
           {continuing && context ? (
             <p className="muted">
               Task model:{" "}
@@ -1521,13 +1540,15 @@ function ConversationView({
             Archived conversation. Messages, tasks and files are preserved.
             Restore it to continue.
           </p>
-          <PersonalMemory
-            compact
-            conversationId={conversation.id}
-            enabled={conversation.personal_memory !== false}
-            autoSummary={conversation.auto_summary}
-            busy={busy}
-          />
+          {conversation.personal_memory_available !== false && (
+            <PersonalMemory
+              compact
+              conversationId={conversation.id}
+              enabled={conversation.personal_memory !== false}
+              autoSummary={conversation.auto_summary}
+              busy={busy}
+            />
+          )}
         </>
       )}
       {thinking.available && !continuing && (
@@ -1960,13 +1981,15 @@ function ConversationView({
                     onRenderPages={web.setRenderPages}
                   />
                 )}
-                <PersonalMemory
-                  compact
-                  conversationId={conversation.id}
-                  enabled={conversation.personal_memory !== false}
-                  autoSummary={conversation.auto_summary}
-                  busy={busy}
-                />
+                {conversation.personal_memory_available !== false && (
+                  <PersonalMemory
+                    compact
+                    conversationId={conversation.id}
+                    enabled={conversation.personal_memory !== false}
+                    autoSummary={conversation.auto_summary}
+                    busy={busy}
+                  />
+                )}
               </>
             }
             sendButton={

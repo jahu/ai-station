@@ -63,11 +63,11 @@ def preferences(session):
 
 
 def allowed(session, conversation, *, learn=False, revision=None):
+    if conversation is None or not conversation.personal_memory or not conversation.personal_memory_available:
+        return False
     settings = preferences(session)
     return bool(
-        conversation
-        and conversation.personal_memory
-        and settings["use"]
+        settings["use"]
         and (not learn or settings["learn"])
         and (revision is None or settings["revision"] == revision)
     )
@@ -833,6 +833,7 @@ class PersonalMemoryExecutor:
                         Message.metadata_json["controller_internal"].as_boolean().is_not(True),
                         Message.metadata_json["superseded"].as_boolean().is_not(True),
                         Conversation.personal_memory.is_(True),
+                        Conversation.personal_memory_available,
                         resumable,
                     )
                     .order_by(Message.created_at, Message.id)

@@ -52,9 +52,23 @@ def capabilities():
         return {"available": False, "device": "cpu", "reason": "Host Runner transcription is unavailable"}
 
 
+def supported_recording_formats(profile):
+    if not profile.get("available") or not profile.get("profile_sha256"):
+        raise HTTPException(409, profile.get("reason", "Offline transcription is unavailable"))
+    formats = profile.get("formats", ["wav"])
+    if not isinstance(formats, (list, tuple)):
+        return []
+    return [fmt for fmt in FORMATS if fmt in formats]
+
+
 @router.post("/uploads", status_code=201)
 def upload(session: DB, file: Annotated[UploadFile, File()]):
-    data = file.file.read(MAX_BYTES + 1)
+    artifact = save_recording_upload(session, file.filename, file.file.read(MAX_BYTES + 1))
+    session.commit()
+    return artifact_dict(artifact)
+
+
+def save_recording_upload(session, filename, data, *, pending_files=None):
     try:
         metadata = recording(data)
     except (ValueError, OSError) as exc:
@@ -67,12 +81,12 @@ def upload(session: DB, file: Annotated[UploadFile, File()]):
             source=Path(handle.name),
             artifact_type="audio",
             mime_type=FORMATS[recording_format(data)][0],
-            original_filename=Path(file.filename or "recording.wav").name[:300],
+            original_filename=Path(filename or "recording.wav").name[:300],
             run_id=None,
             metadata={**metadata, "source": "upload", "operation": "transcription.input"},
+            pending_files=pending_files,
         )
-    session.commit()
-    return artifact_dict(artifact)
+    return artifact
 
 
 class TranscriptionRequest(BaseModel):
@@ -149,9 +163,7 @@ def create_transcription_run(session, body, *, task=None, parent_run_id=None, no
     except (ValueError, OSError) as exc:
         raise HTTPException(422, "Recording is unavailable, changed or not a supported recording") from exc
     ready = capabilities()
-    if not ready.get("available") or not ready.get("profile_sha256"):
-        raise HTTPException(409, ready.get("reason", "Offline transcription is unavailable"))
-    if fmt not in ready.get("formats", ["wav"]):
+    if fmt not in supported_recording_formats(ready):
         raise HTTPException(409, "Update the Host Runner to transcribe this recording format")
     if normalize_reference and ready.get("reference_normalization") is not True:
         raise HTTPException(409, "Update the Host Runner to prepare this voice reference")

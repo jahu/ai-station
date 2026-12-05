@@ -1,6 +1,25 @@
+import os
+
 import pytest
-from ai_station_runner.codex_adapter import proposal_result
+from ai_station_runner.codex_adapter import prepare_codex, proposal_result
 from ai_station_runner.coding import CodingUnavailable
+
+
+def test_codex_probe_does_not_inherit_runner_python_import_path(tmp_path, monkeypatch):
+    shim = tmp_path / "codex"
+    shim.write_text(
+        "#!/usr/bin/python3\nimport json\n"
+        "print('--ignore-user-config --ignore-rules --strict-config --ephemeral')\n"
+    )
+    shim.chmod(0o700)
+    poison = tmp_path / "runner-stdlib"
+    poison.mkdir()
+    (poison / "json.py").write_text('raise RuntimeError("Wrong Python import path")\n')
+    monkeypatch.setenv("PYTHONPATH", str(poison))
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+
+    argv, _, _ = prepare_codex(tmp_path / "run", prompt="Fixture", selected=[], guidance="")
+    assert argv[:2] == [str(shim), "exec"]
 
 
 def test_codex_completed_proposal_keeps_thread_and_usage():

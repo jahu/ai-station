@@ -11,7 +11,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.agent_media_schema import writes_lyrics
+from app.agent_media_schema import input_artifact_ids, writes_lyrics
 from app.agent_schema import AgentSettings
 from app.artifacts import register_file
 from app.config import get_settings
@@ -208,15 +208,17 @@ def runtime_readiness():
 
 
 def freeze_inputs(session, scope):
+    identifiers = input_artifact_ids(scope)
     if scope.kind == "effects":
         from app.effects import video_snapshot
 
-        if scope.request.video_artifact_id is None:
+        if not identifiers:
             raise ValueError("Select and review a Library film before running sound effects")
-        video = video_snapshot(session, scope.request.video_artifact_id)
+        [source_id] = identifiers
+        video = video_snapshot(session, source_id)
         if any(cue.end_frame > video["frames"] for cue in scope.request.cues):
             raise ValueError("Sound cue exceeds the reviewed film")
-        a = session.get(Artifact, str(scope.request.video_artifact_id))
+        a = session.get(Artifact, str(source_id))
         return [
             {
                 "id": a.id,
@@ -229,14 +231,13 @@ def freeze_inputs(session, scope):
             }
         ]
     if scope.kind == "avatar":
-        if scope.request.image_artifact_id is None or scope.request.audio_artifact_id is None:
+        if len(identifiers) != 2:
             raise ValueError("Select a reviewed portrait and WAV reference before running an avatar")
         from app.audio import MAX_BYTES, wav_metadata
 
         frozen = []
-        for source_id, expected_type, mimes in (
-            (scope.request.image_artifact_id, "image", {"image/png", "image/jpeg"}),
-            (scope.request.audio_artifact_id, "audio", {"audio/wav"}),
+        for source_id, (expected_type, mimes) in zip(
+            identifiers, (("image", {"image/png", "image/jpeg"}), ("audio", {"audio/wav"})), strict=True
         ):
             artifact = session.get(Artifact, str(source_id))
             if (
@@ -268,19 +269,10 @@ def freeze_inputs(session, scope):
             )
         return frozen
 
-    if scope.kind == "music" or scope.kind == "video" and scope.request.image_artifact_id is None:
-        return []
-    if scope.kind == "speech" and scope.request.reference_artifact_id is None:
+    if scope.kind == "speech" and not identifiers:
         if scope.request.voice_source == "model":
             return []
         raise ValueError("Select and review a Library voice reference before running speech")
-    identifiers = (
-        scope.request.input_artifact_ids
-        if scope.kind == "image"
-        else [scope.request.image_artifact_id]
-        if scope.kind == "video"
-        else [scope.request.reference_artifact_id]
-    )
     expected_type = "image" if scope.kind in {"image", "video"} else "audio"
     expected_mimes = {"image/png", "image/jpeg", "image/webp"} if scope.kind == "image" else {"audio/wav"}
     if scope.kind == "video":

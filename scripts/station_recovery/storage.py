@@ -238,12 +238,14 @@ def normalize_copy(
     legacy_owner: str | None = None,
     admin_recovery=None,
 ) -> dict:
-    """A restored copy cannot resume work, schedules, sessions or invitation tokens."""
+    """A restored copy cannot resume work, schedules, sessions or bearer access."""
     from app.db import utcnow
     from app.events import append_event
+    from app.mcp_credentials import ENABLED_KEY as MCP_ENABLED_KEY
     from app.models import (
         Agent,
         Approval,
+        IntegrationCredential,
         ResourceLock,
         Run,
         RuntimeInstance,
@@ -252,7 +254,7 @@ def normalize_copy(
         WorkerRow,
     )
     from app.operator_auth import save_secret
-    from sqlalchemy import URL, create_engine, delete, select
+    from sqlalchemy import URL, create_engine, delete, select, update
     from sqlalchemy.orm import Session
 
     if password is not None and not 12 <= len(password) <= 200:
@@ -280,6 +282,11 @@ def normalize_copy(
                 legacy_owner=legacy_owner,
                 admin_recovery=admin_recovery,
             )
+            actions["integration_tokens_revoked"] = session.execute(
+                update(IntegrationCredential)
+                .where(IntegrationCredential.revoked_at.is_(None))
+                .values(revoked_at=now, updated_at=now)
+            ).rowcount
             for agent in session.scalars(select(Agent)):
                 actions["agents_paused"] += int(agent.enabled)
                 agent.enabled, agent.next_run_at, agent.updated_at = False, None, now
@@ -365,6 +372,7 @@ def normalize_copy(
                     "operator_login_budget",
                     "scheduler_heartbeat",
                     "private_ui_access",
+                    MCP_ENABLED_KEY,
                 }:
                     session.delete(setting)
             session.execute(delete(WorkerRow))

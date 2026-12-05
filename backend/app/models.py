@@ -18,6 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, UTCDateTime, utcnow
@@ -95,6 +96,47 @@ class AccountEvent(Base):
     action: Mapped[str] = mapped_column(String(80), index=True)
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow, index=True)
+
+
+class IntegrationCredential(Base):
+    __tablename__ = "mcp_credentials"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    profile: Mapped[str] = mapped_column(String(20))
+    capabilities: Mapped[list[str]] = mapped_column(JSON)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, deferred=True)
+    operator_binding: Mapped[str | None] = mapped_column(String(64), nullable=True, deferred=True)
+    created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[Any | None] = mapped_column(UTCDateTime, nullable=True)
+    revoked_at: Mapped[Any | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class McpOperation(Base):
+    __tablename__ = "mcp_operations"
+    __table_args__ = (UniqueConstraint("integration_id", "key_hash", name="uq_mcp_operation_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    integration_id: Mapped[str] = mapped_column(ForeignKey("mcp_credentials.id"))
+    key_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    tool: Mapped[str] = mapped_column(String(60))
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"))
+    run_id: Mapped[str] = mapped_column(ForeignKey("runs.id"), unique=True)
+    conversation_id: Mapped[str | None] = mapped_column(ForeignKey("conversations.id"), nullable=True)
+    created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class McpMutationReceipt(Base):
+    __tablename__ = "mcp_mutation_receipts"
+
+    integration_id: Mapped[str] = mapped_column(ForeignKey("mcp_credentials.id"), primary_key=True)
+    key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    request_hash: Mapped[str] = mapped_column(String(64))
+    entity_id: Mapped[str] = mapped_column(String(36))
+    created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class CreativeProject(Owned, Base):
@@ -341,8 +383,22 @@ class Conversation(Owned, Base):
     archived_at: Mapped[Any | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+    mcp_integration_id: Mapped[str | None] = mapped_column(
+        ForeignKey("mcp_credentials.id"), nullable=True, index=True
+    )
+    mcp_integration_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    mcp_personal_memory_granted: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
 
     messages: Mapped[list[Message]] = relationship(back_populates="conversation")
+
+    @hybrid_property
+    def personal_memory_available(self) -> bool:
+        return self.mcp_integration_id is None or self.mcp_personal_memory_granted
+
+    @personal_memory_available.inplace.expression
+    @classmethod
+    def _personal_memory_available(cls):
+        return cls.mcp_integration_id.is_(None) | cls.mcp_personal_memory_granted.is_(True)
 
 
 class ChatWorkContext(Base):
@@ -605,6 +661,10 @@ class ModelDefinition(Base):
     last_verify_run_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+
+    @property
+    def metadata_fields(self) -> dict[str, Any]:
+        return self.metadata_json if isinstance(self.metadata_json, dict) else {}
 
 
 class Runtime(Base):

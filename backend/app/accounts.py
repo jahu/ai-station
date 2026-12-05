@@ -79,6 +79,13 @@ def _audit(session: Session, action: str, subject: User, actor: Principal | None
     )
 
 
+def _set_password_record(session: Session, user: User, record: dict) -> None:
+    from app.mcp_credentials import require_account_credential_rotation
+
+    user.password_record, user.password_changed_at = record, utcnow()
+    require_account_credential_rotation(session, user.id)
+
+
 def bootstrap_admin(session: Session, username: str, password: str, *, local_setup: bool) -> User:
     if not local_setup:
         raise AccountError(403, "First administrator setup requires local access")
@@ -90,8 +97,7 @@ def bootstrap_admin(session: Session, username: str, password: str, *, local_set
     user = users[0]
     user.username, user.normalized_username = display, identity
     user.display_name = display
-    user.password_record = record
-    user.password_changed_at = utcnow()
+    _set_password_record(session, user, record)
     user.enabled, user.bootstrap_pending = True, False
     _audit(session, "account.bootstrap_completed", user)
     session.flush()
@@ -352,7 +358,10 @@ def update_user(session: Session, actor: Principal, user_id: str, *, enabled: bo
         raise AccountError(409, "At least one enabled administrator is required")
     # Revocation on either role change prevents stale privileged principals.
     if user.enabled != enabled or user.is_admin != is_admin:
+        from app.mcp_credentials import revoke_account_credentials
+
         revoke_sessions(session, user.id)
+        revoke_account_credentials(session, user.id, actor.user_id)
         stop_account_work(session, user.id)
     user.enabled, user.is_admin = enabled, is_admin
     _audit(session, "account.updated", user, actor)
@@ -392,7 +401,7 @@ def change_password(session: Session, actor: Principal, current_password: str, n
     if not password_matches(user.password_record, current_password):
         raise AccountError(403, "Current password is required")
     record = make_password_record(new_password)
-    user.password_record, user.password_changed_at = record, utcnow()
+    _set_password_record(session, user, record)
     revoke_sessions(session, user.id)
     _retire_legacy_operator(session, user)
     _audit(session, "account.password_changed", user, actor)
@@ -442,8 +451,7 @@ def reset_user_credentials(
         raise AccountError(409, "Complete local administrator setup first")
     if not user.password_record and not reset_mfa:
         raise AccountError(409, "Reset two-factor authentication when recovering this quarantined account")
-    user.password_record = make_password_record(new_password)
-    user.password_changed_at = utcnow()
+    _set_password_record(session, user, make_password_record(new_password))
     revoke_sessions(session, user.id)
     _retire_legacy_operator(session, user)
     if reset_mfa:

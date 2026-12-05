@@ -63,6 +63,15 @@ def artifact_dict(artifact: Artifact) -> dict:
 
 def conversation_dict(conversation: Conversation) -> dict:
     return {
+        **(
+            {
+                "mcp_integration_id": conversation.mcp_integration_id,
+                "mcp_integration_name": conversation.mcp_integration_name,
+                "personal_memory_available": conversation.personal_memory_available,
+            }
+            if conversation.mcp_integration_id
+            else {}
+        ),
         "id": conversation.id,
         "title": conversation.title,
         "provider": conversation.provider,
@@ -72,7 +81,7 @@ def conversation_dict(conversation: Conversation) -> dict:
         "max_tokens": conversation.max_tokens,
         "execution_mode": conversation.execution_mode,
         "auto_summary": conversation.auto_summary,
-        "personal_memory": conversation.personal_memory,
+        "personal_memory": conversation.personal_memory and conversation.personal_memory_available,
         "archived_at": iso(conversation.archived_at),
         "created_at": iso(conversation.created_at),
         "updated_at": iso(conversation.updated_at),

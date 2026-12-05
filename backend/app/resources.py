@@ -214,4 +214,4 @@ def resource_wait(run):
 
 def latest_resource_wait(runs):
     observations = [value for run in runs if (value := resource_wait(run))]
-    return max(observations, key=lambda value: value["checked_at"], default=None)
+    return max(observations, key=lambda value: value.get("checked_at") or "", default=None)

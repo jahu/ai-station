@@ -1,11 +1,22 @@
 """Incremental, user-requested summary context with immutable coverage provenance."""
 
 import json
+from functools import partial
 
 from fastapi import HTTPException
 from sqlalchemy import or_, select, tuple_
 
-from app.models import ConversationSummary, MemoryEntry, Message
+from app.chat_attachments import inline_attachment_context
+from app.creation_context import plain
+from app.mcp_turn_policy import (
+    REPLY_SOURCE_GRANTS,
+    merged_reply_sources,
+    reply_artifact_visible,
+    reply_controller,
+    reply_sources_visible,
+    saved_reply_source_record,
+)
+from app.models import ConversationSummary, MemoryEntry, Message, Run
 from app.runs import create_run, create_task, run_dict
 from app.serialize import iso
 
@@ -39,6 +50,57 @@ def summary_memory(session, summary):
     ):
         return entry
     return None
+
+
+def source_summary_runs(session, conversation, summary_id):
+    """Resolve the completed Runs whose summaries can contribute saved context."""
+    visited, runs = set(), []
+    while summary_id:
+        summary = session.get(ConversationSummary, summary_id)
+        if summary_id in visited or summary is None or summary.conversation_id != conversation.id:
+            return None
+        visited.add(summary_id)
+        run = session.get(Run, summary.run_id)
+        if (
+            run is None
+            or run.executor_type != "chat_summary"
+            or run.status != "succeeded"
+            or run.owner_id != conversation.owner_id
+            or run.conversation_id != conversation.id
+        ):
+            return None
+        runs.append(run)
+        summary_id = summary.previous_summary_id
+    return runs
+
+
+def summary_visible_to_mcp(session, conversation, summary_id, capabilities):
+    runs = source_summary_runs(session, conversation, summary_id)
+    return runs is not None and all(
+        reply_sources_visible(session, conversation.owner_id, capabilities, run.parameters)
+        and not summary_uses_inline_attachments(session, run)
+        for run in runs
+    )
+
+
+def summary_uses_inline_attachments(session, run):
+    if run.parameters.get("mcp_plain_history"):
+        return False
+    ends = {
+        item["message_id"]: item["end"] for item in run.parameters.get("source_chunks", [])
+    } or dict.fromkeys(run.parameters["source_message_ids"])
+    users = session.scalars(
+        select(Message).where(
+            Message.id.in_(ends),
+            Message.conversation_id == run.conversation_id,
+            Message.role == "user",
+        )
+    )
+    return any(
+        inline_attachment_context(message)
+        and (ends[message.id] is None or ends[message.id] > len(plain(message)))
+        for message in users
+    )
 
 
 def summary_view(session, conversation_id):
@@ -80,8 +142,8 @@ def uncovered_since(summary, memory):
     return tuple_(Message.created_at, Message.id) > bound
 
 
-def uncovered_text(message, summary, memory):
-    content = message.content or ""
+def uncovered_text(message, summary, memory, *, plain_only=False):
+    content = (plain(message) if plain_only else message.content) or ""
     if memory and message.id == summary.covered_message_id and summary.covered_offset:
         return content[summary.covered_offset :]
     return content
@@ -101,14 +163,14 @@ def split_chunk(text: str, limit: int) -> int:
     return limit
 
 
-def collect_segment(messages, *, start_offset=0, budget=SEGMENT_CHAR_BUDGET):
+def collect_segment(messages, *, start_offset=0, budget=SEGMENT_CHAR_BUDGET, plain_only=False):
     pieces = []
     remaining = budget
     covered_offset = 0
     covered = None
     for index, message in enumerate(messages):
         offset = start_offset if index == 0 else 0
-        text = message.content or ""
+        text = (plain(message) if plain_only else message.content) or ""
         offset = min(max(offset, 0), len(text))
         leftover = text[offset:]
         if not leftover:
@@ -165,6 +227,21 @@ def _piece_payload(piece):
 def enqueue_summary(session, row, snapshot, *, commit=True, parent_run_id=None, triggered_by="user"):
     prior = latest_summary(session, row.id)
     memory = summary_memory(session, prior)
+    parent = session.get(Run, parent_run_id) if parent_run_id else None
+    controller = reply_controller(session, parent, row)
+    capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
+    if (
+        capabilities is not None
+        and memory
+        and not summary_visible_to_mcp(session, row, prior.id, capabilities)
+    ):
+        raise HTTPException(409, "The existing summary includes unavailable previous results")
+    quote_transcript = capabilities is None or REPLY_SOURCE_GRANTS["transcript_sources"].issubset(
+        capabilities
+    )
+    artifact_visible = (
+        partial(reply_artifact_visible, session, row.owner_id) if capabilities is not None else None
+    )
     recent = list(
         session.scalars(
             eligible_messages(row.id).order_by(Message.created_at.desc(), Message.id.desc()).limit(8)
@@ -177,18 +254,36 @@ def enqueue_summary(session, row, snapshot, *, commit=True, parent_run_id=None, 
     )
     statement = statement.where(uncovered_since(prior, memory))
     candidates = list(session.scalars(statement.order_by(Message.created_at, Message.id).limit(200)))
+    reply_records = {
+        message.id: saved_reply_source_record(session, row, message)
+        for message in candidates
+        if message.role == "assistant"
+    }
+    if capabilities is not None:
+        candidates = [
+            message
+            for message in candidates
+            if message.role != "assistant"
+            or reply_sources_visible(session, row.owner_id, capabilities, reply_records[message.id])
+        ]
     start_offset = 0
     if memory and prior.covered_offset:
         start_offset = prior.covered_offset
         if not candidates or candidates[0].id != prior.covered_message_id:
             start_offset = 0
-    pieces, covered, covered_offset = collect_segment(candidates, start_offset=start_offset)
+    pieces, covered, covered_offset = collect_segment(
+        candidates, start_offset=start_offset, plain_only=capabilities is not None
+    )
     if not pieces or covered is None:
         raise HTTPException(409, "No older messages fit the next summary segment (48,000 characters)")
     payload_messages = [_piece_payload(piece) for piece in pieces]
+    inherited_sources = merged_reply_sources(
+        reply_records[piece["message"].id] for piece in pieces if piece["message"].role == "assistant"
+    )
     transcript_sources = []
     transcript_budget = 20000
-    for piece, payload_message in zip(pieces, payload_messages, strict=True):
+    quote_candidates = zip(pieces, payload_messages, strict=True) if quote_transcript else ()
+    for piece, payload_message in quote_candidates:
         if piece["end"] != piece["total"]:
             continue
         from app.transcript_context import reference
@@ -200,7 +295,10 @@ def enqueue_summary(session, row, snapshot, *, commit=True, parent_run_id=None, 
             )
         )
         quoted = reference(
-            session, piece["message"], budget=min(transcript_budget, max(0, (94000 - current_size) // 2))
+            session,
+            piece["message"],
+            budget=min(transcript_budget, max(0, (94000 - current_size) // 2)),
+            artifact_visible=artifact_visible,
         )
         if quoted:
             payload_message["content"] += quoted[0]
@@ -248,7 +346,9 @@ def enqueue_summary(session, row, snapshot, *, commit=True, parent_run_id=None, 
                 },
             ],
             "source_message_ids": [piece["message"].id for piece in pieces],
+            **({"mcp_plain_history": True} if capabilities is not None else {}),
             **({"transcript_sources": transcript_sources} if transcript_sources else {}),
+            **({"inherited_reply_sources": inherited_sources} if inherited_sources else {}),
             "source_chunks": [
                 {
                     "message_id": piece["message"].id,

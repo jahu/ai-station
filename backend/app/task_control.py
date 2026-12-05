@@ -5,13 +5,46 @@ from sqlalchemy import select
 
 from app.db import utcnow
 from app.events import append_event
-from app.models import Run, RunDependency, Task
+from app.models import Run, RunDependency, RunEvent, Task
 from app.state import TERMINAL
+
+_ASSISTANT_TOOL_STOP_FORWARDED = "assistant.tool.stop_forwarded"
+
+
+def forwarded_controller_tasks(controller_run_id):
+    """Task IDs reached by the controller's canonical Stop."""
+    return select(RunEvent.payload["task_id"].as_string()).where(
+        RunEvent.run_id == controller_run_id, RunEvent.event_type == _ASSISTANT_TOOL_STOP_FORWARDED
+    )
 
 
 def lock_task(session, task):
     session.execute(select(Task.id).where(Task.id == task.id).with_for_update())
     session.refresh(task, ["metadata_json"])
+
+
+def cancel_studio_work(session, wrapper):
+    """Forward Stop only to this wrapper's registered, unfinished Tasks."""
+    from app.assistant_controller import verify_wrapper
+    from app.studio_assistant import child_tasks, stage_runs
+
+    if (
+        wrapper.parent_run_id is None
+        or wrapper.parameters.get("controller_parent_id") != wrapper.parent_run_id
+    ):
+        raise ValueError("Invalid Studio controller binding")
+    verify_wrapper(session, wrapper)
+    canceled, retained = [], []
+    for kind, primary in child_tasks(session, wrapper):
+        if stopped_task(session, primary.task) or all(
+            run.status in TERMINAL for run in stage_runs(session, kind, primary)
+        ):
+            continue
+        result = cancel_task(session, primary.task)
+        canceled.extend(result["run_ids"])
+        retained.extend(result["retained_run_ids"])
+        append_event(session, wrapper.id, "studio.assistant.stop_forwarded", {"task_id": primary.task_id})
+    return canceled, retained
 
 
 def cancel_task(session, task):
@@ -76,21 +109,15 @@ def cancel_task(session, task):
             result = cancel_task(session, child_task)
             canceled.extend(result["run_ids"])
             retained.extend(result["retained_run_ids"])
-            append_event(session, controller.id, "assistant.tool.stop_forwarded", {"task_id": child_task.id})
+            append_event(session, controller.id, _ASSISTANT_TOOL_STOP_FORWARDED, {"task_id": child_task.id})
     # Studio is a composed leaf in the controller observation graph. Stop
     # follows its server-published two-stage registry, not an unbounded subtree.
     for wrapper in session.scalars(
         select(Run).where(Run.task_id == task.id, Run.executor_type == "assistant_studio")
     ):
-        from app.assistant_controller import verify_wrapper
-        from app.studio_assistant import child_tasks as studio_children
-
-        verify_wrapper(session, wrapper)
-        for _, primary in studio_children(session, wrapper):
-            stopped = cancel_task(session, primary.task)
-            canceled.extend(stopped["run_ids"])
-            retained.extend(stopped["retained_run_ids"])
-            append_event(session, wrapper.id, "studio.assistant.stop_forwarded", {"task_id": primary.task_id})
+        studio_canceled, studio_retained = cancel_studio_work(session, wrapper)
+        canceled.extend(studio_canceled)
+        retained.extend(studio_retained)
     if task.intent == "agent.control":
         # A Stop may arrive just after the short controller atomically published
         # its separate background workflow. Forward only to that owned execution;
@@ -153,3 +180,20 @@ def cancel_task(session, task):
 def stopped_task(session, task):
     lock_task(session, task)
     return bool(task.metadata_json.get("stop_requested_at"))
+
+
+def unconfirmed_stop_run(root, runs, *, exclude_run_ids=()):
+    """Find the owned Run whose Stop ended without confirmed cleanup."""
+    return next(
+        (
+            run
+            for run in reversed(runs)
+            if run.id not in exclude_run_ids
+            and run.status == "interrupted"
+            and run.cancellation_requested_at is not None
+            and run.metadata_json.get("cleanup_requires_inspection") is True
+            and run.finished_at is not None
+            and run.finished_at >= root.created_at
+        ),
+        None,
+    )

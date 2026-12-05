@@ -557,6 +557,166 @@ def test_failed_edit_retry_is_a_new_bounded_workflow_and_idempotent(edit_runtime
         assert client.get(f"/api/runs/{root['id']}").json()["status"] == "failed"
 
 
+@pytest.mark.parametrize("retry", [False, True])
+def test_verified_edit_uses_the_same_checkpoint_after_a_definition_rename(edit_runtime, retry):
+    from uuid import uuid4
+
+    from test_image_models import registered
+
+    with session_factory()() as session:
+        model, _ = registered(session)
+        model_id = model.id
+        session.commit()
+    with TestClient(app) as client:
+        root, _ = submit(client, backend="krea2", model_id=model_id)
+        if retry:
+            edit_runtime["verdict"] = "failed"
+            drain(edit_runtime)
+            assert client.get(f"/api/runs/{root['id']}").json()["status"] == "failed"
+        client.patch(
+            f"/api/models/definitions/{model_id}", json={"name": "Renamed Krea image model"}
+        ).raise_for_status()
+        if retry:
+            response = client.post(
+                f"/api/images/runs/{root['id']}/retry", json={"client_request_id": str(uuid4())}
+            )
+            assert response.status_code == 202, response.text
+            root = response.json()
+            edit_runtime["verdict"] = "passed"
+        drain(edit_runtime)
+        result = client.get(f"/api/runs/{root['id']}").json()
+        assert result["status"] == "succeeded", result.get("error_message")
+    with session_factory()() as session:
+        photo = session.get(Run, result["metadata"]["accepted_run_id"])
+        assert photo.parameters["image_model"]["definition_id"] == model_id
+        assert photo.parameters["image_model"]["name"] == "Renamed Krea image model"
+        assert photo.parameters["image_model"]["model_file"]["sha256"] == "a" * 64
+
+
+@pytest.mark.parametrize(
+    ("add_recompose", "interrupt_retry"),
+    [(False, False), (True, False), (False, True)],
+    ids=["img2img", "added-recompose", "interrupted"],
+)
+def test_retry_of_an_mcp_edit_preserves_the_accepted_render_mode(
+    edit_runtime, add_recompose, interrupt_retry
+):
+    from datetime import timedelta
+    from uuid import UUID, uuid4
+
+    from app.db import utcnow
+    from app.mcp_operations import integration_session
+    from app.mcp_results import get_operation
+    from app.mcp_tools import TOOLS
+    from app.models import McpOperation, ModelDefinition
+    from app.recovery import recover_stale
+    from app.runs import claim_next
+    from test_image_models import registered
+    from test_images import upload
+    from test_mcp_credentials import PASSWORD, SETTINGS, browser, issue
+
+    with session_factory()() as session:
+        model, _ = registered(session)
+        model_id = model.id
+        model.metadata_json = {"image": {**model.metadata_json["image"], "modes": ["img2img"]}}
+        session.commit()
+    edit_runtime["verdict"] = "failed"
+    with browser() as client:
+        client.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+        client.put(SETTINGS, json={"enabled": True}).raise_for_status()
+        grant = issue(client, profile="custom", capabilities=["images", "artifacts"])
+        source = upload(client)
+        tool = TOOLS["edit_image"]
+        with integration_session(app, grant["token"], write=True) as (session, control, identity):
+            receipt = tool.mutate_operation(
+                session,
+                control,
+                identity,
+                tool.arguments(
+                    model=model_id,
+                    instruction="Change red to blue; keep the shape",
+                    input_artifact_ids=[UUID(source["id"])],
+                    max_side=704,
+                    steps=7,
+                ),
+            )
+            operation_id = receipt.id
+            original_run_id = receipt.run_id
+            assert session.get(Run, original_run_id).parameters["mode"] == "img2img"
+        drain(edit_runtime)
+        original = client.get(f"/api/runs/{original_run_id}").raise_for_status().json()
+        assert original["status"] == "failed" and original["error_type"] == "ImageEditNotVerified"
+        with integration_session(app, grant["token"]) as (session, control, identity):
+            failed = get_operation(session, control, identity, operation_id)
+            assert failed["status"] == "failed" and failed["terminal"] and failed["artifacts"] == []
+            assert failed["error"]["type"] == "ImageEditNotVerified"
+            assert failed["error"]["run_id"] == original_run_id
+        fields = ("mode", "width", "height", "max_side", "steps")
+        with session_factory()() as session:
+            first = session.get(Run, original["metadata"]["edit_attempts"][0]["photo_run"])
+            settings = {name: first.parameters[name] for name in fields}
+            assert settings["mode"] == "img2img" and settings["max_side"] == 704 and settings["steps"] == 7
+            if add_recompose:
+                model = session.get(ModelDefinition, model_id)
+                model.metadata_json = {
+                    "image": {**model.metadata_json["image"], "modes": ["img2img", "recompose"]}
+                }
+                session.commit()
+
+        response = client.post(
+            f"/api/images/runs/{original_run_id}/retry", json={"client_request_id": str(uuid4())}
+        )
+        assert response.status_code == 202, response.text
+        retry = response.json()
+        assert retry["parameters"]["mode"] == "img2img"
+        with integration_session(app, grant["token"]) as (session, control, identity):
+            pending = get_operation(session, control, identity, operation_id)
+            assert pending["status"] == "queued" and not pending["terminal"]
+            assert {original_run_id, retry["id"]} <= set(pending["run_ids"])
+            assert pending["error"] is None
+        if interrupt_retry:
+            photos = edit_runtime["photos"]
+            with session_factory()() as session:
+                # Lose three coordinator claims before dispatch. The first two may requeue.
+                for expected in ("queued", "queued", "interrupted"):
+                    claimed = claim_next(session, "expired-image-edit-coordinator")
+                    assert claimed is not None and claimed.id == retry["id"]
+                    claimed.lease_expires_at = utcnow() - timedelta(seconds=1)
+                    session.commit()
+                    assert recover_stale(session) == [claimed.id]
+                    assert claimed.status == expected
+                assert claim_next(session, "next-image-edit-coordinator") is None
+            assert edit_runtime["photos"] == photos
+            with integration_session(app, grant["token"]) as (session, control, identity):
+                assert control.get(McpOperation, operation_id).run_id == original_run_id
+                interrupted = get_operation(session, control, identity, operation_id)
+                assert interrupted["status"] == interrupted["run_status"] == "interrupted"
+                assert interrupted["terminal"] and interrupted["artifacts"] == []
+                assert interrupted["run_ids"][0] == retry["id"]
+                assert original_run_id in interrupted["run_ids"]
+                assert interrupted["error"] == {
+                    "type": "Interrupted",
+                    "run_id": retry["id"],
+                    "message": "The Run was interrupted. Inspect this Run in AI Station.",
+                }
+            return
+        edit_runtime["verdict"] = "passed"
+        drain(edit_runtime)
+        result = client.get(f"/api/runs/{retry['id']}").raise_for_status().json()
+        assert result["status"] == "succeeded", result.get("error_message")
+    with integration_session(app, grant["token"]) as (session, control, identity):
+        assert control.get(McpOperation, operation_id).run_id == original_run_id
+        completed = get_operation(session, control, identity, operation_id)
+        assert completed["status"] == "succeeded" and completed["error"] is None
+        assert {item["id"] for item in completed["artifacts"]} == set(
+            result["metadata"]["accepted_artifact_ids"]
+        )
+        photo = session.get(Run, result["metadata"]["accepted_run_id"])
+        assert {name: photo.parameters[name] for name in fields} == settings
+        assert photo.parameters["model_id"] == model_id
+        assert photo.parameters["parent_artifact_ids"] == [source["id"]]
+
+
 def test_claim_recovery_reuses_stage_identity_without_replaying_native_execution(edit_runtime):
     from app.image_edits import recover_control
 

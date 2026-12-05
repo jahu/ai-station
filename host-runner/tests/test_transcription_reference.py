@@ -104,7 +104,7 @@ def test_entry_writes_canonical_wav_only_after_complete_transcription(setup, mon
     from types import SimpleNamespace
 
     from ai_station_runner import transcription as tr
-    from ai_station_runner import transcription_decode, transcription_entry
+    from ai_station_runner import transcription_entry
 
     root, model, body = setup
     rid = str(body.run_id)
@@ -112,17 +112,15 @@ def test_entry_writes_canonical_wav_only_after_complete_transcription(setup, mon
     directory.mkdir(parents=True)
     request = body.model_copy(update={"normalize_reference": normalize})
     (directory / "request.json").write_text(request.model_dump_json())
-    samples = np.linspace(-0.5, 0.5, 16000, dtype=np.float32)
-    monkeypatch.setattr(
-        transcription_decode, "decode", lambda data: (samples, {"duration_seconds": 1, "input_format": "wav"})
-    )
 
     class Model:
         def __init__(self, path, **kwargs):
             assert kwargs["device"] == "cpu" and kwargs["local_files_only"] is True
 
         def transcribe(self, pcm, **kwargs):
-            assert pcm is samples
+            assert pcm.shape == (16000,)
+            assert pcm.dtype == np.float32
+            assert not pcm.any()
             return iter([SimpleNamespace(start=0, end=1, text="Reference words")]), SimpleNamespace(
                 language="en"
             )
@@ -131,6 +129,7 @@ def test_entry_writes_canonical_wav_only_after_complete_transcription(setup, mon
     transcription_entry.execute(rid, root, model)
     report = json.loads((directory / "report.json").read_text())
     assert report["text"] == "Reference words"
+    assert report["duration_seconds"] == 1.0
     assert ("normalized_audio" in report) is normalize
     assert (root / reference_path(rid)).exists() is normalize
     if normalize:

@@ -7,10 +7,16 @@ from pathlib import Path
 
 from app.artifacts import register_file
 from app.chat_providers import completion_stream, require_external_permission
-from app.conversation_summary import latest_summary, summary_memory
+from app.conversation_summary import (
+    latest_summary,
+    summary_memory,
+    summary_uses_inline_attachments,
+    summary_visible_to_mcp,
+)
 from app.events import append_event
+from app.mcp_turn_policy import reply_controller, reply_sources_visible
 from app.memory import upsert_memory
-from app.models import ConversationSummary, Message
+from app.models import Conversation, ConversationSummary, Message
 from app.providers import ProviderError
 from app.runs import mark_failed, transition
 from app.serialize import iso
@@ -49,6 +55,15 @@ class SummaryExecutor:
 
     async def consume(self, session, run):
         params = run.parameters
+        conversation = session.get(Conversation, run.conversation_id)
+        controller = reply_controller(session, run, conversation)
+        capabilities = controller.parameters.get("mcp_capabilities") if controller is not None else None
+        if capabilities is not None and not (
+            reply_sources_visible(session, run.owner_id, capabilities, params)
+            and summary_visible_to_mcp(session, conversation, params.get("previous_summary_id"), capabilities)
+            and not summary_uses_inline_attachments(session, run)
+        ):
+            raise ProviderError("A previous result is no longer available.")
         stream = completion_stream(session, params)
         pending, content = None, ""
         try:

@@ -6,6 +6,7 @@ import { ErrorNotice, Loading, PageTitle } from "../components/common";
 import { Button } from "../components/ui/button";
 import ChatProviders from "./ChatProviders";
 import Connectors from "./Connectors";
+import McpSettings from "./McpSettings";
 import Maintenance from "./Maintenance";
 import StationUpdates from "./StationUpdates";
 import OperatorAccess from "./OperatorAccess";
@@ -75,7 +76,12 @@ export default function Settings() {
         {section === "general" && <GeneralSettings />}
         {section === "generation" && <GenerationSettings />}
         {section === "providers" && <ChatProviders />}
-        {section === "integrations" && <Connectors />}
+        {section === "integrations" && (
+          <>
+            <McpSettings />
+            <Connectors />
+          </>
+        )}
         {section === "security" && <AccountSecurity />}
         {section === "users" && <AccountUsers />}
         {section === "access" &&

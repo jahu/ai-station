@@ -160,6 +160,8 @@ def test_changed_group_member_fails_before_any_prompt_is_applied(bridge, transla
 
 
 def test_film_resume_reuses_text_or_explicitly_retries_frozen_policy(bridge, translator):
+    from app.media_retry_projection import retired_revision_runs
+
     with TestClient(app) as client:
         settings(client)
         view = film(client)
@@ -175,6 +177,16 @@ def test_film_resume_reuses_text_or_explicitly_retries_frozen_policy(bridge, tra
             assert actual["parameters"]["prompt"] == "a red bicycle"
             with session_factory()() as db:
                 validate_media_translation(db, db.get(Run, identifier))
+        with session_factory()() as db:
+            task = db.get(Task, view["task_id"])
+            plan = task.metadata_json["media_plan"]
+            original = task.metadata_json["media_revisions"][0]
+            updated = db.get(Run, plan["segment_run_ids"][0])
+            preparation_id = updated.metadata_json["prompt_translation"]["preparation_run_id"]
+            task_runs = list(db.scalars(select(Run).where(Run.task_id == task.id)))
+            retired = retired_revision_runs(db, task, task_runs)
+            assert retired == {*original["segment_run_ids"], original["compose_run_id"]}
+            assert preparation_id not in retired
         client.post("/api/media/jobs/" + view["task_id"] + "/cancel")
         settings(client, enabled=False, model="changed-default")
         body = {"client_request_id": str(uuid4()), "expected_revision": 2, "translation": "retry"}

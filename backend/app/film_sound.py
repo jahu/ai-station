@@ -157,8 +157,9 @@ class FilmSoundExecutor:
         return "done"
 
 
-def stages(session, task):
-    plan = task.metadata_json.get("soundtrack_plan")
+def stages(session, task, *, plan=None):
+    if plan is None:
+        plan = task.metadata_json.get("soundtrack_plan")
     if not plan:
         return []
     prep = session.get(Run, plan["prepare_run_id"])

@@ -413,6 +413,9 @@ def test_full_avatar_preserves_complete_sound_once_and_continuous_windows(full_a
 
 
 def test_full_avatar_resume_after_speech_does_not_repeat_speech(full_avatar_bridge):
+    from app.media_retry_projection import retired_revision_runs
+    from app.models import Artifact
+
     with TestClient(app) as client:
         body = {**avatar_sources(client), "speech_text": "Do not synthesize twice"}
         response = client.post("/api/media/jobs/avatar", json=body)
@@ -429,10 +432,13 @@ def test_full_avatar_resume_after_speech_does_not_repeat_speech(full_avatar_brid
         result = client.get("/api/media/jobs/" + tid).json()
         assert result["status"] == "succeeded" and result["revision"] == 2, result
         with session_factory()() as session:
-            speech = list(
-                session.scalars(select(Run).where(Run.task_id == tid, Run.executor_type == "chatterbox"))
-            )
-            assert len(speech) == 1
+            task = session.get(Task, tid)
+            runs = list(session.scalars(select(Run).where(Run.task_id == tid)))
+            [speech] = [run for run in runs if run.executor_type == "chatterbox"]
+            audio = session.get(Artifact, task.metadata_json["media_plan"]["canonical_audio_id"])
+            assert audio.run_id == speech.id
+            [before] = task.metadata_json["media_revisions"]
+            assert retired_revision_runs(session, task, runs) == {before["planner_run_id"]}
 
 
 @pytest.mark.parametrize("mode", ["chat", "work"])

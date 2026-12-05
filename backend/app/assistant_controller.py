@@ -14,7 +14,9 @@ from app.assistant_controller_tools import (
     catalog,
     observation,
     public_catalog,
+    scope_source_observation,
     subtree,
+    withdrawn_observations,
     wrapper_parameters,
 )
 from app.assistant_decisions import Decision
@@ -24,9 +26,18 @@ from app.db import utcnow
 from app.dependencies import depend_on
 from app.events import append_event
 from app.image_control_contract import MODEL_FIT_POLICY
+from app.mcp_turn_policy import (
+    CONTROLLER_REFERENCE_CHARS,
+    REPLY_SOURCE_UNAVAILABLE,
+    controller_reply_sources_visible,
+    eligible_artifact_refs,
+    merged_reply_sources,
+    scoped_prerequisite_decision_context,
+)
 from app.models import Artifact, Conversation, Message, Run
 from app.runs import create_run, create_task, mark_failed, transition
 from app.state import TERMINAL, RunStatus
+from app.studio_assistant_contract import stopped_studio_outcomes
 from app.task_control import lock_task
 
 VERSION = "react-v1"
@@ -38,6 +49,7 @@ MAX_STEPS = 16
 def missing_outcomes(observations, outcomes):
     counts = {}
     studio_counts = {}
+    soundtracks = {}
     media = {
         "image.generate": "image",
         "image.edit": "image",
@@ -61,6 +73,10 @@ def missing_outcomes(observations, outcomes):
         types = item.get("produced_types", [])
         if kind and ("video" if kind == "avatar" else kind) in types:
             counts[kind] = counts.get(kind, 0) + 1
+        if name == "audio.effects" and "audio" in types and "video" in types:
+            soundtracks["effects"] = soundtracks.get("effects", 0) + 1
+        if name == "audio.mix_score" and "video" in types:
+            soundtracks["music"] = soundtracks.get("music", 0) + 1
         if name == "agent.create" and item.get("agent_ids"):
             counts["agent_draft"] = counts.get("agent_draft", 0) + len(item["agent_ids"])
         if name == "chat.reply":
@@ -91,8 +107,11 @@ def missing_outcomes(observations, outcomes):
             if completed < item["count"]:
                 pending.append({**item, "remaining": item["count"] - completed, "outcome_index": index})
             continue
-        completed = min(item["count"], counts.get(item["kind"], 0))
-        counts[item["kind"]] = counts.get(item["kind"], 0) - completed
+        soundtrack = item.get("soundtrack") if item["kind"] == "audio" else None
+        available = soundtracks if soundtrack else counts
+        key = soundtrack or item["kind"]
+        completed = min(item["count"], available.get(key, 0))
+        available[key] = available.get(key, 0) - completed
         if completed < item["count"]:
             pending.append({**item, "remaining": item["count"] - completed})
     return pending
@@ -113,16 +132,30 @@ def automatic(body):
     )
 
 
-def enqueue(session, conversation, body, *, commit=True):
+def enqueue(session, conversation, body, *, commit=True, external=None):
     from app.chat_attachments import link_attachments, message_content, save_attachments
 
     snapshot = snapshot_provider(session, conversation)
+    external_capabilities = external.capabilities if external is not None else None
+    if (
+        external is not None
+        and snapshot["location"] != "local"
+        and (external.local_only or "external_ai" not in external.capabilities)
+    ):
+        raise HTTPException(403, "This integration requires a configured local provider")
     from app.assistant_image_profiles import inventory
 
-    image_catalog = inventory(session)
+    image_catalog = (
+        inventory(session, body.content) if external is None or "images" in external.capabilities else {}
+    )
     from app.assistant_video_profiles import inventory as video_inventory
 
-    video_catalog = video_inventory(session, body.media.model_id if body.media else None)
+    video_catalog, video_reference, video_ambiguous = {}, None, False
+    if external is None or "video" in external.capabilities:
+        selected = body.media.model_id if body.media else None
+        video_catalog, video_reference, video_ambiguous = video_inventory(
+            session, selected, prompt=body.content
+        )
     user = Message(
         conversation_id=conversation.id,
         role="user",
@@ -157,7 +190,9 @@ def enqueue(session, conversation, body, *, commit=True):
         ids += [str(aid) for aid in body.data.input_artifact_ids]
     if body.effects and body.effects.video_artifact_id:
         ids.append(str(body.effects.video_artifact_id))
-    counts, inputs = {}, []
+    if external is not None:
+        ids.extend(external.input_ids)
+    counts, inputs, library_attachments = {}, [], []
     for aid in dict.fromkeys(ids):
         artifact = session.get(Artifact, aid)
         if artifact is None or artifact.owner_id != conversation.owner_id or artifact.trashed_at is not None:
@@ -166,6 +201,16 @@ def enqueue(session, conversation, body, *, commit=True):
             raise HTTPException(422, "Choose image artifacts as image references")
         if aid == str(body.audio_artifact_id) and artifact.artifact_type != "audio":
             raise HTTPException(422, "Choose an audio artifact as the recording")
+        if external is not None and aid in external.input_ids and artifact.artifact_type != "image":
+            library_attachments.append(
+                {
+                    "id": artifact.id,
+                    "name": artifact.original_filename,
+                    "kind": "library",
+                    "size_bytes": artifact.size_bytes,
+                    "sha256": artifact.sha256,
+                }
+            )
         counts[artifact.artifact_type] = counts.get(artifact.artifact_type, 0) + 1
         inputs.append(
             {
@@ -192,20 +237,40 @@ def enqueue(session, conversation, body, *, commit=True):
     )
     recent_work = None
     if recent is not None:
-        recent_work = {"instruction": recent.parameters["content"][:4000], "steps": []}
+        from app.creation_context import eligible
+
+        previous_request = recent.parameters.get("controller_request")
+        recent_user_id = (
+            previous_request.get("user_message_id") if isinstance(previous_request, dict) else None
+        )
+        recent_user = (
+            session.get(Message, recent_user_id) if external is not None and recent_user_id else None
+        )
+        if external is None or (
+            recent_user is not None
+            and recent_user.role == "user"
+            and recent_user.conversation_id == conversation.id
+            and recent_user.run_id == recent.id
+            and eligible(recent_user)
+        ):
+            recent_work = {"instruction": recent.parameters["content"][:4000], "steps": []}
         prior_counts, previous_sources = {}, []
         for step in recent.metadata_json.get("controller_steps", []):
             observed = step.get("observation")
             if observed is None:
                 continue
-            recent_work["steps"].append(
-                {
-                    "tool": step["tool"],
-                    "status": observed["status"],
-                    "summaries": observed["summaries"][:2],
-                    "agent_ids": observed["agent_ids"],
-                }
-            )
+            if recent_work is not None:
+                recent_work["steps"].append(
+                    {
+                        "tool": step["tool"],
+                        "status": observed["status"],
+                        # Historical audio summaries have no independent receipt.
+                        "summaries": []
+                        if external is not None and step["tool"] == "audio.analyze"
+                        else observed["summaries"][:2],
+                        "agent_ids": observed["agent_ids"],
+                    }
+                )
             previous_sources.extend(
                 {
                     **item,
@@ -225,7 +290,9 @@ def enqueue(session, conversation, body, *, commit=True):
             for item in recent.parameters.get("controller_inputs", [])
         )
         seen = {item["snapshot"]["id"] for item in inputs}
-        for item in previous_sources:
+        for item in eligible_artifact_refs(
+            session, conversation.owner_id, external_capabilities, previous_sources
+        ):
             if len(inputs) >= 32:
                 break
             row = session.get(Artifact, item["snapshot"]["id"])
@@ -262,7 +329,9 @@ def enqueue(session, conversation, body, *, commit=True):
         user,
         excluded={item["snapshot"]["id"] for item in inputs},
         limit=max(0, 32 - len(inputs)),
+        capabilities=external_capabilities,
     )
+    history_sources = {"inherited_reply_sources": prior["reply_sources"]} if prior["reply_sources"] else {}
     prior_counts = {}
     for item in inputs:
         if item["alias"].startswith("previous:"):
@@ -270,7 +339,9 @@ def enqueue(session, conversation, body, *, commit=True):
             prior_counts[kind] = max(prior_counts.get(kind, 0), int(item["alias"].rsplit(":", 1)[1]))
         if "source_message_id" not in item and item["snapshot"]["id"] in prior["sources"]:
             item["source_message_id"] = prior["sources"][item["snapshot"]["id"]]
-    for item in prior["inputs"]:
+    for item in eligible_artifact_refs(
+        session, conversation.owner_id, external_capabilities, prior["inputs"]
+    ):
         artifact = session.get(Artifact, item["snapshot"]["id"])
         if snapshot["location"] != "local" and artifact.artifact_type not in {"image", "audio", "video"}:
             continue
@@ -281,21 +352,30 @@ def enqueue(session, conversation, body, *, commit=True):
     user.metadata_json = {
         **user.metadata_json,
         "images": [
-            {"id": str(aid), "name": session.get(Artifact, str(aid)).original_filename}
-            for aid in body.image_artifact_ids
+            {
+                "id": item["snapshot"]["id"],
+                "name": session.get(Artifact, item["snapshot"]["id"]).original_filename,
+            }
+            for item in inputs
+            if item["origin"] == "current_attachment" and item["alias"].startswith("input:image:")
         ],
+        **({"mcp_integration_id": external.integration_id} if external is not None else {}),
     }
     from app.studio_assistant_contract import project_catalog
-
-    creative_catalog = project_catalog(session, owner_id=conversation.owner_id, location=snapshot["location"])
     from app.studio_conversation import material_catalog
 
-    studio_catalog = material_catalog(
-        session,
-        owner_id=conversation.owner_id,
-        conversation_id=conversation.id,
-        location=snapshot["location"],
-    )
+    creative_catalog, studio_catalog = {}, {}
+    if external is None or "studio" in external.capabilities:
+        creative_catalog = project_catalog(
+            session, owner_id=conversation.owner_id, location=snapshot["location"]
+        )
+        studio_catalog = material_catalog(
+            session,
+            owner_id=conversation.owner_id,
+            conversation_id=conversation.id,
+            location=snapshot["location"],
+            capabilities=external_capabilities,
+        )
     task = create_task(
         session,
         title=body.content[:80],
@@ -329,11 +409,15 @@ def enqueue(session, conversation, body, *, commit=True):
             "controller_provider": snapshot,
             "controller_inputs": inputs,
             "planner_context": prior["history"],
+            **history_sources,
             "recent_work": recent_work,
             "controller_image_catalog": image_catalog,
             "controller_video_catalog": video_catalog,
-            "reference_text": user.content[len(body.content) :][:24000],
+            **({"controller_video_model_reference": video_reference} if video_reference else {}),
+            **({"controller_video_model_ambiguous": True} if video_ambiguous else {}),
+            "reference_text": user.content[len(body.content) :][:CONTROLLER_REFERENCE_CHARS],
             "web_search": body.web_search.model_dump(),
+            **({"mcp_capabilities": sorted(external.capabilities)} if external is not None else {}),
             **{name: request.get(name) for name in ("coding", "data", "effects")},
             "execution_deadline_at": (utcnow() + timedelta(hours=24)).isoformat(),
         },
@@ -344,6 +428,12 @@ def enqueue(session, conversation, body, *, commit=True):
 
     schedule_recall(session, run, conversation, body.content)
     link_attachments(session, user, run)
+    if library_attachments:
+        # Existing Library files keep their producing Run when a turn references them.
+        user.metadata_json = {
+            **user.metadata_json,
+            "attachments": [*user.metadata_json.get("attachments", []), *library_attachments],
+        }
     session.add(
         Message(
             conversation_id=conversation.id,
@@ -355,6 +445,7 @@ def enqueue(session, conversation, body, *, commit=True):
                 "orchestration": True,
                 "routing_only": False,
                 "controller_version": VERSION,
+                **history_sources,
             },
         )
     )
@@ -387,7 +478,7 @@ def wait_for(session, root, runs):
         depend_on(session, root, row, require_success=False)
 
 
-def sources(root):
+def sources(session, root):
     import re
 
     from app.http_fetch import prompt_public_urls, public_url
@@ -405,7 +496,11 @@ def sources(root):
             urls.append(url)
 
     links = {f"input:source:{index}": url for index, url in enumerate(urls, 1)}
-    for step in root.metadata_json.get("controller_steps", []):
+    steps = root.metadata_json.get("controller_steps", [])
+    withdrawn = withdrawn_observations(session, root, steps)
+    for step in steps:
+        if step["index"] in withdrawn:
+            continue
         offset = 0
         for data in step.get("observation", {}).get("tool_data", []):
             for source in data.get("sources", []) if isinstance(data, dict) else []:
@@ -416,7 +511,10 @@ def sources(root):
 
 def analysis_catalog(session, root):
     """Read existing typed analysis provenance; never infer intent from wording."""
-    if root.parameters["controller_provider"]["location"] != "local":
+    capabilities = root.parameters.get("mcp_capabilities")
+    if root.parameters["controller_provider"]["location"] != "local" or (
+        capabilities is not None and "documents" not in capabilities
+    ):
         return {}
     from app.data_agent_draft import capture
 
@@ -437,7 +535,7 @@ def analysis_catalog(session, root):
         if not source.parameters.get("data") or source.owner_id != root.owner_id:
             continue
         try:
-            snapshot = capture(session, root.conversation_id, user, source)
+            snapshot = capture(session, root.conversation_id, user, source, controller=root)
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
         entries[f"analysis:{source.id}"] = snapshot
@@ -446,67 +544,104 @@ def analysis_catalog(session, root):
     return entries
 
 
-def decision_context(session, root):
+def decision_reference_context(session, root):
     from app.conversation_assets import reference_context
+
+    entries = catalog(session, root)
+    return {
+        "inputs_and_results": public_catalog(entries),
+        "reference_context": reference_context(session, entries.values()),
+    }
+
+
+def decision_saved_sources(session, root, *, queued=None):
+    from app.studio_conversation import current_materials, public_materials
+
+    materials = (
+        public_materials(current_materials(session, root))
+        if queued is None or queued.get("studio_materials")
+        else {}
+    )
+    analyses = (
+        [
+            {"alias": alias, "goal": source["definition"]["goal"], "input_names": source["input_names"]}
+            for alias, source in analysis_catalog(session, root).items()
+        ]
+        if queued is None or queued.get("analysis_results")
+        else []
+    )
+    if queued is None:
+        return {"studio_materials": materials, "analysis_results": analyses}
+    # Revalidate a queued decision without adding aliases it did not capture.
+    return {
+        "studio_materials": {
+            alias: entry
+            for alias, entry in queued.get("studio_materials", {}).items()
+            if materials.get(alias) == entry
+        },
+        "analysis_results": [entry for entry in queued.get("analysis_results", []) if entry in analyses],
+    }
+
+
+def decision_context(session, root):
     from app.personal_memory import recalled
 
     observations = []
-    for step in root.metadata_json.get("controller_steps", []):
+    steps = root.metadata_json.get("controller_steps", [])
+    withdrawn = withdrawn_observations(session, root, steps)
+    for step in steps:
         observed = step.get("observation")
         if observed:
             # The full tool record/artifacts stay in their own Runs. Model context
             # contains bounded untrusted observations, never filesystem locations.
-            observations.append(
-                {
-                    "index": step["index"],
-                    "tool": step["tool"],
-                    "arguments": step["arguments"],
-                    "status": observed["status"],
-                    "summaries": observed["summaries"],
-                    "responses": observed["responses"],
-                    "errors": observed["errors"],
-                    "agent_ids": observed["agent_ids"],
-                    "produced_types": observed["produced_types"],
-                    **(
-                        {"studio_outcome_index": observed["studio_outcome_index"]}
-                        if "studio_outcome_index" in observed
-                        else {}
-                    ),
-                    **(
-                        {"studio_attempt_exhausted": True}
-                        if observed.get("studio_attempt_exhausted") is True
-                        else {}
-                    ),
-                    "tool_data_excerpt": json.dumps(observed["tool_data"], ensure_ascii=False)[:6000],
-                }
-            )
+            projected = {
+                "index": step["index"],
+                "tool": step["tool"],
+                "arguments": step["arguments"],
+                "status": observed["status"],
+                "summaries": observed["summaries"],
+                "responses": observed["responses"],
+                "errors": observed["errors"],
+                "agent_ids": observed["agent_ids"],
+                "produced_types": observed["produced_types"],
+                **(
+                    {"studio_outcome_index": observed["studio_outcome_index"]}
+                    if "studio_outcome_index" in observed
+                    else {}
+                ),
+                **(
+                    {"studio_attempt_exhausted": True}
+                    if observed.get("studio_attempt_exhausted") is True
+                    else {}
+                ),
+                **({"studio_stop": observed["studio_stop"]} if observed.get("studio_stop") else {}),
+                "tool_data_excerpt": json.dumps(observed["tool_data"], ensure_ascii=False)[:6000],
+            }
+            observations.append(scope_source_observation(projected, step["index"], withdrawn))
     available = available_tools(root.parameters)
     schemas = {
         TOOLS[name].arguments.__name__: TOOLS[name].arguments.model_json_schema() for name in available
     }
-    entries = public_catalog(catalog(session, root))
     from app.studio_assistant_contract import public_projects
-    from app.studio_conversation import public_materials
 
-    return {
+    context = {
         "saved_user_context": recalled(session, root),
         "creative_projects": public_projects(root.parameters.get("controller_creative_projects", {})),
-        "studio_materials": public_materials(root.parameters.get("controller_studio_materials", {})),
         "instruction": root.parameters["content"],
         "current_time": utcnow().isoformat(),
         "recent_context": root.parameters.get("planner_context", []),
         "recent_work": root.parameters.get("recent_work"),
         "selected_data": root.parameters.get("data"),
-        "analysis_results": [
-            {"alias": alias, "goal": source["definition"]["goal"], "input_names": source["input_names"]}
-            for alias, source in analysis_catalog(session, root).items()
-        ],
         "reference_text": root.parameters.get("reference_text", ""),
         "tools": available,
         "argument_types": schemas,
-        "inputs_and_results": entries,
-        "reference_context": reference_context(entries),
-        "image_models": root.parameters.get("controller_image_catalog", {}),
+        **decision_saved_sources(session, root),
+        **decision_reference_context(session, root),
+        "image_models": {
+            key: value
+            for key, value in root.parameters.get("controller_image_catalog", {}).items()
+            if key != "requested_render"
+        },
         "video_models": public_video_catalog(root.parameters.get("controller_video_catalog", {})),
         "selected_video_settings": root.parameters.get("controller_request", {}).get("media"),
         "video_model_policy": "Honor the reviewed video model, format and duration. If no model is selected, prefer an offered original-image recurrent model for longer continuous reference-based films where consistency matters; its workload can take hours. Use the default or a short-preview model for quick previews or text-only video. Only registered aliases may be selected; actual native readiness is checked before dispatch. Ask for clarification when the requested result conflicts with reviewed settings.",
@@ -519,19 +654,25 @@ def decision_context(session, root):
             if root.parameters.get("controller_image_policy") == "configured-default-v2"
             else "Legacy scope: retain a compatible source profile or the frozen configured default unless explicitly overridden."
         ),
-        "sources": sources(root),
+        "sources": sources(session, root),
         "selected_web_query": (root.parameters.get("web_search") or {}).get("query", ""),
         "observations": observations,
         "remaining_tool_budget": MAX_STEPS - len(observations),
         "outcomes": root.metadata_json.get("controller_outcomes", []),
         "missing_outcomes": missing_outcomes(observations, root.metadata_json.get("controller_outcomes", [])),
     }
+    if root.parameters.get("mcp_capabilities") is not None:
+        return scoped_prerequisite_decision_context(context)
+    return context
 
 
-def decision_run(session, root):
+def decision_run(session, root, *, replaces=None):
     from app.llama import prepare_consumer
 
     index = len(root.metadata_json.get("controller_steps", []))
+    key = f"decision:{root.id}:{index}"
+    if replaces is not None:
+        key += f":refresh:{replaces}"
     snapshot = root.parameters["controller_provider"]
     child = create_run(
         session,
@@ -540,7 +681,7 @@ def decision_run(session, root):
         capability="assistant.decide",
         executor_type="assistant_decision",
         execution_target="container",
-        operation_key=f"decision:{root.id}:{index}",
+        operation_key=key,
         parameters={
             **snapshot,
             "model": root.parameters["controller_request"]["model"],
@@ -585,7 +726,7 @@ def dispatch(session, root, decision):
             "controller_parent_id": root.id,
         }
         if name in {"web.read", "web.image_import"}:
-            links = sources(root)
+            links = sources(session, root)
             if any(alias not in links for alias in args.sources):
                 raise ValueError("Read only supplied source aliases")
             params["urls"] = [links[alias] for alias in args.sources]
@@ -641,7 +782,7 @@ def dispatch(session, root, decision):
     wait_for(session, root, [child])
 
 
-def verify_wrapper(session, run):
+def verify_wrapper(session, run, *, recheck_media=False):
     root_id = run.parameters.get("controller_parent_id")
     if root_id is None:
         return
@@ -680,11 +821,13 @@ def verify_wrapper(session, run):
         if run.parameters.get("tool") != step["tool"] or run.parameters.get("arguments") != step["arguments"]:
             raise ValueError("Controller read arguments changed before execution")
         if step["tool"] in {"web.read", "web.image_import"}:
-            if run.parameters.get("urls") != [sources(root)[alias] for alias in step["arguments"]["sources"]]:
+            links = sources(session, root)
+            if run.parameters.get("urls") != [links.get(alias) for alias in step["arguments"]["sources"]]:
                 raise ValueError("Controller public sources changed")
         if step["tool"] == "artifact.read":
             entries = catalog(session, root)
-            if run.parameters.get("inputs") != [entries[alias] for alias in step["arguments"]["artifacts"]]:
+            inputs = [entries.get(alias) for alias in step["arguments"]["artifacts"]]
+            if None in inputs or run.parameters.get("inputs") != inputs:
                 raise ValueError("Controller artifacts changed")
     if run.executor_type == "assistant_tool_setup":
         conversation = session.get(Conversation, root.conversation_id)
@@ -720,15 +863,28 @@ def verify_wrapper(session, run):
             "controller_agent_media_kind",
             "controller_agent_scope",
             "controller_image_request",
+            "score_mix",
         ):
             if run.parameters.get(field) != expected.get(field):
                 raise ValueError("Controller tool scope changed before execution")
+    elif recheck_media:
+        field = "media" if step["tool"] == "video.generate" else "controller_image_request"
+        if field in anchor.parameters:
+            expected = wrapper_parameters(session, root, step["tool"], step["arguments"])
+            if anchor.parameters[field] != expected.get(field):
+                raise ValueError("Controller media scope changed before publication")
 
 
-def controller_results(session, root):
+def controller_results(session, root, *, all_artifacts=False):
+    results, _ = project_controller_results(session, root, all_artifacts=all_artifacts)
+    return results
+
+
+def project_controller_results(session, root, *, all_artifacts=False):
     from app.assistant import task_results
 
     entries, artifacts, seen = [], [], set()
+    completed_studio_steps = {}
     for step in root.metadata_json.get("controller_steps", []):
         rows = subtree(session, root, step["run_id"])
         anchor = rows[0]
@@ -738,35 +894,60 @@ def controller_results(session, root):
             if wrapper
             else None
         )
-        result = task_results(session, source, wrapper) if source else {}
-        if step["tool"] == "web.image_import":
+        result = (
+            task_results(session, source, wrapper, artifact_runs=rows if all_artifacts else None)
+            if source
+            else {}
+        )
+        if step["tool"] in {"web.image_import", "audio.mix_score"}:
             from app.serialize import artifact_dict
 
-            imported = session.scalars(
+            if step["tool"] == "audio.mix_score":
+                output_ids = [
+                    row.id
+                    for row in rows
+                    if row.id == anchor.metadata_json.get("child_run_id")
+                    and row.executor_type == "timeline_render"
+                    and row.status == "succeeded"
+                ]
+                output_type = "video"
+            else:
+                output_ids, output_type = [anchor.id], "image"
+            outputs = session.scalars(
                 select(Artifact)
                 .where(
-                    Artifact.run_id == anchor.id,
+                    Artifact.run_id.in_(output_ids),
                     Artifact.owner_id == root.owner_id,
-                    Artifact.artifact_type == "image",
+                    Artifact.artifact_type == output_type,
                     Artifact.trashed_at.is_(None),
                     Artifact.purged_at.is_(None),
                     Artifact.purge_run_id.is_(None),
                 )
                 .order_by(Artifact.created_at, Artifact.id)
             )
-            result = {"steps": [], "artifacts": [artifact_dict(item) for item in imported]}
+            result = {"steps": [], "artifacts": [artifact_dict(item) for item in outputs]}
         if step["tool"] == "studio.produce":
             from app.serialize import artifact_dict
-            from app.studio_assistant import final_output
+            from app.studio_assistant import available_final_output, recorded_final_output
 
-            output = final_output(session, anchor) if anchor.status == "succeeded" else None
+            if anchor.parent_run_id != root.id or anchor.task_id != root.task_id:
+                raise ValueError("Studio observation requires its composed tool")
+            recorded = (
+                recorded_final_output(session, anchor) if anchor.status in {"succeeded", "canceled"} else None
+            )
+            output = available_final_output(session, recorded)
+            revision_id = anchor.metadata_json.get("controller_tool_result", {}).get("revision_id")
+            if recorded is not None and anchor.status == "canceled":
+                revision_id = session.get(Run, recorded.run_id).parameters["studio_revision_id"]
+                completed_studio_steps[step["index"]] = {
+                    "outcome_index": anchor.parameters["outcome_index"],
+                    "artifact_id": recorded.id,
+                }
             result = {
                 "steps": [],
                 "artifacts": [artifact_dict(output)] if output is not None else [],
                 "studio_material_id": anchor.metadata_json.get("studio_material_id"),
-                "studio_revision_id": anchor.metadata_json.get("controller_tool_result", {}).get(
-                    "revision_id"
-                ),
+                "studio_revision_id": revision_id,
             }
         for artifact in result.get("artifacts", []):
             if artifact["id"] not in seen:
@@ -779,6 +960,8 @@ def controller_results(session, root):
             if any(row.status != "succeeded" for row in rows)
             else "succeeded"
         )
+        if step["index"] in completed_studio_steps:
+            status = "succeeded"
         data = anchor.metadata_json.get("controller_tool_result") or {}
         links = (
             data.get("sources", [])
@@ -811,14 +994,17 @@ def controller_results(session, root):
                 ),
             }
         )
-    return {
-        "controller_steps": entries,
-        "steps": [],
-        "artifacts": artifacts,
-        "task_status": root.status,
-        "controller_outcomes": root.metadata_json.get("controller_outcomes", []),
-        "controller_root_id": root.id,
-    }
+    return (
+        {
+            "controller_steps": entries,
+            "steps": [],
+            "artifacts": artifacts,
+            "task_status": root.status,
+            "controller_outcomes": root.metadata_json.get("controller_outcomes", []),
+            "controller_root_id": root.id,
+        },
+        completed_studio_steps,
+    )
 
 
 class AssistantToolSetupExecutor:
@@ -835,8 +1021,33 @@ class AssistantToolSetupExecutor:
         root = session.get(Run, run.parameters["controller_parent_id"])
         transition(session, run, RunStatus.PREPARING, event_type="executor.preparing")
         transition(session, run, RunStatus.RUNNING, event_type="executor.started")
+        if not controller_reply_sources_visible(session, root):
+            mark_failed(session, run, "ProviderError", REPLY_SOURCE_UNAVAILABLE)
+            return "done"
         session.commit()
         params = dict(run.parameters)
+        if "score_mix" in params:
+            from app.effects_mix import publish_score
+            from app.permissions import require
+            from app.timelines import capabilities
+
+            require(run.effective_permissions, "filesystem_read")
+            require(run.effective_permissions, "workspace_write")
+            profile = capabilities()
+            lock_task(session, run.task)
+            session.refresh(run)
+            if run.status in TERMINAL:
+                return "done"
+            if run.task.metadata_json.get("stop_requested_at") or run.status == "cancel_requested":
+                if run.status != "cancel_requested":
+                    transition(session, run, RunStatus.CANCEL_REQUESTED, event_type="run.cancel_requested")
+                transition(session, run, RunStatus.CANCELED, event_type="run.canceled")
+                return "done"
+            verify_wrapper(session, run)
+            child = publish_score(session, run, profile)
+            run.metadata_json = {**run.metadata_json, "child_run_id": child.id}
+            transition(session, run, RunStatus.SUCCEEDED, event_type="run.completed")
+            return "done"
         values = {key: value for key, value in params.items() if key in MessageBody.model_fields}
         body = MessageBody.model_validate(values)
         user = Message(
@@ -915,6 +1126,40 @@ class AssistantToolSetupExecutor:
         return "done"
 
 
+def finish_stopped_studio(session, run, steps, replied):
+    observations = [step["observation"] for step in steps if step.get("observation")]
+    stopped = stopped_studio_outcomes(observations)
+    if not stopped:
+        return False
+    pending = missing_outcomes(observations, run.metadata_json["controller_outcomes"])
+    if not pending or any(item.get("outcome_index") not in stopped for item in pending):
+        return False
+    stops = [stopped[item["outcome_index"]] for item in pending]
+    interrupted = next((stop for stop in stops if stop["status"] == "interrupted"), None)
+    message = message_for(session, run)
+    if not replied:
+        message.content = (
+            "The Studio production was stopped. AI Station could not confirm cleanup."
+            if interrupted
+            else "The Studio production was canceled."
+        )
+    message.metadata_json = {**message.metadata_json, "partial": False, "routing_only": False}
+    run.metadata_json = {
+        **run.metadata_json,
+        "controller_phase": "finished",
+        "controller_outcome": "replied" if replied else "studio_stopped",
+    }
+    if interrupted:
+        run.metadata_json = {**run.metadata_json, "controller_studio_stop_run_id": interrupted["run_id"]}
+        run.error_type = "Interrupted"
+        run.error_message = "AI Station could not confirm cleanup of the stopped Studio production."
+        transition(session, run, RunStatus.INTERRUPTED, event_type="run.interrupted")
+    else:
+        transition(session, run, RunStatus.CANCEL_REQUESTED, event_type="run.cancel_requested")
+        transition(session, run, RunStatus.CANCELED, event_type="run.canceled")
+    return True
+
+
 class AssistantControllerExecutor:
     name = "assistant_controller"
 
@@ -931,18 +1176,55 @@ class AssistantControllerExecutor:
 
         if utcnow() >= datetime.fromisoformat(run.parameters["execution_deadline_at"]):
             raise ValueError("Controller runtime budget exhausted; completed results are preserved")
+        from app.studio_assistant import recover_studio_stops
+
+        pending_stop, restored_stop = recover_studio_stops(session, run)
+        if pending_stop:
+            wait_for(session, run, pending_stop)
+            return "waiting"
         state = run.metadata_json
         if state["controller_phase"] == "decision":
             decision = session.get(Run, state["decision_run_id"])
-            if decision is None or decision.parent_run_id != run.id or decision.status != "succeeded":
+            valid_decision = (
+                decision is not None
+                and decision.parent_run_id == run.id
+                and decision.task_id == run.task_id
+                and decision.owner_id == run.owner_id
+                and decision.conversation_id == run.conversation_id
+                and decision.executor_type == "assistant_decision"
+            )
+            if restored_stop and valid_decision and decision.status in TERMINAL:
+                # The saved decision predates the restored outcome. Keep its Run
+                # in history and make any remaining choices from current state.
+                if finish_stopped_studio(session, run, state["controller_steps"], replied=False):
+                    return "done"
+                decision_run(session, run, replaces=decision.id)
+                return "waiting"
+            if not valid_decision or decision.status != "succeeded":
                 detail = (
                     decision.error_message[:400]
-                    if decision and decision.parent_run_id == run.id and decision.owner_id == run.owner_id
+                    if valid_decision
                     else "The decision has no valid completed result"
                 )
                 raise ValueError(
                     "Controller decision failed: " + detail + ". Completed results remain available"
                 )
+            observations = decision.parameters.get("decision_context", {}).get("observations", [])
+            if run.parameters.get("mcp_capabilities") is not None:
+                if not controller_reply_sources_visible(session, run):
+                    mark_failed(session, run, "ProviderError", REPLY_SOURCE_UNAVAILABLE)
+                    return "done"
+                withdrawn = withdrawn_observations(session, run, state.get("controller_steps", []))
+                queued = decision.parameters.get("decision_context", {})
+                if any(
+                    item["index"] in withdrawn and item["status"] != "unavailable" for item in observations
+                ) or any(
+                    entries != queued.get(key, type(entries)())
+                    for key, entries in decision_saved_sources(session, run, queued=queued).items()
+                ):
+                    # An authorized planner may have already used the now-withdrawn text.
+                    decision_run(session, run, replaces=decision.id)
+                    return "done"
             value = Decision.model_validate(decision.metadata_json["decision"])
             if not state.get("controller_outcomes") and value.outcomes:
                 state = {**state, "controller_outcomes": [outcome.model_dump() for outcome in value.outcomes]}
@@ -953,6 +1235,23 @@ class AssistantControllerExecutor:
                 response = message_for(session, run)
                 response.content = value.response
                 response.metadata_json = {**response.metadata_json, "partial": False, "routing_only": False}
+                if run.parameters.get("mcp_capabilities") is not None:
+                    included = {item["index"] for item in observations if item["status"] != "unavailable"}
+                    inherited = merged_reply_sources(
+                        [
+                            response.metadata_json,
+                            *(
+                                step["observation"]
+                                for step in state.get("controller_steps", [])
+                                if step["index"] in included and step.get("observation")
+                            ),
+                        ]
+                    )
+                    if inherited:
+                        response.metadata_json = {
+                            **response.metadata_json,
+                            "inherited_reply_sources": inherited,
+                        }
                 memory = decision.parameters.get("decision_context", {}).get("saved_user_context")
                 if memory:
                     response.metadata_json = {**response.metadata_json, "personal_memory": memory}
@@ -967,7 +1266,7 @@ class AssistantControllerExecutor:
         if state["controller_phase"] == "tool":
             steps = list(state["controller_steps"])
             step = dict(steps[-1])
-            active, result = observation(session, run, step)
+            active, result, blocking_edit = observation(session, run, step)
             if active:
                 wait_for(session, run, active)
                 return "waiting"
@@ -980,18 +1279,14 @@ class AssistantControllerExecutor:
                 "assistant.tool.observed",
                 {"index": step["index"], "tool": step["tool"], "status": result["status"]},
             )
-            failed_edits = [
-                item
-                for item in subtree(session, run, step["run_id"])
-                if item.executor_type == "image_edit" and item.status == "failed"
-            ]
-            if failed_edits:
+            if blocking_edit is not None:
                 message = message_for(session, run)
-                message.content = failed_edits[0].error_message
+                message.content = blocking_edit.error_message
                 message.metadata_json = {**message.metadata_json, "partial": False, "routing_only": False}
                 mark_failed(session, run, "ImageEditNotVerified", message.content)
                 return "done"
-            if step["tool"] == "chat.reply" and result["status"] == "succeeded":
+            replied = step["tool"] == "chat.reply" and result["status"] == "succeeded"
+            if replied:
                 message = message_for(session, run)
                 message.content = "Completed." if len(steps) > 1 else ""
                 message.metadata_json = {
@@ -1014,6 +1309,9 @@ class AssistantControllerExecutor:
                     "controller_phase": "finished",
                     "controller_outcome": "replied",
                 }
+            if finish_stopped_studio(session, run, steps, replied):
+                return "done"
+            if replied:
                 transition(session, run, RunStatus.SUCCEEDED, event_type="run.completed")
                 return "done"
         if len(run.metadata_json["controller_steps"]) >= MAX_STEPS:

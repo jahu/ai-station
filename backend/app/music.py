@@ -19,7 +19,7 @@ from app.db import session_scope, utcnow
 from app.host_media_executor import HostMediaExecutor
 from app.media_translation_text import TranslationOptions
 from app.models import Run, Task
-from app.music_schema import MusicSettings
+from app.music_schema import MAX_DURATION_SECONDS, MIN_DURATION_SECONDS, MusicSettings
 from app.paths import safe_join
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
 from app.runs import create_run, run_dict
@@ -85,6 +85,28 @@ def generate(body: MusicRequest, session: DB):
     return run_dict(run)
 
 
+def validate_music_profile(ready, *, gpu="auto", duration_seconds=MIN_DURATION_SECONDS):
+    reject_checking(ready, "audio.music")
+    if not ready.get("available") or ready.get("profile_sha256") != PROFILE_SHA256:
+        raise HTTPException(409, ready.get("reason", "The approved local music preset is unavailable"))
+    managed = ready.get("configuration_source") == "managed"
+    eligible = ready.get("eligible_gpu_indices", [])
+    if managed and (
+        not ready.get("runtime_manifest_sha256")
+        or not isinstance(eligible, list)
+        or not eligible
+        or any(type(i) is not int or i < 0 for i in eligible)
+    ):
+        raise HTTPException(409, "The managed music profile needs its frozen runtime and eligible GPUs")
+    if managed and gpu != "auto" and int(gpu) not in eligible:
+        raise HTTPException(422, "Choose a GPU compatible with the prepared music profile")
+    maximum = ready.get("max_seconds")
+    limit = min(MAX_DURATION_SECONDS, maximum) if type(maximum) is int else 0
+    if not MIN_DURATION_SECONDS <= duration_seconds <= limit:
+        raise HTTPException(422, "Duration exceeds this music runtime's supported limit")
+    return managed, eligible, limit
+
+
 def create_music_run(session, body, *, task=None, parent_run_id=None, observed_profile=None):
     prior = existing(session, body, task)
     if prior is not None:
@@ -96,22 +118,7 @@ def create_music_run(session, body, *, task=None, parent_run_id=None, observed_p
         if body.model_id
         else (capabilities() if observed_profile is None else observed_profile)
     )
-    reject_checking(ready, "audio.music")
-    if not ready.get("available") or ready.get("profile_sha256") != PROFILE_SHA256:
-        raise HTTPException(409, ready.get("reason", "The approved local music preset is unavailable"))
-    managed = ready.get("configuration_source") == "managed"
-    eligible = ready.get("eligible_gpu_indices", [])
-    if managed and (
-        not ready.get("runtime_manifest_sha256")
-        or not eligible
-        or any(type(i) is not int or i < 0 for i in eligible)
-    ):
-        raise HTTPException(409, "The managed music profile needs its frozen runtime and eligible GPUs")
-    if managed and body.gpu != "auto" and int(body.gpu) not in eligible:
-        raise HTTPException(422, "Choose a GPU compatible with the prepared music profile")
-    maximum = ready.get("max_seconds", 0)
-    if type(maximum) is not int or not 10 <= body.duration_seconds <= min(600, maximum):
-        raise HTTPException(422, "Duration exceeds this music runtime's supported limit")
+    managed, eligible, _ = validate_music_profile(ready, gpu=body.gpu, duration_seconds=body.duration_seconds)
     if task is None:
         task = Task(
             id=str(body.client_request_id),

@@ -31,7 +31,7 @@ from app.image_edit_contract import (
     ReviewConsistency,
     SourceInspection,
 )
-from app.image_models import choice, defaults, frozen_model, resolve_request
+from app.image_models import choice, defaults, frozen_model, resolve_request, same_model
 from app.image_schema import ImageRequest
 from app.models import Artifact, Run
 from app.permissions import permissions_for, require
@@ -45,6 +45,7 @@ from app.vision_inputs import freeze, verify
 
 NAME = "image_edit"
 REASON = "image_edit_reason"
+UNPUBLISHED_REVIEW_STATES = ("pending", "rejected")
 
 
 def checked_sources(session, snapshots):
@@ -54,7 +55,7 @@ def checked_sources(session, snapshots):
         verify(session, snapshots[offset : offset + 4], read_bytes=True)
 
 
-def enqueue_edit(session, body, *, task=None, parent_run_id=None):
+def enqueue_edit(session, body, *, task=None, parent_run_id=None, frozen_mode=None):
     """No provider or native execution in the request transaction."""
     if body.translation and body.translation.review:
         raise HTTPException(
@@ -92,7 +93,7 @@ def enqueue_edit(session, body, *, task=None, parent_run_id=None):
             raise HTTPException(409, "Image defaults changed; refresh before editing")
         identifier = suggested["choice"]["id"]
     model = choice(session, identifier)
-    mode = "recompose" if "recompose" in model["modes"] else "img2img"
+    mode = frozen_mode or ("recompose" if "recompose" in model["modes"] else "img2img")
     if len(ids) > model["maximum_references"] or mode == "img2img" and len(ids) != 1:
         raise HTTPException(422, "The selected model cannot use this many edit references")
     instruction = body.edit_prompt or body.prompt
@@ -319,7 +320,7 @@ class ImageEditExecutor:
         sources = root.parameters["source_inputs"]
         checked_sources(session, sources)
         _, binding = frozen_model(session, root.parameters["selected_model"], root.parameters["mode"])
-        if binding != root.parameters["frozen_model"]:
+        if not same_model(binding, root.parameters["frozen_model"]):
             raise ValueError("The selected edit model changed; review its selection")
         state = dict(root.metadata_json)
         if "inspect_runs" not in state:
@@ -878,8 +879,13 @@ def published_artifacts(artifacts):
     return [
         row
         for row in artifacts
-        if (row.metadata_json.get("image_edit_review") or {}).get("status") not in {"pending", "rejected"}
+        if (row.metadata_json.get("image_edit_review") or {}).get("status") not in UNPUBLISHED_REVIEW_STATES
     ]
+
+
+def published_artifact_filter():
+    state = Artifact.metadata_json["image_edit_review"]["status"].as_string()
+    return state.is_(None) | state.not_in(UNPUBLISHED_REVIEW_STATES)
 
 
 def recover_control(session, run):
@@ -942,7 +948,7 @@ def retry_edit(session, original, body):
         raise HTTPException(409, "The earlier image process needs ownership inspection before retrying")
     checked_sources(session, original.parameters["source_inputs"])
     _, binding = frozen_model(session, original.parameters["selected_model"], original.parameters["mode"])
-    if binding != original.parameters["frozen_model"]:
+    if not same_model(binding, original.parameters["frozen_model"]):
         raise HTTPException(409, "The selected edit model changed; start a new Edit")
     task = task_for_retry(session, original, "reuse")
     values = {k: v for k, v in original.parameters.items() if k in ImageRequest.model_fields}
@@ -952,6 +958,7 @@ def retry_edit(session, original, body):
         ImageRequest(**values),
         task=task,
         parent_run_id=original.id if task.id == original.task_id else None,
+        frozen_mode=original.parameters["mode"],
     )
     retry.parameters = {
         **retry.parameters,

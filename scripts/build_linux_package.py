@@ -40,6 +40,7 @@ SOURCE = (
     "scripts/desktop_update_recovery.py",
     "scripts/desktop_upgrade_image.py",
     "scripts/desktop_bridge.py",
+    "scripts/mcp_artifact_download.py",
     "scripts/macos_transport_probe.py",
     "scripts/macos_desktop_docker.py",
     "scripts/macos_database_storage.py",
@@ -135,7 +136,9 @@ def release_source(version, head):
         raise ValueError("Stable packaging requires the same clean reviewed source throughout the build")
 
 
-def bundle_identity(files, head, patch, *, windows_gpu=False, linux_gpu=False, release_version=None):
+def bundle_identity(
+    files, head, patch, *, windows_gpu=False, linux_gpu=False, release_version=None, preview_image_id=None
+):
     fields = {"files": files, "head": head, "patch": hashlib.sha256(patch).hexdigest()}
     # Linux and Windows may carry identical offline files but grant different
     # installer actions. Freeze those choices too; keep legacy defaults intact.
@@ -146,6 +149,8 @@ def bundle_identity(files, head, patch, *, windows_gpu=False, linux_gpu=False, r
         }
     if release_version is not None:
         fields["release_version"] = release_version
+    if preview_image_id is not None:
+        fields["preview_image_id"] = preview_image_id
     return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
 
 
@@ -197,10 +202,6 @@ def build(
         shutil.copy2(ROOT / "packaging/linux/requirements.lock", bundle / "native-requirements.lock")
         files = file_manifest(bundle)
         patch = subprocess.check_output(["git", "diff", "HEAD"], cwd=ROOT)
-        identity = bundle_identity(
-            files, head, patch, windows_gpu=windows_gpu, linux_gpu=linux_gpu, release_version=release_version
-        )
-        image_tag = "ai-station:desktop-" + identity[:16]
         archive = python_tar or stage / "python.tar.gz"
         python_archive(archive)
         with tarfile.open(archive) as source:
@@ -251,10 +252,33 @@ def build(
             "import ssl,venv,av,numpy,httpx,dotenv; from ai_station_runner.app import app; assert app",
             env=env,
         )
-        run("docker", "build", "-t", image_tag, str(ROOT))
+        preview_image_id = None
+        if dirty:
+            # A private preview can ship untracked control-plane source that Git diff omits.
+            iidfile = stage / "control-plane.iid"
+            run("docker", "build", "--iidfile", str(iidfile), str(ROOT))
+            preview_image_id = iidfile.read_text().strip()
+            if not re.fullmatch(r"sha256:[a-f0-9]{64}", preview_image_id):
+                raise ValueError("Docker returned an invalid preview image identity")
+        identity = bundle_identity(
+            files,
+            head,
+            patch,
+            windows_gpu=windows_gpu,
+            linux_gpu=linux_gpu,
+            release_version=release_version,
+            preview_image_id=preview_image_id,
+        )
+        image_tag = "ai-station:desktop-" + identity[:16]
+        if preview_image_id is None:
+            run("docker", "build", "-t", image_tag, str(ROOT))
+        else:
+            run("docker", "tag", preview_image_id, image_tag)
         image_id = subprocess.check_output(
             ["docker", "image", "inspect", image_tag, "--format", "{{.Id}}"], text=True
         ).strip()
+        if preview_image_id is not None and image_id != preview_image_id:
+            raise ValueError("The preview tag does not identify the built image")
         run("docker", "save", "--output", str(bundle / "control-plane.tar"), image_tag)
         (bundle / "station").write_text(
             '#!/bin/sh\nstation_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\n'

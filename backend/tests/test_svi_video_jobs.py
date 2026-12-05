@@ -22,6 +22,8 @@ from app.svi_executor import GEOMETRY, NAME, PROFILE, RAM_MIB
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy import select
+from test_svi_models import install
+from test_svi_models import prepared as prepared
 from test_svi_worker import FakeNative
 
 
@@ -100,7 +102,7 @@ def bridge(monkeypatch, request):
                 base.with_suffix(".json").write_text(json.dumps(report))
                 return result
             assert (method, path) == ("POST", "/v1/runs/media-compose")
-            assert payload["managed_runtime"] == runtime and payload["fps"] == 15
+            assert payload["managed_runtime"] == profile["managed_runtime"] and payload["fps"] == 15
             rid = payload["run_id"]
             output = root / f"artifacts/{rid[:2]}/{rid[2:4]}/{rid}.mp4"
             output.parent.mkdir(parents=True, exist_ok=True)
@@ -150,6 +152,38 @@ def bridge(monkeypatch, request):
         session.commit()
         identity = image.id
     return SimpleNamespace(fake=fake, profile=profile, source=identity)
+
+
+@pytest.fixture
+def portrait_model(bridge, prepared, session, monkeypatch):
+    from app.runner_client import RunnerClient, RunnerUnavailable
+
+    definition, installed = install(session, prepared)
+    session.commit()
+    bridge.profile.update(
+        managed_runtime=installed["managed_runtime"],
+        generation_profiles=[{"id": "portrait", "width": 480, "height": 832}],
+    )
+    probes = []
+
+    def observe(_runner, method, endpoint, payload=None):
+        if (method, endpoint) != ("POST", "/v1/video/svi/model-capabilities"):
+            raise RunnerUnavailable("Only the typed model check is available in this fixture")
+        assert payload["managed_runtime"] == installed["managed_runtime"]
+        profile = payload.get("generation_profile", "landscape")
+        probes.append(profile)
+        if profile == "portrait":
+            return bridge.profile
+        return {"available": False, "reason": "This fixture qualifies portrait only"}
+
+    def default_capabilities():
+        probes.append("default")
+        return {"available": False}
+
+    monkeypatch.setattr(RunnerClient, "request", observe)
+    monkeypatch.setattr(video, "capabilities", default_capabilities)
+    monkeypatch.setattr(media_jobs, "capabilities", default_capabilities)
+    return SimpleNamespace(id=definition.id, probes=probes)
 
 
 def work():
@@ -548,14 +582,20 @@ def test_studio_portrait_requests_the_admitted_profile_and_preserves_film_geomet
 
 @pytest.mark.parametrize("bridge", ["portrait"], indirect=True)
 @pytest.mark.parametrize("long", [False, True])
-def test_qualified_portrait_public_request_keeps_native_geometry_and_exact_film_timing(bridge, long):
+@pytest.mark.parametrize("registered", [False, True], ids=["default-runtime", "registered-model"])
+def test_qualified_portrait_public_request_keeps_native_geometry_and_exact_film_timing(
+    bridge, long, registered, request
+):
+    model = request.getfixturevalue("portrait_model") if registered else None
     with TestClient(app) as api:
-        request = body(bridge.source, width=480, height=832)
+        settings = body(bridge.source, width=480, height=832)
+        if model:
+            settings["model_id"] = model.id
         if not long:
-            request.pop("duration_seconds")
-            request.pop("client_request_id")
-            request["frames"] = 81
-        created = api.post("/api/media/jobs/video" if long else "/api/video/runs", json=request)
+            settings.pop("duration_seconds")
+            settings.pop("client_request_id")
+            settings["frames"] = 81
+        created = api.post("/api/media/jobs/video" if long else "/api/video/runs", json=settings)
         assert created.status_code == 202, created.text
         for _ in range(3 if long else 1):
             assert work()
@@ -584,5 +624,86 @@ def test_qualified_portrait_public_request_keeps_native_geometry_and_exact_film_
             assert all((frame.width, frame.height) == (480, 832) for frame in frames)
             assert float(frames[-1].time) == pytest.approx((len(frames) - 1) / 15)
         assert all(start["generation_profile"] == "portrait" for start in bridge.fake.starts)
+        if model:
+            assert model.probes == ["portrait"]
         if long:
             assert bridge.fake.starts[1]["previous_motion"] is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bridge", ["portrait"], indirect=True)
+async def test_mcp_reconnect_recovers_registered_portrait_film_after_browser_resume(bridge, portrait_model):
+    pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
+    from contextlib import asynccontextmanager
+    from io import BytesIO
+
+    import httpx2
+    from app.models import McpOperation
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+    from test_mcp_credentials import PASSWORD, SETTINGS, browser, issue
+
+    client = browser()
+    client.put("/api/operator-auth", json={"password": PASSWORD}).raise_for_status()
+    client.put(SETTINGS, json={"enabled": True}).raise_for_status()
+    grant = issue(client, profile="custom", capabilities=["artifacts", "video"])
+
+    @asynccontextmanager
+    async def connected():
+        async with (
+            httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app), headers={"Authorization": f"Bearer {grant['token']}"}
+            ) as http,
+            streamable_http_client("http://127.0.0.1:8765/mcp", http_client=http) as (read, write),
+            ClientSession(read, write, read_timeout_seconds=10) as sdk,
+        ):
+            await sdk.initialize()
+            yield sdk, http
+
+    args = body(bridge.source, model_id=portrait_model.id, width=480, height=832)
+    args["idempotency_key"] = args.pop("client_request_id")
+    async with app.router.lifespan_context(app), connected() as (sdk, _):
+        accepted = await sdk.call_tool("animate_image", args)
+        assert not accepted.is_error, accepted.structured_content
+        initial = accepted.structured_content
+        operation = {"operation_id": initial["operation_id"]}
+        first_plan = selected(initial["task_id"])
+        assert work() == first_plan["segment_run_ids"][0]
+        stopped = (await sdk.call_tool("cancel", operation)).structured_content
+        assert stopped["status"] == "canceled" and stopped["terminal"]
+
+    async with app.router.lifespan_context(app), connected() as (sdk, http):
+        assert (await sdk.call_tool("get_status", operation)).structured_content == stopped
+        response = client.post(
+            f"/api/media/jobs/{initial['task_id']}/resume",
+            json={"client_request_id": str(uuid4()), "expected_revision": 1},
+        )
+        assert response.status_code == 202, response.text
+        resumed = selected(initial["task_id"])
+        old_first, old_second = first_plan["segment_run_ids"]
+        first, second = resumed["segment_run_ids"]
+        assert first == old_first and second != old_second
+        queued = (await sdk.call_tool("get_status", operation)).structured_content
+        assert queued["status"] == "queued" and not queued["terminal"]
+        [progress] = queued["media_jobs"]
+        assert progress["revision"] == 2 and progress["completed_segments"] == 1
+        assert (await sdk.call_tool("animate_image", args)).structured_content == queued
+        assert work() == second
+        assert work() == resumed["compose_run_id"]
+        final = (await sdk.call_tool("get_status", operation)).structured_content
+        assert final["status"] == "succeeded" and final["terminal"]
+        [progress] = final["media_jobs"]
+        artifact = next(item for item in final["artifacts"] if item["id"] == progress["final_artifact_id"])
+        content = (await http.get(artifact["download_url"])).raise_for_status().content
+        assert hashlib.sha256(content).hexdigest() == artifact["sha256"]
+        with av.open(BytesIO(content)) as film:
+            frames = list(film.decode(video=0))
+            assert len(frames) == 150
+            assert all((frame.width, frame.height) == (480, 832) for frame in frames)
+
+    assert portrait_model.probes == ["portrait", "portrait"]
+    assert [start["run_id"] for start in bridge.fake.starts] == [first, second]
+    assert bridge.fake.starts[1]["previous_motion"] is not None
+    with session_factory()() as db:
+        [receipt] = db.scalars(select(McpOperation)).all()
+        assert receipt.id == operation["operation_id"] and receipt.run_id == first_plan["compose_run_id"]

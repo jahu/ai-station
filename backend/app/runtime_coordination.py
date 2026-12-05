@@ -3,17 +3,23 @@
 from copy import deepcopy
 from datetime import datetime, timedelta
 
-from sqlalchemy import and_, inspect, literal, or_, select, update
+from sqlalchemy import and_, func, inspect, literal, or_, select, update
 
 from app.data_access import ScopedSession
 from app.models import Run
 from app.state import TERMINAL
+
+SHARED_STARTUP_RESOURCE_OBSERVED_AT = "shared_startup_resource_observed_at"
 
 
 def runtime_ready_condition(now):
     """A private readiness waiter yields its worker between observations."""
     until = Run.metadata_json["runtime_wait_until"].as_string()
     return or_(Run.executor_type != "llama_wait", until.is_(None), until <= now.isoformat())
+
+
+def managed_startup_waiting_for_resources():
+    return and_(Run.status == "queued", func.json_type(Run.metadata_json, "$.resource_wait") == "object")
 
 
 def wait_for_runtime(session, consumer, instance, *, target="ready"):
@@ -129,11 +135,19 @@ class LlamaWaitExecutor:
             return "done"
         transition(session, run, RunStatus.INTERRUPTED, event_type="runtime.waiting")
         transition(session, run, RunStatus.QUEUED, event_type="run.requeued")
-        run.metadata_json = {
-            **run.metadata_json,
-            "runtime_wait_until": (utcnow() + timedelta(seconds=2)).isoformat(),
+        now = utcnow()
+        metadata = {
+            key: value
+            for key, value in run.metadata_json.items()
+            if key != SHARED_STARTUP_RESOURCE_OBSERVED_AT
         }
-        run.queued_at = utcnow()
+        if target == "ready" and facts["waiting_for_resources"]:
+            metadata[SHARED_STARTUP_RESOURCE_OBSERVED_AT] = now.isoformat()
+        run.metadata_json = {
+            **metadata,
+            "runtime_wait_until": (now + timedelta(seconds=2)).isoformat(),
+        }
+        run.queued_at = now
         run.finished_at = None
         run.worker_id = None
         run.lease_expires_at = None
@@ -288,7 +302,7 @@ def account_runtime_observation(session, value):
 
 
 def runtime_load_facts(session, instance):
-    """Project only immutable model source, status and startup time.
+    """Project model source and bounded machine facts for shared startup.
 
     A shared model can have a private initiating Run. Its complete Run, prompt,
     user, Task and events never cross this infrastructure boundary.
@@ -300,6 +314,7 @@ def runtime_load_facts(session, instance):
     fields = [
         Run.created_at,
         Run.status,
+        managed_startup_waiting_for_resources().label("waiting_for_resources"),
         Run.metadata_json["shared_model_retained"].as_boolean().label("retained"),
         Run.parameters["app_owned"].as_boolean().label("app_owned"),
         Run.parameters["mtime"].as_float().label("bundle_primary_mtime"),
@@ -376,6 +391,7 @@ def runtime_load_facts(session, instance):
     return {
         "created_at": result["created_at"],
         "status": result["status"],
+        "waiting_for_resources": result["waiting_for_resources"] is True,
         "source": source,
         "gpus": result["gpus"],
         "retained": retained,

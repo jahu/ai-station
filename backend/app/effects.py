@@ -138,24 +138,27 @@ def available_profile(ready):
     )
 
 
-def create_effects_run(session, body, *, task=None, parent_run_id=None, observed_profile=None):
-    ready = capabilities() if observed_profile is None else observed_profile
+def validate_effects_profile(ready, *, gpu="auto"):
     if not available_profile(ready):
         raise HTTPException(
             409, ready.get("reason", "Sound effects is not configured or still being verified")
         )
-    managed = {}
-    if ready.get("environment_id"):
-        eligible = ready.get("eligible_gpu_indices")
-        if (
-            not isinstance(eligible, list)
-            or not eligible
-            or any(type(i) is not int or i < 0 for i in eligible)
-        ):
-            raise HTTPException(409, "The managed sound profile requires compatible GPU observations")
-        if body.gpu != "auto" and int(body.gpu) not in eligible:
-            raise HTTPException(422, "Choose a GPU compatible with the installed sound profile")
-        managed = {"environment_id": ready["environment_id"], "managed_effects_gpu_indices": list(eligible)}
+    revisions = (ready.get(key) for key in ("model", "model_revision", "source_revision"))
+    if any(not isinstance(value, str) or not value.strip() for value in revisions):
+        raise HTTPException(409, "The sound profile requires model and source revision information")
+    if not ready.get("environment_id"):
+        return {}
+    eligible = ready.get("eligible_gpu_indices")
+    if not isinstance(eligible, list) or not eligible or any(type(i) is not int or i < 0 for i in eligible):
+        raise HTTPException(409, "The managed sound profile requires compatible GPU observations")
+    if gpu != "auto" and int(gpu) not in eligible:
+        raise HTTPException(422, "Choose a GPU compatible with the installed sound profile")
+    return {"environment_id": ready["environment_id"], "managed_effects_gpu_indices": list(eligible)}
+
+
+def create_effects_run(session, body, *, task=None, parent_run_id=None, observed_profile=None):
+    ready = capabilities() if observed_profile is None else observed_profile
+    managed = validate_effects_profile(ready, gpu=body.gpu)
     try:
         video = video_snapshot(session, body.video_artifact_id)
         if any(cue.end_frame > video["frames"] for cue in body.cues):

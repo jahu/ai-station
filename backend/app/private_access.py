@@ -16,6 +16,21 @@ PRIVATE_NETWORKS = tuple(
     )
 )
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "testserver"}
+DEFAULT_PORT_SUFFIX = {"http": ":80", "https": ":443"}
+
+
+def canonical_origin(value: str) -> str:
+    """Compare HTTP origins by hostname case and their scheme's default port."""
+    scheme, _, authority = value.partition("://")
+    suffix = DEFAULT_PORT_SUFFIX.get(scheme)
+    if suffix and authority.isascii():
+        return f"{scheme}://{authority.lower().removesuffix(suffix)}"
+    return value
+
+
+def _matches_authority(origin: str, authority: str) -> bool:
+    scheme, _, _ = origin.partition("://")
+    return canonical_origin(f"{scheme}://{authority}") == canonical_origin(origin)
 
 
 def private_ipv4(value: str) -> bool:
@@ -90,7 +105,7 @@ def valid_host(authority: str) -> bool:
             return False
         if parsed.hostname in LOCAL_HOSTS:
             return True
-        return any(urlsplit(origin).netloc == authority for origin in access_origins())
+        return any(_matches_authority(origin, authority) for origin in access_origins())
     except ValueError:
         return False
 
@@ -108,13 +123,13 @@ def valid_origin(origin: str) -> bool:
             and not parsed.query
             and not parsed.fragment
         )
-        return local or origin in access_origins()
+        return local or canonical_origin(origin) in {canonical_origin(value) for value in access_origins()}
     except ValueError:
         return False
 
 
 def secure_cookie(authority: str, session=None) -> bool:
     return any(
-        urlsplit(origin).netloc == authority and origin.startswith("https://")
+        origin.startswith("https://") and _matches_authority(origin, authority)
         for origin in access_origins(session)
     )

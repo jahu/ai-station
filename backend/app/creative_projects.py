@@ -133,12 +133,18 @@ def apply(row, body):
 
 @router.post("", status_code=201)
 def create(body: Definition, session: DB):
+    row = create_project_record(session, body)
+    session.commit()
+    return project_dict(row)
+
+
+def create_project_record(session, body):
     validate_logo(session, body)
     row = CreativeProject()
     apply(row, body)
     session.add(row)
-    session.commit()
-    return project_dict(row)
+    session.flush()
+    return row
 
 
 @router.get("")

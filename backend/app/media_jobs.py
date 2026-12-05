@@ -16,7 +16,7 @@ from app.db import session_scope, utcnow
 from app.dependencies import depend_on
 from app.generation_progress import active_progress
 from app.host_media_executor import HostMediaExecutor
-from app.media_plan import duration_frames, timeline
+from app.media_plan import MAX_MEDIA_REVISIONS, duration_frames, timeline
 from app.models import Artifact, Run, Task
 from app.paths import safe_join
 from app.resources import RESOURCE_WAIT_KEY, latest_resource_wait
@@ -450,15 +450,21 @@ def scene_progress(plan, stages):
             if states & {"running", "preparing", "claimed"}
             else "queued"
         )
-        result.append(
-            {
-                **scene,
-                "index": index,
-                "status": status,
-                "completed_segments": sum(r.status == "succeeded" for r in selected),
-                "total_segments": len(selected),
-            }
-        )
+        item = {
+            **scene,
+            "index": index,
+            "status": status,
+            "completed_segments": sum(r.status == "succeeded" for r in selected),
+            "total_segments": len(selected),
+        }
+        if failure := next(
+            (r for r in selected if r.status == "interrupted" or (r.status == "failed" and r.error_type)),
+            None,
+        ):
+            item["failed_run_id"] = failure.id
+        if wait := latest_resource_wait(selected):
+            item["resource_wait"] = wait
+        result.append(item)
     return result
 
 
@@ -466,7 +472,11 @@ def scene_progress(plan, stages):
 def generate(body: LongVideoRequest, session: DB):
     from app.video_models import profile_for
 
-    profile = profile_for(session, body.model_id) if body.model_id else capabilities()
+    profile = (
+        profile_for(session, body.model_id, requested_geometry=(body.width, body.height))
+        if body.model_id
+        else capabilities()
+    )
     if not profile.get("available"):
         raise HTTPException(409, "Configure the existing local Wan runtime")
     result = publish_video(session, body, observed_profile=profile)
@@ -629,7 +639,7 @@ class CompositionExecutor(HostMediaExecutor):
 class ResumeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     client_request_id: UUID
-    expected_revision: StrictInt = Field(ge=1, le=20)
+    expected_revision: StrictInt = Field(ge=1, le=MAX_MEDIA_REVISIONS)
     translation: Literal["reuse", "retry", "original"] = "reuse"
 
 
@@ -655,7 +665,7 @@ def resume(task_id: UUID, body: ResumeRequest, session: DB):
     view = job_view(session, task)
     if plan["revision"] != body.expected_revision:
         raise HTTPException(409, "Media plan changed; refresh before resuming")
-    if not view["resume_allowed"] or plan["revision"] >= 20:
+    if not view["resume_allowed"] or plan["revision"] >= MAX_MEDIA_REVISIONS:
         raise HTTPException(409, "Inspect active/completed work before resuming")
     if task.metadata_json.get("soundtrack_plan") and video_job_view(session, task)["status"] == "succeeded":
         from app.film_sound import resume_sound
@@ -672,13 +682,18 @@ def resume(task_id: UUID, body: ResumeRequest, session: DB):
         from app.avatars import capabilities as avatar_capabilities
 
         verify_recipe(avatar_capabilities(), frozen_recipe(plan))
-    profile = capabilities() if plan["kind"] == "video" else {}
-    if plan["kind"] == "video" and plan.get("request", {}).get("model_id"):
+    saved_video = plan.get("request", {}) if plan["kind"] == "video" else {}
+    profile = {}
+    if model_id := saved_video.get("model_id"):
         from app.video_models import profile_for, same_model
 
-        profile = profile_for(session, plan["request"]["model_id"], profile)
+        profile = profile_for(
+            session, model_id, requested_geometry=(saved_video["width"], saved_video["height"])
+        )
         if not same_model(profile.get("video_model"), plan.get("video_model")):
             raise HTTPException(409, "The selected video model changed; start a new media job")
+    elif plan["kind"] == "video":
+        profile = capabilities()
     if plan["kind"] == "avatar":
         from app.avatars import memory_reservation as avatar_memory
 

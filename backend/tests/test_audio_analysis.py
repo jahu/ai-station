@@ -143,7 +143,7 @@ def test_publication_is_idempotent_and_model_failure_preserves_transcript(provid
 
 
 def test_answer_preparation_failure_keeps_successful_transcript(providers, monkeypatch):
-    monkeypatch.setattr("app.audio_analysis.reference", lambda *args, **kwargs: None)
+    monkeypatch.setattr("app.audio_analysis.reference_for_transcription", lambda *args, **kwargs: None)
     with TestClient(app) as client:
         send(client)
         work()
@@ -265,14 +265,27 @@ def test_generic_recording_question_routes_without_classifier_call(providers):
         assert "Hello" in str(providers[0]["messages"])
 
 
-def test_model_settings_change_preserves_transcript_and_fails_answer(providers):
-    from app.models import Conversation
+@pytest.mark.parametrize("changed", ["model", "provider"])
+def test_model_settings_change_preserves_transcript_and_fails_answer(providers, changed):
+    from app.models import ChatProvider, Conversation
 
     with TestClient(app) as client:
         receipt, _ = send(client)
         work()
         with session_factory()() as session:
-            session.get(Conversation, receipt["conversation_id"]).model = "different-model"
+            conversation = session.get(Conversation, receipt["conversation_id"])
+            if changed == "model":
+                conversation.model = "different-model"
+            else:
+                provider = ChatProvider(
+                    key="fixture-replacement",
+                    name="Another fixture provider",
+                    location="local",
+                    endpoint="http://127.0.0.1:18822/v1",
+                )
+                session.add(provider)
+                session.flush()
+                conversation.provider = provider.id
             session.commit()
         work()
         with session_factory()() as session:

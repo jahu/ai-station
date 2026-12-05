@@ -1,6 +1,6 @@
 services:
   ai-station:
-    command: [uvicorn, app.api:app, --host, 0.0.0.0, --port, '8765', --reload, --reload-dir, /app/backend]
+    command: [uvicorn, app.api:app, --host, 0.0.0.0, --port, '8765', --no-proxy-headers, --reload, --reload-dir, /app/backend]
     volumes:
       - ./backend:/app/backend:ro
   worker:

@@ -66,6 +66,7 @@ export default function StudioProduction({
       p.root_run.parameters.studio_revision_id === revision.id ||
       p.measured_revision_id === revision.id,
   );
+  const completed = current?.status === "succeeded";
   const active = values.data?.find(
     (p) =>
       !terminal.has(p.status) || p.runs.some((r) => !terminal.has(r.status)),
@@ -151,7 +152,9 @@ export default function StudioProduction({
           <h3>
             {current?.output
               ? "Your film is ready"
-              : "Bring the whole story to life"}
+              : completed
+                ? "Production complete"
+                : "Bring the whole story to life"}
           </h3>
           <p>
             Produce the complete saved story: sound first, shots timed to the
@@ -215,7 +218,7 @@ export default function StudioProduction({
           </Button>
         </div>
       )}
-      {current?.output && (
+      {current && (current.output || completed) && (
         <div className="studio-export-result">
           {current.actual_duration_seconds != null && (
             <p className="studio-direction-note">
@@ -229,24 +232,32 @@ export default function StudioProduction({
                 : ""}
             </p>
           )}
-          <video
-            controls
-            playsInline
-            preload="metadata"
-            aria-label="Produced film"
-            src={`/api/artifacts/${current.output.id}/file`}
-          />
-          <div>
-            <Link to={`/library/${current.output.id}`}>
-              Open finished film ↗
-            </Link>
-            <a
-              href={`/api/artifacts/${current.output.id}/file`}
-              download={current.output.original_filename}
-            >
-              <Download size={15} /> Download MP4
-            </a>
-          </div>
+          {current.output ? (
+            <>
+              <video
+                controls
+                playsInline
+                preload="metadata"
+                aria-label="Produced film"
+                src={`/api/artifacts/${current.output.id}/file`}
+              />
+              <div>
+                <Link to={`/library/${current.output.id}`}>
+                  Open finished film ↗
+                </Link>
+                <a
+                  href={`/api/artifacts/${current.output.id}/file`}
+                  download={current.output.original_filename}
+                >
+                  <Download size={15} /> Download MP4
+                </a>
+              </div>
+            </>
+          ) : (
+            <p role="status">
+              The finished film is unavailable in the Library.
+            </p>
+          )}
         </div>
       )}
       {current &&
@@ -271,7 +282,9 @@ export default function StudioProduction({
             onClick={() => action.mutate("produce")}
           >
             <Clapperboard size={15} />{" "}
-            {current?.output ? "Produce another film" : "Produce film"}
+            {current?.output || completed
+              ? "Produce another film"
+              : "Produce film"}
           </Button>
           {current &&
             ["failed", "interrupted", "canceled"].includes(current.status) && (

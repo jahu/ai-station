@@ -245,6 +245,33 @@ def test_cannot_delete_builtin_or_put_llama_on_external(provider, monkeypatch):
         assert client.delete(f"/api/chat/providers/{created['id']}").status_code == 204
 
 
+def test_legacy_conversation_using_uuid_shaped_provider_key_blocks_removal(provider):
+    key = "a6dd819f-c0c4-47d5-8e96-ee58834216e9"
+    with TestClient(app) as client:
+        created = (
+            client.post(
+                "/api/chat/providers",
+                json={
+                    "key": key,
+                    "name": "Fixture provider with a UUID key",
+                    "location": "local",
+                    "endpoint": "http://127.0.0.1:18820/v1",
+                    "default_model": "test-model",
+                },
+            )
+            .raise_for_status()
+            .json()
+        )
+        conversation = (
+            client.post("/api/chat/conversations", json={"provider": key, "model": "test-model"})
+            .raise_for_status()
+            .json()
+        )
+        assert conversation["provider"] == key
+        assert client.delete(f"/api/chat/providers/{created['id']}").status_code == 409
+        assert created["reference"] == created["id"] and created["key"] == key
+
+
 def test_missing_or_replaced_secret_fails_queued_external_run(provider, monkeypatch):
     monkeypatch.setenv("AI_STATION_OPENAI_API_KEY", "sk-original")
     with TestClient(app) as client:

@@ -4,7 +4,7 @@
   "role": "wan_model",
   "format": "safetensors",
   "runtime_source_sha256": "45bd4fdbc1b01ad023e66fe4fbe44a932932c60de8eee535cfbe5c59cdca4805",
-  "runtime_manifest_sha256": "13014b57a58c515483d8528a1fc2cb81a39bb698e6962a8cc606081d13314386",
+  "runtime_manifest_sha256": "d45f97ac53a2eda86f2c4b0e4765e940bd653b246ec64b28bb05b69ee6f6b2cf",
   "reference": {
     "sha256": "456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e",
     "size_bytes": 9999658848

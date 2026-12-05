@@ -9,6 +9,7 @@ import { useListKeyboard } from "./useListKeyboard";
 export type ChatProviderInfo = {
   id: string;
   key: string;
+  reference?: string;
   name: string;
   kind: string;
   location: "local" | "external";

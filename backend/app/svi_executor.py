@@ -19,12 +19,16 @@ NAME = "wan_svi_video"
 PROFILE = "wan22-svi-pro-q4-linux-x86-64-python312-v1"
 RAM_MIB = 18432
 GEOMETRY = {"width": 832, "height": 480, "frames": 81, "fps": 15, "steps": 20, "cfg": 5}
+RESOLUTIONS = {
+    "landscape": (GEOMETRY["width"], GEOMETRY["height"]),
+    "portrait": (GEOMETRY["height"], GEOMETRY["width"]),
+}
 
 
 def geometry(values=None):
     values = GEOMETRY if values is None else values
     width, height = values.get("width"), values.get("height")
-    if type(width) is not int or type(height) is not int or (width, height) not in {(832, 480), (480, 832)}:
+    if type(width) is not int or type(height) is not int or (width, height) not in RESOLUTIONS.values():
         raise ValueError("Choose the fixed landscape or portrait SVI geometry")
     return {**GEOMETRY, "width": width, "height": height}
 

@@ -3,6 +3,7 @@
 from sqlalchemy import select
 
 from app.agent_coding_policy import coding_provider
+from app.media_retry_projection import RETRYABLE_EXECUTORS, current_recorded_attempt, retire_attempts
 from app.models import Run, RunDependency
 
 ACTIVE_ORDER = ("cancel_requested", "running", "preparing", "claimed", "waiting_for_approval", "queued")
@@ -50,9 +51,34 @@ def ranked_status(runs):
     return "succeeded"
 
 
-def superseded_failures(runs):
+def alert_outcome(checks):
+    if not checks:
+        return {}
+    check = next(run for run in reversed(checks) if run.executor_type == "agent_result_alert")
+    return {"alert_status": ranked_status(checks), "alert_run_id": check.id}
+
+
+def _retired_media_attempts(session, by_id):
+    retired = set()
+    for source in by_id.values():
+        if (
+            source.executor_type not in RETRYABLE_EXECUTORS
+            or not source.metadata_json.get("retry_run_id")
+            or source.id in retired
+        ):
+            continue
+        try:
+            _, chain = current_recorded_attempt(session, source)
+        except ValueError:
+            continue
+        if all(run.id in by_id and run.agent_id == source.agent_id for run in chain[1:]):
+            retire_attempts(session, by_id.values(), chain, retired)
+    return retired
+
+
+def superseded_failures(session, runs):
     by_id = {run.id: run for run in runs}
-    ignored = set()
+    ignored = _retired_media_attempts(session, by_id)
     for source in runs:
         repair = by_id.get(source.metadata_json.get("repair_run_id"))
         if repair is None or repair.task_id != source.task_id or repair.agent_id != source.agent_id:
@@ -153,10 +179,10 @@ def workflow_outcome(session, root):
     checks = alert_check_runs(session, owned)
     check_ids = {run.id for run in checks}
     generation = [run for run in owned if run.executor_type != "email_send" and run.id not in check_ids]
-    ignored = superseded_failures(generation)
+    ignored = superseded_failures(session, generation)
     relevant = [run for run in generation if run.id not in ignored]
     status = ranked_status(relevant)
-    final = final_runs(root, generation)
+    final = final_runs(root, relevant)
     if status == "succeeded" and (not final or any(run.status != "succeeded" for run in final)):
         status = "interrupted"
     if (
@@ -166,10 +192,7 @@ def workflow_outcome(session, root):
         and not checks
     ):
         status = "canceled"
-    value = {"status": status}
-    if checks:
-        actual_check = next(run for run in reversed(checks) if run.executor_type == "agent_result_alert")
-        value.update(alert_status=ranked_status(checks), alert_run_id=actual_check.id)
+    value = {"status": status, **alert_outcome(checks)}
     if len(final) == 1:
         value["result_run_id"] = final[0].id
     if delivery:

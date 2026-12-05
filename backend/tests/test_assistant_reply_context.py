@@ -43,6 +43,19 @@ def test_ordinary_chat_without_tool_observations_keeps_original_context():
     assert final_answer_context(context, []) == context
 
 
+def test_external_final_answer_uses_scoped_prerequisite_details_and_keeps_the_saved_observation():
+    context = [{"role": "user", "content": "Explain the result"}]
+    private_id = "00000000-0000-4000-8000-000000000001"
+    detail = f"Required Runs did not succeed: {private_id}, 00000000-0000"
+    observations = [{"tool": "audio.effects", "errors": [{"error": detail}], "responses": [detail]}]
+    result = final_answer_context(context, observations, external=True)
+    task = json.loads(result[-1]["content"])
+    [observed] = task["station_observations"]
+    assert observed["errors"] == [{"error": "A required Run did not succeed"}]
+    assert observed["responses"] == ["A required Run did not succeed"]
+    assert final_answer_context(context, observations)[-1]["content"].count(private_id) == 2
+
+
 def test_reference_bound_does_not_truncate_the_user_request_or_final_task():
     result = final_answer_context(
         [{"role": "user", "content": "Read the results"}], [{"response": "x" * 30000}]

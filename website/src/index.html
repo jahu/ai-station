@@ -1769,17 +1769,17 @@
         <div class="section-heading">
           <p class="eyebrow">NEW IN v{{VERSION}}</p>
           <h2 id="updates-title">
-            Your preferences.<br /><span>Across conversations.</span>
+            Your local models.<br /><span>Now available over MCP.</span>
           </h2>
           <p>
-            Enable personal memory in Chat to remember details such as your name
-            and preferences. Review, correct or forget what AI Station saved.
-            Learning runs locally and starts off until you turn it on.
+            Connect Hermes Agent or another compatible assistant to AI Station.
+            Send requests to your installed models, track their progress and
+            retrieve original files from your Library.
           </p>
         </div>
         <p class="release-note">
-          Find Memory beside Web search. Chat history refreshes without blocking
-          other requests when the local database is busy saving changes.
+          Enable MCP in Settings → Integrations. Issue a scoped credential and
+          connect over localhost or an approved private HTTPS address.
         </p>
         <a class="text-link" href="{{RELEASE_NOTES_URL}}"
           >See what's changed in {{VERSION}} <span aria-hidden="true">↗</span></a
@@ -2099,6 +2099,20 @@ cp .env.example .env
             <p id="copy-status" role="status" aria-live="polite"></p>
           </div>
         </details>
+      </section>
+
+      <section class="section shell" id="mcp" aria-labelledby="mcp-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="mcp-title">Your local AI capabilities, available to external agents.</h2>
+          </div>
+          <p>
+            The optional MCP server gives external assistants a private,
+            authenticated connection to AI Station. Send a request, follow it
+            while it runs, and retrieve the files from your Library.
+          </p>
+        </div>
+        <a class="text-link" href="{{REPO}}/blob/develop/docs/mcp.md">MCP setup and verification ↗</a>
       </section>
 
       <section

@@ -249,6 +249,10 @@ class AgentWorkflowExecutor:
 
 def publish_steps(session, parent: Run) -> list[Run]:
     definition = AgentSettings.model_validate(parent.parameters["definition"])
+    if approval_id := parent.parameters.get("approval_id"):
+        from app.mcp_workflows import validate_agent_publication_inputs
+
+        validate_agent_publication_inputs(session, parent, definition, approval_id)
     if "python_data" in definition.tools and parent.agent_id is None:
         from app.conversation_data import validate_workflow
 

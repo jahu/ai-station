@@ -7,8 +7,9 @@ import socket
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.approvals import settle_blocked_approval
 from app.db import sqlite_busy, utcnow
-from app.dependencies import failed_prerequisites
+from app.dependencies import FAILED_PREREQUISITES_PREFIX, failed_prerequisites
 from app.events import append_event
 from app.executor import Executor
 from app.executors import EXECUTORS
@@ -60,9 +61,10 @@ def tick(
     recover_gate(session, runner or RunnerClient(), worker_id)
     recover_stale(session, runner)
     expired = cancel_expired_waiting(session)
+    settled = expired[0] if expired else settle_blocked_approval(session)
     session.commit()
-    if expired:
-        return expired[0]  # Preserve one unit of maintenance/dispatch per tick.
+    if settled:
+        return settled  # Preserve one unit of maintenance/dispatch per tick.
     run = claim_next(session, worker_id)
     if run is None:
         session.commit()
@@ -203,9 +205,7 @@ def _execute_claimed(session, run, worker_id, executors):
             return run.id
     failures = failed_prerequisites(session, run)
     if failures:
-        mark_failed(
-            session, run, "PrerequisiteFailed", "Required Runs did not succeed: " + ", ".join(failures)
-        )
+        mark_failed(session, run, "PrerequisiteFailed", FAILED_PREREQUISITES_PREFIX + ", ".join(failures))
         session.commit()
         return run.id
     cancel_expired_run(session, run.id)

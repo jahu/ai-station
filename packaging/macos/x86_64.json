@@ -47,11 +47,11 @@
     {
       "kind": "wheel",
       "name": "av",
-      "version": "19.0.1",
-      "filename": "av-19.0.1-cp312-abi3-macosx_11_0_x86_64.whl",
-      "url": "https://files.pythonhosted.org/packages/ec/2f/f4d219b2c72fea88bcbaea23de5b7f864ebecd348586fd2fe69f7f657147/av-19.0.1-cp312-abi3-macosx_11_0_x86_64.whl",
-      "sha256": "2bd44ef4c09bb04aa6100d4c6191ddedaffef6af757ac55d5b4dc90915859299",
-      "size_bytes": 22625494
+      "version": "19.0.2",
+      "filename": "av-19.0.2-cp312-abi3-macosx_11_0_x86_64.whl",
+      "url": "https://files.pythonhosted.org/packages/4a/2f/f51f37820741134516e841053d5ecebf6350fbd451adcbff9ead96aa1244/av-19.0.2-cp312-abi3-macosx_11_0_x86_64.whl",
+      "sha256": "f5f7bcf987567cd3f9b01f1c375c59bf59d8a5b98c9c5c154aeda7a11e0c5dce",
+      "size_bytes": 22627374
     },
     {
       "kind": "wheel",

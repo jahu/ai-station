@@ -26,13 +26,25 @@ const builtin = {
   error: null,
 };
 
+const configured = {
+  ...builtin,
+  id: "be523d14-1b30-42eb-8dd3-aa124e4424ca",
+  reference: "be523d14-1b30-42eb-8dd3-aa124e4424ca",
+  key: "openai-compatible",
+  name: "Configured local provider",
+  builtin: false,
+};
+
 it.each([
-  { mode: "chat", enabled: true },
-  { mode: "work", enabled: true },
-  { mode: "work", enabled: false },
+  { mode: "chat", enabled: true, fixture: builtin },
+  { mode: "work", enabled: true, fixture: builtin },
+  { mode: "work", enabled: false, fixture: builtin },
+  { mode: "chat", enabled: true, fixture: configured },
 ] as const)(
-  "sends the first $mode prompt with the saved Web preference ($enabled)",
-  async ({ mode, enabled }) => {
+  "sends the first $mode prompt with the saved Web preference ($enabled) and $fixture.name",
+  async ({ mode, enabled, fixture }) => {
+    const reference = "reference" in fixture ? fixture.reference : fixture.key;
+    const savedModel = fixture.builtin ? "" : "configured-choice";
     const writes: { path: string; body: Record<string, unknown> }[] = [];
     vi.stubGlobal(
       "fetch",
@@ -45,16 +57,20 @@ it.each([
           ok: true,
           json: async () =>
             path.endsWith("/chat/providers")
-              ? [builtin]
+              ? fixture.builtin
+                ? [builtin]
+                : [builtin, fixture]
               : path.includes("/chat/providers/")
-                ? builtin
+                ? path.endsWith(`/${reference}`)
+                  ? fixture
+                  : builtin
                 : path.endsWith("/preferences")
                   ? {
                       version: 0,
                       mode,
                       web_search_enabled: enabled,
-                      provider: builtin.key,
-                      model: "",
+                      provider: reference,
+                      model: savedModel,
                       send_key: "enter",
                     }
                   : path.endsWith("/llama")
@@ -80,6 +96,7 @@ it.each([
       </QueryClientProvider>,
     );
     const message = await screen.findByRole("textbox", { name: "Message" });
+    if (savedModel) await screen.findByText(savedModel);
     expect(
       screen.queryByRole("button", { name: "Create conversation" }),
     ).toBeNull();
@@ -105,8 +122,8 @@ it.each([
         execution_mode: "assistant",
         client_request_id: expect.any(String),
         selection: {
-          provider: builtin.key,
-          model: "test-model",
+          provider: reference,
+          model: savedModel || "test-model",
           execution_mode: "assistant",
         },
       }),
@@ -290,6 +307,66 @@ it.each([undefined, 1, 2, 3, 4, 5, 6])(
     });
     expect(articles[1].tabIndex).toBe(0);
     expect(inspect.tabIndex).toBe(0);
+  },
+);
+
+it.each([
+  {
+    integration: {
+      mcp_integration_id: "integration",
+      mcp_integration_name: "Hermes <test>",
+    },
+    attribution: "Started by Hermes <test> via MCP",
+  },
+  {
+    integration: { mcp_integration_id: "integration" },
+    attribution: "Started by an MCP integration",
+  },
+  { integration: {}, attribution: undefined },
+])(
+  "shows the saved MCP attribution ($attribution)",
+  async ({ integration, attribution }) => {
+    const conversation = {
+      id: "conv",
+      title: "Planning",
+      provider: builtin.key,
+      model: builtin.default_model,
+      messages: [],
+      ...integration,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) => ({
+        ok: true,
+        json: async () =>
+          path.endsWith("/chat/conversations/conv")
+            ? conversation
+            : path.endsWith("/chat/conversations")
+              ? [conversation]
+              : path.endsWith("/chat/providers")
+                ? [builtin]
+                : [],
+      })),
+    );
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <MemoryRouter initialEntries={["/chat/conv"]}>
+          <Routes>
+            <Route path="/chat/:id" element={<Chat />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("heading", { name: "Planning" });
+    if (attribution) {
+      expect(screen.getByText(attribution)).toBeTruthy();
+    } else {
+      expect(screen.queryByText(/Started by.*MCP/)).toBeNull();
+    }
   },
 );
 

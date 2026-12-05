@@ -40,7 +40,7 @@ from app.runs import create_run, create_task, run_dict, transition
 from app.schedule_time import ScheduleTimezone
 from app.serialize import artifact_dict, iso
 from app.state import TERMINAL, RunStatus
-from app.video_schema import MAX_VIDEO_SECONDS
+from app.video_schema import MAX_VIDEO_SECONDS, VideoScene, validate_video_scenes
 from app.web_search import SearchOptions
 
 Action = Literal[
@@ -151,21 +151,23 @@ class VideoScope(BaseModel):
     model_config = ConfigDict(extra="forbid")
     duration_seconds: StrictInt = Field(ge=1, le=MAX_VIDEO_SECONDS)
     composition_mode: Literal["continuous", "shots"] = "continuous"
+    scenes: list[VideoScene] | None = Field(default=None, min_length=1, max_length=20)
     memory_profile: Literal["default", "bounded_11g"] | None = None
     model_id: UUID | None = None
     width: StrictInt | None = Field(default=None, ge=128, le=1280, multiple_of=32)
     height: StrictInt | None = Field(default=None, ge=128, le=1280, multiple_of=32)
 
     @model_validator(mode="after")
-    def complete_format(self):
+    def validate_scope(self):
         if (self.width is None) != (self.height is None):
             raise ValueError("Choose both video dimensions")
+        validate_video_scenes(self.scenes, self.duration_seconds, self.composition_mode)
         return self
 
     @model_serializer(mode="wrap")
     def legacy_identity(self, handler):
         values = handler(self)
-        for key in ("memory_profile", "model_id", "width", "height"):
+        for key in ("scenes", "memory_profile", "model_id", "width", "height"):
             if getattr(self, key) is None:
                 values.pop(key, None)
         return values
@@ -334,17 +336,13 @@ def planner_context(session, conversation, user):
         .order_by(Message.created_at.desc(), Message.id.desc())
         .limit(16)
     )
-    from app.creation_context import plain
+    from app.creation_context import eligible, plain
 
     budget = max(0, 4000 - len(plain(user)))
     context = []
     agent_result_seen = set()
     for message in messages:
-        if (
-            message.metadata_json.get("superseded")
-            or message.metadata_json.get("partial")
-            or message.metadata_json.get("routing_only")
-        ):
+        if not eligible(message):
             continue
         if (
             message.role == "user"
@@ -1236,6 +1234,8 @@ class AssistantExecutor:
                         legacy_avatar_profile = legacy_avatar_capabilities()
             except HTTPException as exc:
                 plan = Plan(action="clarify", reason=str(exc.detail))
+        if plan and (plan.action.startswith("image.") or plan.action == "video.generate"):
+            verify_wrapper(session, run, recheck_media=True)
         video_profile = None
         if plan and plan.action in {"video.generate", "image.generate_video"}:
             from app.conversation_video import selected_profile as selected_video_profile
@@ -2047,7 +2047,7 @@ class AssistantExecutor:
             await stream.aclose()
 
 
-def task_results(session, message, run):
+def task_results(session, message, run, *, artifact_runs=None, artifact_ids=None):
     """Read-only projection, including coding/validation descendants and images."""
     if not run:
         return {}
@@ -2069,9 +2069,9 @@ def task_results(session, message, run):
             or controller.conversation_id != message.conversation_id
         ):
             return {}
-        return controller_results(session, controller)
+        return controller_results(session, controller, all_artifacts=artifact_runs is not None)
     if run.executor_type == "assistant_controller":
-        return controller_results(session, run)
+        return controller_results(session, run, all_artifacts=artifact_runs is not None)
     steps = list(
         session.scalars(
             select(Run)
@@ -2101,17 +2101,29 @@ def task_results(session, message, run):
             extra.insert(0, child)
         known = {step.id for step in steps}
         steps.extend(step for step in extra if step.id not in known)
-    artifacts = list(
-        session.scalars(
-            select(Artifact)
-            .where(
-                Artifact.run_id.in_([step.id for step in steps]),
-                Artifact.metadata_json["internal_media"].as_boolean().is_not(True),
-            )
-            .order_by(Artifact.created_at.desc(), Artifact.id.desc())
-            .limit(40)
+    if artifact_runs is None:
+        artifact_run_ids = [step.id for step in steps]
+    else:
+        # Controller observations and paging use the verified graph, including
+        # earlier attempts outside the browser's recent Run history.
+        task_ids = {step.task_id for step in steps}
+        verified_steps = [item for item in artifact_runs if item.task_id in task_ids]
+        artifact_run_ids = [item.id for item in verified_steps]
+        by_id = {item.id: item for item in [*steps, *verified_steps]}
+        steps = sorted(by_id.values(), key=lambda item: (item.created_at, item.id))
+    artifact_query = (
+        select(Artifact)
+        .where(
+            Artifact.run_id.in_(artifact_run_ids),
+            Artifact.metadata_json["internal_media"].as_boolean().is_not(True),
         )
+        .order_by(Artifact.created_at.desc(), Artifact.id.desc())
     )
+    if artifact_runs is None:
+        artifact_query = artifact_query.limit(40)
+    if artifact_ids is not None:
+        artifact_query = artifact_query.where(Artifact.id.in_(artifact_ids))
+    artifacts = list(session.scalars(artifact_query))
     artifacts.reverse()
     from app.image_edits import published_artifacts
 
@@ -2119,9 +2131,12 @@ def task_results(session, message, run):
     by_id = {step.id: step for step in steps}
     superseded = set()
     from app.media_retry_projection import projection as media_projection
+    from app.media_retry_projection import retired_revision_runs
 
     media_runs, retired_media, media_errors = media_projection(session, steps)
     superseded.update(retired_media)
+    for task in {step.task for step in steps}:
+        superseded.update(retired_revision_runs(session, task, steps))
     for step in steps:
         replacement = by_id.get(step.metadata_json.get("repair_run_id"))
         if (

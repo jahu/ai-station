@@ -360,7 +360,12 @@ router.include_router(image_model_router)
 
 @router.post("/images/uploads", status_code=201)
 def upload_image(session: DB, file: Annotated[UploadFile, File()]):
-    data = file.file.read(MAX_UPLOAD + 1)
+    artifact = save_image_upload(session, file.filename, file.file.read(MAX_UPLOAD + 1))
+    session.commit()
+    return artifact_dict(artifact)
+
+
+def save_image_upload(session, filename, data, *, pending_files=None):
     if len(data) > MAX_UPLOAD:
         raise HTTPException(413, "Images must be at most 20 MiB")
     try:
@@ -393,12 +398,12 @@ def upload_image(session: DB, file: Annotated[UploadFile, File()]):
             source=Path(temporary.name),
             artifact_type="image",
             mime_type=mime,
-            original_filename=Path(file.filename or "image").name[:300],
+            original_filename=Path(filename or "image").name[:300],
             run_id=None,
             metadata=metadata,
+            pending_files=pending_files,
         )
-    session.commit()
-    return artifact_dict(artifact)
+    return artifact
 
 
 @router.get("/artifacts/{artifact_id}")
