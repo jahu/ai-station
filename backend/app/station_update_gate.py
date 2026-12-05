@@ -20,6 +20,9 @@ def dispatch_allowed():
 
 def take(run_id, claim):
     """Return None while work is active. Never stop or cancel another workload."""
+    from app.inference_admission import ACTIVE
+    from app.models import InferenceRequest
+
     with control_session_factory()() as session:
         # Acquire SQLite's writer before observing both the gate and other claims.
         # PostgreSQL later obtains a row lock through this same fixed update.
@@ -69,7 +72,10 @@ def take(run_id, claim):
                 raise ValueError("Another desktop update needs inspection before continuing")
             session.commit()
             return expected
-        if session.scalar(select(Run.id).where(Run.id != run_id, Run.status.in_(BUSY)).limit(1)):
+        local_inference = select(InferenceRequest.id).where(InferenceRequest.state.in_(ACTIVE)).limit(1)
+        if session.scalar(
+            select(Run.id).where(Run.id != run_id, Run.status.in_(BUSY)).limit(1)
+        ) or session.scalar(local_inference):
             session.rollback()
             return None
         session.add(Setting(key=KEY, value=expected))

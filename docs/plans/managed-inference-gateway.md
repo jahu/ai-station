@@ -56,7 +56,7 @@ installation, existing Hermes profiles/messaging or unrelated services for this 
 | Stage | Intended result | Progress |
 |---|---|---|
 | M1 Preflight | MCP baseline, dependency and host inventory, verified tools | Base and initial boundaries verified. MCP baseline recorded below. |
-| M2 Shared ownership | Stable hardware mapping, common admission/leases, lifecycle, fairness and recovery | Stable CUDA identity validated across queue and Runner. Shared request admission and active lock reconciliation pending. |
+| M2 Shared ownership | Stable hardware mapping, common admission/leases, lifecycle, fairness and recovery | Stable CUDA identity and SQLite one-slot admission are verified in simulations. Native request completion proof, placement and active lock reconciliation remain open. |
 | M3 Gateway | Managed definitions, scoped discovery and genuine OpenAI inference/stream/embeddings | Migration 0053, alias administration, isolated scopes and authenticated discovery implemented. Request admission and inference transport pending. |
 | M4 Security | Transport/auth, privacy, quotas, local-only execution, race and negative tests | Pending. |
 | M5 Product UI | Setup/diagnostics and safe Hermes profile export | Pending. |
@@ -89,8 +89,8 @@ HTTP/SDK transports and real hardware results will be recorded separately.
 | A07 | Local Hermes UI → MCP chat → durable media → retrieved/renderable artifact → local continuation |
 | A08 | Non-preemptible media exhausts capacity; bounded wait/failure without process termination |
 | A09 | Reserved resources, priority and aging without starvation |
-| A10 | Concurrent first requests, one load and bounded slots across processes |
-| A11 | Streaming disconnect observes safe draining/cancellation without disrupting shared callers |
+| A10 | Partial: separate SQLite connections cannot claim one ready runtime simultaneously. Cold-start coalescing pending. |
+| A11 | Partial: expired or unconfirmed active requests retain the slot and stop/worker admission respects it. Real response draining and native confirmation pending. |
 | A12 | Queued/loading/partial-stream failures leave no unsafe capacity or false success |
 | A13 | Partial: revision conflict and stable alias tested; in-flight frozen snapshot pending. |
 | A14 | Unavailable local model fails or waits; no hidden fallback |
@@ -114,3 +114,7 @@ HTTP/SDK transports and real hardware results will be recorded separately.
 - Migration `0053` stores logical aliases and links existing integration identities to immutable endpoint IDs. Endpoint updates use an expected revision, and archiving keeps the alias reserved. Separate inference tokens (`ais_inf_`) have no MCP tools. MCP tokens cannot access inference. The existing account/password authority, hashed secret handling, rotation and offline recovery are reused. The gateway is disabled by default.
 - Registry verification: `backend/tests/test_inference_settings.py backend/tests/test_mcp_credentials.py backend/tests/test_offline_recovery.py` → 76 passed before public discovery; `backend/tests/test_inference_settings.py` → 12 passed including authenticated OpenAI-shaped discovery and private transport checks. These tests use temporary databases and installed-model fixtures, with no inference or downloaded weights.
 - Next: use the common SQLite admission transaction for an active request lease, connect it to existing runtime stop/eviction and each first-party managed completion, and verify controlled draining at the typed Runner boundary. Plan actual native tool metadata and token checks using llama.cpp's [server documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) plus pinned-runtime behavior. Discovery alone qualifies no model or hardware.
+
+- Migration `0054` adds metadata-only request tickets in the existing SQLite authority. An active or draining ticket blocks first-party claims for the same runtime and idle eviction, and makes desktop updates wait. Tickets expire before admission, and claimed leases retain occupancy until cleanup is confirmed. Alias changes reject waiting requests with a revision conflict, while an active request retains its admitted revision. The separate-connection race test acquires a single runtime slot exactly once.
+- `backend/tests/test_inference_admission.py backend/tests/test_llama.py backend/tests/test_inference_settings.py` → 61 passed. `host-runner/tests/test_inference_contract.py` → 21 passed, including tool call history, input limits, verified image decoding and arbitrary path/URL rejection. Ruff check and formatting passed for backend, Runner, scripts and packaging.
+- The installed pinned Docker image identifies llama.cpp source `aa39d7a3e145a88202793a89462d65e94a5fc25f`. Its [native server routes](https://github.com/ggml-org/llama.cpp/blob/aa39d7a3e145a88202793a89462d65e94a5fc25f/tools/server/server.cpp) expose a chat input token counting route, and its [server documentation](https://github.com/ggml-org/llama.cpp/blob/aa39d7a3e145a88202793a89462d65e94a5fc25f/tools/server/README.md) defines slot state. Use pinned-runtime counting and confirmed generation completion where these features are supported. This source inspection is not inference qualification.

@@ -172,6 +172,7 @@ def transition(
 
 
 def claim_next(session: Session, worker_id: str) -> Run | None:
+    from app.inference_admission import internal_claim_allowed
     from app.runtime_coordination import runtime_ready_condition
     from app.station_update_gate import dispatch_allowed
 
@@ -191,6 +192,7 @@ def claim_next(session: Session, worker_id: str) -> Run | None:
             resource_ready_condition(now),
             runtime_ready_condition(now),
             dispatch_allowed(),
+            internal_claim_allowed(),
         )
         .order_by(Run.queued_at, Run.created_at)
         .limit(1)
@@ -206,6 +208,7 @@ def claim_next(session: Session, worker_id: str) -> Run | None:
             resource_ready_condition(now),
             runtime_ready_condition(now),
             dispatch_allowed(),
+            internal_claim_allowed(),
         )
         .values(
             status=RunStatus.CLAIMED.value,

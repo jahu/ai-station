@@ -140,6 +140,43 @@ class InferenceAliasGrant(Base):
     )
 
 
+class InferenceRequest(Base):
+    """Operational metadata only. The client owns messages, tool data and outputs."""
+
+    __tablename__ = "inference_requests"
+    __table_args__ = (
+        CheckConstraint(
+            "state IN ('queued', 'active', 'draining', 'succeeded', 'failed', 'canceled')",
+            name="ck_inference_request_state",
+        ),
+        Index("ix_inference_requests_credential_created", "credential_id", "created_at"),
+        Index("ix_inference_requests_endpoint_state", "endpoint_id", "state"),
+        Index("ix_inference_requests_runtime_state", "runtime_id", "state"),
+        Index(
+            "uq_inference_requests_active_runtime",
+            "runtime_id",
+            unique=True,
+            sqlite_where=text("state IN ('active', 'draining') AND runtime_id IS NOT NULL"),
+            postgresql_where=text("state IN ('active', 'draining') AND runtime_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    credential_id: Mapped[str] = mapped_column(ForeignKey("mcp_credentials.id"))
+    credential_revision: Mapped[Any] = mapped_column(UTCDateTime)
+    endpoint_id: Mapped[str] = mapped_column(ForeignKey("inference_endpoints.id"))
+    endpoint_revision: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(12))
+    state: Mapped[str] = mapped_column(String(12), default="queued")
+    runtime_id: Mapped[str | None] = mapped_column(ForeignKey("runtime_instances.id"), nullable=True)
+    created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[Any] = mapped_column(UTCDateTime)
+    started_at: Mapped[Any | None] = mapped_column(UTCDateTime, nullable=True)
+    finished_at: Mapped[Any | None] = mapped_column(UTCDateTime, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    statistics: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 class McpOperation(Base):
     __tablename__ = "mcp_operations"
     __table_args__ = (UniqueConstraint("integration_id", "key_hash", name="uq_mcp_operation_key"),)

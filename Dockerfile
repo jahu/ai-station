@@ -22,6 +22,7 @@ COPY backend/ /app/backend/
 COPY host-runner/ai_station_runner/torch_state_data.py \
      host-runner/ai_station_runner/torch_state_zip.py \
      host-runner/ai_station_runner/station_release_metadata.py \
+     host-runner/ai_station_runner/inference_contract.py \
      host-runner/ai_station_runner/motion_contract.py \
      host-runner/ai_station_runner/media_inputs.py /app/backend/ai_station_runner/
 COPY scripts/desktop_connection.py scripts/desktop_link.py scripts/desktop_control.py scripts/desktop_versions.py /app/desktop/

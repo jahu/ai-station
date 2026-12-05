@@ -576,6 +576,10 @@ def restart(instance_id: UUID, body: EmptyBody, session: DB):
 
 
 def enqueue_stop(session, instance, *, task=None):
+    from app.inference_admission import runtime_inference_busy
+
+    if runtime_inference_busy(session, instance.id):
+        raise HTTPException(409, "Wait for the active managed inference request before stopping this model")
     task = task or create_task(
         session,
         title="Stop " + instance.name,
@@ -1293,6 +1297,7 @@ def prepare_consumer(session, run):
 def evict_idle_models(session, run, indexes, *, desired=None):
     """Queue owned idle runtime stops to make room; never touch external services."""
     from app.dependencies import depend_on
+    from app.inference_admission import runtime_inference_busy
     from app.llama_handoff import eviction_needed
     from app.runtime_coordination import foreign_runtime_work
 
@@ -1305,7 +1310,7 @@ def evict_idle_models(session, run, indexes, *, desired=None):
     for instance in instances(session):
         if instance.status != "ready" or not desired.intersection(instance.metadata_json.get("gpus", [])):
             continue
-        if foreign_runtime_work(session, instance):
+        if runtime_inference_busy(session, instance.id) or foreign_runtime_work(session, instance):
             continue
         references = [
             r
