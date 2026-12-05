@@ -3585,6 +3585,7 @@ async def test_stalled_get_status_releases_the_response_and_preserves_a_wait_rea
     pytest.importorskip("mcp", reason="Requires the locked MCP SDK dependencies")
     import sqlite3
     from threading import Event
+    from time import sleep
 
     import httpx2
     from app import mcp_limits, mcp_protocol
@@ -3603,6 +3604,7 @@ async def test_stalled_get_status_releases_the_response_and_preserves_a_wait_rea
     entered, release = Event(), Event()
     calls = []
     original_call = mcp_protocol.scoped_call
+    original_read = mcp_protocol._read_with_budget
 
     def stall_poll(request, tool, args):
         if tool is TOOLS["get_status"]:
@@ -3613,10 +3615,21 @@ async def test_stalled_get_status_releases_the_response_and_preserves_a_wait_rea
                 error = sqlite3.OperationalError("Fixture poll failed after the response")
                 error.sqlite_errorcode = sqlite3.SQLITE_IOERR
                 raise OperationalError(None, None, error)
+            if len(calls) == 2:
+                # The recovery read may finish within the production budget even
+                # if it is slower than the deliberately shortened stall budget.
+                sleep(0.35)
         return original_call(request, tool, args)
 
-    monkeypatch.setattr(mcp_limits, "MAX_INFLIGHT_POLL_READS", 1, raising=False)
-    monkeypatch.setattr(mcp_protocol, "POLL_READ_TIMEOUT", 0.2)
+    async def bound_stalled_poll(read, request, tool, args, budget, start_read):
+        if (
+            tool is TOOLS["get_status"]
+            and start_read == request.app.state.mcp_admission.start_poll_read
+            and not release.is_set()
+        ):
+            budget = min(budget, 0.2)
+        return await original_read(read, request, tool, args, budget, start_read)
+
     unavailable = {
         "status_code": 503,
         "error": "Operation status is temporarily unavailable. Retry with the same operation ID.",
@@ -3644,7 +3657,9 @@ async def test_stalled_get_status_releases_the_response_and_preserves_a_wait_rea
         assert not accepted.is_error and accepted.structured_content["status"] == "queued"
         operation_id = accepted.structured_content["operation_id"]
         args = {"operation_id": operation_id, "artifact_offset": 1, "artifact_limit": 1}
+        monkeypatch.setattr(mcp_limits, "MAX_INFLIGHT_POLL_READS", 1)
         monkeypatch.setattr(mcp_protocol, "scoped_call", stall_poll)
+        monkeypatch.setattr(mcp_protocol, "_read_with_budget", bound_stalled_poll)
         stalled = asyncio.create_task(sdk.call_tool("get_status", args))
         admission = app.state.mcp_admission
         try:
