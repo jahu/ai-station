@@ -25,11 +25,27 @@ jobs:
       - run: python -m venv .venv
       - run: .venv/bin/pip install -r requirements-dev.lock
       - run: .venv/bin/pip install --no-deps -e backend -e host-runner
-      - name: Trace synthetic proposal failures before publication
+      - name: Verify the two interpreters and exercise synthetic proposals
         run: |
           set -euo pipefail
           unset GH_TOKEN GITHUB_TOKEN OPENAI_API_KEY CODEX_HOME
           export PYTHONPATH="$PWD/backend:$PWD/host-runner:$PWD/scripts"
           .venv/bin/python --version
+          /usr/bin/python3 --version
           git --version
+          .venv/bin/python - <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          command = ["/usr/bin/python3", "-c", "import json"]
+          env = {"PATH": "/usr/bin:/bin"}
+          mixed = subprocess.run(command, env={**env, "PYTHONPATH": os.pathsep.join(sys.path)}, capture_output=True, text=True)
+          print(f"Synthetic tool import with runner Python path: exit {mixed.returncode}", flush=True)
+          if mixed.returncode:
+              print(mixed.stderr.strip().splitlines()[-1], flush=True)
+          subprocess.run(command, env=env, check=True)
+          print("Synthetic tool import without runner Python path: success", flush=True)
+          PY
           .venv/bin/python -m pytest -vv -s -o verbosity_assertions=0 --tb=short backend/tests/test_projects.py -k 'reviewed_publication or publication_reconcile or codex_owned_proposal or (codex and (coding_conversation_continues or assistant_project_build_reuses or chat_work_continues))'
+          .venv/bin/python -m pytest -q --tb=short host-runner/tests/test_gitinspect.py host-runner/tests/test_codex_adapter.py host-runner/tests/test_cumulative_review.py
