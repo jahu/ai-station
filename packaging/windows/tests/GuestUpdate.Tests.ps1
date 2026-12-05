@@ -59,7 +59,12 @@ try {
  $receiver=@'
 $stream=[Console]::OpenStandardInput();$header=[Collections.Generic.List[byte]]::new()
 do{$b=$stream.ReadByte();if($b -lt 0){throw 'Missing fixture header'};if($b -ne 10){$header.Add([byte]$b)}}while($b -ne 10 -and $header.Count -lt 16384)
-$value=[Text.Encoding]::UTF8.GetString($header.ToArray())|ConvertFrom-Json
+# .NET Framework can emit the console input encoding's preamble when it
+# starts the redirected process. Match the guest's json.loads(bytes): accept
+# one leading UTF-8 BOM without decoding or buffering any package bytes.
+$bytes=$header.ToArray();$start=0
+if($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF){$start=3}
+$value=[Text.UTF8Encoding]::new($false,$true).GetString($bytes,$start,$bytes.Length-$start)|ConvertFrom-Json -ErrorAction Stop
 if(-not $value.fixture){throw 'Wrong fixture header'}
 $body=[IO.MemoryStream]::new();$stream.CopyTo($body);$data=$body.ToArray();if($data.Length -ne 262144){throw 'Wrong binary length'}
 for($i=0;$i -lt $data.Length;$i++){if($data[$i] -ne [byte]($i%256)){throw 'Binary transfer changed'}}
