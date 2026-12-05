@@ -8,19 +8,21 @@ import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
+from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool, model_validator
 from sqlalchemy import and_, func, select, update
 from sqlalchemy.orm import undefer
 
 from app.db import utcnow
-from app.models import AccountEvent, IntegrationCredential, Setting, User
+from app.models import AccountEvent, IntegrationCredential, McpLocalInferencePolicy, Setting, User
 from app.operator_auth import stored_secret
 
 ENABLED_KEY = "mcp.enabled"
 TOKEN_PATTERN = re.compile(r"ais_mcp_[A-Za-z0-9_-]{43}")
 INFERENCE_PROFILE = "inference"
 INFERENCE_TOKEN_PATTERN = re.compile(r"ais_inf_[A-Za-z0-9_-]{43}")
+INTEGRATION_SECRET = re.compile(r"ais_(?:mcp|inf)_[A-Za-z0-9_-]{43}")
 MAX_CREDENTIALS = 25
 Capability = Literal[
     "text",
@@ -37,6 +39,7 @@ Capability = Literal[
     "personal_memory",
 ]
 CHAT_FIRST = ("text", "images", "video", "audio", "artifacts", "studio")
+STRICT_LOCAL = ("text", "images", "video", "audio", "artifacts")
 EXTENDED = (*CHAT_FIRST, "research", "documents", "agents", "coding")
 CAPABILITIES = (*EXTENDED, "external_ai", "personal_memory")
 
@@ -45,7 +48,8 @@ class CredentialBody(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=100)
-    profile: Literal["chat-first", "extended", "custom"] = "chat-first"
+    profile: Literal["chat-first", "extended", "custom", "strict-local"] = "chat-first"
+    local_endpoint_id: UUID | None = None
     capabilities: list[Capability] | None = Field(default=None, min_length=1, max_length=len(CAPABILITIES))
     expires_at: AwareDatetime | None = None
 
@@ -53,6 +57,8 @@ class CredentialBody(BaseModel):
     def choose_capabilities(self):
         if (self.profile == "custom") != (self.capabilities is not None):
             raise ValueError("Select capabilities only for the custom profile")
+        if (self.profile == "strict-local") != (self.local_endpoint_id is not None):
+            raise ValueError("Select a managed endpoint for the strict local profile")
         if TOKEN_PATTERN.search(self.name) or INFERENCE_TOKEN_PATTERN.search(self.name):
             raise ValueError("Use a label for the integration name")
         return self
@@ -72,6 +78,7 @@ class Integration:
     capabilities: frozenset[str]
     credential_revision: datetime
     name: str
+    local_endpoint_id: str | None = None
 
 
 def _digest(value: str) -> str:
@@ -115,8 +122,18 @@ def authenticate(session, token: str, *, accounts_active: bool, now: datetime | 
     binding = None if accounts_active else operator_binding(session)
     if not authority_matches(row, owner, binding):
         return None
+    policy = session.get(McpLocalInferencePolicy, row.id)
+    if row.profile == "strict-local" and policy is None:
+        return None
+    caps = frozenset(STRICT_LOCAL) if policy is not None else frozenset(row.capabilities)
     return Integration(
-        row.id, row.owner_id, row.profile, frozenset(row.capabilities), row.updated_at, row.name
+        row.id,
+        row.owner_id,
+        row.profile,
+        caps,
+        row.updated_at,
+        row.name,
+        policy.endpoint_id if policy else None,
     )
 
 

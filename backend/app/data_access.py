@@ -66,6 +66,7 @@ CONTROL_ONLY = (
     m.McpMutationReceipt,
     m.InferenceEndpoint,
     m.InferenceAliasGrant,
+    m.McpLocalInferencePolicy,
     m.InferenceRequest,
 )
 INTEGRATION_SERVICE_REQUIRED = "Use the authenticated integration service"

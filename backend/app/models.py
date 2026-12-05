@@ -140,6 +140,15 @@ class InferenceAliasGrant(Base):
     )
 
 
+class McpLocalInferencePolicy(Base):
+    __tablename__ = "mcp_local_inference_policies"
+
+    credential_id: Mapped[str] = mapped_column(
+        ForeignKey("mcp_credentials.id", ondelete="CASCADE"), primary_key=True
+    )
+    endpoint_id: Mapped[str] = mapped_column(ForeignKey("inference_endpoints.id"), index=True)
+
+
 class InferenceRequest(Base):
     """Operational metadata only. The client owns messages, tool data and outputs."""
 
