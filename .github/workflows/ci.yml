@@ -22,17 +22,36 @@ jobs:
     if: inputs.operation == 'mcp-lookup-diagnostic-8f29' && github.ref == 'refs/heads/diag/mcp-lookup-e351c-8f29' && github.event.repository.private == false && github.actor == github.repository_owner && github.repository == 'jahu/ai-station'
     runs-on: ubuntu-latest
     timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine-cache: [baseline, reset]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 5
+      - name: Select and identify the database source under test
+        env:
+          ENGINE_CACHE: ${{ matrix.engine-cache }}
+        run: |
+          if [ "$ENGINE_CACHE" = baseline ]; then
+            git restore --source=e351cccc2965dd6b3862fc0d5281729b3b8c7968 -- backend/app/db.py
+          fi
+          git hash-object backend/app/db.py
+          git diff --stat
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m venv .venv
       - run: .venv/bin/pip install -r requirements-dev.lock
       - run: .venv/bin/pip install --no-deps -e backend -e host-runner
+      - name: Check that engine disposal releases the old ORM dialect
+        run: |
+          export PYTHONPATH="$PWD/backend:$PWD/host-runner:$PWD/scripts"
+          .venv/bin/python -m pytest -q --tb=short backend/tests/test_database_engine_reset.py
       - name: Trace the synthetic MCP transport suites
+        if: '!cancelled()'
         run: |
           export PYTHONPATH="$PWD/backend:$PWD/host-runner:$PWD/scripts"
           .venv/bin/python -m pytest -q -p mcp_lookup_diagnostic_8f29 --capture=tee-sys --tb=short \

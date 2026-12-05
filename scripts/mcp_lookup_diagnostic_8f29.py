@@ -21,7 +21,8 @@ gc_marks = {}
 
 
 def emit(event, **fields):
-    print("MCP-DIAG", json.dumps({"event": event, "t": round(clock(), 3), **fields}), flush=True)
+    sys.stdout.write("MCP-DIAG " + json.dumps({"event": event, "t": round(clock(), 3), **fields}) + "\n")
+    sys.stdout.flush()
 
 
 def gc_event(phase, info):
@@ -74,7 +75,7 @@ def tracer(original):
         global serial
         serial += 1
         ident = serial
-        op = fn.__name__
+        op = getattr(fn, "__name__", type(fn).__name__)
         if len(args) > 1 and hasattr(args[1], "handler"):
             op = args[1].handler.__name__
         limiter = anyio.to_thread.current_default_thread_limiter()
