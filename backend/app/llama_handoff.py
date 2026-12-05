@@ -190,6 +190,7 @@ def preset(instance):
         model_definition_id=meta.get("model_definition_id"),
         **fields(meta),
         gpus=meta["gpus"],
+        gpu_identities=meta.get("gpu_identities"),
         context_size=meta["context_size"],
         cache_type=meta.get("cache_type", "f16"),
         projector_file_id=meta.get("projector_file_id"),

@@ -130,6 +130,21 @@ def test_single_and_reordered_gpu_requests_set_matching_cuda_selection(runtime, 
     assert ("--tensor-split" in argv) == (len(selected) > 1)
 
 
+def test_native_dispatch_rechecks_binding_and_pins_matching_uuid(runtime):
+    _, body, state = runtime
+    with pytest.raises(HTTPException) as error:
+        llama.load(body.model_copy(update={"gpu_identities": ["GPU-7", "GPU-2"]}))
+    assert error.value.status_code == 422
+    assert "topology changed" in error.value.detail
+    assert not state["calls"]
+    pinned = body.model_copy(update={"gpus": [7, 2], "gpu_identities": ["GPU-7", "GPU-2"]})
+    assert llama.load(pinned)["alive"]
+    assert llama.load(pinned)["alive"]
+    creates = [args for args in state["calls"] if args[0] == "create"]
+    assert len(creates) == 1
+    assert "CUDA_VISIBLE_DEVICES=GPU-7,GPU-2" in creates[0]
+
+
 def test_stop_before_late_load_tombstones_identity(runtime):
     _, body, state = runtime
     assert llama.stop(body.instance_id, llama.Stop(permissions=["manage_models"]))["status"] == "stopped"

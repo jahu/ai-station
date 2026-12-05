@@ -1,0 +1,112 @@
+# Managed Inference Gateway and Hermes delivery
+
+The authoritative specification is `/home/jahu/AI_STATION_MANAGED_INFERENCE_GOAL.md`,
+SHA-256 `c83fd61c5cbaf97498283949b286374d77588c6d49ae528320174880a5480cfe`.
+Read in full on 2026-12-05. Re-read before milestone reviews, after compaction and
+before the completion audit. This document tracks evidence. It does not replace
+the specification or turn unverified requirements into exclusions.
+
+Base `c1cc7e5e` (`origin/develop`, MCP PR #795). Worktree
+`.tools/managed-inference-gateway`, branch `feat/managed-inference-gateway`.
+Master contains the MCP promotion `931958ec`. The original checkout has user
+changes and stays separate. Do not publish a release or change the shared
+installation, existing Hermes profiles/messaging or unrelated services for this goal.
+
+## Initial investigation
+
+- MCP has Streamable HTTP, private Host/Origin checks, hashed one-time account
+  integration credentials, scoped capabilities, persistent operations, worker
+  revalidation, artifact retrieval and cancellation. The existing external-turn
+  policy is the place to tighten local-only inheritance and specialist admission.
+  See `docs/mcp.md` and `backend/app/mcp_{http,credentials,operations,turn_policy}.py`.
+- Ordinary Chat and assistant decisions select providers through the model registry
+  and run through the worker. Conversation history/memory belongs to the account.
+  Raw inference must preserve the caller's messages and native tool results
+  without entering these conversation or memory pipelines.
+- `backend/app/resources.py`, `llama.py`, `runtime_coordination.py` and
+  `llama_handoff.py` already arbitrate SQLite live resource keys, model startup
+  prerequisites, idle owned eviction and ready/stop/reload. The existing resource
+  engine dispatches image, video, audio, music, transcription, avatar, research,
+  coding, agents and Studio Runs. No second process may launch a competing model.
+- The Runner exposes GPU UUIDs and current indices. Existing exclusive GPU
+  reservations are indexed, and native launch maps these to UUIDs. Consequently
+  a stable queued device policy needs a verified topology mapping, including at
+  native dispatch. Some schemas currently cap GPU list length at 16.
+- The CPU adapter has explicit fixed runtime context/cache and a RAM budget.
+  Native macOS CPU SDK variants have separate qualified profiles. CUDA, CPU and
+  vision have different admission rules. Unknown vendor/runtime support cannot
+  be treated as compatible capacity. The current parallel adapter uses layer
+  placement, not a generic pooled memory allocator.
+- Linux Docker and Windows/WSL package the same control plane. Runner access is
+  typed and private; auth, settings, AppShell and desktop packaging are existing
+  integration surfaces. No new public listener is necessary.
+- Physical preflight on 2026-12-05 found two RTX 3060 devices (12,288 MiB each,
+  246/631 MiB used at sample time), 31 GiB system RAM and 19 GiB available.
+  This is evidence for the workstation only. Verify availability before each
+  physical workload. Hermes Agent v0.23.5 (revision `a428f5344f77`, OpenAI SDK 2.54.0) is installed at
+  `~/.local/bin/hermes`. Installed behavior
+  must be qualified on a new private profile.
+- Official Hermes references: [models](https://hermes-agent.nousresearch.com/docs/user-guide/configuring-models),
+  [configuration](https://hermes-agent.nousresearch.com/docs/user-guide/configuration),
+  [MCP](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp),
+  [profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles).
+
+## Milestones
+
+| Stage | Intended result | Progress |
+|---|---|---|
+| M1 Preflight | MCP baseline, dependency and host inventory, verified tools | Base and initial boundaries verified. MCP baseline recorded below. |
+| M2 Shared ownership | Stable hardware mapping, common admission/leases, lifecycle, fairness and recovery | Stable CUDA identity validated across queue and Runner. Shared request admission and active lock reconciliation pending. |
+| M3 Gateway | Managed definitions, scoped discovery and genuine OpenAI inference/stream/embeddings | Pending. |
+| M4 Security | Transport/auth, privacy, quotas, local-only execution, race and negative tests | Pending. |
+| M5 Product UI | Setup/diagnostics and safe Hermes profile export | Pending. |
+| M6 Interoperability | SDK, Hermes main/auxiliary profiles, local UI, MCP artifacts and restart | Pending. |
+| M7 Qualification | Physical GPU/CPU, contention, full local workflow and strict scoped no-egress | Pending. |
+| M8 Review | Packaging, security review/remediation, documentation and complete evidence audit | Pending. |
+
+## Requirements-to-evidence register
+
+No scenario is yet qualified on this branch. Automated simulations, actual
+HTTP/SDK transports and real hardware results will be recorded separately.
+
+| Spec | Required evidence | Status |
+|---|---|---|
+| 0–3, 25–27 | Verified base, shared execution authority, explicit boundaries, milestone audit | Initial base audit above; rest pending |
+| 4, 7–10, 20, 22 | Inventory permutations, arbitrary subsets, real occupancy, atomic ownership, fairness, lifecycle and recovery | Pending |
+| 5–6, 8, 11 | Durable aliases/revisions, lazy load, strong admission, actual supported wire fields, streaming/tools and honest errors | Pending |
+| 12–14, 18–19 | Typed transport, scoped credentials, privacy, strict local routing, bounded requests, diagnostics and no-egress results | Pending |
+| 15–17 | Dynamic Settings, local model suitability, tested Hermes configuration, UI and artifact round trip | Pending |
+| 23–24, 28 | Upgrade/restart/disabled behavior, documentation, package validation and final deliverables | Pending |
+
+| Scenario | Verification needed |
+|---|---|
+| A01 | Authorized unloaded alias with real SDK and typed native startup |
+| A02 | Installed Hermes on isolated local profile, actual managed model route |
+| A03 | Native tool call, execution in client, accepted result and continuations |
+| A04 | Restricted single device inference → real image → same alias inference |
+| A05 | Physical multi-device model and equivalent real tool/media sequence |
+| A06 | Disjoint feasible allocations on large/asymmetric inventory; distinguish physical and simulated |
+| A07 | Local Hermes UI → MCP chat → durable media → retrieved/renderable artifact → local continuation |
+| A08 | Non-preemptible media exhausts capacity; bounded wait/failure without process termination |
+| A09 | Reserved resources, priority and aging without starvation |
+| A10 | Concurrent first requests, one load and bounded slots across processes |
+| A11 | Streaming disconnect observes safe draining/cancellation without disrupting shared callers |
+| A12 | Queued/loading/partial-stream failures leave no unsafe capacity or false success |
+| A13 | Active revision remains stable; future policy/discovery reflects edit |
+| A14 | Unavailable local model fails or waits; no hidden fallback |
+| A15 | Auth/scope/quota/path/account/local-only and disclosure negative tests |
+| A16 | Isolated restart persistence, reconciliation, subsequent on-demand inference |
+| A17 | Independent OpenAI SDK contract including streaming tool deltas and errors |
+| A18 | Scoped network isolation proof with actual local inference and real MCP media |
+| A19 | Qualified CPU/hybrid behavior and explicit unsupported-device errors |
+| A20 | Partial simulation: 0/1/2/3/4/8/16/23 devices, uneven capacity, disjoint groups, permutation, stale binding rejected by worker and Runner. Reconciliation of active allocations and mixed workloads pending. |
+| A21 | Load/Runner/eviction/worker failure and conservative recovery |
+| A22 | Existing behavior and migrations/packaging, disabled gateway regression |
+| A23 | Responsive hardware/alias/token/diagnostics Settings and validated configuration export |
+| A24 | Hermes auxiliary/compression/vision routing and local admission |
+
+## Validation history
+
+- MCP baseline on the checked-out MCP revision (pytest with `backend`, `host-runner` and `scripts` on `PYTHONPATH`): `backend/tests/test_mcp_credentials.py backend/tests/test_mcp_transport.py backend/tests/test_mcp_loopback.py` → 57 passed, 360 skipped. The skips are excluded configurations in these suites, not real Hermes or hardware evidence.
+- `backend/tests/test_resource_topology.py backend/tests/test_llama.py host-runner/tests/test_llama_runtime.py` → 96 passed. Targeted rerun including the two new worker/Runner remapping checks → 15 passed. Ruff and `git diff --check` passed for these files.
+- Current CUDA placement sorts by free capacity and stable identity, then scans candidate counts with a monotonic capacity threshold. It picks the smallest group that can fit every equal shard plus per-device overhead, with no subset enumeration. This is a proposal, with existing atomic resource locking and native admission still required. An optional ordered UUID binding is backward compatible with existing load records and checked before new Docker dispatch. Active legacy indexed reservations under topology changes still need reconciliation before gateway activation.

@@ -10,7 +10,7 @@ import subprocess
 import sys
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 import httpx
@@ -56,7 +56,10 @@ class Load(BaseModel):
     model_bundle: ModelBundle | None = Field(default=None, exclude_if=lambda v: v is None)
     size_bytes: int = Field(gt=0)
     mtime: float = Field(gt=0, allow_inf_nan=False)
-    gpus: list[int] = Field(max_length=16)
+    gpus: list[int]
+    gpu_identities: list[Annotated[str, Field(min_length=1, max_length=128)]] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     context_size: int = Field(default=4096, ge=512, le=262144, multiple_of=256)
     cache_type: Literal["f16", "q8_0"] = "f16"
     projector: Projector | None = None
@@ -71,6 +74,8 @@ class Load(BaseModel):
         from ai_station_runner.owned_models import validate_reference
 
         validate_reference(self.model_path, self.model_sha256, self.app_owned)
+        if self.gpu_identities is not None and (not self.gpus or len(self.gpu_identities) != len(self.gpus)):
+            raise ValueError("A stable identity is required for every selected GPU")
         if self.model_bundle:
             if not self.app_owned or self.projector or self.runtime_profile or self.cache_type != "q8_0":
                 raise ValueError("Split GGUF loading requires owned CUDA weights and Q8 cache")
@@ -394,6 +399,8 @@ def load(body: Load | NativeModelLoad):
             devices = {int(g["index"]): g["uuid"] for g in hardware.get("gpus", [])}
             if any(g not in devices for g in body.gpus):
                 raise HTTPException(422, "A selected GPU is unavailable")
+            if body.gpu_identities is not None and [devices[g] for g in body.gpus] != body.gpu_identities:
+                raise HTTPException(422, "GPU topology changed before launch. Revalidate placement.")
             if bundle_proof:
                 try:
                     bundle_proof["hardware_budget"] = admit_hardware(

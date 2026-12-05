@@ -43,7 +43,10 @@ class LoadModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model_file_id: UUID
     model_definition_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
-    gpus: list[Annotated[int, Field(ge=0)]] = Field(max_length=16)
+    gpus: list[Annotated[int, Field(ge=0)]]
+    gpu_identities: list[Annotated[str, Field(min_length=1, max_length=128)]] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     context_size: int = Field(default=4096, ge=512, le=262144, multiple_of=256)
     cache_type: Literal["f16", "q8_0"] = "f16"
     projector_file_id: UUID | None = None
@@ -64,6 +67,8 @@ class LoadModel(BaseModel):
     def cpu_profile(self):
         from app.native_models import native
 
+        if self.gpu_identities is not None and (not self.gpus or len(self.gpu_identities) != len(self.gpus)):
+            raise ValueError("A stable identity is required for every selected GPU")
         is_native = native(self.model_dump())
         if is_native != (self.environment_id is not None):
             raise ValueError("A native CPU profile requires its opaque SDK environment reference")
@@ -339,6 +344,7 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
     logical = {"model_definition_id": definition_id} if definition_id else {}
     if len(set(body.gpus)) != len(body.gpus):
         raise HTTPException(422, "Choose distinct GPUs")
+    placement = {"gpu_identities": body.gpu_identities} if body.gpu_identities is not None else {}
     if body.runtime_profile and not model.relative_path:
         raise HTTPException(422, "The managed CPU profile requires verified app-owned weights")
     from app.cpu_models import fields as cpu_fields
@@ -392,6 +398,7 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
             "model_file_id": model.id,
             **logical,
             "gpus": body.gpus,
+            **placement,
             "context_size": body.context_size,
             "cache_type": body.cache_type,
             "requested_context_size": requested_context,
@@ -425,6 +432,7 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
             **source,
             **logical,
             "gpus": body.gpus,
+            **placement,
             "context_size": body.context_size,
             "cache_type": body.cache_type,
             "requested_context_size": requested_context,
@@ -543,6 +551,7 @@ def restart(instance_id: UUID, body: EmptyBody, session: DB):
             model_file_id=file_id,
             model_definition_id=meta.get("model_definition_id"),
             gpus=list(meta.get("gpus") or []),
+            gpu_identities=meta.get("gpu_identities"),
             **{
                 key: meta[key]
                 for key in ("runtime_profile", "ram_mib", "environment_id")
@@ -852,6 +861,19 @@ class LlamaExecutor:
         if self.operation == "load" and run.status != "cancel_requested":
             hardware = runner.hardware()
             indexes = [int(g["index"]) for g in hardware.get("gpus", [])]
+            if (
+                not run.metadata_json.get("dispatch_attempted")
+                and (identities := run.parameters.get("gpu_identities")) is not None
+            ):
+                from app.resource_topology import verify_cuda_binding
+
+                try:
+                    verify_cuda_binding(run.parameters["gpus"], identities, hardware)
+                except ValueError as exc:
+                    instance.status = "failed"
+                    run.metadata_json = {**run.metadata_json, "process_confirmed_gone": True}
+                    mark_failed(session, run, "DeviceTopologyChanged", str(exc))
+                    return "done"
             if run.parameters.get("cache_type") == "q8_0" and not run.metadata_json.get("dispatch_attempted"):
                 if self.fit_context(session, run, instance, runner, hardware) is False:
                     return "done"
@@ -914,6 +936,7 @@ class LlamaExecutor:
                 "size_bytes",
                 "mtime",
                 "gpus",
+                "gpu_identities",
                 "context_size",
                 "cache_type",
                 "projector",
@@ -1142,7 +1165,7 @@ def initial_preset(session, file_id, definition_id=None):
         if not isinstance(hardware.get("gpus"), list):
             raise ValueError("Missing device discovery")
         gpus = sorted({int(gpu["index"]) for gpu in hardware["gpus"]})
-        if any(index < 0 for index in gpus) or len(gpus) > 16:
+        if any(index < 0 for index in gpus):
             raise ValueError("Invalid device discovery")
     except (RunnerError, RunnerUnavailable, ValueError, KeyError, TypeError) as exc:
         raise ProviderError(
