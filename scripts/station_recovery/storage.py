@@ -241,6 +241,7 @@ def normalize_copy(
     """A restored copy cannot resume work, schedules, sessions or bearer access."""
     from app.db import utcnow
     from app.events import append_event
+    from app.inference_endpoints import ENABLED_KEY as INFERENCE_ENABLED_KEY
     from app.mcp_credentials import ENABLED_KEY as MCP_ENABLED_KEY
     from app.models import (
         Agent,
@@ -373,6 +374,7 @@ def normalize_copy(
                     "scheduler_heartbeat",
                     "private_ui_access",
                     MCP_ENABLED_KEY,
+                    INFERENCE_ENABLED_KEY,
                 }:
                     session.delete(setting)
             session.execute(delete(WorkerRow))

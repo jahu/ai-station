@@ -114,6 +114,32 @@ class IntegrationCredential(Base):
     revoked_at: Mapped[Any | None] = mapped_column(UTCDateTime, nullable=True)
 
 
+class InferenceEndpoint(Base):
+    __tablename__ = "inference_endpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    alias: Mapped[str] = mapped_column(String(100), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    model_definition_id: Mapped[str] = mapped_column(ForeignKey("model_definitions.id"), index=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    configuration: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+    updated_at: Mapped[Any] = mapped_column(UTCDateTime, default=utcnow)
+    archived_at: Mapped[Any | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class InferenceAliasGrant(Base):
+    __tablename__ = "inference_alias_grants"
+
+    credential_id: Mapped[str] = mapped_column(
+        ForeignKey("mcp_credentials.id", ondelete="CASCADE"), primary_key=True
+    )
+    endpoint_id: Mapped[str] = mapped_column(
+        ForeignKey("inference_endpoints.id"), primary_key=True, index=True
+    )
+
+
 class McpOperation(Base):
     __tablename__ = "mcp_operations"
     __table_args__ = (UniqueConstraint("integration_id", "key_hash", name="uq_mcp_operation_key"),)

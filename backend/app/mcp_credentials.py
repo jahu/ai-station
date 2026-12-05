@@ -19,6 +19,8 @@ from app.operator_auth import stored_secret
 
 ENABLED_KEY = "mcp.enabled"
 TOKEN_PATTERN = re.compile(r"ais_mcp_[A-Za-z0-9_-]{43}")
+INFERENCE_PROFILE = "inference"
+INFERENCE_TOKEN_PATTERN = re.compile(r"ais_inf_[A-Za-z0-9_-]{43}")
 MAX_CREDENTIALS = 25
 Capability = Literal[
     "text",
@@ -51,7 +53,7 @@ class CredentialBody(BaseModel):
     def choose_capabilities(self):
         if (self.profile == "custom") != (self.capabilities is not None):
             raise ValueError("Select capabilities only for the custom profile")
-        if TOKEN_PATTERN.search(self.name):
+        if TOKEN_PATTERN.search(self.name) or INFERENCE_TOKEN_PATTERN.search(self.name):
             raise ValueError("Use a label for the integration name")
         return self
 
@@ -86,13 +88,19 @@ def enabled(session) -> bool:
     return row is not None and row.value.get("enabled") is True
 
 
-def _find_live(session, token: str, now: datetime):
-    if not TOKEN_PATTERN.fullmatch(token) or not enabled(session):
+def find_live(session, token: str, now: datetime, *, inference=False):
+    pattern = INFERENCE_TOKEN_PATTERN if inference else TOKEN_PATTERN
+    if not pattern.fullmatch(token):
         return None
     row = session.scalar(
         select(IntegrationCredential)
         .options(undefer(IntegrationCredential.operator_binding))
-        .where(IntegrationCredential.token_hash == _digest(token))
+        .where(
+            IntegrationCredential.token_hash == _digest(token),
+            IntegrationCredential.profile == INFERENCE_PROFILE
+            if inference
+            else IntegrationCredential.profile != INFERENCE_PROFILE,
+        )
     )
     if row is None or row.revoked_at is not None or (row.expires_at is not None and row.expires_at <= now):
         return None
@@ -100,7 +108,7 @@ def _find_live(session, token: str, now: datetime):
 
 
 def authenticate(session, token: str, *, accounts_active: bool, now: datetime | None = None):
-    row = _find_live(session, token, now or utcnow())
+    row = find_live(session, token, now or utcnow()) if enabled(session) else None
     if row is None:
         return None
     owner = session.get(User, row.owner_id) if accounts_active and row.owner_id else None
@@ -142,10 +150,10 @@ def public(row: IntegrationCredential, *, requires_rotation=False) -> dict:
     }
 
 
-def audit(session, action, owner_id, *, actor_id=None, **details):
+def audit(session, action, owner_id, *, actor_id=None, inference=False, **details):
     session.add(
         AccountEvent(
-            action=f"mcp.{action}",
+            action=f"{'inference' if inference else 'mcp'}.{action}",
             subject_user_id=owner_id,
             actor_user_id=actor_id if actor_id is not None else owner_id,
             details=details,
@@ -153,8 +161,15 @@ def audit(session, action, owner_id, *, actor_id=None, **details):
     )
 
 
-def owner_credentials(owner_id):
-    return select(IntegrationCredential).where(IntegrationCredential.owner_id == owner_id)
+def owner_credentials(owner_id, *, inference=False):
+    query = select(IntegrationCredential).where(IntegrationCredential.owner_id == owner_id)
+    if inference is None:
+        return query
+    return query.where(
+        IntegrationCredential.profile == INFERENCE_PROFILE
+        if inference
+        else IntegrationCredential.profile != INFERENCE_PROFILE
+    )
 
 
 def active_credential_filter(now):
@@ -164,24 +179,25 @@ def active_credential_filter(now):
     )
 
 
-def _active_credentials(owner_id, now):
-    return owner_credentials(owner_id).where(active_credential_filter(now))
+def _active_credentials(owner_id, now, *, inference=False):
+    return owner_credentials(owner_id, inference=inference).where(active_credential_filter(now))
 
 
-def active_count(session, owner_id, now):
-    rows = _active_credentials(owner_id, now)
+def active_count(session, owner_id, now, *, inference=False):
+    rows = _active_credentials(owner_id, now, inference=inference)
     return session.scalar(select(func.count()).select_from(rows.subquery()))
 
 
 def revoke_account_credentials(session, owner_id, actor_id):
     now = utcnow()
-    for row in session.scalars(_active_credentials(owner_id, now)):
+    for row in session.scalars(_active_credentials(owner_id, now, inference=None)):
         row.revoked_at = row.updated_at = now
         audit(
             session,
             "credential_revoked",
             owner_id,
             actor_id=actor_id,
+            inference=row.profile == INFERENCE_PROFILE,
             integration_id=row.id,
             reason="account_authority_changed",
         )
@@ -211,7 +227,8 @@ def rotate(row, binding, now, *, password_changed_at=None):
             now = max(now, password_changed_at)
         if row.updated_at is not None:
             now = max(now, row.updated_at + timedelta(microseconds=1))
-    token = "ais_mcp_" + secrets.token_urlsafe(32)
+    prefix = "ais_inf_" if row.profile == INFERENCE_PROFILE else "ais_mcp_"
+    token = prefix + secrets.token_urlsafe(32)
     row.token_hash = _digest(token)
     row.operator_binding = binding
     row.updated_at = now

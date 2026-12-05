@@ -60,6 +60,9 @@ from app.events import event_dict, list_events
 from app.hub_installations import router as hub_installations_router
 from app.images import MAX_UPLOAD
 from app.images import router as image_router
+from app.inference_http import is_inference_surface
+from app.inference_http import router as inference_router
+from app.inference_settings import router as inference_settings_router
 from app.library import router as library_router
 from app.live import router as live_router
 from app.llama import router as llama_router
@@ -137,8 +140,8 @@ app = FastAPI(title="AI Station", version=__version__, lifespan=lifespan)
 
 class LocalRequestsMiddleware(BaseHTTPMiddleware):
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and is_mcp_surface(scope["path"]):
-            # MCP authenticates its own requests and bounds writes to the actual client's send.
+        if scope["type"] == "http" and (is_mcp_surface(scope["path"]) or is_inference_surface(scope["path"])):
+            # Integration surfaces authenticate their own requests and operate on the ASGI stream.
             await self.app(scope, receive, send)
             return
         await super().__call__(scope, receive, send)
@@ -568,6 +571,8 @@ app.include_router(creative_router)
 app.include_router(studio_material_router)
 app.include_router(creative_project_router)
 app.include_router(mcp_settings_router)
+app.include_router(inference_settings_router)
+app.include_router(inference_router)
 install_mcp_routes(app)
 
 if get_settings().access_profile == "accounts":

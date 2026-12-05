@@ -57,7 +57,7 @@ installation, existing Hermes profiles/messaging or unrelated services for this 
 |---|---|---|
 | M1 Preflight | MCP baseline, dependency and host inventory, verified tools | Base and initial boundaries verified. MCP baseline recorded below. |
 | M2 Shared ownership | Stable hardware mapping, common admission/leases, lifecycle, fairness and recovery | Stable CUDA identity validated across queue and Runner. Shared request admission and active lock reconciliation pending. |
-| M3 Gateway | Managed definitions, scoped discovery and genuine OpenAI inference/stream/embeddings | Pending. |
+| M3 Gateway | Managed definitions, scoped discovery and genuine OpenAI inference/stream/embeddings | Migration 0053, alias administration, isolated scopes and authenticated discovery implemented. Request admission and inference transport pending. |
 | M4 Security | Transport/auth, privacy, quotas, local-only execution, race and negative tests | Pending. |
 | M5 Product UI | Setup/diagnostics and safe Hermes profile export | Pending. |
 | M6 Interoperability | SDK, Hermes main/auxiliary profiles, local UI, MCP artifacts and restart | Pending. |
@@ -80,7 +80,7 @@ HTTP/SDK transports and real hardware results will be recorded separately.
 
 | Scenario | Verification needed |
 |---|---|
-| A01 | Authorized unloaded alias with real SDK and typed native startup |
+| A01 | Partial protocol: authorized discovery includes an enabled unloaded alias. Real SDK and lazy startup pending. |
 | A02 | Installed Hermes on isolated local profile, actual managed model route |
 | A03 | Native tool call, execution in client, accepted result and continuations |
 | A04 | Restricted single device inference → real image → same alias inference |
@@ -92,9 +92,9 @@ HTTP/SDK transports and real hardware results will be recorded separately.
 | A10 | Concurrent first requests, one load and bounded slots across processes |
 | A11 | Streaming disconnect observes safe draining/cancellation without disrupting shared callers |
 | A12 | Queued/loading/partial-stream failures leave no unsafe capacity or false success |
-| A13 | Active revision remains stable; future policy/discovery reflects edit |
+| A13 | Partial: revision conflict and stable alias tested; in-flight frozen snapshot pending. |
 | A14 | Unavailable local model fails or waits; no hidden fallback |
-| A15 | Auth/scope/quota/path/account/local-only and disclosure negative tests |
+| A15 | Partial: independent inference/MCP switches and token types, exact endpoint grants, account isolation, revocation and HTTP Host/Origin checks tested. Resource limits, payload validation and MCP local-only audit pending. |
 | A16 | Isolated restart persistence, reconciliation, subsequent on-demand inference |
 | A17 | Independent OpenAI SDK contract including streaming tool deltas and errors |
 | A18 | Scoped network isolation proof with actual local inference and real MCP media |
@@ -110,3 +110,7 @@ HTTP/SDK transports and real hardware results will be recorded separately.
 - MCP baseline on the checked-out MCP revision (pytest with `backend`, `host-runner` and `scripts` on `PYTHONPATH`): `backend/tests/test_mcp_credentials.py backend/tests/test_mcp_transport.py backend/tests/test_mcp_loopback.py` → 57 passed, 360 skipped. The skips are excluded configurations in these suites, not real Hermes or hardware evidence.
 - `backend/tests/test_resource_topology.py backend/tests/test_llama.py host-runner/tests/test_llama_runtime.py` → 96 passed. Targeted rerun including the two new worker/Runner remapping checks → 15 passed. Ruff and `git diff --check` passed for these files.
 - Current CUDA placement sorts by free capacity and stable identity, then scans candidate counts with a monotonic capacity threshold. It picks the smallest group that can fit every equal shard plus per-device overhead, with no subset enumeration. This is a proposal, with existing atomic resource locking and native admission still required. An optional ordered UUID binding is backward compatible with existing load records and checked before new Docker dispatch. Active legacy indexed reservations under topology changes still need reconciliation before gateway activation.
+
+- Migration `0053` stores logical aliases and links existing integration identities to immutable endpoint IDs. Endpoint updates use an expected revision, and archiving keeps the alias reserved. Separate inference tokens (`ais_inf_`) have no MCP tools. MCP tokens cannot access inference. The existing account/password authority, hashed secret handling, rotation and offline recovery are reused. The gateway is disabled by default.
+- Registry verification: `backend/tests/test_inference_settings.py backend/tests/test_mcp_credentials.py backend/tests/test_offline_recovery.py` → 76 passed before public discovery; `backend/tests/test_inference_settings.py` → 12 passed including authenticated OpenAI-shaped discovery and private transport checks. These tests use temporary databases and installed-model fixtures, with no inference or downloaded weights.
+- Next: use the common SQLite admission transaction for an active request lease, connect it to existing runtime stop/eviction and each first-party managed completion, and verify controlled draining at the typed Runner boundary. Plan actual native tool metadata and token checks using llama.cpp's [server documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md) plus pinned-runtime behavior. Discovery alone qualifies no model or hardware.
