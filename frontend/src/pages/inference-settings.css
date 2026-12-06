@@ -88,3 +88,174 @@
   resize: vertical;
   font-family: var(--font-mono, monospace);
 }
+
+.inference-gateway,
+.hermes-setup {
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  background: var(--surface, #181a1d);
+}
+
+.inference-gateway {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  padding: 1rem;
+  border-color: color-mix(in srgb, #f8c46c 38%, var(--border));
+}
+
+.inference-gateway[data-enabled="true"] {
+  border-color: var(--border);
+}
+
+.inference-gateway-status,
+.hermes-setup > summary,
+.inference-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.inference-gateway-status {
+  min-width: 0;
+  flex: 1 1 15rem;
+}
+
+.inference-service-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.55rem;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+
+.inference-gateway[data-enabled="false"] .inference-service-icon {
+  background: color-mix(in srgb, #f8c46c 12%, transparent);
+  color: #f8c46c;
+}
+
+.inference-gateway-status p,
+.hermes-setup-body p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.inference-gateway-status p,
+.hermes-setup-title small,
+.hermes-readiness {
+  font-size: 0.82rem;
+}
+
+.hermes-setup > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.85rem 1rem;
+  flex-wrap: wrap;
+}
+
+.hermes-setup > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hermes-setup > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: inherit;
+}
+
+.hermes-setup-title {
+  flex: 1 1 9rem;
+  display: grid;
+  gap: 0.12rem;
+}
+
+.hermes-setup-title small {
+  color: var(--muted);
+}
+
+.hermes-readiness {
+  color: #f8c46c;
+}
+
+.hermes-readiness[data-ready="true"] {
+  color: var(--accent);
+}
+
+.hermes-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.hermes-setup[open] .hermes-chevron {
+  transform: rotate(180deg);
+}
+
+.hermes-setup-body,
+.hermes-credentials,
+.hermes-profile-export {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.hermes-setup-body {
+  padding: 0.95rem 1rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.hermes-credentials > .button {
+  justify-self: start;
+}
+
+.hermes-profile-export ol,
+.hermes-setup-body h4,
+.inference-section-heading h3 {
+  margin: 0;
+}
+
+.hermes-profile-export ol {
+  padding-inline-start: 1.25rem;
+}
+
+.hermes-profile-export li + li {
+  margin-top: 0.35rem;
+}
+
+.hermes-profile-export code {
+  overflow-wrap: anywhere;
+}
+
+.inference-section-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 560px) {
+  .inference-gateway > .button {
+    width: 100%;
+  }
+
+  .hermes-setup > summary {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    gap: 0.3rem 0.55rem;
+  }
+
+  .hermes-setup > summary .inference-service-icon,
+  .hermes-chevron {
+    grid-row: 1 / span 2;
+  }
+
+  .hermes-chevron {
+    grid-column: 3;
+  }
+
+  .hermes-readiness {
+    grid-column: 2;
+  }
+}

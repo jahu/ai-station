@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import InferenceSettings, { type InferenceEndpoint } from "./InferenceSettings";
 import { checkMcpConnection, hermesProfile } from "./inference-hermes";
@@ -42,7 +48,160 @@ const create = (
 });
 
 describe("Managed inference Settings", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("shows a primary gateway action and keeps Hermes export unavailable while it is off", async () => {
+    let enabled = false;
+    const fetch = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path.endsWith("/inference/settings") && init?.method === "PUT") {
+        expect(JSON.parse(String(init.body))).toEqual({ enabled: true });
+        enabled = true;
+        return Response.json({ enabled });
+      }
+      return Response.json({ ...settings, enabled, endpoints: [create()] });
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <InferenceSettings />
+      </QueryClientProvider>,
+    );
+
+    const enable = await screen.findByRole("button", {
+      name: "Enable gateway",
+    });
+    fireEvent.click(screen.getByText("Connect Hermes Agent"));
+    expect(
+      screen.getByText(/Hermes cannot use a model or test a token/),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: "Download config.yaml" }),
+    ).toBeNull();
+
+    fireEvent.click(enable);
+    await screen.findByText("Gateway on");
+    expect(
+      screen.getByRole("button", { name: "Disable gateway" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Download config.yaml" }),
+    ).toBeTruthy();
+  });
+
+  it("explains gateway access to a member who cannot enable it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          ...settings,
+          enabled: false,
+          can_manage_endpoints: false,
+        }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <InferenceSettings />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText(
+        /Ask a station administrator to enable the gateway/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Enable gateway" })).toBeNull();
+    fireEvent.click(screen.getByText("Connect Hermes Agent"));
+    expect(
+      screen.getByText(/administrator must enable the gateway/),
+    ).toBeTruthy();
+  });
+
+  it("issues a token for the selected Hermes aliases and enables optional MCP in place", async () => {
+    let mcpEnabled = false;
+    const endpoints = [
+      create(),
+      { ...create(), id: "auxiliary", alias: "local-fast" },
+      { ...create(), id: "unselected", alias: "unselected" },
+    ];
+    const fetch = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path.endsWith("/mcp/settings")) {
+        if (init?.method === "PUT") {
+          expect(JSON.parse(String(init.body))).toEqual({ enabled: true });
+          mcpEnabled = true;
+        }
+        return Response.json({ enabled: mcpEnabled, can_set_enabled: true });
+      }
+      if (path.endsWith("/inference/credentials")) {
+        const { name, endpoint_ids } = JSON.parse(String(init?.body));
+        expect(name).toBe("Hermes · test-local");
+        expect(endpoint_ids).toEqual(["endpoint", "auxiliary"]);
+        return Response.json({
+          token: "fixture-token",
+          credential: { endpoint_ids, updated_at: "fixture" },
+        });
+      }
+      return Response.json({ ...settings, endpoints });
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <InferenceSettings />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByText("Connect Hermes Agent"));
+    fireEvent.click(screen.getByText("Auxiliary models"));
+    fireEvent.change(screen.getByLabelText("Auxiliary text"), {
+      target: { value: "local-fast" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Create Hermes inference token" }),
+    );
+    expect(
+      (await screen.findByLabelText<HTMLInputElement>("New inference token"))
+        .value,
+    ).toBe("fixture-token");
+    fireEvent.click(screen.getByLabelText(/Connect the AI Station MCP Server/));
+    expect(
+      screen.queryByRole("link", { name: "Download config.yaml" }),
+    ).toBeNull();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Enable MCP server" }),
+    );
+    await screen.findByRole("button", {
+      name: "Create strict local MCP token",
+    });
+    expect(
+      screen.getByRole("link", { name: "Download config.yaml" }),
+    ).toBeTruthy();
+  });
+
+  it("opens the endpoint editor with Hermes-specific context and output defaults", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(settings)),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <InferenceSettings />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByText("Connect Hermes Agent"));
+    fireEvent.click(screen.getByRole("button", { name: "New chat endpoint" }));
+
+    expect(document.activeElement).toBe(screen.getByLabelText("Display name"));
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Context window").value,
+    ).toBe("65536");
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Maximum output tokens").value,
+    ).toBe("4096");
+    expect(screen.getByLabelText<HTMLSelectElement>("KV cache").value).toBe(
+      "q8_0",
+    );
+  });
 
   it("uses stable identities for arbitrary detected GPUs and suggests a stable alias", async () => {
     const fetch = vi.fn(async (path: string, init?: RequestInit) => {
