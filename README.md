@@ -82,6 +82,12 @@ AI Station queues the work and keeps it visible in its normal history. The guide
 includes Hermes Agent, Codex, Claude Code and generic client setup, with the
 current qualification status. [Connect an MCP client →](docs/mcp.md)
 
+Through **Managed inference**, OpenAI-compatible clients can use an installed
+model under a stable alias. AI Station loads it as needed and coordinates its
+resources with image, audio and video work. Use the same station from a private
+Hermes Agent profile for both local inference and MCP tools.
+[Connect through the inference gateway →](docs/managed-inference.md)
+
 ## Live: a different face, a different voice
 
 Choose a portrait and a short voice recording in **Live**, then start your browser
@@ -144,12 +150,12 @@ Direct publishing to social networks is still planned.
 
 ## New in 0.9.0
 
-Connect Hermes Agent or another compatible MCP client in **Settings →
-Integrations → MCP Server**. Send a request to your installed models, track it
-using its operation ID and retrieve the original file from your Library. MCP is
-off by default. Use a scoped credential over localhost or approved private HTTPS.
+Run Hermes Agent on your installed models through the **Managed Inference
+Gateway**, then let it generate media and retrieve original Library files through
+the **MCP Server**. AI Station loads models on demand and coordinates GPU
+capacity. Set up both connections in **Settings → Integrations**.
 
-[Release notes →](docs/releases/0.9.0.md)
+[Set up Hermes Agent](docs/managed-inference.md#hermes-agent) · [Release notes](docs/releases/0.9.0.md)
 
 ## Live face, portrait and voice
 

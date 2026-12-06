@@ -51,6 +51,7 @@ from app.fish_speech import FishSpeechExecutor
 from app.github_connector import GithubReadExecutor
 from app.image_edits import ImageEditExecutor, ImageEditReasonExecutor
 from app.image_setup_job import ImageSetupExecutor
+from app.inference_embedding import InferenceEmbeddingExecutor
 from app.live_executor import LiveExecutor
 from app.live_portrait_setup_job import PortraitSetupExecutor
 from app.live_setup_job import LiveSetupExecutor
@@ -455,6 +456,7 @@ EXECUTORS = {
     "http_connector": HttpConnectorExecutor(),
     "github_read": GithubReadExecutor(),
     "memory_embed": MemoryEmbedExecutor(),
+    "inference_embedding": InferenceEmbeddingExecutor(),
     "sqlite_backup": SqliteBackupExecutor(),
     "station_update_check": StationUpdateCheckExecutor(),
     "station_update": StationUpdateExecutor(),

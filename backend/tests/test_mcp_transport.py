@@ -10475,6 +10475,7 @@ async def test_standards_client_recovers_inflight_generation_across_upgrade(proc
 
     import httpx2
     from alembic import command
+    from alembic.script import ScriptDirectory
     from app.db import alembic_config, control_session_factory, reset_engine, utcnow
     from app.engine import tick
     from app.models import AccountEvent, Artifact, McpOperation, Run, Task
@@ -10662,7 +10663,8 @@ async def test_standards_client_recovers_inflight_generation_across_upgrade(proc
         if not process_found:
             media.inspect_process = missing_process
         with control_session_factory()() as session:
-            assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0052"
+            head = ScriptDirectory.from_config(alembic_config()).get_current_head()
+            assert session.scalar(text("SELECT version_num FROM alembic_version")) == head
             worked_run = tick(
                 session, "replacement-mcp-worker", executors={media.name: adapter}, runner=media
             )

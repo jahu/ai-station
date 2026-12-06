@@ -7,6 +7,7 @@ import { Button } from "../components/ui/button";
 import ChatProviders from "./ChatProviders";
 import Connectors from "./Connectors";
 import McpSettings from "./McpSettings";
+import InferenceSettings from "./InferenceSettings";
 import Maintenance from "./Maintenance";
 import StationUpdates from "./StationUpdates";
 import OperatorAccess from "./OperatorAccess";
@@ -78,6 +79,7 @@ export default function Settings() {
         {section === "providers" && <ChatProviders />}
         {section === "integrations" && (
           <>
+            <InferenceSettings />
             <McpSettings />
             <Connectors />
           </>

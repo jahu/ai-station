@@ -11,9 +11,42 @@ from app.resources import RESOURCE_WAIT_KEY, memory_observation
 from app.task_control import lock_task
 
 
+def verified_demand(size, context, cache_type, profile):
+    """Estimate weights, full context KV and recurrent state before placement."""
+    if not isinstance(profile, dict) or profile.get("source") != "gguf_header":
+        raise ValueError("No verified cache geometry is available for this model")
+    kv = profile.get("q8_kv_bytes_per_token")
+    trained = profile.get("trained_context")
+    state = profile.get("state_reserve_mib", 0)
+    if (
+        type(size) is not int
+        or size <= 0
+        or type(kv) is not int
+        or not 1 <= kv <= 16 * 1024**2
+        or type(trained) is not int
+        or type(state) is not int
+        or not 0 <= state <= 4096
+    ):
+        raise ValueError("The installed model cache geometry could not be verified")
+    if context > trained:
+        raise ValueError(f"The model declares at most {trained} context tokens")
+    # Two-byte F16 KV needs at most twice the measured Q8 cache geometry.
+    multiplier = 2 if cache_type == "f16" else 1
+    return (size * 1.10 + context * kv * multiplier) / 1024**2 + state
+
+
 def estimated_gpu_mib(session, run):
     """Use verified Q8 geometry; retain conservative admission for unknown layouts."""
     p = run.parameters
+    if p.get("managed_inference") and p.get("gpus"):
+        instance = session.get(RuntimeInstance, p["instance_id"])
+        from app.llama import _CUDA_OVERHEAD_MIB_PER_GPU
+
+        size = p["size_bytes"] + (p.get("projector") or {}).get("size_bytes", 0)
+        demand = verified_demand(
+            size, p["context_size"], p["cache_type"], instance.metadata_json.get("context_profile")
+        )
+        return demand / len(p["gpus"]) + _CUDA_OVERHEAD_MIB_PER_GPU
     if p.get("cache_type") != "q8_0" or p.get("model_bundle") or not p.get("gpus"):
         return None
     instance = session.get(RuntimeInstance, p.get("instance_id"))

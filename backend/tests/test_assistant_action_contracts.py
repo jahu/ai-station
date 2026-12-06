@@ -6,6 +6,7 @@ import json
 import pytest
 from app.assistant_action_contracts import feedback_excerpt, parameter_schema, repair_context
 from app.assistant_controller_tools import ImageOperation
+from app.assistant_decisions import scoped_context
 from app.assistant_react import ClosedToolMetadata, take_action
 from app.image_control_contract import validate_controls
 
@@ -259,3 +260,30 @@ def test_binding_does_not_guess_between_imported_web_candidates():
     c["inputs_and_results"].pop()
     assert bind_image_arguments(c, "image.edit", proposed)["images"] == ["step:1:image:1"]
     assert bind_image_arguments(context(), "image.edit", proposed) is proposed
+
+
+@pytest.mark.parametrize("inputs", [[], [{"alias": "input:image:1", "type": "image"}]])
+def test_image_inspection_requires_an_available_image_before_planning(inputs):
+    spec = {
+        "instruction": "Describe what is available",
+        "tools": {"image.describe": {}},
+        "argument_types": {},
+        "inputs_and_results": inputs,
+    }
+    result = scoped_context(spec, [{"kind": "text", "count": 1}])
+    assert ("image.describe" in result["tools"]) == bool(inputs)
+
+
+def test_image_only_request_does_not_advertise_inspection_after_delivery():
+    spec = {
+        "instruction": "Generate a picture of a red cabinet",
+        "tools": {"image.describe": {}, "chat.reply": {}},
+        "argument_types": {},
+        "inputs_and_results": [{"alias": "step:1:image:1", "type": "image"}],
+        "observations": [
+            {"index": 1, "tool": "image.generate", "status": "succeeded", "produced_types": ["image"]}
+        ],
+    }
+    result = scoped_context(spec, [{"kind": "image", "count": 1}])
+    assert result["missing_outcomes"] == []
+    assert set(result["tools"]) == {"chat.reply"}

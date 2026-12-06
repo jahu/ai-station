@@ -386,15 +386,22 @@ def _llama_models(session, model_id):
         }
 
 
-def _model_prefix(session, allowed, model_id=None):
+def _model_prefix(session, allowed, model_id=None, *, identity=None):
     from app.image_models import LEGACY
 
     if "llm" in allowed:
-        for provider, model in configured_text_models(session, model_id):
-            # Configured model IDs and provider keys must keep their exact spellings.
-            if redact(model) == model and redact(provider) == provider:
-                yield _configured_text_model(provider, model)
-        yield from _llama_models(session, model_id)
+        if identity is not None and identity.local_endpoint_id is not None:
+            from app.mcp_local_inference import selected_model
+
+            allowed_model = selected_model(session, identity)
+            if model_id in (None, allowed_model):
+                yield from _llama_models(session, allowed_model)
+        else:
+            for provider, model in configured_text_models(session, model_id):
+                # Configured model IDs and provider keys must keep their exact spellings.
+                if redact(model) == model and redact(provider) == provider:
+                    yield _configured_text_model(provider, model)
+            yield from _llama_models(session, model_id)
     if "image" in allowed:
         for name, item in LEGACY.items():
             if model_id in (None, name):
@@ -514,7 +521,7 @@ def list_models(session, _control, identity, args, _origin):
     count = args.limit + 1
     cursor = args.cursor
     if not isinstance(cursor, ModelRegistryCursor):
-        prefix = _model_prefix(session, allowed)
+        prefix = _model_prefix(session, allowed, identity=identity)
         if cursor is not None:
             for entry in prefix:
                 if entry["id"] == cursor.id and entry.get("provider") == cursor.provider:
@@ -567,7 +574,7 @@ def list_models(session, _control, identity, args, _origin):
 
 def get_model_info(session, _control, identity, args, _origin):
     allowed = _model_categories(identity)
-    matches = list(_model_prefix(session, allowed, args.model_id))
+    matches = list(_model_prefix(session, allowed, args.model_id, identity=identity))
     if allowed - {"llm"}:
         registry_id = args.model_id
         try:

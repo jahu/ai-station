@@ -1803,6 +1803,26 @@ dialog > p a {
 .release-update > .text-link {
   margin-top: 24px;
 }
+.hermes-connections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.hermes-connections > div {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.hermes-connections h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.hermes-connections p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
 .release-note {
   max-width: 85ch;
   margin-top: 24px;

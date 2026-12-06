@@ -45,7 +45,7 @@
           Menu <span aria-hidden="true">☰</span>
         </button>
         <nav id="navigation" aria-label="Main navigation">
-          <a href="#showcase">Made here</a><a href="#studio">Studio</a><a href="#updates">What's new</a
+          <a href="#showcase">Made here</a><a href="#studio">Studio</a><a href="#updates">Hermes</a
           ><a href="#possibilities">Possibilities</a
           ><a href="#local">Why local</a><a href="#feedback">Feedback</a>
           <a class="nav-github" href="{{REPO}}"
@@ -81,6 +81,9 @@
           ><a class="button secondary" href="assets/station-tour.mp4" data-tour
             ><span class="play-icon" aria-hidden="true">▶</span> Take a look
             around</a
+          >
+          <a class="button secondary" href="#updates"
+            >Connect Hermes Agent <span aria-hidden="true">↗</span></a
           >
         </div>
         <p class="hero-footnote">
@@ -1769,21 +1772,36 @@
         <div class="section-heading">
           <p class="eyebrow">NEW IN v{{VERSION}}</p>
           <h2 id="updates-title">
-            Your local models.<br /><span>Now available over MCP.</span>
+            Hermes Agent.<br /><span>Powered by your computer.</span>
           </h2>
           <p>
-            Connect Hermes Agent or another compatible assistant to AI Station.
-            Send requests to your installed models, track their progress and
-            retrieve original files from your Library.
+            Give Hermes your local models and your AI Station tools. It can
+            reason on your hardware, ask AI Station to generate an image or
+            other media, retrieve the original file, and continue the
+            conversation in the same session.
           </p>
         </div>
+        <div class="hermes-connections">
+          <div>
+            <h3>Managed Inference Gateway</h3>
+            <p>Pick an installed model in Settings. AI Station loads it on demand
+              and manages GPU capacity through an OpenAI-compatible endpoint.</p>
+          </div>
+          <div>
+            <h3>AI Station MCP Server</h3>
+            <p>Let Hermes launch local workflows, follow their progress and
+              bring finished Library files back into the conversation.</p>
+          </div>
+        </div>
         <p class="release-note">
-          Enable MCP in Settings → Integrations. Issue a scoped credential and
-          connect over localhost or an approved private HTTPS address.
+          Use a separate Hermes profile and two scoped credentials. Connect over
+          localhost or private HTTPS. The local inference and image workflow
+          was verified on Linux with external network access blocked.
         </p>
-        <a class="text-link" href="{{RELEASE_NOTES_URL}}"
-          >See what's changed in {{VERSION}} <span aria-hidden="true">↗</span></a
-        >
+        <div class="hero-actions">
+          <a class="button primary" href="{{HERMES_SETUP_URL}}">Set up Hermes <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="{{RELEASE_NOTES_URL}}">See what’s new in {{VERSION}} <span aria-hidden="true">↗</span></a>
+        </div>
       </section>
 
       <section class="section shell release-update" id="live-showcase" aria-labelledby="live-showcase-title">
@@ -2112,7 +2130,7 @@ cp .env.example .env
             while it runs, and retrieve the files from your Library.
           </p>
         </div>
-        <a class="text-link" href="{{REPO}}/blob/develop/docs/mcp.md">MCP setup and verification ↗</a>
+        <a class="text-link" href="{{MCP_SETUP_URL}}">MCP setup and verification ↗</a>
       </section>
 
       <section

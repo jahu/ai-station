@@ -147,6 +147,35 @@ def test_missing_device_discovery_does_not_guess_gpus_or_dispatch(managed, monke
         assert not records
 
 
+def test_load_rejects_changed_device_binding_without_reservation_or_runner_dispatch(managed, monkeypatch):
+    model_id, records = managed
+    monkeypatch.setattr(
+        RunnerClient,
+        "hardware",
+        lambda _: {
+            "gpus": [
+                {"index": 2, "uuid": "GPU-B", "memory_total_mib": 8192, "memory_used_mib": 0},
+                {"index": 7, "uuid": "GPU-A", "memory_total_mib": 8192, "memory_used_mib": 0},
+            ]
+        },
+    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/llama/load",
+            json={"model_file_id": model_id, "gpus": [2, 7], "gpu_identities": ["GPU-A", "GPU-B"]},
+        )
+        assert response.status_code == 202, response.text
+        run_id = response.json()["id"]
+        tick_once()
+    with control_session_factory()() as session:
+        run = session.get(Run, run_id)
+        assert run.status == "failed"
+        assert run.error_type == "DeviceTopologyChanged"
+        assert run.metadata_json["process_confirmed_gone"]
+        assert not active_locks(session)
+    assert not records
+
+
 def test_load_holds_both_gpus_until_stop_and_chat_uses_private_instance(managed, monkeypatch):
     model_id, records = managed
     with TestClient(app) as client:

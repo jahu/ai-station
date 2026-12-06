@@ -189,6 +189,14 @@ class CpuEmbeddingProcess:
         return self
 
     async def encode(self, text, kind):
+        vector, _ = await self._encode(text, kind, include_usage=False)
+        return vector
+
+    async def encode_with_usage(self, text, kind):
+        return await self._encode(text, kind, include_usage=True)
+
+    async def _encode(self, text, kind, *, include_usage):
+
         if (
             not isinstance(text, str)
             or not text.strip()
@@ -198,19 +206,29 @@ class CpuEmbeddingProcess:
             raise ValueError("Invalid bounded embedding request")
         check_running(self.session, self.run)
         self.process.stdin.write(
-            (json.dumps({"text": text, "kind": kind}, ensure_ascii=False) + "\n").encode()
+            (
+                json.dumps(
+                    {"text": text, "kind": kind, **({"include_usage": True} if include_usage else {})},
+                    ensure_ascii=False,
+                )
+                + "\n"
+            ).encode()
         )
         await self.wait(self.process.stdin.drain())
         value = await self.read()
         from app.embeddings import validate_vector
 
-        if not isinstance(value, dict) or set(value) != {"vector", "chunks"}:
+        expected = {"vector", "chunks", *({"tokens"} if include_usage else ())}
+        if not isinstance(value, dict) or set(value) != expected:
             raise ValueError("CPU embedding response is invalid")
         vector = validate_vector(value["vector"])
         if len(vector) != DIMENSION or type(value["chunks"]) is not int or not 1 <= value["chunks"] <= 256:
             raise ValueError("CPU embedding response is outside its profile")
+        tokens = value.get("tokens")
+        if include_usage and (type(tokens) is not int or not 1 <= tokens <= 512 * value["chunks"]):
+            raise ValueError("CPU embedding token usage is invalid")
         check_running(self.session, self.run)
-        return vector
+        return vector, tokens
 
     async def close(self):
         process = self.process

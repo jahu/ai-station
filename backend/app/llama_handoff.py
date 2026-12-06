@@ -190,6 +190,8 @@ def preset(instance):
         model_definition_id=meta.get("model_definition_id"),
         **fields(meta),
         gpus=meta["gpus"],
+        gpu_identities=meta.get("gpu_identities"),
+        managed_inference=meta.get("managed_inference", False),
         context_size=meta["context_size"],
         cache_type=meta.get("cache_type", "f16"),
         projector_file_id=meta.get("projector_file_id"),
@@ -272,7 +274,7 @@ class LlamaResumeConsumerExecutor:
     name = NAME
 
     def execute(self, session, run):
-        from app.llama import LoadModel, enqueue_load, instances, loadable_model
+        from app.llama import LoadModel, enqueue_load, instances, loadable_model, shares_load_devices
         from app.permissions import require
         from app.task_control import lock_task
 
@@ -339,12 +341,14 @@ class LlamaResumeConsumerExecutor:
             observation.get("app_owned")
         ) != bool(model.relative_path):
             raise ValueError("The selected model changed while its consumer was waiting")
+        requested = LoadModel.model_validate(p["preset"])
         matching = [
             item
             for item in instances(session)
             if item.metadata_json.get("model_file_id") == model.id
             and item.metadata_json.get("model_definition_id") == p["preset"].get("model_definition_id")
             and item.status not in {"stopped", "failed"}
+            and (not requested.managed_inference or shares_load_devices(requested, item))
         ]
         if any(
             item.status not in {"ready", "queued", "loading"} or preset(item) != p["preset"]
@@ -372,7 +376,11 @@ class LlamaResumeConsumerExecutor:
             # I/O under the Task lock. The normal native load rechecks admission,
             # file observation and context fit before any process is dispatched.
             load = enqueue_load(
-                LoadModel.model_validate(p["preset"]), session, task=run.task, _fitted_context=True
+                requested,
+                session,
+                task=run.task,
+                _fitted_context=True,
+                inference_policy=old.metadata_json.get("inference_policy"),
             )
             load.metadata_json = {**load.metadata_json, "runtime_handoff_resume_id": run.id}
             instance = session.get(RuntimeInstance, load.parameters["instance_id"])

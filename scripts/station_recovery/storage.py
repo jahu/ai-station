@@ -241,10 +241,12 @@ def normalize_copy(
     """A restored copy cannot resume work, schedules, sessions or bearer access."""
     from app.db import utcnow
     from app.events import append_event
+    from app.inference_endpoints import ENABLED_KEY as INFERENCE_ENABLED_KEY
     from app.mcp_credentials import ENABLED_KEY as MCP_ENABLED_KEY
     from app.models import (
         Agent,
         Approval,
+        InferenceRequest,
         IntegrationCredential,
         ResourceLock,
         Run,
@@ -286,6 +288,11 @@ def normalize_copy(
                 update(IntegrationCredential)
                 .where(IntegrationCredential.revoked_at.is_(None))
                 .values(revoked_at=now, updated_at=now)
+            ).rowcount
+            actions["inference_requests_interrupted"] = session.execute(
+                update(InferenceRequest)
+                .where(InferenceRequest.state.in_(("queued", "active", "draining")))
+                .values(state="failed", finished_at=now, error_code="offline_recovery")
             ).rowcount
             for agent in session.scalars(select(Agent)):
                 actions["agents_paused"] += int(agent.enabled)
@@ -373,6 +380,7 @@ def normalize_copy(
                     "scheduler_heartbeat",
                     "private_ui_access",
                     MCP_ENABLED_KEY,
+                    INFERENCE_ENABLED_KEY,
                 }:
                     session.delete(setting)
             session.execute(delete(WorkerRow))

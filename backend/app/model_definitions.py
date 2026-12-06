@@ -93,7 +93,7 @@ class DefinitionWrite(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     file_id: UUID
     name: str = Field(min_length=1, max_length=200)
-    gpus: list[Annotated[int, Field(ge=0)]] = Field(default_factory=list, max_length=16)
+    gpus: list[Annotated[int, Field(ge=0)]] = Field(default_factory=list)
     context_size: int = Field(default=4096, ge=512, le=262144, multiple_of=256)
     cache_type: Literal["f16", "q8_0"] = "f16"
 
@@ -101,7 +101,7 @@ class DefinitionWrite(BaseModel):
 class DefinitionPatch(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     name: str | None = Field(default=None, min_length=1, max_length=200)
-    gpus: list[Annotated[int, Field(ge=0)]] | None = Field(default=None, max_length=16)
+    gpus: list[Annotated[int, Field(ge=0)]] | None = None
     context_size: int | None = Field(default=None, ge=512, le=262144, multiple_of=256)
     cache_type: Literal["f16", "q8_0"] | None = None
 

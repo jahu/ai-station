@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -43,7 +43,11 @@ class LoadModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
     model_file_id: UUID
     model_definition_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
-    gpus: list[Annotated[int, Field(ge=0)]] = Field(max_length=16)
+    managed_inference: StrictBool = Field(default=False, exclude_if=lambda value: not value)
+    gpus: list[Annotated[int, Field(ge=0)]]
+    gpu_identities: list[Annotated[str, Field(min_length=1, max_length=128)]] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     context_size: int = Field(default=4096, ge=512, le=262144, multiple_of=256)
     cache_type: Literal["f16", "q8_0"] = "f16"
     projector_file_id: UUID | None = None
@@ -64,7 +68,13 @@ class LoadModel(BaseModel):
     def cpu_profile(self):
         from app.native_models import native
 
+        if self.gpu_identities is not None and (not self.gpus or len(self.gpu_identities) != len(self.gpus)):
+            raise ValueError("A stable identity is required for every selected GPU")
         is_native = native(self.model_dump())
+        if self.managed_inference and (is_native or not self.gpus and not self.runtime_profile):
+            raise ValueError("Managed inference requires its Linux CUDA or prepared CPU profile")
+        if self.managed_inference and self.gpus and self.gpu_identities is None:
+            raise ValueError("Managed inference requires stable CUDA device identities")
         if is_native != (self.environment_id is not None):
             raise ValueError("A native CPU profile requires its opaque SDK environment reference")
         if self.runtime_profile:
@@ -325,7 +335,22 @@ def load(body: LoadModel, session: DB):
     return run_dict(run)
 
 
-def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_context=False):
+def shares_load_devices(body, instance):
+    """Treat unknown bindings and CPU profiles conservatively."""
+    requested = body.gpus
+    resident = instance.metadata_json.get("gpus")
+    if not requested or not resident:
+        return True
+    requested_ids = body.gpu_identities
+    resident_ids = instance.metadata_json.get("gpu_identities")
+    if requested_ids and resident_ids:
+        return bool(set(requested_ids).intersection(resident_ids))
+    return bool(set(requested).intersection(resident))
+
+
+def enqueue_load(
+    body, session, *, task=None, allow_stopping=False, _fitted_context=False, inference_policy=None
+):
     model = session.get(ModelFile, str(body.model_file_id))
     if not loadable_model(model):
         raise HTTPException(422, "Choose a present language-model GGUF; mmproj files are vision companions")
@@ -339,6 +364,11 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
     logical = {"model_definition_id": definition_id} if definition_id else {}
     if len(set(body.gpus)) != len(body.gpus):
         raise HTTPException(422, "Choose distinct GPUs")
+    placement = {
+        **({"inference_policy": inference_policy} if inference_policy else {}),
+        **({"gpu_identities": body.gpu_identities} if body.gpu_identities is not None else {}),
+        **({"managed_inference": True} if body.managed_inference else {}),
+    }
     if body.runtime_profile and not model.relative_path:
         raise HTTPException(422, "The managed CPU profile requires verified app-owned weights")
     from app.cpu_models import fields as cpu_fields
@@ -367,7 +397,12 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
             "size_bytes": companion.size_bytes,
             "mtime": companion.mtime,
         }
-    if body.cache_type == "q8_0" and not _fitted_context and not body.runtime_profile:
+    if (
+        body.cache_type == "q8_0"
+        and not body.managed_inference
+        and not _fitted_context
+        and not body.runtime_profile
+    ):
         body = body.model_copy(
             update={
                 "context_size": coding_context_target(
@@ -381,6 +416,8 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
             "failed",
             *(["stopping"] if allow_stopping else []),
         }:
+            if body.managed_inference and inference_policy and not shares_load_devices(body, instance):
+                continue
             raise HTTPException(409, "This model already has a runtime; inspect it before loading again")
     instance = RuntimeInstance(
         id=str(uuid4()),
@@ -392,6 +429,7 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
             "model_file_id": model.id,
             **logical,
             "gpus": body.gpus,
+            **placement,
             "context_size": body.context_size,
             "cache_type": body.cache_type,
             "requested_context_size": requested_context,
@@ -425,6 +463,7 @@ def enqueue_load(body, session, *, task=None, allow_stopping=False, _fitted_cont
             **source,
             **logical,
             "gpus": body.gpus,
+            **placement,
             "context_size": body.context_size,
             "cache_type": body.cache_type,
             "requested_context_size": requested_context,
@@ -543,6 +582,8 @@ def restart(instance_id: UUID, body: EmptyBody, session: DB):
             model_file_id=file_id,
             model_definition_id=meta.get("model_definition_id"),
             gpus=list(meta.get("gpus") or []),
+            gpu_identities=meta.get("gpu_identities"),
+            managed_inference=meta.get("managed_inference", False),
             **{
                 key: meta[key]
                 for key in ("runtime_profile", "ram_mib", "environment_id")
@@ -553,6 +594,7 @@ def restart(instance_id: UUID, body: EmptyBody, session: DB):
         ),
         session,
         allow_stopping=True,
+        inference_policy=meta.get("inference_policy"),
     )
     if stop_run is not None:
         depend_on(session, load_run, stop_run)
@@ -567,6 +609,10 @@ def restart(instance_id: UUID, body: EmptyBody, session: DB):
 
 
 def enqueue_stop(session, instance, *, task=None):
+    from app.inference_admission import runtime_inference_busy
+
+    if runtime_inference_busy(session, instance.id):
+        raise HTTPException(409, "Wait for the active managed inference request before stopping this model")
     task = task or create_task(
         session,
         title="Stop " + instance.name,
@@ -603,7 +649,19 @@ def reserve(session, run, indexes, *, hardware=None):
         )
     }
     requested = {f"gpu:{g}" for g in selected}
-    if (active_locks(session) - own) & requested:
+    from app.inference_resources import eligible_hardware
+
+    eligible = eligible_hardware(
+        session, hardware or {}, endpoint_id=(run.parameters.get("inference_policy") or {}).get("endpoint_id")
+    )
+    available = {gpu["index"] for gpu in eligible.get("gpus", [])}
+    if eligible is not hardware and hardware is not None and not set(selected).issubset(available):
+        run.metadata_json = {
+            **run.metadata_json,
+            "resource_wait": {"reason": "reserved_gpu", "requested_gpu_indices": selected},
+        }
+        return False
+    if (active_locks(session, hardware) - own) & requested:
         run.metadata_json = {
             **run.metadata_json,
             "resource_wait": {
@@ -652,7 +710,10 @@ def reserve(session, run, indexes, *, hardware=None):
         return False
     for key in requested - own:
         session.add(ResourceLock(resource_key=key, run_id=run.id))
+    from app.resources import record_gpu_binding
+
     run.allocated_resources = {**run.allocated_resources, "gpus": selected}
+    record_gpu_binding(run, hardware or {})
     session.flush()
     return True
 
@@ -701,6 +762,12 @@ class LlamaExecutor:
         self.operation = operation
         self.name = "llama_" + operation
 
+    @staticmethod
+    def fail_inspection(session, run, instance, error):
+        instance.status = "failed"
+        run.metadata_json = {**run.metadata_json, "process_confirmed_gone": True}
+        mark_failed(session, run, "ManagedInferenceModelUnavailable", error)
+
     def fit_context(self, session, run, instance, runner, hardware):
         require(run.effective_permissions, "filesystem_read")
         if run.parameters.get("runtime_profile"):
@@ -744,6 +811,11 @@ class LlamaExecutor:
                 }
             )
         except (RunnerError, RunnerUnavailable):
+            if run.parameters.get("managed_inference"):
+                self.fail_inspection(
+                    session, run, instance, "Model inspection is required before managed inference"
+                )
+                return False
             if run.parameters.get("model_bundle"):
                 instance.status = "failed"
                 run.metadata_json = {**run.metadata_json, "process_confirmed_gone": True}
@@ -762,6 +834,23 @@ class LlamaExecutor:
             mark_failed(session, run, "ModelChanged", "Model changed since discovery; scan it again")
             return False
         profile = report.get("context_profile")
+        if run.parameters.get("managed_inference"):
+            from app.llama_admission import verified_demand
+
+            try:
+                verified_demand(
+                    run.parameters["size_bytes"]
+                    + (run.parameters.get("projector") or {}).get("size_bytes", 0),
+                    run.parameters["context_size"],
+                    run.parameters["cache_type"],
+                    profile,
+                )
+            except ValueError as exc:
+                self.fail_inspection(session, run, instance, str(exc))
+                return False
+            if not run.parameters.get("model_bundle"):
+                instance.metadata_json = {**instance.metadata_json, "context_profile": profile}
+                return
         if run.parameters.get("model_bundle"):
             from app.gguf_bindings import OwnedBundle, checked_proof, fitted_context
 
@@ -779,6 +868,8 @@ class LlamaExecutor:
                 )
                 if fitted < CODING_CONTEXT_FLOOR:
                     raise ValueError("Useful context no longer fits each selected GPU")
+                if run.parameters.get("managed_inference") and fitted != run.parameters["context_size"]:
+                    raise ValueError("The exact managed context no longer fits the selected devices")
             except ValueError as exc:
                 instance.status = "failed"
                 run.metadata_json = {**run.metadata_json, "process_confirmed_gone": True}
@@ -852,7 +943,22 @@ class LlamaExecutor:
         if self.operation == "load" and run.status != "cancel_requested":
             hardware = runner.hardware()
             indexes = [int(g["index"]) for g in hardware.get("gpus", [])]
-            if run.parameters.get("cache_type") == "q8_0" and not run.metadata_json.get("dispatch_attempted"):
+            if (
+                not run.metadata_json.get("dispatch_attempted")
+                and (identities := run.parameters.get("gpu_identities")) is not None
+            ):
+                from app.resource_topology import verify_cuda_binding
+
+                try:
+                    verify_cuda_binding(run.parameters["gpus"], identities, hardware)
+                except ValueError as exc:
+                    instance.status = "failed"
+                    run.metadata_json = {**run.metadata_json, "process_confirmed_gone": True}
+                    mark_failed(session, run, "DeviceTopologyChanged", str(exc))
+                    return "done"
+            if (
+                run.parameters.get("cache_type") == "q8_0" or run.parameters.get("managed_inference")
+            ) and not run.metadata_json.get("dispatch_attempted"):
                 if self.fit_context(session, run, instance, runner, hardware) is False:
                     return "done"
             session.refresh(run)
@@ -878,7 +984,11 @@ class LlamaExecutor:
                 run.finished_at = None
                 run.lease_expires_at = None
                 run.worker_id = None
-                evicted = evict_idle_models(session, run, indexes, desired=set(run.parameters["gpus"]))
+                evicted = run.metadata_json.get("resource_wait", {}).get(
+                    "reason"
+                ) != "reserved_gpu" and evict_idle_models(
+                    session, run, indexes, desired=set(run.parameters["gpus"])
+                )
                 task_wait = run.task.metadata_json.get("resource_wait_until")
                 if not evicted and not (isinstance(task_wait, str) and task_wait > utcnow().isoformat()):
                     defer_resource_run(run)
@@ -914,6 +1024,8 @@ class LlamaExecutor:
                 "size_bytes",
                 "mtime",
                 "gpus",
+                "gpu_identities",
+                "managed_inference",
                 "context_size",
                 "cache_type",
                 "projector",
@@ -1142,7 +1254,7 @@ def initial_preset(session, file_id, definition_id=None):
         if not isinstance(hardware.get("gpus"), list):
             raise ValueError("Missing device discovery")
         gpus = sorted({int(gpu["index"]) for gpu in hardware["gpus"]})
-        if any(index < 0 for index in gpus) or len(gpus) > 16:
+        if any(index < 0 for index in gpus):
             raise ValueError("Invalid device discovery")
     except (RunnerError, RunnerUnavailable, ValueError, KeyError, TypeError) as exc:
         raise ProviderError(
@@ -1234,6 +1346,9 @@ def prepare_consumer(session, run):
                         if preset.get(key) is not None
                     },
                     gpus=preset["gpus"],
+                    gpu_identities=preset.get("gpu_identities") if not coding else None,
+                    projector_file_id=preset.get("projector_file_id") if not coding else None,
+                    managed_inference=preset.get("managed_inference", False) and not coding,
                     context_size=CODING_CONTEXT_CEILING
                     if coding and not preset.get("runtime_profile")
                     else preset["context_size"],
@@ -1242,6 +1357,7 @@ def prepare_consumer(session, run):
                 session,
                 task=session.get(Task, run.task_id),
                 allow_stopping=True,
+                inference_policy=preset.get("inference_policy") if not coding else None,
             )
         except HTTPException as exc:
             raise ProviderError(str(exc.detail)) from exc
@@ -1270,6 +1386,7 @@ def prepare_consumer(session, run):
 def evict_idle_models(session, run, indexes, *, desired=None):
     """Queue owned idle runtime stops to make room; never touch external services."""
     from app.dependencies import depend_on
+    from app.inference_admission import runtime_inference_busy
     from app.llama_handoff import eviction_needed
     from app.runtime_coordination import foreign_runtime_work
 
@@ -1279,10 +1396,14 @@ def evict_idle_models(session, run, indexes, *, desired=None):
     if desired is None:
         desired = set(indexes) if run.requested_gpu == "auto" else {int(run.requested_gpu)}
     consumers = list(session.scalars(select(Run).where(Run.status.not_in(TERMINAL))))
-    for instance in instances(session):
+    candidates = sorted(
+        instances(session),
+        key=lambda item: (item.metadata_json.get("inference_policy") or {}).get("residency") == "prefer_warm",
+    )
+    for instance in candidates:
         if instance.status != "ready" or not desired.intersection(instance.metadata_json.get("gpus", [])):
             continue
-        if foreign_runtime_work(session, instance):
+        if runtime_inference_busy(session, instance.id) or foreign_runtime_work(session, instance):
             continue
         references = [
             r

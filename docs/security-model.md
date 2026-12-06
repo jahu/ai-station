@@ -1507,6 +1507,23 @@ Reused captures retain hash-checked original source lineage, while a follow-up
 gets a fresh execution deadline and no public research children. Unreadable or
 changed inputs stop before code generation. See [the execution contract](plans/conversation-research-data.md).
 
+## Managed inference credentials and local execution
+
+The gateway uses the private MCP Host/Origin checks and existing account
+integration identities. An inference token grants an explicit set of managed
+alias IDs. A strict local MCP token uses separate credentials and permits
+only selected local capabilities of the existing MCP server. The strict profile
+rejects external provider/model overrides, web access and research tools before
+queuing the turn. Existing MCP profiles retain their established behavior.
+
+Requests and responses stay out of durable inference records. Metadata includes
+integration, alias revision, allocated runtime, timings and terminal state. The
+private Runner checks each native dispatch's runtime identity and deadline.
+Unconfirmed cancellation retains slot occupancy. The control plane holds no
+generic runtime network proxy or Docker access. A profile export contains only
+environment variable references for credentials. Isolate Hermes separately if
+its independent plugins and messaging must also have no egress.
+
 ## Offline recovery administration
 
 The operator host command `scripts/restore.sh` is not an agent Tool or HTTP
@@ -1517,7 +1534,8 @@ retained artifact files, preserves raw originals and atomically replaces only
 the offline application database. Durable pending identity blocks startup until
 finish/abort validates the prepared bytes. No recovery command stops other
 services. Current account and operator credentials and rate budgets survive.
-Restore revokes sessions, node tokens and MCP integration tokens, disables MCP,
+Restore revokes sessions, node tokens and integration tokens, disables MCP and managed inference,
+and settles unfinished inference tickets in the offline copy. It also
 pauses agents, denies approvals and parks uncertain Runs for inspection.
 Corrupt current credentials require a new private password.
 Receipt paths are data-relative and contain no credential values. See

@@ -10,7 +10,7 @@ _PATTERNS = [
     re.compile(r"sk-[A-Za-z0-9]{16,}"),
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
-    re.compile(r"ais_mcp_[A-Za-z0-9_-]{43}"),
+    re.compile(r"ais_(?:mcp|inf)_[A-Za-z0-9_-]{43}"),
 ]
 
 

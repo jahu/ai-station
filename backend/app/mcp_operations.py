@@ -27,7 +27,7 @@ from app.config import get_settings
 from app.data_access import DataScope, ScopedSession
 from app.data_context import bind_data_scope
 from app.db import control_session_factory, read_projection
-from app.mcp_credentials import TOKEN_PATTERN, audit, authenticate
+from app.mcp_credentials import INTEGRATION_SECRET, audit, authenticate
 from app.mcp_turn_policy import ExternalTurn
 from app.models import (
     Artifact,
@@ -106,7 +106,7 @@ class Chat(Mutation):
 
     @model_validator(mode="after")
     def keep_credentials_out_of_conversation(self):
-        if any(TOKEN_PATTERN.search(value) for value in (self.message, self.preferences.model or "")):
+        if any(INTEGRATION_SECRET.search(value) for value in (self.message, self.preferences.model or "")):
             raise ValueError("Remove credentials from the request")
         return self
 
@@ -591,6 +591,10 @@ def record_operation(control, identity, tool, key, fingerprint, run_id, task_id,
 
 def enqueue_chat(session, control, identity, body):
     require(identity, "text")
+    if identity.local_endpoint_id is not None:
+        from app.mcp_local_inference import enforce
+
+        body = body.model_copy(update={"preferences": enforce(session, identity, body.preferences)})
     if body.input_artifact_ids:
         require(identity, "artifacts")
     if body.preferences.web_search:

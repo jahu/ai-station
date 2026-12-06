@@ -17,7 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from app import __version__
 from app.data_access import DataAccessError
 from app.db import sqlite_busy
-from app.mcp_credentials import TOKEN_PATTERN
+from app.mcp_credentials import INTEGRATION_SECRET
 from app.mcp_http import bearer, origin_for, require_request_authority
 from app.mcp_operations import integration_session
 from app.mcp_results import OperationRequest, StatusRequest, operation_poll_action
@@ -587,18 +587,25 @@ async def wait_for_result(ctx, request, result, args, details):
 
 async def list_tools(ctx, _params):
     identity = ctx.request.state.mcp_integration
-    return types.ListToolsResult(
-        tools=[
+    tools = []
+    for name, tool in TOOLS.items():
+        if not tool.exposed(identity):
+            continue
+        schema = tool.arguments.model_json_schema()
+        description = tool.description
+        if name == "chat" and identity.local_endpoint_id is not None:
+            schema["properties"].pop("preferences")
+            schema.pop("$defs", None)
+            description += " This profile automatically uses its selected local model and local tools."
+        tools.append(
             types.Tool(
                 name=name,
-                description=tool.description,
-                input_schema=tool.arguments.model_json_schema(),
+                description=description,
+                input_schema=schema,
                 annotations=types.ToolAnnotations(read_only_hint=not tool.write),
             )
-            for name, tool in TOOLS.items()
-            if tool.exposed(identity)
-        ]
-    )
+        )
+    return types.ListToolsResult(tools=tools)
 
 
 async def call_tool(ctx, params):
@@ -619,7 +626,7 @@ async def call_tool(ctx, params):
     start = time.monotonic()
     args = None
     try:
-        if TOKEN_PATTERN.search(json.dumps(params.arguments or {})):
+        if INTEGRATION_SECRET.search(json.dumps(params.arguments or {})):
             raise HTTPException(422, "Remove credentials from the tool arguments")
         args = tool.arguments.model_validate(params.arguments or {})
         if name in {"get_status", "wait_for_result"}:

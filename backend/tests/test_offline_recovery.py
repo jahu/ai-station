@@ -374,10 +374,15 @@ def test_migration_receives_only_the_private_connection_and_supports_known_ances
 
 def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_old_tokens(backup):
     from app.db import utcnow
-    from app.mcp_credentials import ENABLED_KEY, enabled, operator_binding, rotate
+    from app.inference_endpoints import ENABLED_KEY as INFERENCE_ENABLED_KEY
+    from app.mcp_credentials import ENABLED_KEY, INFERENCE_PROFILE, enabled, operator_binding, rotate
     from app.models import (
         Approval,
+        InferenceAliasGrant,
+        InferenceEndpoint,
+        InferenceRequest,
         IntegrationCredential,
+        ModelDefinition,
         ResourceLock,
         RunEvent,
         RuntimeInstance,
@@ -401,10 +406,16 @@ def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_ol
                 name="Backup fixture", profile="custom", capabilities=["text"]
             )
             rotate(integration, operator_binding(session), utcnow())
+            inference = IntegrationCredential(
+                name="Backup inference", profile=INFERENCE_PROFILE, capabilities=[]
+            )
+            rotate(inference, operator_binding(session), utcnow())
             session.add_all(
                 [
                     integration,
+                    inference,
                     Setting(key=ENABLED_KEY, value={"enabled": True}),
+                    Setting(key=INFERENCE_ENABLED_KEY, value={"enabled": True}),
                     Setting(key="operator_session", value={"token_hash": "old"}),
                     Setting(key="operator_session:stale", value={"token_hash": "stale"}),
                     Setting(key="operator_login_budget", value={"attempts": ["old"]}),
@@ -424,6 +435,33 @@ def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_ol
             session.query(Agent).one().last_status = "running"
             session.add(ResourceLock(resource_key="gpu:77", run_id=run.id))
             session.add(Approval(run_id=run.id, action="email.send", resolution="pending"))
+            definition = ModelDefinition(name="Recovery fixture")
+            session.add(definition)
+            session.flush()
+            endpoint = InferenceEndpoint(
+                alias="legacy-inference",
+                name="Recovery fixture",
+                model_definition_id=definition.id,
+                configuration={},
+                enabled=True,
+            )
+            session.add(endpoint)
+            session.flush()
+            session.add(InferenceAliasGrant(credential_id=inference.id, endpoint_id=endpoint.id))
+            runtime = session.scalar(select(RuntimeInstance).where(RuntimeInstance.ownership == "managed"))
+            for state in ("active", "queued", "succeeded"):
+                session.add(
+                    InferenceRequest(
+                        credential_id=inference.id,
+                        credential_revision=inference.updated_at,
+                        endpoint_id=endpoint.id,
+                        endpoint_revision=endpoint.revision,
+                        kind="chat",
+                        runtime_id=runtime.id if state == "active" else None,
+                        state=state,
+                        expires_at=utcnow(),
+                    )
+                )
             session.commit()
         with session_factory()() as session:
             save_secret(session, "current-operator-password")
@@ -436,7 +474,8 @@ def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_ol
             "runs_interrupted": 1,
             "sessions_revoked": 2,
             "node_tokens_revoked": 1,
-            "integration_tokens_revoked": 1,
+            "integration_tokens_revoked": 2,
+            "inference_requests_interrupted": 2,
             "approvals_denied": 1,
             "operator_password_reset": False,
             "automatic_replay": False,
@@ -445,7 +484,16 @@ def test_staged_recovery_preserves_current_password_and_never_resumes_work_or_ol
             assert verify_password(session, "current-operator-password")
             assert not verify_password(session, "old-backup-password")
             assert not enabled(session)
-            assert session.scalar(select(IntegrationCredential)).revoked_at is not None
+            assert session.get(Setting, INFERENCE_ENABLED_KEY) is None
+            outcomes = sorted(
+                (row.state, row.error_code or "") for row in session.scalars(select(InferenceRequest))
+            )
+            assert outcomes == [
+                ("failed", "offline_recovery"),
+                ("failed", "offline_recovery"),
+                ("succeeded", ""),
+            ]
+            assert all(row.revoked_at is not None for row in session.scalars(select(IntegrationCredential)))
             assert session.get(Setting, "operator_login_budget").value == {"attempts": ["current"]}
             assert not [s for s in session.scalars(select(Setting)) if s.key.startswith("operator_session")]
             agent = session.query(Agent).one()
