@@ -310,6 +310,35 @@ def test_partial_stream_failure_retains_the_slot_without_replaying(local_runtime
         assert row.state == "draining" and row.error_code == "inference_interrupted"
 
 
+def test_confirmed_runtime_crash_allows_immediate_lazy_reload(local_runtime, monkeypatch):
+    from app.resources import active_locks
+
+    headers, observed = local_runtime
+    token = headers["Authorization"].removeprefix("Bearer ")
+
+    def claim():
+        request = ChatCompletion.model_validate(BODY)
+        request_id, identity, _, model = inference_service.register(token, False, request)
+        args = {"accounts_active": False, "expected_model": model}
+        assert inference_runtime.advance(identity, request_id, token, **args)[0] is None
+        with control_session_factory()() as session:
+            tick(session, "inference-fixture")
+        admitted, _ = inference_runtime.advance(identity, request_id, token, **args)
+        assert admitted is not None
+        return request_id, admitted.id
+
+    request_id, runtime_id = claim()
+    monkeypatch.setattr(RunnerClient, "request", lambda *_: {"state": "gone"})
+    inference_service.finish(request_id, runtime_id, "failed", code="inference_interrupted")
+    with control_session_factory()() as session:
+        assert session.get(InferenceRequest, request_id).state == "failed"
+        assert session.get(RuntimeInstance, runtime_id).status == "failed"
+        assert not active_locks(session)
+    _, replacement = claim()
+    assert replacement != runtime_id
+    assert len(observed["loads"]) == 2
+
+
 def test_concurrent_cold_requests_coalesce_one_native_load(local_runtime):
     headers, observed = local_runtime
     from time import monotonic

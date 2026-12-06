@@ -6,9 +6,38 @@ from sqlalchemy import func, or_, select
 
 from app.db import read_projection, utcnow
 from app.inference_admission import ACTIVE, finish
-from app.models import InferenceRequest, ResourceLock, Run
+from app.models import InferenceRequest, ResourceLock, Run, RuntimeInstance
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
 from app.state import TERMINAL
+
+
+def confirm_gone_runtime(session, ticket, runtime_id):
+    """Apply a Runner process-gone receipt before releasing its active ticket."""
+    if ticket.runtime_id != runtime_id or ticket.state not in ACTIVE:
+        return
+    runtime = session.get(RuntimeInstance, runtime_id)
+    if (
+        runtime is None
+        or runtime.ownership != "managed"
+        or runtime.runtime_key != "llama.cpp"
+        or runtime.status != "ready"
+        or runtime.metadata_json.get("managed_inference") is not True
+    ):
+        return
+    loader_id = runtime.metadata_json.get("load_run_id")
+    loader = session.get(Run, loader_id) if loader_id else None
+    if (
+        loader is None
+        or loader.executor_type != "llama_load"
+        or loader.parameters.get("instance_id") != runtime_id
+        or loader.status != "succeeded"
+    ):
+        return
+    from app.llama import update_instance
+
+    update_instance(
+        session, runtime, {"status": "failed", "alive": False, "error": "Owned inference process exited"}
+    )
 
 
 def recover(session, runner=None):
@@ -49,6 +78,8 @@ def recover(session, runner=None):
                 row.statistics = {**row.statistics, "recovery_checked_at": now.isoformat()}
                 session.commit()
                 continue
+            if proof.get("state") == "gone":
+                confirm_gone_runtime(session, row, runtime_id)
             canceled = row.state == "draining" and row.error_code == "client_disconnected"
             finish(
                 session,

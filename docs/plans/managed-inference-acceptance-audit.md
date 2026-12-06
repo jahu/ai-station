@@ -30,7 +30,7 @@ separate states. Release creation and workstation changes are outside this audit
   `reasoning_content`. The wire contract now accepts either spelling,
   normalizes them to one bounded field and rejects conflicting values. The
   previously rejected eight-message payload now validates, including five
-  tool calls and their results. The complete workflow is being repeated.
+  tool calls and their results. The complete workflow passed after the fix.
 - The CUDA adapter previously did not pass the pinned runtime's per-model
   split limit into placement. The adapter now enforces the upstream 16-device
   split limit while the inventory and future-runtime placement remain dynamic.
@@ -39,6 +39,16 @@ separate states. Release creation and workstation changes are outside this audit
   runtime after the aging threshold in either direction. A first-party Run
   that is still blocked by dependencies or resource readiness does not
   prevent a compatible gateway request from proceeding.
+- The physical A21 crash probe found a stale-ready window. With the owned
+  CUDA process terminated during SSE, the interrupted stream failed correctly,
+  but the next request hit the stale runtime before periodic reconciliation.
+  A verified process-gone receipt now settles the request and its existing
+  residency allocation in one transaction. An unavailable Runner or
+  uncertain receipt still preserves the allocation. On the physical retry,
+  the stream reported `inference_interrupted`, the immediately following
+  request started a different owned runtime and returned in 10.063 seconds,
+  and the normal owned stop succeeded. The first cold request took 10.408
+  seconds.
 - Section 19's request history did not distinguish native startup from
   total wait. Settings now includes real load-Run timing for requests that
   observed a load, and places live requests first even when client traffic
@@ -71,3 +81,24 @@ other GPU vendors or additional GPUs.
 The original offline Hermes artifact was re-hashed against the receipt.
 The digest and dimensions match A07/A18 in the implementation record.
 This verifies the preserved media sample.
+
+
+### Repeated offline Hermes acceptance
+
+The Docker control plane and actual Hermes client shared a disposable
+network-none namespace. An external test TCP connection failed with
+`ENETUNREACH`. The native Runner's scoped socket allowlist rejected IPv4
+socket creation and propagated to its media child. Both managed llama.cpp
+processes used a separate network-none container.
+
+The Settings-generated Hermes profile used Qwen3.8 27B IQ2_XS at 65,536
+tokens across two physical CUDA devices. Hermes invoked existing MCP
+`chat`, waited for the Run, then actually received the PNG via
+`get_artifact`. Its final local response included the delivered artifact ID.
+The inference ticket timestamps confirm a new successful completion began
+after the tool result. The request completed with eight successful managed
+completions, two native runtime IDs, a confirmed ordinary stop, and an
+authenticated 512 × 512 PNG download. The overall run including cleanup took
+250.053 seconds. The 343,360-byte PNG digest is
+`016b39015d40e9b374d1cd1912fb56284b5a04e8d4e6dd0ea5bb42f9052913fb`.
+The original workstation profile and messaging services were outside this test.
