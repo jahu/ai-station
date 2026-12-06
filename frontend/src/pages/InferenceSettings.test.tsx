@@ -149,6 +149,12 @@ describe("Managed inference Settings", () => {
     expect(generated.auxiliary.compression.base_url).toBe(
       generated.model.base_url,
     );
+    const requestDeadline =
+      main.queue.wait_seconds + main.queue.inference_seconds + 15;
+    expect(generated.providers.custom.models[main.alias]).toEqual({
+      timeout_seconds: requestDeadline,
+      stale_timeout_seconds: requestDeadline,
+    });
     expect(generated.fallback_providers).toEqual([]);
     expect(generated.mcp_servers.ai_station.headers.Authorization).toBe(
       "Bearer ${AI_STATION_MCP_TOKEN}",

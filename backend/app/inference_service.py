@@ -55,17 +55,24 @@ def register(token, accounts_active, request: ChatCompletion):
 
 
 def finish(request_id, runtime_id, state, *, confirmed=False, code=None, statistics=None):
+    native_state = None
     if runtime_id and not confirmed:
         runner = RunnerClient(timeout=3)
         try:
             proof = runner.request("GET", f"/v1/llama/{runtime_id}/inference/{request_id}")
-            confirmed = proof.get("state") in _DRAINED
+            native_state = proof.get("state")
+            confirmed = native_state in _DRAINED
         except (RunnerUnavailable, RunnerError):
             pass
     with control_session_factory()() as session:
         row = session.get(InferenceRequest, request_id)
-        if row is not None and statistics:
-            row.statistics = {**row.statistics, **statistics}
+        if row is not None:
+            if native_state == "gone":
+                from app.inference_recovery import confirm_gone_runtime
+
+                confirm_gone_runtime(session, row, runtime_id)
+            if statistics:
+                row.statistics = {**row.statistics, **statistics}
         admission.finish(session, request_id, state, confirmed=confirmed, code=code)
         session.commit()
 

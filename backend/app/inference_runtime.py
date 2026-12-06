@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 
+from ai_station_runner.inference_contract import PINNED_LLAMA_CUDA_DEVICE_LIMIT
 from fastapi import HTTPException
 from sqlalchemy import select
 
@@ -16,7 +17,7 @@ from app.db import control_session_factory, read_projection, utcnow
 from app.inference_resources import reserved_devices
 from app.llama_admission import verified_demand
 from app.model_sources import source_of, verify_source
-from app.models import InferenceRequest, ModelDefinition, ModelFile, ResourceLock
+from app.models import InferenceRequest, ModelDefinition, ModelFile, ResourceLock, Run
 from app.resource_topology import Accelerator, cuda_inventory, equal_shard_placement
 from app.resources import active_locks
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
@@ -157,6 +158,17 @@ def _runtime(session, row, identity, model, profile):
             503, "model_context_unverified", "The ready runtime did not verify the configured context"
         )
     if admission.claim(session, row, identity, instance=compatible):
+        startup = session.get(Run, compatible.metadata_json.get("load_run_id"))
+        if (
+            startup is not None
+            and startup.started_at is not None
+            and startup.finished_at is not None
+            and startup.finished_at >= row.created_at
+        ):
+            row.statistics = {
+                **row.statistics,
+                "load_seconds": round((startup.finished_at - startup.started_at).total_seconds(), 3),
+            }
         return SelectedRuntime(compatible.id, row.expires_at, profile.context_size), live
     return None, live
 
@@ -187,6 +199,7 @@ def placement(session, hardware, profile, demand, *, endpoint_id):
         "workload_mib": demand,
         "overhead_mib": llama._CUDA_OVERHEAD_MIB_PER_GPU,
         "allowed": allowed,
+        "maximum_devices": PINNED_LLAMA_CUDA_DEVICE_LIMIT,
     }
     busy = active_locks(session, hardware)
     selected = equal_shard_placement(
@@ -208,7 +221,9 @@ def placement(session, hardware, profile, demand, *, endpoint_id):
     )
     if not equal_shard_placement(feasible, **options):
         raise admission.AdmissionError(
-            503, "insufficient_device_capacity", "No compatible device group fits this model and context"
+            503,
+            "insufficient_device_capacity",
+            f"No group of up to {PINNED_LLAMA_CUDA_DEVICE_LIMIT} compatible CUDA devices fits this model and context",
         )
     # Only ordinary owned idle model loads can be reclaimed. Existing media
     # processes and unknown GPU use remain unavailable.
@@ -327,10 +342,11 @@ def advance(identity, row_id, token, *, accounts_active, expected_model, verifie
                 gpu_identities=[device.identity for device in group],
                 managed_inference=True,
             )
+        conflicts = [instance for instance in live if llama.shares_load_devices(load, instance)]
         instance_id = None
         with _owner_session(session, identity.owner_id) as scoped:
-            if live:
-                for instance in live:
+            if conflicts:
+                for instance in conflicts:
                     if instance.status != "ready" or set(
                         instance.metadata_json.get("gpu_identities") or ()
                     ) & reserved_devices(session, except_endpoint_id=endpoint.id):

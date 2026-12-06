@@ -13,6 +13,8 @@ from uuid import UUID
 from PIL import Image
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
+# GGML_CUDA_MAX_DEVICES in the pinned llama.cpp CUDA image (aa39d7a3).
+PINNED_LLAMA_CUDA_DEVICE_LIMIT = 16
 MAX_BODY_BYTES = 8 * 1024**2
 REASONING_TOKEN_BUDGETS = {"minimal": 64, "low": 128, "medium": 256, "high": 512}
 MIN_FINAL_TOKENS = 32
@@ -112,6 +114,20 @@ class AssistantMessage(Contract):
     name: FunctionName | None = None
     tool_calls: list[ToolCall] | None = Field(default=None, max_length=32)
     reasoning_content: Text | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_reasoning(cls, value):
+        # Hermes replays identical data under both OpenAI-compatible spellings.
+        if not isinstance(value, dict) or "reasoning" not in value:
+            return value
+        message = value.copy()
+        reasoning = message.pop("reasoning")
+        canonical = message.get("reasoning_content")
+        if reasoning is not None and canonical is not None and reasoning != canonical:
+            raise ValueError("Assistant reasoning fields disagree")
+        message["reasoning_content"] = reasoning if canonical is None else canonical
+        return message
 
     @model_validator(mode="after")
     def check_content(self):

@@ -297,6 +297,9 @@ are recorded separately. Partial or failed checks leave acceptance open.
 
 ### Final local checks and review fixes
 
+The separate [acceptance re-audit](managed-inference-acceptance-audit.md)
+records follow-up findings, corrections and repeat qualification.
+
 | Check | Result |
 |---|---|
 | `pytest -n 4 backend/tests/test_mcp_credentials.py backend/tests/test_mcp_transport.py backend/tests/test_mcp_loopback.py backend/tests/test_mcp_operations.py backend/tests/test_mcp_local_inference.py` | 449 passed, 18 opt-in skips |

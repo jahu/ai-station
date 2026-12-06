@@ -34,7 +34,7 @@ from ai_station_runner.gguf_bundle import (
     inspect_bundle,
     inspect_single,
 )
-from ai_station_runner.inference_contract import OwnedCompletion
+from ai_station_runner.inference_contract import PINNED_LLAMA_CUDA_DEVICE_LIMIT, OwnedCompletion
 from ai_station_runner.local_model import CodingCompletion, forward_completion
 from ai_station_runner.native_llama_request import NativeModelLoad
 from ai_station_runner.security import PathBoundaryError, ensure_within, resolve_child
@@ -89,6 +89,8 @@ class Load(BaseModel):
             raise ValueError("A stable identity is required for every selected GPU")
         if self.managed_inference and not self.runtime_profile and not self.gpu_identities:
             raise ValueError("Managed inference requires a pinned CUDA placement or an explicit CPU profile")
+        if self.managed_inference and len(self.gpus) > PINNED_LLAMA_CUDA_DEVICE_LIMIT:
+            raise ValueError("The pinned CUDA runtime cannot split one model across that many devices")
         if self.model_bundle:
             if not self.app_owned or self.projector or self.runtime_profile or self.cache_type != "q8_0":
                 raise ValueError("Split GGUF loading requires owned CUDA weights and Q8 cache")

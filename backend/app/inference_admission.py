@@ -12,7 +12,15 @@ from sqlalchemy.orm import aliased
 from app.db import utcnow
 from app.inference_credentials import authorized_endpoints
 from app.inference_endpoints import endpoint_config
-from app.models import InferenceEndpoint, InferenceRequest, IntegrationCredential, Run, RuntimeInstance
+from app.models import (
+    InferenceEndpoint,
+    InferenceRequest,
+    IntegrationCredential,
+    Run,
+    RunDependency,
+    RuntimeInstance,
+    Setting,
+)
 from app.station_update_gate import dispatch_allowed
 
 ACTIVE = ("active", "draining")
@@ -126,16 +134,93 @@ def runtime_inference_busy(session, instance_id):
     return session.connection().scalar(select(_active_for_runtime(instance_id)))
 
 
-def internal_claim_allowed():
-    """Part of the ordinary worker claim transaction, with no sibling Run disclosure."""
+def live_waiter(now):
+    return (
+        InferenceRequest.state == "queued",
+        InferenceRequest.expires_at > now,
+        InferenceEndpoint.enabled.is_(True),
+        InferenceEndpoint.archived_at.is_(None),
+        InferenceRequest.endpoint_revision == InferenceEndpoint.revision,
+        InferenceRequest.credential_revision == IntegrationCredential.updated_at,
+        IntegrationCredential.revoked_at.is_(None),
+        or_(IntegrationCredential.expires_at.is_(None), IntegrationCredential.expires_at > now),
+    )
+
+
+def free_quota_slot():
+    busy = aliased(InferenceRequest)
     return ~exists(
+        select(busy.id)
+        .where(
+            busy.state.in_(ACTIVE),
+            or_(
+                busy.credential_id == InferenceRequest.credential_id,
+                busy.endpoint_id == InferenceRequest.endpoint_id,
+            ),
+        )
+        .correlate(InferenceRequest)
+    )
+
+
+def internal_claim_allowed(now):
+    """Keep the same slot and aging order for workers and the gateway."""
+    runtime = Run.parameters["endpoint"].as_string() == RuntimeInstance.endpoint
+    busy = exists(
         select(InferenceRequest.id)
         .join(RuntimeInstance, RuntimeInstance.id == InferenceRequest.runtime_id)
+        .where(InferenceRequest.state.in_(ACTIVE), runtime)
+        .correlate(Run)
+    )
+    from app.inference_endpoints import ENABLED_KEY
+
+    gateway_enabled = exists(
+        select(Setting.key).where(Setting.key == ENABLED_KEY, Setting.value["enabled"].as_boolean().is_(True))
+    )
+    older_waiter = exists(
+        select(InferenceRequest.id)
+        .join(RuntimeInstance, RuntimeInstance.id == InferenceRequest.runtime_id)
+        .join(InferenceEndpoint, InferenceEndpoint.id == InferenceRequest.endpoint_id)
+        .join(IntegrationCredential, IntegrationCredential.id == InferenceRequest.credential_id)
         .where(
-            InferenceRequest.state.in_(ACTIVE),
-            Run.parameters["endpoint"].as_string() == RuntimeInstance.endpoint,
+            runtime,
+            *live_waiter(now),
+            free_quota_slot(),
+            gateway_enabled,
+            InferenceRequest.created_at <= now - INTERACTIVE_AGING,
+            InferenceRequest.created_at < Run.queued_at,
         )
         .correlate(Run)
+    )
+    return ~busy & ~older_waiter
+
+
+def older_internal_waiter(session, row, instance, now):
+    from app.resources import resource_ready_condition
+    from app.runtime_coordination import runtime_ready_condition
+    from app.state import TERMINAL as RUN_TERMINAL
+
+    prerequisite = aliased(Run)
+    blocked = exists(
+        select(RunDependency.run_id)
+        .join(prerequisite, prerequisite.id == RunDependency.prerequisite_id)
+        .where(RunDependency.run_id == Run.id, prerequisite.status.not_in(RUN_TERMINAL))
+        .correlate(Run)
+    )
+    return (
+        session.scalar(
+            select(Run.id)
+            .where(
+                Run.parameters["endpoint"].as_string() == instance.endpoint,
+                Run.status.in_(("queued", "waiting_for_tool")),
+                Run.queued_at <= now - INTERACTIVE_AGING,
+                Run.queued_at < row.created_at,
+                ~blocked,
+                resource_ready_condition(now),
+                runtime_ready_condition(now),
+            )
+            .limit(1)
+        )
+        is not None
     )
 
 
@@ -144,31 +229,14 @@ def _first_waiting(session, row, instance, now):
     if instance is not None:
         domain = or_(domain, InferenceRequest.runtime_id == instance.id)
     priority = InferenceEndpoint.configuration["profile"]["priority"].as_string()
-    busy = aliased(InferenceRequest)
-    owns_other_slot = exists(
-        select(busy.id).where(
-            busy.state.in_(ACTIVE),
-            or_(
-                busy.credential_id == InferenceRequest.credential_id,
-                busy.endpoint_id == InferenceRequest.endpoint_id,
-            ),
-        )
-    )
     return session.scalar(
         select(InferenceRequest.id)
         .join(InferenceEndpoint, InferenceEndpoint.id == InferenceRequest.endpoint_id)
         .join(IntegrationCredential, IntegrationCredential.id == InferenceRequest.credential_id)
         .where(
             domain,
-            ~owns_other_slot,
-            InferenceRequest.state == "queued",
-            InferenceRequest.expires_at > now,
-            InferenceEndpoint.enabled.is_(True),
-            InferenceEndpoint.archived_at.is_(None),
-            InferenceRequest.endpoint_revision == InferenceEndpoint.revision,
-            InferenceRequest.credential_revision == IntegrationCredential.updated_at,
-            IntegrationCredential.revoked_at.is_(None),
-            or_(IntegrationCredential.expires_at.is_(None), IntegrationCredential.expires_at > now),
+            free_quota_slot(),
+            *live_waiter(now),
         )
         .order_by(
             case(
@@ -220,6 +288,8 @@ def claim(session, row, identity, *, instance=None, now=None):
         ):
             return False
         row.runtime_id = instance.id
+        if older_internal_waiter(session, row, instance, now):
+            return False
     if _first_waiting(session, row, instance, now) != row.id:
         return False
     row.state = "active"

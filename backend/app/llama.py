@@ -335,6 +335,19 @@ def load(body: LoadModel, session: DB):
     return run_dict(run)
 
 
+def shares_load_devices(body, instance):
+    """Treat unknown bindings and CPU profiles conservatively."""
+    requested = body.gpus
+    resident = instance.metadata_json.get("gpus")
+    if not requested or not resident:
+        return True
+    requested_ids = body.gpu_identities
+    resident_ids = instance.metadata_json.get("gpu_identities")
+    if requested_ids and resident_ids:
+        return bool(set(requested_ids).intersection(resident_ids))
+    return bool(set(requested).intersection(resident))
+
+
 def enqueue_load(
     body, session, *, task=None, allow_stopping=False, _fitted_context=False, inference_policy=None
 ):
@@ -403,6 +416,8 @@ def enqueue_load(
             "failed",
             *(["stopping"] if allow_stopping else []),
         }:
+            if body.managed_inference and inference_policy and not shares_load_devices(body, instance):
+                continue
             raise HTTPException(409, "This model already has a runtime; inspect it before loading again")
     instance = RuntimeInstance(
         id=str(uuid4()),
@@ -1332,6 +1347,7 @@ def prepare_consumer(session, run):
                     },
                     gpus=preset["gpus"],
                     gpu_identities=preset.get("gpu_identities") if not coding else None,
+                    projector_file_id=preset.get("projector_file_id") if not coding else None,
                     managed_inference=preset.get("managed_inference", False) and not coding,
                     context_size=CODING_CONTEXT_CEILING
                     if coding and not preset.get("runtime_profile")
