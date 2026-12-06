@@ -11,6 +11,7 @@ from app.mcp_catalog import (
     ModelList,
     get_conversation,
     get_model_info,
+    image_generation_choices,
     list_conversations,
     list_models,
     readiness,
@@ -136,6 +137,9 @@ TOOLS = {
         Chat,
         "Preferred entry point. Send a natural-language request to the AI Station assistant. "
         "It chooses models and tools and schedules work. Continue with the returned conversation ID. "
+        "For image generation, send the user's instruction without adding a model unless explicitly requested. "
+        "Use list_image_generation_models for exact render model choices; preferences.model is the language model. "
+        "Poll the returned operation instead of resubmitting it. Respect terminal errors and never guess model names. "
         "Reuse the same idempotency key when retrying the same request.",
         enqueue_chat,
         frozenset({"text"}),
@@ -159,8 +163,16 @@ TOOLS = {
     "cancel": operation_tool(OperationRequest, "Request Stop for an accepted operation.", _stop),
     "get_capabilities": Tool(
         CapabilityRequest,
-        "List tools, grants and supported runtime checks. Optionally check one granted local runtime.",
+        "List tools, grants and supported runtime checks. Optionally check one granted local runtime. "
+        "Capability and runtime names are not model IDs.",
         _capabilities,
+    ),
+    "list_image_generation_models": Tool(
+        ToolArguments,
+        "List exact local text-to-image model choices and the configured automatic default. "
+        "Call only when a specific rendered image model is requested or needs correction.",
+        image_generation_choices,
+        frozenset({"images"}),
     ),
     "upload_artifact": Tool(
         Upload,

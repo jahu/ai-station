@@ -20,6 +20,7 @@ CHAT_FIRST_TOOLS = [
     "get_artifact",
     "cancel",
     "get_capabilities",
+    "list_image_generation_models",
     "upload_artifact",
 ]
 
@@ -197,6 +198,12 @@ async def test_chat_first_sdk_loopback_contract(private_app, transport, monkeypa
                 assert result.structured_content["profile"] == "chat-first"
                 assert result.structured_content["preferred_tool"] == "chat"
                 assert result.structured_content["tools"] == CHAT_FIRST_TOOLS
+                render_models = await client.call_tool("list_image_generation_models", {})
+                assert not render_models.is_error
+                choice = render_models.structured_content
+                assert choice["default_model_id"] == "qwen"
+                assert any(model["id"] == "qwen" for model in choice["models"])
+                assert all(model["id"] != "realesrgan" for model in choice["models"])
                 initial = await client.call_tool("chat", submission)
                 assert not initial.is_error, initial.structured_content
                 queued = initial.structured_content

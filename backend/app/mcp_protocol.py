@@ -739,7 +739,12 @@ def build_server():
         "ai-station",
         version=__version__,
         title="AI Station",
-        instructions="Use chat for natural-language requests and get_status to follow accepted operations.",
+        instructions=(
+            "Send natural-language requests once with chat and follow accepted operations with get_status. "
+            "For image generation, do not add a render model unless the user requested one. "
+            "Use list_image_generation_models for exact choices. "
+            "Respect terminal errors; do not retry by guessing model names."
+        ),
         on_list_tools=list_tools,
         on_call_tool=call_tool,
         get_tool_input_schema=lambda _name: None,  # Validate arguments in the account-aware callback.

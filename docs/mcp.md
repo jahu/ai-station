@@ -36,8 +36,8 @@ Settings shows the grants for Chat-first and Extended beside the profile selecto
 
 | Profile | Tool visibility and capability grants |
 | --- | --- |
-| Chat-first | The seven core tools below. Grants text, images, video, audio, artifacts and Studio through `chat`. |
-| Extended | 33 tools including the specialist catalog. Grants research, documents, agents and scoped local coding in addition to Chat-first capabilities. Review the granted capabilities before issuing the token. |
+| Chat-first | The core tools below. Grants text, images, video, audio, artifacts and Studio through `chat`. |
+| Extended | Includes the core and specialist tools. Grants research, documents, agents and scoped local coding in addition to Chat-first capabilities. Review the granted capabilities before issuing the token. |
 | Custom | Choose grants in Settings. The minimum grants in the catalog determine tool visibility. `chat` uses the same grants when its planner offers and dispatches capabilities. |
 
 ### Core tools
@@ -47,6 +47,7 @@ Settings shows the grants for Chat-first and Extended beside the profile selecto
 | Conversation | `chat` | `text` | Attachments need `artifacts`. Explicit web search needs `research`. External inference needs `external_ai`, `preferences.local_only` set to `false`, and an explicitly selected external provider. |
 | Execution | `get_status`, `wait_for_result`, `cancel` | Any active credential | Access is limited to the integration's own operations. File delivery requires `artifacts`. |
 | Diagnostics | `get_capabilities` | Any active credential | Runtime observations require the grants for the selected runtime. The response lists the available check names. |
+| Image generation models | `list_image_generation_models` | `images` | Returns configured text-to-image choices and the current default if it is in the catalog. Check runtime readiness separately. |
 | File transfer | `get_artifact`, `upload_artifact` | `artifacts` | Access is limited to eligible files in the account's Library. |
 
 ### Specialist tools
@@ -288,6 +289,22 @@ The same choice can be made in a natural-language `chat` message, such as `Gener
 
 Compact receipts include up to four frozen media selections. If `media_models_truncated` is true, use the full structured result when available or open the operation's Task in AI Station to inspect the Run settings.
 
+## Select an image generation model
+
+Send the user's image instruction to `chat` and let AI Station choose the
+configured default when the user has left the choice open. If the user names a
+specific render model, use `list_image_generation_models` to resolve its exact
+ID or unique name. Capability names, runtime check names and the language-model
+ID in `preferences.model` belong to separate fields.
+
+The controller can fall back to the captured default when the planner invents
+an automatic image model outside the available choices. An unavailable or
+ambiguous explicit selection produces a terminal `invalid_image_model` error
+with `retryable: false`. Report the selection problem, check the catalog, and
+submit a new request only after the user corrects the choice or delegates it.
+Poll accepted jobs by operation ID and reuse the original idempotency key for
+transport retries.
+
 ## Animate a speaking portrait
 
 Call `list_models` with `{"category":"video"}` and look for `workload: "avatar"`. With the video, audio and artifact grants, call `generate_avatar` with `{"model_id":"<installed model UUID>","image_artifact_id":"<portrait UUID>","audio_artifact_id":"<WAV UUID>"}`. To use the station's default whole-recording engine, supply `"generation_profile":"sonic_whole_768_v1"` in place of the model ID. Check that default with `get_capabilities` and `{"check_runtime":"whole_avatar"}`. The check reports `available` when the Runner advertises availability and its recipe passes the same validation used at job submission. The whole-recording profile owns the resolution, steps and duration. An optional `speech_text` first generates a reading using the WAV as a voice reference.
@@ -438,7 +455,7 @@ For a download-only result, an approved same-host Hermes workflow can call the h
 
 ### Suggested Hermes instruction
 
-> For requests for local media, use AI Station `chat` first and give it the user's complete natural-language request. Keep separate AI Station conversation IDs for separate users and conversations. Reuse the idempotency key for retries, poll accepted operations with `get_status`, and describe pending, failed or completed states from the actual result. When collecting multiple files, start `get_status` with `"artifact_cursor": {}` and pass each returned `next_artifact_cursor` back as `artifact_cursor` until you have the requested files or reach the end. Use `get_artifact` and send the attached media to the originating conversation. If it reports `embedded: "preview"`, use the approved download helper to stage the full-resolution original. Send it with `[[as_document]]` and its staged `MEDIA:` path. If only the preview can be sent, label it as a preview and tell the user the original is available in AI Station. When the result includes `soundtrack_mixes`, use each mix's `video_artifact_id` to get the finished film with audio. For a completed film or avatar job, find its `final_artifact_id` in `media_jobs` or the compact `media_outputs` list. Include the source clip or separate audio stem if the user asks for it. Use a specialist tool when explicit settings require it. Let AI Station orchestrate each stage, including stages backed by ComfyUI or another local runtime, and deliver the files it produces.
+> For requests for local media, use AI Station `chat` first and give it the user's complete natural-language request. Omit a model override unless the user requested one. Resolve an explicit render model with `list_image_generation_models`. Treat `invalid_image_model` as a terminal selection error and avoid guessing replacements. Keep separate AI Station conversation IDs for separate users and conversations. Reuse the idempotency key for retries, poll accepted operations with `get_status`, and describe pending, failed or completed states from the actual result. When collecting multiple files, start `get_status` with `"artifact_cursor": {}` and pass each returned `next_artifact_cursor` back as `artifact_cursor` until you have the requested files or reach the end. Use `get_artifact` and send the attached media to the originating conversation. If it reports `embedded: "preview"`, use the approved download helper to stage the full-resolution original. Send it with `[[as_document]]` and its staged `MEDIA:` path. If only the preview can be sent, label it as a preview and tell the user the original is available in AI Station. When the result includes `soundtrack_mixes`, use each mix's `video_artifact_id` to get the finished film with audio. For a completed film or avatar job, find its `final_artifact_id` in `media_jobs` or the compact `media_outputs` list. Include the source clip or separate audio stem if the user asks for it. Use a specialist tool when explicit settings require it. Let AI Station orchestrate each stage, including stages backed by ComfyUI or another local runtime, and deliver the files it produces.
 
 In a Hermes profile dedicated to local image generation through AI Station, add `image_gen` to the existing `agent.disabled_toolsets` list. Merge the entry into the profile's existing configuration.
 

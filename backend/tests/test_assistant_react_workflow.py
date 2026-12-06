@@ -50,6 +50,30 @@ def react_model(monkeypatch, historical_image_edit_protocol):
     return state
 
 
+def test_framework_uses_the_captured_default_for_an_invented_image_model(react_model, bridge):
+    react_model["immediate"] = [
+        {
+            "kind": "image",
+            "description": "A photograph of a paper kite",
+            "reference_mode": "independent",
+            "render": {"model": "realistic"},
+        }
+    ]
+    react_model["actions"] = [
+        action("image_generate", instruction="A photograph of a paper kite"),
+        "Thought: Summarize the delivered artifact.\nAnswer: The photograph is ready.",
+    ]
+    with TestClient(app) as api:
+        result = submit(api, "Wygeneruj realistyczne zdjęcie papierowego latawca.")
+        drain()
+        assert root_state(result)["controller_outcome"] == "finish"
+    with session_factory()() as db:
+        photos = db.scalars(select(Run).where(Run.executor_type == "photo_pipe")).all()
+        assert len(photos) == 1
+        assert photos[0].status == "succeeded"
+        assert photos[0].parameters["backend"] == "qwen"
+
+
 @pytest.mark.parametrize("wrong_reference_first", [False, True])
 def test_transform_then_recurring_agent_uses_actual_result_and_exact_cadence(
     react_model, bridge, implemented_media, wrong_reference_first

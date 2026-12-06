@@ -68,3 +68,22 @@ def test_strict_scope_does_not_advertise_cloud_or_model_overrides():
 
     assert "preferences" not in chat_schema("managed-endpoint")["properties"]
     assert "preferences" in chat_schema(None)["properties"]
+
+
+def test_strict_local_image_discovery_lists_only_generation_models(session):
+    from app.image_models import DefaultsWrite, change_default
+    from app.mcp_operations import ToolArguments
+    from app.mcp_tools import TOOLS
+
+    change_default(DefaultsWrite(revision=0, mode="t2i", choice="juggernaut"), session)
+    tool = TOOLS["list_image_generation_models"]
+    identity = SimpleNamespace(
+        profile="strict-local", capabilities=frozenset({"text", "images", "artifacts"})
+    )
+    assert tool.exposed(identity)
+    result, _ = tool.handler(session, session, identity, ToolArguments(), None)
+    assert result["default_model_id"] == "juggernaut"
+    assert {"qwen", "juggernaut"}.issubset({entry["id"] for entry in result["models"]})
+    assert "realesrgan" not in {entry["id"] for entry in result["models"]}
+    assert all(set(entry) == {"id", "name"} for entry in result["models"])
+    assert not tool.exposed(SimpleNamespace(profile="chat-first", capabilities=frozenset({"text"})))
