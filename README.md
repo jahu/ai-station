@@ -150,12 +150,12 @@ Direct publishing to social networks is still planned.
 
 ## New in 0.9.0
 
-Connect Hermes Agent or another compatible MCP client in **Settings →
-Integrations → MCP Server**. Send a request to your installed models, track it
-using its operation ID and retrieve the original file from your Library. MCP is
-off by default. Use a scoped credential over localhost or approved private HTTPS.
+Run Hermes Agent on your installed models through the **Managed Inference
+Gateway**, then let it generate media and retrieve original Library files through
+the **MCP Server**. AI Station loads models on demand and coordinates GPU
+capacity. Set up both connections in **Settings → Integrations**.
 
-[Release notes →](docs/releases/0.9.0.md)
+[Set up Hermes Agent](docs/managed-inference.md#hermes-agent) · [Release notes](docs/releases/0.9.0.md)
 
 ## Live face, portrait and voice
 
