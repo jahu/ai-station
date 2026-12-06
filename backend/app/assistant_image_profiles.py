@@ -44,6 +44,10 @@ POLISH_IMAGE_MODEL_DIRECTIVE = re.compile(
     r"(?P<label>modelu\s+)?(?P<selection>[^;\n]{1,512})\s*$",
     re.IGNORECASE,
 )
+IMAGE_MODEL_FIELD = re.compile(
+    r"^\s*(?:(?:image\s+)?model|modelu?\s+obrazu)\s*:\s*(?=\S)",
+    re.IGNORECASE,
+)
 IMAGE_MODEL_LABEL = r"(?:the\s+)?(?:image\s+)?model\s+"
 IMAGE_MODEL_INSTRUCTION = re.compile(
     r"^\s*(?:(?:please\s+)?(?:use|choose|select)\s+(?:"
@@ -76,6 +80,10 @@ STEP_UNITS = {
     )
 }
 STEP_TENS = dict(zip("twenty thirty forty fifty sixty seventy eighty ninety".split(), range(20, 100, 10)))
+
+
+class ImageModelSelectionError(ProviderError):
+    """The explicitly requested image model cannot be used for this request."""
 
 
 @dataclass(frozen=True)
@@ -236,6 +244,9 @@ def _image_model_clause(instruction):
 
 
 def _standalone_image_model_clause(sentence, catalog, *, session=None):
+    field = IMAGE_MODEL_FIELD.match(sentence)
+    if field is not None:
+        return f"model {sentence[field.end() :].strip()}"
     match = IMAGE_MODEL_INSTRUCTION.match(sentence)
     if match is None:
         return ""
@@ -293,7 +304,7 @@ def _explicit_render(clause, catalog, *, session=None):
     known = model_aliases(catalog, name)
     versioned = match["width"] and re.fullmatch(r"[\w.-]+\s+v[0-9]+(?:\.[0-9]+)*", name, re.I)
     labelled = (
-        match["label"] and re.fullmatch(r"[\w .-]+", name) and not re.search(r"\b(?:and|or)\b", name, re.I)
+        match["label"] and re.fullmatch(r"[\w .:-]+", name) and not re.search(r"\b(?:and|or)\b", name, re.I)
     )
     if not (
         delegated
@@ -354,16 +365,20 @@ def bind_requested_render_settings(root, outcomes):
     snapshot = root.parameters.get("controller_image_catalog") or {}
     catalog = snapshot.get("models", {})
     images = [item for item in outcomes if item.kind == "image"]
-    if (
+    independent_generation = (
         len(images) == 1
         and images[0].reference_mode == "independent"
         and all(item.kind in {"text", "image"} for item in outcomes)
-    ):
+    )
+    requested = {}
+    default_model = None
+    if independent_generation:
         image = images[0]
         instruction = root.parameters.get("content", "")
         requested = snapshot.get("requested_render") or _requested_render(instruction, catalog)
+        default_model = snapshot.get("defaults", {}).get("choices", {}).get("t2i")
         if requested.get("conflicting_choices"):
-            raise ProviderError(
+            raise ImageModelSelectionError(
                 "The requested image choices conflict. Choose an installed model by exact name or ID "
                 "and one set of render settings."
             )
@@ -377,7 +392,7 @@ def bind_requested_render_settings(root, outcomes):
         )
         if user_render is not None and (user_render.model is not None or snapshot.get("defaults")):
             if requested.get("ambiguous_model"):
-                raise ProviderError(
+                raise ImageModelSelectionError(
                     f"Image model {user_render.model!r} is ambiguous. Choose an installed model by its exact ID."
                 )
             proposed = image.render.model_dump() if image.render is not None else {}
@@ -386,11 +401,12 @@ def bind_requested_render_settings(root, outcomes):
             )
         elif snapshot.get("defaults") and image.render is not None and image.render.model == "default":
             if requested.get("unresolved_model"):
-                raise ProviderError(
+                raise ImageModelSelectionError(
                     "Could not verify the requested image model. Choose an installed model by exact name or ID."
                 )
             # Only the planner's placeholder can delegate selection to the configured profile.
             image.render.model = None
+    automatic_model_replaced = False
     for outcome in outcomes:
         render = outcome.render
         if render is None:
@@ -412,10 +428,25 @@ def bind_requested_render_settings(root, outcomes):
             continue
         name = render.model
         matches = _image_model_matches(catalog, name)
-        if len(matches) != 1:
-            raise ProviderError(
-                f"Image model {name!r} is unavailable or ambiguous. Choose an installed model by exact name or ID."
-            )
+        if len(matches) != 1 or (
+            independent_generation and "t2i" not in catalog[matches[0]].get("modes", ())
+        ):
+            if (
+                independent_generation
+                and requested.get("model") is None
+                and not requested.get("unresolved_model")
+                and "t2i" in catalog.get(default_model, {}).get("modes", ())
+            ):
+                # A planner guess is not an explicit user model selection. Bind
+                # the captured default so a later tool proposal cannot replace it.
+                matches = [default_model]
+                automatic_model_replaced = True
+            else:
+                error_type = ImageModelSelectionError if independent_generation else ProviderError
+                raise error_type(
+                    f"Image model {name!r} is unavailable or ambiguous. "
+                    "Choose an installed model by exact name or ID."
+                )
         [alias] = matches
         if catalog[alias]["backend"] == "krea2":
             try:
@@ -423,6 +454,7 @@ def bind_requested_render_settings(root, outcomes):
             except ValueError as exc:
                 raise ProviderError(str(exc)) from exc
         render.model = alias
+    return automatic_model_replaced
 
 
 def request_profile(session, root, args, mode, artifact_ids, *, inherit_source=False, render=None):

@@ -156,6 +156,43 @@ def test_automatic_image_turn_infers_before_dispatch_without_keyword_fallback(mo
         assert "tools" not in inferred and "argument_types" not in inferred
 
 
+def test_planner_style_in_model_field_generates_one_image_with_the_default(model, bridge):
+    model["outcomes"][0].update(description="A paper kite", render={"model": "realistic"})
+    model["decisions"] = [
+        tool("image.generate", instruction="A photograph of a paper kite", image_model="realistic"),
+        finish(1),
+    ]
+    with TestClient(app) as api:
+        result = submit(api, "Wygeneruj realistyczne zdjęcie papierowego latawca.")
+        drain()
+        assert root_state(result)["controller_outcome"] == "finish"
+    with session_factory()() as db:
+        photos = db.scalars(select(Run).where(Run.executor_type == "photo_pipe")).all()
+        assert len(photos) == 1
+        assert photos[0].status == "succeeded"
+        assert photos[0].parameters["backend"] == "qwen"
+        assert len(model["intent_calls"]) == 1
+
+
+def test_bad_explicit_image_model_is_a_terminal_mcp_model_selection_error(model):
+    from app.mcp_results import execution_error
+
+    model["outcomes"][0].update(description="A paper kite", render={"model": "qwen"})
+    with TestClient(app) as api:
+        result = submit(api, "Wygeneruj realistyczne zdjęcie papierowego latawca. Model: audio")
+        drain()
+    with session_factory()() as db:
+        root = db.get(Run, result["run"]["id"])
+        assert root.status == "failed"
+        assert root.error_type == "ImageModelSelectionError"
+        assert db.scalar(select(Run.id).where(Run.executor_type == "photo_pipe")) is None
+        failure = execution_error(db, root)
+        assert failure["code"] == "invalid_image_model"
+        assert failure["retryable"] is False
+        assert "list_image_generation_models" in failure["guidance"]
+        assert model["calls"] == []
+
+
 def test_ordinary_question_uses_streaming_reply_tool_without_media(model):
     model["outcomes"] = [{"kind": "text", "count": 1, "description": "An explanation"}]
     model["decisions"] = [tool("chat.reply", instruction="Answer the user's question")]

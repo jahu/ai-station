@@ -1201,6 +1201,12 @@ class AssistantControllerExecutor:
                 decision_run(session, run, replaces=decision.id)
                 return "waiting"
             if not valid_decision or decision.status != "succeeded":
+                if valid_decision and decision.error_type == "ImageModelSelectionError":
+                    from app.assistant_image_profiles import ImageModelSelectionError
+
+                    raise ImageModelSelectionError(
+                        decision.error_message or "The requested image model could not be verified."
+                    )
                 detail = (
                     decision.error_message[:400]
                     if valid_decision
