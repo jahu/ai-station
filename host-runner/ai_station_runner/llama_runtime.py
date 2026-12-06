@@ -8,14 +8,23 @@ import os
 import re
 import subprocess
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_serializer, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    model_serializer,
+    model_validator,
+)
 
 from ai_station_runner.config import _split, get_settings
 from ai_station_runner.gguf_bundle import (
@@ -25,6 +34,7 @@ from ai_station_runner.gguf_bundle import (
     inspect_bundle,
     inspect_single,
 )
+from ai_station_runner.inference_contract import OwnedCompletion
 from ai_station_runner.local_model import CodingCompletion, forward_completion
 from ai_station_runner.native_llama_request import NativeModelLoad
 from ai_station_runner.security import PathBoundaryError, ensure_within, resolve_child
@@ -56,7 +66,11 @@ class Load(BaseModel):
     model_bundle: ModelBundle | None = Field(default=None, exclude_if=lambda v: v is None)
     size_bytes: int = Field(gt=0)
     mtime: float = Field(gt=0, allow_inf_nan=False)
-    gpus: list[int] = Field(max_length=16)
+    managed_inference: StrictBool = Field(default=False, exclude_if=lambda value: not value)
+    gpus: list[int]
+    gpu_identities: list[Annotated[str, Field(min_length=1, max_length=128)]] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     context_size: int = Field(default=4096, ge=512, le=262144, multiple_of=256)
     cache_type: Literal["f16", "q8_0"] = "f16"
     projector: Projector | None = None
@@ -71,6 +85,10 @@ class Load(BaseModel):
         from ai_station_runner.owned_models import validate_reference
 
         validate_reference(self.model_path, self.model_sha256, self.app_owned)
+        if self.gpu_identities is not None and (not self.gpus or len(self.gpu_identities) != len(self.gpus)):
+            raise ValueError("A stable identity is required for every selected GPU")
+        if self.managed_inference and not self.runtime_profile and not self.gpu_identities:
+            raise ValueError("Managed inference requires a pinned CUDA placement or an explicit CPU profile")
         if self.model_bundle:
             if not self.app_owned or self.projector or self.runtime_profile or self.cache_type != "q8_0":
                 raise ValueError("Split GGUF loading requires owned CUDA weights and Q8 cache")
@@ -394,6 +412,8 @@ def load(body: Load | NativeModelLoad):
             devices = {int(g["index"]): g["uuid"] for g in hardware.get("gpus", [])}
             if any(g not in devices for g in body.gpus):
                 raise HTTPException(422, "A selected GPU is unavailable")
+            if body.gpu_identities is not None and [devices[g] for g in body.gpus] != body.gpu_identities:
+                raise HTTPException(422, "GPU topology changed before launch. Revalidate placement.")
             if bundle_proof:
                 try:
                     bundle_proof["hardware_budget"] = admit_hardware(
@@ -417,7 +437,7 @@ def load(body: Load | NativeModelLoad):
                 if type(free) not in {int, float} or not math.isfinite(free) or not 0 < budget <= free:
                     raise HTTPException(422, "Available RAM changed before managed CPU launch")
                 _, image = image_observation(app_owned=True, runtime_profile=body.runtime_profile)
-            elif bundle_proof:
+            elif bundle_proof or body.managed_inference:
                 from ai_station_runner.runtime_setup import RuntimeSelection, inspect_image
 
                 pinned = inspect_image(RuntimeSelection(profile="llamacpp-cuda-linux-amd64-v1"))
@@ -426,6 +446,10 @@ def load(body: Load | NativeModelLoad):
                 _, image = image_observation(app_owned=body.app_owned)
             if not isinstance(image, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
                 raise HTTPException(409, "Configured llama.cpp image identity is invalid")
+            if body.managed_inference and not body.runtime_profile and image != BUNDLE_IMAGE_ID:
+                raise HTTPException(
+                    409, "Prepare the supported CUDA llama.cpp runtime before using managed inference"
+                )
             if bundle_proof and image != BUNDLE_IMAGE_ID:
                 raise HTTPException(409, "Split GGUF loading requires its qualified llama.cpp image")
             folder.mkdir(mode=0o700, exist_ok=True)
@@ -562,6 +586,12 @@ def load(body: Load | NativeModelLoad):
                 "--reasoning-budget",
                 "0",
             ]
+            if body.managed_inference:
+                # The shared runtime never preserves a preceding caller's
+                # prompt cache or shifts a request's context silently.
+                args += ["--jinja", "--no-cache-prompt", "--cache-ram", "0", "--no-context-shift"]
+                if body.cache_type != "q8_0":
+                    args += ["--fit", "off"]
             if body.runtime_profile:
                 args += ["--threads", str(min(8, max(1, os.cpu_count() or 1)))]
             if body.cache_type == "q8_0":
@@ -633,14 +663,22 @@ def stop(instance_id: UUID, body: Stop):
         record = manifest(instance_id)
         if record.get("request") is None:
             return {"status": "stopped", "alive": False}
-        record["desired"] = "stopped"
-        save(directory(instance_id), record)
-        item = inspected(record)
-        if item is not None:
-            if item["State"]["Running"]:
-                docker("stop", "--time", "5", item["Id"])
-            docker("rm", item["Id"])
-        return snapshot(instance_id)
+        from ai_station_runner.llama_gateway import slot_lock
+
+        guard = slot_lock(folder) if record["request"].get("managed_inference") else nullcontext()
+        with guard:
+            return stop_owned(instance_id, record)
+
+
+def stop_owned(instance_id, record):
+    record["desired"] = "stopped"
+    save(directory(instance_id), record)
+    item = inspected(record)
+    if item is not None:
+        if item["State"]["Running"]:
+            docker("stop", "--time", "5", item["Id"])
+        docker("rm", item["Id"])
+    return snapshot(instance_id)
 
 
 @router.post("/{instance_id}/chat/completions")
@@ -654,16 +692,51 @@ async def completion(instance_id: UUID, body: VisionCompletion, incoming: Reques
         raise HTTPException(409, "Runtime/model identity does not match")
     if any(isinstance(item.content, list) for item in body.messages) and not record.get("projector"):
         raise HTTPException(409, "Load this model with its vision projector before sending images")
-    with unix_address(socket_path(instance_id)) as address:
-        client = httpx.AsyncClient(
-            transport=httpx.AsyncHTTPTransport(uds=address),
-            timeout=httpx.Timeout(300, connect=10),
-            trust_env=False,
-            follow_redirects=False,
-        )
-        # forward_completion establishes the connection before returning its
-        # response iterator. The connected socket then outlives this directory FD.
-        return await forward_completion(body, incoming, "http://llama/v1", client, {})
+    from ai_station_runner.llama_gateway import slot_lock
+
+    guard = slot_lock(directory(instance_id)) if record["request"].get("managed_inference") else nullcontext()
+    guard.__enter__()
+    try:
+        # A stop could have won the slot before this request acquired it.
+        if manifest(instance_id).get("desired") != "running":
+            raise HTTPException(409, "Runtime no longer accepts requests")
+        with unix_address(socket_path(instance_id)) as address:
+            client = httpx.AsyncClient(
+                transport=httpx.AsyncHTTPTransport(uds=address),
+                timeout=httpx.Timeout(300, connect=10),
+                trust_env=False,
+                follow_redirects=False,
+            )
+            # The connected socket then outlives this directory FD.
+            response = await forward_completion(body, incoming, "http://llama/v1", client, {})
+    except BaseException:
+        guard.__exit__(None, None, None)
+        raise
+    original = response.body_iterator
+
+    async def release_slot():
+        try:
+            async for chunk in original:
+                yield chunk
+        finally:
+            guard.__exit__(None, None, None)
+
+    response.body_iterator = release_slot()
+    return response
+
+
+@router.post("/{instance_id}/inference/chat")
+async def managed_completion(instance_id: UUID, body: OwnedCompletion):
+    from ai_station_runner.llama_gateway import complete
+
+    return await complete(instance_id, body)
+
+
+@router.get("/{instance_id}/inference/{request_id}")
+async def inference_receipt(instance_id: UUID, request_id: UUID, deadline: AwareDatetime | None = None):
+    from ai_station_runner.llama_gateway import receipt
+
+    return await receipt(instance_id, request_id, deadline)
 
 
 @router.post("/{instance_id}/coding/completions")

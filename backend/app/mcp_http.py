@@ -10,7 +10,7 @@ from time import monotonic
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from anyio import CancelScope, create_task_group, move_on_after
+from anyio import CancelScope, create_task_group, move_on_after, sleep_forever
 from anyio.lowlevel import checkpoint
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -550,8 +550,10 @@ async def deliver_original(request, send, correlation, identity):
                             lookup=partial(confirm_original, download=download),
                         )
 
+                # This exchange already owns the ASGI receive stream. FileResponse's
+                # fallback watchdog must not race ours for the disconnect event.
                 await response(
-                    request.scope, request.receive, send_with_deadline, source=source, authorize=authorize
+                    request.scope, sleep_forever, send_with_deadline, source=source, authorize=authorize
                 )
         except HTTPException as exc:
             if disconnected:

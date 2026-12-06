@@ -205,6 +205,9 @@ def consume_runtime_intent(session, instance):
             instance.metadata_json.get(key) != run.parameters.get(key)
             for key in (
                 "gpus",
+                "gpu_identities",
+                "managed_inference",
+                "inference_policy",
                 "context_size",
                 "cache_type",
                 "requested_context_size",

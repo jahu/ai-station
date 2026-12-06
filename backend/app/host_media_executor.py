@@ -76,7 +76,6 @@ class HostMediaExecutor:
         session.commit()
         runner = self.runner(run)
         hardware = runner.hardware() if self.requires_gpu or run.requested_resources.get("ram_mib") else {}
-        indexes = [int(gpu["index"]) for gpu in hardware.get("gpus", [])] if self.requires_gpu else []
         session.refresh(run)
         if self._cancel_before_dispatch(session, run):
             return "done"
@@ -86,9 +85,26 @@ class HostMediaExecutor:
             (hardware.get("memory") or {}).get("available_mib"),
             run.requested_resources.get("ram_mib", 0),
         )
+        from app.inference_resources import eligible_hardware
+        from app.resources import active_locks, record_gpu_binding
+
+        eligible = eligible_hardware(session, hardware) if self.requires_gpu else hardware
+        if self.requires_gpu:
+            remapped = active_locks(session, hardware) - active_locks(session)
+            if remapped:
+                eligible = {
+                    **eligible,
+                    "gpus": [
+                        row for row in eligible.get("gpus", []) if f"gpu:{row['index']}" not in remapped
+                    ],
+                }
+        indexes = [int(gpu["index"]) for gpu in eligible.get("gpus", [])] if self.requires_gpu else []
+        policy_wait = eligible is not hardware and (
+            not indexes or (run.requested_gpu or "").isdigit() and int(run.requested_gpu) not in indexes
+        )
         allocated = (
-            self.reserve_devices_from_hardware(session, run, hardware)
-            if self.requires_gpu and memory_ready
+            self.reserve_devices_from_hardware(session, run, eligible)
+            if self.requires_gpu and memory_ready and not policy_wait
             else None
         )
         if not memory_ready or self.requires_gpu and allocated is None:
@@ -99,7 +115,7 @@ class HostMediaExecutor:
                 self._cancel_before_dispatch(session, run)
                 return "done"
             observed = {
-                "reason": "gpu" if memory_ready else "memory",
+                "reason": "reserved_gpu" if policy_wait else "gpu" if memory_ready else "memory",
                 "checked_at": utcnow().isoformat(),
                 **memory_observation(
                     session,
@@ -134,7 +150,7 @@ class HostMediaExecutor:
             # An idle owned LLM can occupy both GPU and host RAM. Reclaim it
             # through the same dependency-gated stop even when RAM admission
             # failed, otherwise neither resource can become available.
-            if run.status == "queued" and run.requested_gpu != "none":
+            if run.status == "queued" and run.requested_gpu != "none" and not policy_wait:
                 from app.llama import evict_idle_models
 
                 if evict_idle_models(session, run, indexes):
@@ -144,6 +160,8 @@ class HostMediaExecutor:
                         key: value for key, value in run.metadata_json.items() if key != RESOURCE_WAIT_KEY
                     }
             return "requeued" if run.status == "queued" else "done"
+        if self.requires_gpu:
+            record_gpu_binding(run, hardware)
         if "resource_wait" in run.metadata_json or RESOURCE_WAIT_KEY in run.metadata_json:
             run.metadata_json = {
                 key: value

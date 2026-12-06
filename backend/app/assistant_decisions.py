@@ -192,7 +192,10 @@ def scoped_context(context, outcomes):
         if item.get("outcome_index") not in stopped
     ]
     image_tools, _, _ = image_contract({**context, "outcomes": outcomes})
+    has_image = any(entry["type"] == "image" for entry in context.get("inputs_and_results", []))
     for name, spec in context["tools"].items():
+        if name == "image.describe" and (not has_image or not pending):
+            continue
         if name == "studio.produce" and not any(
             item["kind"] == "studio_material" and item.get("outcome_index") not in exhausted
             for item in pending

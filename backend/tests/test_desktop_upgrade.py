@@ -30,6 +30,12 @@ from test_account_private_api import private_app as private_app
 
 PREVIOUS, TARGET = "a" * 64, "b" * 64
 HEAD = ScriptDirectory.from_config(alembic_config()).get_current_head()
+NEW_INFERENCE_TABLES = {
+    "inference_alias_grants": [],
+    "inference_endpoints": [],
+    "inference_requests": [],
+    "mcp_local_inference_policies": [],
+}
 
 
 def installer_permissions(root):
@@ -196,7 +202,7 @@ def test_desktop_upgrade_keeps_enabled_mcp_credential_grants_and_operation(saved
     [old_conversation] = before["conversations"]
     assert old_conversation[-1] is None
     before["conversations"] = [(*old_conversation[:-1], "Upgrade fixture")]
-    assert after == before
+    assert after == {**before, **NEW_INFERENCE_TABLES}
     migrate()
     with control_session_factory()() as session:
         grant = authenticate_mcp(session, token, accounts_active=True)
@@ -425,7 +431,8 @@ def test_database_local_migration_resumes_publication_without_rewriting_its_back
     assert upgrade.publish(root, identity)["phase"] == "applied"
     after = rows(root / "db/ai-station.sqlite")
     assert before.pop("alembic_version") == [("0041",)]
-    assert after.pop("alembic_version") == [(HEAD,)] and before == after
+    assert after.pop("alembic_version") == [(HEAD,)]
+    assert after == {**before, **NEW_INFERENCE_TABLES}
     assert (backup.read_bytes(), backup.stat().st_mtime_ns) == frozen
 
 
@@ -733,7 +740,7 @@ def test_interrupted_publication_resumes_same_operation_without_recopied_backup(
     after = rows(root / "db/ai-station.sqlite")
     assert before.pop("alembic_version") == [("0041",)]
     assert after.pop("alembic_version") == [(HEAD,)]
-    assert after == before
+    assert after == {**before, **NEW_INFERENCE_TABLES}
     assert (backup.read_bytes(), backup.stat().st_mtime_ns) == backup_identity
 
 

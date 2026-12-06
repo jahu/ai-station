@@ -60,7 +60,15 @@ SHARED = (m.ModelFile, m.ModelDefinition, m.Runtime, m.RuntimeInstance, m.Teleme
 ADMIN = (m.Setting, m.StationNode, m.WorkerRow)
 ACCOUNTS = (m.User, m.UserSession, m.UserSetting, m.AccountEvent)
 # Integration services verify the bearer or Settings actor before using these records.
-CONTROL_ONLY = (m.IntegrationCredential, m.McpOperation, m.McpMutationReceipt)
+CONTROL_ONLY = (
+    m.IntegrationCredential,
+    m.McpOperation,
+    m.McpMutationReceipt,
+    m.InferenceEndpoint,
+    m.InferenceAliasGrant,
+    m.McpLocalInferencePolicy,
+    m.InferenceRequest,
+)
 INTEGRATION_SERVICE_REQUIRED = "Use the authenticated integration service"
 
 # Each inherited record is visible only through all of its private parents.

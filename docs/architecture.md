@@ -1026,6 +1026,13 @@ Saved project test/lint/build commands now run through the worker and a managed 
 
 ## Conversation orchestration
 
+The [Managed Inference Gateway](managed-inference.md) exposes the local model wire protocol at
+`/v1`. Scoped, revisioned aliases resolve through the model registry. Request tickets share SQLite
+admission with ordinary worker Runs, while the existing Host Runner owns process startup, the
+native socket, device binding and completion proof. A raw completion never invokes the assistant
+or executes tools. The MCP client can submit a subsequent orchestrated request after its native
+inference slot is released.
+
 The [MCP server](mcp.md) runs as a Streamable HTTP route in the control plane.
 It authenticates an integration before entering the existing owner scope and
 submits through the unified conversation controller. The same transaction saves

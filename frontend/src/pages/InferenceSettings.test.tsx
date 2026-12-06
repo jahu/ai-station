@@ -1,0 +1,199 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import InferenceSettings, { type InferenceEndpoint } from "./InferenceSettings";
+import { checkMcpConnection, hermesProfile } from "./inference-hermes";
+
+const settings = {
+  enabled: true,
+  can_manage_endpoints: true,
+  loopback_base_url: "http://127.0.0.1:8765/v1",
+  private_base_urls: [],
+  endpoints: [],
+  credentials: [],
+  requests: [],
+};
+
+const create = (
+  profile?: Partial<Extract<InferenceEndpoint["profile"], { kind: "chat" }>>,
+) => ({
+  id: "endpoint",
+  alias: "test-local",
+  name: "Local model",
+  model_definition_id: "definition",
+  enabled: true,
+  revision: 1,
+  queue: { depth: 4, wait_seconds: 90, inference_seconds: 180 },
+  profile: {
+    kind: "chat" as const,
+    context_size: 8192,
+    max_output_tokens: 1024,
+    execution: "cuda" as const,
+    cache_type: "q8_0" as const,
+    device_identities: [],
+    placement: "dynamic" as const,
+    priority: "interactive" as const,
+    residency: "ordinary" as const,
+    idle_timeout_seconds: 300,
+    vision: false,
+    local_only: true as const,
+    ...profile,
+  },
+});
+
+describe("Managed inference Settings", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses stable identities for arbitrary detected GPUs and suggests a stable alias", async () => {
+    const fetch = vi.fn(async (path: string, init?: RequestInit) => {
+      if (path.includes("/inference/models"))
+        return Response.json({
+          models: [
+            {
+              id: "definition",
+              name: "Installed local model",
+              size_bytes: 4096,
+              cpu: null,
+              vision: false,
+            },
+          ],
+        });
+      if (path.includes("/system/hardware"))
+        return Response.json({
+          gpus: [
+            {
+              index: 4,
+              uuid: "GPU-four",
+              name: "Device A",
+              memory_total_mib: 7680,
+            },
+            {
+              index: 17,
+              uuid: "GPU-seventeen",
+              name: "Device B",
+              memory_total_mib: 14000,
+            },
+            {
+              index: 38,
+              uuid: "GPU-thirty-eight",
+              name: "Device C",
+              memory_total_mib: 32000,
+            },
+          ],
+        });
+      if (path.endsWith("/inference/endpoints") && init?.method === "POST")
+        return Response.json(create());
+      return Response.json(settings);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <QueryClientProvider
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
+      >
+        <InferenceSettings />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "New endpoint" }),
+    );
+    fireEvent.change(screen.getByLabelText("Display name"), {
+      target: { value: "Hermes Local" },
+    });
+    expect(screen.getByLabelText<HTMLInputElement>("API alias").value).toBe(
+      "hermes-local",
+    );
+    await screen.findByRole("option", { name: /Installed local model/ });
+    fireEvent.change(screen.getByLabelText("Installed model"), {
+      target: { value: "definition" },
+    });
+    fireEvent.click(screen.getByText("Context, devices and queue"));
+    fireEvent.click(await screen.findByLabelText(/Device B.*GPU 17/));
+    fireEvent.change(screen.getByLabelText("Device policy"), {
+      target: { value: "reserved" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save endpoint" }));
+    await waitFor(() => {
+      const call = fetch.mock.calls.find(
+        ([path, init]) =>
+          path.endsWith("/inference/endpoints") && init?.method === "POST",
+      );
+      expect(call).toBeDefined();
+      const request = JSON.parse(String(call?.[1]?.body));
+      expect(request.alias).toBe("hermes-local");
+      expect(request.profile.device_identities).toEqual(["GPU-seventeen"]);
+      expect(request.profile.placement).toBe("reserved");
+    });
+  });
+
+  it("exports separate local inference and MCP credentials and no fallback provider", () => {
+    const main = create();
+    const vision = { ...create({ vision: true }), alias: "local-vision" };
+    const generated = JSON.parse(
+      hermesProfile(
+        "https://station.example.ts.net/v1",
+        main,
+        main,
+        vision,
+        true,
+      ),
+    );
+    expect(generated.model).toMatchObject({
+      provider: "custom",
+      default: "test-local",
+      api_key: "${AI_STATION_INFERENCE_TOKEN}",
+      context_length: 8192,
+    });
+    expect(generated.auxiliary.vision.model).toBe("local-vision");
+    expect(generated.auxiliary.compression.base_url).toBe(
+      generated.model.base_url,
+    );
+    expect(generated.fallback_providers).toEqual([]);
+    expect(generated.mcp_servers.ai_station.headers.Authorization).toBe(
+      "Bearer ${AI_STATION_MCP_TOKEN}",
+    );
+    expect(generated.mcp_servers.ai_station.url).toBe(
+      "https://station.example.ts.net/mcp",
+    );
+  });
+});
+
+it("verifies MCP discovery and actual scoped tool invocation over SSE", async () => {
+  const requests: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init: RequestInit) => {
+      const request = JSON.parse(String(init.body));
+      requests.push(request.method);
+      expect(new Headers(init.headers).get("Authorization")).toBe(
+        "Bearer fixture-token",
+      );
+      if (request.method === "notifications/initialized")
+        return new Response(null, { status: 202 });
+      const result =
+        request.method === "initialize"
+          ? {}
+          : request.method === "tools/list"
+            ? { tools: [{ name: "chat" }] }
+            : { isError: false, structuredContent: { capabilities: ["text"] } };
+      return new Response(
+        `data: ${JSON.stringify({ jsonrpc: "2.0", id: request.id, result })}\n\n`,
+        {
+          headers: { "Content-Type": "text/event-stream" },
+        },
+      );
+    }),
+  );
+  try {
+    await checkMcpConnection("http://127.0.0.1:8765/v1", "fixture-token");
+    expect(requests).toEqual([
+      "initialize",
+      "notifications/initialized",
+      "tools/list",
+      "tools/call",
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

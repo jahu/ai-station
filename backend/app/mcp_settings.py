@@ -16,6 +16,7 @@ from app.mcp_credentials import (
     ENABLED_KEY,
     EXTENDED,
     MAX_CREDENTIALS,
+    STRICT_LOCAL,
     CredentialBody,
     IntegrationCredential,
     SwitchBody,
@@ -31,7 +32,7 @@ from app.mcp_credentials import (
 )
 from app.mcp_http import origin_for
 from app.mcp_operations import active_operation
-from app.models import McpOperation, Setting, User
+from app.models import InferenceEndpoint, McpLocalInferencePolicy, McpOperation, Setting, User
 from app.operator_auth import COOKIE, session_valid
 from app.private_access import access_origins, canonical_origin
 
@@ -159,13 +160,27 @@ def set_enabled(body: SwitchBody, request: Request, response: Response, session:
 
 @router.post("/credentials", status_code=201)
 def issue(body: CredentialBody, request: Request, response: Response, session: DB):
-    owner_id, _, binding = actor(session, request, mutate=True)
+    owner_id, admin, binding = actor(session, request, mutate=True)
+    local_endpoint = None
+    if body.profile == "strict-local":
+        if not admin:
+            raise HTTPException(403, "Administrator access is required to bind MCP to a managed model")
+        local_endpoint = session.get(InferenceEndpoint, str(body.local_endpoint_id))
+        if (
+            local_endpoint is None
+            or local_endpoint.archived_at is not None
+            or not local_endpoint.enabled
+            or local_endpoint.configuration.get("profile", {}).get("kind") != "chat"
+        ):
+            raise HTTPException(422, "Choose an enabled managed chat endpoint")
     now = utcnow()
     if body.expires_at is not None and body.expires_at <= now:
         raise HTTPException(422, "The expiration must be in the future")
     if active_count(session, owner_id, now) >= MAX_CREDENTIALS:
         raise HTTPException(409, "Revoke an existing integration before adding another")
-    chosen = body.capabilities or PROFILE_CAPABILITIES[body.profile]
+    chosen = body.capabilities or (
+        STRICT_LOCAL if local_endpoint is not None else PROFILE_CAPABILITIES[body.profile]
+    )
     row = IntegrationCredential(
         owner_id=owner_id,
         name=body.name,
@@ -178,6 +193,8 @@ def issue(body: CredentialBody, request: Request, response: Response, session: D
     token = rotate(row, binding, now, password_changed_at=owner.password_changed_at if owner else None)
     session.add(row)
     session.flush()
+    if local_endpoint is not None:
+        session.add(McpLocalInferencePolicy(credential_id=row.id, endpoint_id=local_endpoint.id))
     audit(session, "credential_created", owner_id, integration_id=row.id, profile=row.profile)
     session.commit()
     response.headers["Cache-Control"] = "no-store"

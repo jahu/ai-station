@@ -436,7 +436,10 @@ def scheduler_tick(session: Session) -> list[str]:
             session.expire(agent)
         if run_id is not None:
             created.append(run_id)
+    from app.inference_admission import expire_queued
     from app.worktree_expiry import expire_due_worktrees
+
+    expire_queued(session)
 
     created.extend(expire_due_worktrees(session))
     return created
