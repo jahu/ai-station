@@ -102,3 +102,26 @@ authenticated 512 × 512 PNG download. The overall run including cleanup took
 250.053 seconds. The 343,360-byte PNG digest is
 `016b39015d40e9b374d1cd1912fb56284b5a04e8d4e6dd0ea5bb42f9052913fb`.
 The original workstation profile and messaging services were outside this test.
+
+### Local validation
+
+| Scope | Result |
+| --- | --- |
+| Gateway, topology, MCP transport/credentials/operations, llama.cpp handoff, offline recovery and desktop upgrade | 727 passed, 18 opt-in skips |
+| Worker claims, filters, database contention, desktop/package/upgrade, public install guide and current inference protocol | 417 passed |
+| Final post-crash remediation checks for admission, HTTP, topology, owned llama.cpp, handoff and recovery | 225 passed |
+| Frontend | 1,306 passed across 203 suites. Format, lint, typecheck, focused Settings recheck and production build passed. Existing lint/bundle warnings remain. |
+| Ruff, production/development Compose and normal Docker multi-stage build | Passed on the reviewed code. |
+
+These Python suites overlap and their counts are reported independently. The
+first repository-wide exploratory run used an incomplete test environment
+without the editable backend and Runner available to subprocesses. It raised
+import errors. With the project packages installed in the disposable
+environment and their import paths exported, the broader run reached 2,131
+passing tests and was stopped. That partial run is supplemental evidence.
+The completed affected suites and physical tests above are the review checks.
+
+Physical device coverage is Linux with the available NVIDIA cards. The Windows
+and WSL results cover package, private connection and upgrade contracts.
+Physical Windows GPU inference, macOS native gateway inference and additional
+hardware vendors were not exercised in this audit.
