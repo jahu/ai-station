@@ -152,7 +152,7 @@ def test_owned_coding_route_retains_identity_and_private_transport(monkeypatch, 
     from ai_station_runner import llama_runtime
     from ai_station_runner.app import app
     from fastapi.testclient import TestClient
-    from starlette.responses import JSONResponse
+    from starlette.responses import StreamingResponse
 
     identity = str(uuid4())
     body = {
@@ -163,14 +163,18 @@ def test_owned_coding_route_retains_identity_and_private_transport(monkeypatch, 
         "stream": True,
         "json_output": True,
     }
-    monkeypatch.setattr(llama_runtime, "manifest", lambda _: {"desired": "running", "projector": None})
+    monkeypatch.setattr(
+        llama_runtime,
+        "manifest",
+        lambda _: {"desired": "running", "projector": None, "request": {"managed_inference": False}},
+    )
     monkeypatch.setattr(llama_runtime, "socket_path", lambda _: tmp_path / "private.sock")
     calls = []
 
     async def forward(body, incoming, url, client, headers):
         calls.append((body.model, url, headers, len(body.messages[0].content)))
         await client.aclose()
-        return JSONResponse({"accepted": True})
+        return StreamingResponse(iter([b'data: {"accepted": true}\n\n']), media_type="text/event-stream")
 
     monkeypatch.setattr(llama_runtime, "forward_completion", forward)
     with TestClient(app) as client:
@@ -180,7 +184,10 @@ def test_owned_coding_route_retains_identity_and_private_transport(monkeypatch, 
             client.post(route + "/coding/completions", json={**body, "model": str(uuid4())}).status_code
             == 409
         )
-        assert client.post(route + "/coding/completions", json=body).json() == {"accepted": True}
+        response = client.post(route + "/coding/completions", json=body)
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/event-stream")
+        assert response.content == b'data: {"accepted": true}\n\n'
         monkeypatch.setattr(llama_runtime, "manifest", lambda _: {"desired": "stopped"})
         assert client.post(route + "/coding/completions", json=body).status_code == 409
     assert calls == [(identity, "http://llama/v1", {}, 150000)]
