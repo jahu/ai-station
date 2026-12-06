@@ -192,7 +192,7 @@ def claim_next(session: Session, worker_id: str) -> Run | None:
             resource_ready_condition(now),
             runtime_ready_condition(now),
             dispatch_allowed(),
-            internal_claim_allowed(),
+            internal_claim_allowed(now),
         )
         .order_by(
             case(
@@ -216,7 +216,7 @@ def claim_next(session: Session, worker_id: str) -> Run | None:
             resource_ready_condition(now),
             runtime_ready_condition(now),
             dispatch_allowed(),
-            internal_claim_allowed(),
+            internal_claim_allowed(now),
         )
         .values(
             status=RunStatus.CLAIMED.value,

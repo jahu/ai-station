@@ -4,13 +4,26 @@ from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 import pytest
-from app import inference_http, inference_service
+from ai_station_runner.inference_contract import ChatCompletion
+from app import inference_admission, inference_http, inference_runtime, inference_service
 from app.db import control_session_factory
+from app.dependencies import depend_on
 from app.engine import tick
-from app.models import InferenceRequest, Run
+from app.executors import EXECUTORS
+from app.llama import evict_idle_models
+from app.models import InferenceRequest, Run, RuntimeInstance
 from app.runner_client import RunnerClient
+from app.runs import create_run, create_task, transition
+from app.state import RunStatus
 from sqlalchemy import select
-from test_inference_settings import CREDENTIALS, SETTINGS, create, model_id  # noqa: F401
+from test_inference_settings import (  # noqa: F401
+    CREDENTIALS,
+    ENDPOINTS,
+    SETTINGS,
+    configuration,
+    create,
+    model_id,
+)
 from test_mcp_credentials import PASSWORD, browser
 
 COMPLETIONS = "/v1/chat/completions"
@@ -125,9 +138,103 @@ def test_standard_wire_requests_lazy_load_and_reuse_one_runtime(local_runtime):
         assert [row.state for row in tickets] == ["succeeded", "succeeded"]
         assert tickets[0].runtime_id == tickets[1].runtime_id == loaded[0]["instance_id"]
         assert tickets[0].statistics["prompt_tokens"] == 15
+        assert tickets[0].statistics["load_seconds"] >= 0
+        assert "load_seconds" not in tickets[1].statistics
         load = session.scalar(select(Run).where(Run.executor_type == "llama_load"))
         assert BODY["messages"][0]["content"] not in json.dumps(load.parameters)
         assert not admission_contains_messages(tickets)
+
+
+def test_incompatible_profiles_keep_disjoint_resident_runtimes(local_runtime, model_id, monkeypatch):  # noqa: F811
+    headers, observed = local_runtime
+    station = browser()
+    station.post("/api/operator-auth/login", json={"password": PASSWORD}).raise_for_status()
+    other = (
+        station.post(
+            ENDPOINTS,
+            json=configuration(
+                model_id,
+                alias="larger-context",
+                profile={"kind": "chat", "context_size": 8192, "device_identities": ["GPU-another"]},
+            ),
+        )
+        .raise_for_status()
+        .json()
+    )
+    other_token = (
+        station.post(CREDENTIALS, json={"name": "Independent alias", "endpoint_ids": [other["id"]]})
+        .raise_for_status()
+        .json()["token"]
+    )
+
+    def enqueue(alias, token):
+        request = ChatCompletion.model_validate({**BODY, "model": alias})
+        request_id, identity, _, expected_model = inference_service.register(token, False, request)
+        return request_id, identity, expected_model
+
+    def advance(ticket, token):
+        request_id, identity, expected_model = ticket
+        return inference_runtime.advance(
+            identity, request_id, token, accounts_active=False, expected_model=expected_model
+        )[0]
+
+    first_token = headers["Authorization"].removeprefix("Bearer ")
+    first = enqueue(MODEL, first_token)
+    assert advance(first, first_token) is None
+    with control_session_factory()() as session:
+        tick(session, "inference-fixture")
+    original = advance(first, first_token)
+    assert original is not None
+
+    second = enqueue(other["alias"], other_token)
+    assert advance(second, other_token) is None
+    with control_session_factory()() as session:
+        tick(session, "inference-fixture")
+    concurrent = advance(second, other_token)
+    assert concurrent is not None
+    assert concurrent.id != original.id
+    assert [load["gpus"] for load in observed["loads"]] == [[9], [2]]
+    with control_session_factory()() as session:
+        assert session.get(RuntimeInstance, original.id).status == "ready"
+        assert not session.scalar(select(Run).where(Run.executor_type == "llama_stop"))
+
+        inference_admission.finish(session, first[0], "succeeded", confirmed=True)
+        inference_admission.finish(session, second[0], "succeeded", confirmed=True)
+        task = create_task(
+            session, title="Media with dependent reply", prompt="", capability="image.generate"
+        )
+        media = create_run(
+            session, task, run_type="image", capability="image.generate", executor_type="test_disjoint_media"
+        )
+        consumer = create_run(
+            session,
+            task,
+            run_type="chat",
+            capability="chat.completion",
+            executor_type="test_disjoint_consumer",
+            parameters={"model": f"llamacpp:{first[2].file_id}", "endpoint": f"llamacpp:{original.id}"},
+        )
+        depend_on(session, consumer, media)
+        assert evict_idle_models(session, media, [9], desired={9})
+        session.commit()
+        consumer_id = consumer.id
+
+    monkeypatch.setattr(RunnerClient, "stop_llama", lambda *_: {"status": "stopped", "alive": False})
+
+    class Success:
+        def execute(self, session, run):
+            for state in (RunStatus.PREPARING, RunStatus.RUNNING, RunStatus.SUCCEEDED):
+                transition(session, run, state, event_type="test.completed")
+
+    executors = {**EXECUTORS, "test_disjoint_media": Success(), "test_disjoint_consumer": Success()}
+    for _ in range(8):
+        with control_session_factory()() as session:
+            if tick(session, "inference-fixture", executors=executors) is None:
+                break
+    with control_session_factory()() as session:
+        assert session.get(Run, consumer_id).status == "succeeded"
+        assert session.get(RuntimeInstance, concurrent.id).status == "ready"
+        assert [load["gpus"] for load in observed["loads"]] == [[9], [2], [9]]
 
 
 def admission_contains_messages(tickets):

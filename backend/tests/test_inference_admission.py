@@ -109,6 +109,33 @@ def test_internal_chat_and_runtime_stop_share_external_lease_occupancy(gateway):
         assert not admission.claim(session, follow_up, identity_for(session, token), instance=runtime)
 
 
+def test_aged_local_chat_gets_slot_before_a_new_gateway_request(gateway):
+    _, (token, _), runtime_id = gateway
+    with control_session_factory()() as session:
+        now = utcnow()
+        runtime = session.get(RuntimeInstance, runtime_id)
+        older = create_first_party(session, runtime.endpoint)
+        older.queued_at = now - admission.INTERACTIVE_AGING - timedelta(seconds=1)
+        request = submit(session, token, "first", now=now)
+        assert not admission.claim(session, request, identity_for(session, token), instance=runtime, now=now)
+        assert claim_next(session, "fair-internal").id == older.id
+
+
+def test_aged_gateway_waiter_gets_slot_before_new_local_chat(gateway):
+    _, (token, _), runtime_id = gateway
+    with control_session_factory()() as session:
+        now = utcnow()
+        runtime = session.get(RuntimeInstance, runtime_id)
+        request = submit(
+            session, token, "first", now=now - admission.INTERACTIVE_AGING - timedelta(seconds=1)
+        )
+        request.runtime_id = runtime.id
+        newer = create_first_party(session, runtime.endpoint)
+        assert newer.status == "queued"
+        assert claim_next(session, "fair-gateway") is None
+        assert admission.claim(session, request, identity_for(session, token), instance=runtime, now=now)
+
+
 def test_enrollment_counts_expiry_and_reports_denial_before_runtime(gateway):
     _, (token, _), _ = gateway
     with control_session_factory()() as session:

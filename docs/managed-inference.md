@@ -77,6 +77,9 @@ windows, including the fixed prepared CPU model profile. Context is always
 checked against the loaded runtime and the native tokenizer. Set enough
 output capacity for tool arguments and the response. Hermes may request more
 output after a truncated tool call, so tight limits can stop a multi-step turn.
+The export gives the installed Hermes client a main request and stale-stream
+deadline above the alias's combined queue and inference limit. Auxiliary
+requests receive the corresponding deadline for their own aliases.
 
 For AI Station workflow tools, enable the existing MCP server and create a
 separate **strict local MCP token** in the Hermes setup panel. It is bound to the
@@ -111,7 +114,10 @@ template. `reasoning_effort: none` disables thinking on compatible templates.
 The supported effort levels `minimal`, `low`, `medium` and `high` request bounded
 native thinking budgets of 64, 128, 256 and 512 tokens. Requests must leave at
 least 32 output tokens for the answer. Where provided, native reasoning deltas
-are streamed alongside the answer. Stream usage is passed through when requested. A supported vision
+are streamed alongside the answer. The gateway accepts Hermes's replayed
+`reasoning` and `reasoning_content` spellings and normalizes equal values to
+one native history field. Conflicting values are rejected. Stream usage is
+passed through when requested. A supported vision
 endpoint accepts up to four validated inline PNG, JPEG or WebP images. Each may
 be at most 2 MiB and four megapixels. Remote media URLs, paths, unbounded payloads,
 arbitrary native parameters and externally resolved schema references are
@@ -124,10 +130,17 @@ In-flight work can drain within its bounded deadline. No cloud substitute or
 automatic replay after partial output is used.
 
 The same SQLite transaction authority admits raw and first-party workloads.
-A managed reply owns one native slot during generation. The resident model
+A managed reply owns one native slot during generation. Aged, ready work
+from ordinary Runs and the gateway has precedence over newer work for the
+same slot. The resident model
 holds its device or CPU allocation between requests and may be evicted when
 other work needs it. Reserved groups match stable device identities. Dynamic
 placement checks each shard's capacity and prefers a compatible available group.
+Incompatible profiles of the same installed model can stay resident on separate
+compatible GPU groups. Overlapping profiles still require the usual safe handoff.
+The [pinned llama.cpp CUDA build](https://github.com/ggml-org/llama.cpp/blob/aa39d7a3e145a88202793a89462d65e94a5fc25f/ggml/include/ggml-cuda.h)
+can split one model across at most 16 devices. The station can still discover
+and use additional devices for other placements.
 Existing load and stop Runs perform native actions; chat payloads and tool
 outputs are kept out of the application database. An embedding Run uses the same
 CPU/RAM accounting as memory indexing and accepts its transient input only
@@ -141,8 +154,9 @@ without a successful `[DONE]` marker. On disconnect, the private bridge drains
 only until the original request deadline. The slot stays protected until the
 Runner proves that decoding ended or the owned process is gone.
 
-Request diagnostics show the alias, status, queue/inference timing and usage
-when provided by the runtime. They exclude prompts, tool data and credentials.
+Request diagnostics show the alias, status, total wait, model startup time
+when the request waited for a load, inference timing and observed token usage.
+They exclude prompts, tool data and credentials.
 See the [implementation and qualification record](plans/managed-inference-gateway.md)
 for exact hardware, commands, observed timings and validation status.
 

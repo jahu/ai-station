@@ -90,3 +90,22 @@ def test_existing_reservation_remaps_to_the_current_index_without_releasing_its_
         run.metadata_json = {"dispatch_attempted": True}
         record_gpu_binding(run, changed)
         assert run.allocated_resources["gpu_identity_by_index"] == {"3": "GPU-first"}
+
+
+def test_pinned_runtime_limits_one_split_without_shrinking_the_inventory(session):
+    from ai_station_runner.inference_contract import PINNED_LLAMA_CUDA_DEVICE_LIMIT
+    from app.inference_admission import AdmissionError
+    from app.inference_endpoints import ChatProfile
+    from app.inference_runtime import placement
+
+    limit = PINNED_LLAMA_CUDA_DEVICE_LIMIT
+    devices = [
+        {"index": i * 7, "uuid": f"GPU-{i:02}", "memory_total_mib": 8192, "memory_free_mib": 8192}
+        for i in range(limit + 7)
+    ]
+    hardware = {"gpus": devices}
+    assert len(cuda_inventory(hardware)) == limit + 7
+    profile = ChatProfile(device_identities=tuple(item["uuid"] for item in devices))
+    assert len(placement(session, hardware, profile, limit * 6100, endpoint_id="fixture")) == limit
+    with pytest.raises(AdmissionError, match=f"up to {limit}"):
+        placement(session, hardware, profile, (limit + 1) * 6100, endpoint_id="fixture")

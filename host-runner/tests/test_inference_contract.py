@@ -50,6 +50,32 @@ def test_stream_options_and_native_tool_history_round_trip():
     assert request.stream_options.include_usage
 
 
+def test_hermes_replayed_reasoning_aliases_normalize_before_tool_results():
+    request = completion(
+        messages=[
+            {"role": "user", "content": "Check the clock."},
+            {
+                "role": "assistant",
+                "content": "",
+                "reasoning": "A tool can answer this.",
+                "reasoning_content": "A tool can answer this.",
+                "tool_calls": [
+                    {"id": "clock_1", "type": "function", "function": {"name": "time", "arguments": "{}"}}
+                ],
+            },
+            {"role": "tool", "content": "14:00", "tool_call_id": "clock_1"},
+        ],
+        tools=[tool()],
+    )
+    assistant = request.model_dump(mode="json")["messages"][1]
+    assert assistant["reasoning_content"] == "A tool can answer this."
+    assert "reasoning" not in assistant
+    alternate = {"role": "assistant", "content": "Hello", "reasoning": "A single spelling also works."}
+    assert completion(messages=[alternate]).messages[0].reasoning_content == alternate["reasoning"]
+    with pytest.raises(ValidationError, match="Assistant reasoning fields disagree"):
+        completion(messages=[{**alternate, "reasoning_content": "Different value"}])
+
+
 @pytest.mark.parametrize(
     "change",
     [

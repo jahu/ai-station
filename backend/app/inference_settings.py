@@ -120,7 +120,10 @@ def settings(request: Request, response: Response, session: DB):
                 .join(InferenceEndpoint, InferenceEndpoint.id == InferenceRequest.endpoint_id)
                 .outerjoin(RuntimeInstance, RuntimeInstance.id == InferenceRequest.runtime_id)
                 .where(InferenceRequest.credential_id.in_([row.id for row in rows]))
-                .order_by(InferenceRequest.created_at.desc())
+                .order_by(
+                    InferenceRequest.state.in_(("queued", "active", "draining")).desc(),
+                    InferenceRequest.created_at.desc(),
+                )
                 .limit(25)
             )
         ],

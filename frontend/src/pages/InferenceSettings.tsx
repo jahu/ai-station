@@ -59,6 +59,7 @@ type Observation = {
   created_at: string;
   statistics: {
     queue_seconds?: number;
+    load_seconds?: number;
     first_output_seconds?: number;
     inference_seconds?: number;
     completion_tokens?: number;
@@ -893,7 +894,7 @@ export default function InferenceSettings() {
       />
       {data.requests?.length > 0 && (
         <details className="inference-advanced">
-          <summary>Recent requests</summary>
+          <summary>Active and recent requests</summary>
           {data.requests.map((request) => (
             <article key={request.id} className="inference-endpoint">
               <div>
@@ -915,7 +916,9 @@ export default function InferenceSettings() {
                 <small>
                   {[
                     request.statistics.queue_seconds != null &&
-                      `${request.statistics.queue_seconds.toFixed(2)} s queue`,
+                      `${request.statistics.queue_seconds.toFixed(2)} s wait`,
+                    request.statistics.load_seconds != null &&
+                      `${request.statistics.load_seconds.toFixed(2)} s model startup`,
                     request.statistics.first_output_seconds != null &&
                       `${request.statistics.first_output_seconds.toFixed(2)} s first output`,
                     request.statistics.inference_seconds != null &&

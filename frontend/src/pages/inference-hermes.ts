@@ -32,6 +32,16 @@ export function hermesProfile(
         context_length: main.profile.context_size,
         streaming: true,
       },
+      providers: {
+        custom: {
+          models: {
+            [main.alias]: {
+              timeout_seconds: primary.timeout,
+              stale_timeout_seconds: primary.timeout,
+            },
+          },
+        },
+      },
       fallback_providers: [],
       auxiliary: {
         compression: localModel(auxiliary),
