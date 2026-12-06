@@ -137,6 +137,29 @@ class ModelDetail(ToolArguments):
     check_svi_format: Literal["landscape", "portrait"] | None = None
 
 
+def image_generation_choices(session, _control, identity, _args, _origin):
+    """The same bounded choices that new assistant turns freeze for image generation."""
+    from app.assistant_image_profiles import inventory
+
+    require(identity, "images")
+    catalog = inventory(session)
+    choices = [
+        {"id": alias, "name": redact(item["name"])}
+        for alias, item in catalog["models"].items()
+        if "t2i" in item["modes"]
+    ]
+    default = catalog["defaults"]["choices"]["t2i"]
+    return {
+        "default_model_id": default if any(choice["id"] == default for choice in choices) else None,
+        "models": choices,
+        "usage": (
+            "For automatic selection, send the original image instruction to chat without adding a model. "
+            "For an explicitly requested render model, use its exact listed ID or unique name in the message. "
+            "The chat preferences.model field selects the language model."
+        ),
+    }, None
+
+
 def _conversation(row):
     return {
         "id": row.id,

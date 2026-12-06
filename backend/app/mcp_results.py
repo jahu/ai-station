@@ -879,7 +879,19 @@ def interruption_reason(session, run):
 
 def execution_error(session, run):
     failure = {"type": run.error_type or "Interrupted", "run_id": run.id}
-    if model_startup_failure(run):
+    if run.error_type == "ImageModelSelectionError":
+        failure.update(
+            code="invalid_image_model",
+            stage="image_model_selection",
+            retryable=False,
+            message=redact(run.error_message or "The requested image model could not be verified.")[:2000],
+            guidance=(
+                "Report the unavailable or ambiguous choice. Use list_image_generation_models to check the catalog. "
+                "Only submit a new request after the model choice is corrected or the user delegates it. "
+                "Do not replace a requested model with guesses."
+            ),
+        )
+    elif model_startup_failure(run):
         failure.update(
             stage="model_startup",
             message="The selected model did not start. Inspect its setup in AI Station.",
@@ -1085,6 +1097,14 @@ def get_operation(session, control, identity, operation_id, *, origin=None, page
         next_action = {"tool": "chat", "conversation_id": root.conversation_id}
     elif status == "waiting_for_approval":
         next_action = {"action": "review_approval_in_ai_station", "run_ids": approval_runs}
+    elif (
+        done
+        and status in FAILURE_STATUSES
+        and failure is not None
+        and failure.error_type == "ImageModelSelectionError"
+        and "images" in identity.capabilities
+    ):
+        next_action = {"tool": "list_image_generation_models"}
     elif done and status in FAILURE_STATUSES and failure is not None and model_startup_failure(failure):
         next_action = {"action": "inspect_model_setup_in_ai_station", "run_id": failure.id}
     elif not done:
@@ -1139,6 +1159,7 @@ def get_operation(session, control, identity, operation_id, *, origin=None, page
         }
     elif failure and status in FAILURE_STATUSES:
         error = execution_error(session, failure)
+    model = selected_model(root)
     return {
         "operation_id": operation.id,
         "conversation_id": operation.conversation_id,
@@ -1153,7 +1174,8 @@ def get_operation(session, control, identity, operation_id, *, origin=None, page
         **({"pending_approvals": pending_approvals} if pending_approvals else {}),
         **({"denied_approval_run_ids": denied_runs} if denied_runs else {}),
         "resource_wait": resource_wait,
-        "model": selected_model(root),
+        "model": model,
+        **({"model_role": "language"} if model and operation.tool == "chat" else {}),
         "media_models": media_models(rows),
         **reply,
         **research_output(session, identity, operation, root, controller, query),

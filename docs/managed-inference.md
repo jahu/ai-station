@@ -11,9 +11,11 @@ tool calls. MCP remains the interface for AI Station workflows and artifacts.
 1. Prepare an installed model in Models. Managed chat uses a supported
    llama.cpp profile. Managed embeddings use a verified registered local CPU
    encoder.
-2. Open **Settings → Integrations → Managed inference**. Create an endpoint
-   with a stable API alias. Select the model and context, then enable the
-   gateway.
+2. Open **Settings → Integrations → Managed inference**. The first card shows
+   **Gateway on** or **Gateway off** and gives administrators the corresponding
+   action. Click **Enable gateway**. Under **Model endpoints**, create an
+   endpoint with a stable API alias, choose the model and context, and enable
+   that endpoint too.
 3. Create an inference token scoped to the required aliases. Save it in the
    client's credential store. The plaintext is displayed at issuance or
    rotation.
@@ -63,11 +65,14 @@ runs the function nor starts a workflow on behalf of the client.
 ## Hermes Agent
 
 Create a separate local profile. Keep the existing default profile and any
-messaging gateways in place. In **Connect Hermes Agent**, choose the station
-address, the main alias and any auxiliary aliases. Download the configuration or
-copy it into that profile's `config.yaml`. The output is JSON-formatted YAML.
-Place the inference token in the profile's protected `.env` as
-`AI_STATION_INFERENCE_TOKEN`. Use a token that covers every alias in the file.
+messaging gateways in place. Open **Connect Hermes Agent** directly under the
+gateway card. The panel shows which prerequisite is missing. Once the gateway is
+on, choose the station address, main model and any optional auxiliary models.
+Create the scoped inference token there or reuse one that covers the selected
+aliases. Use **Test connection** from the selected station address to check the
+token and optionally run a model probe. Download or copy `config.yaml`.
+The output is JSON-formatted YAML. Save the inference token in the profile's
+protected `.env` as `AI_STATION_INFERENCE_TOKEN`.
 
 The installed Hermes 0.23.5 client was verified with the provider `custom`, an
 explicit local base URL, a dedicated credential and true streaming. It requires a
@@ -81,8 +86,9 @@ The export gives the installed Hermes client a main request and stale-stream
 deadline above the alias's combined queue and inference limit. Auxiliary
 requests receive the corresponding deadline for their own aliases.
 
-For AI Station workflow tools, enable the existing MCP server and create a
-separate **strict local MCP token** in the Hermes setup panel. It is bound to the
+For AI Station workflow tools, select the MCP option in the same panel.
+If the MCP server is off, administrators can enable it there. Create a
+separate **strict local MCP token**. It is bound to the
 selected managed chat endpoint and can use local text, image, video, audio and
 artifact capabilities. Requests to change provider/model, use web search, or opt
 into external inference are rejected. The MCP token does not grant model
@@ -100,6 +106,20 @@ capability boundary. Hermes controls its own plugins, update flows, messaging,
 web tools and other providers. A profile export scopes the supported model and
 MCP routes. For strict confidentiality, also isolate Hermes and the relevant
 station services from external egress after provisioning.
+
+### Play generated audio in WhatsApp
+
+The WhatsApp gateway belongs to Hermes. Its existing messaging profile can
+run alongside the separate AI Station profile. When WhatsApp displays an
+attachment as **BIN**, ask Hermes to send it **as a voice note** for playback.
+Hermes can transcode a WAV to Opus for that message. Keep the original WAV
+when you also need a lossless file. Files generated in AI Station remain
+downloadable from Library with the appropriate account.
+
+When providing a generated file through Hermes's attachment directive, place
+`[[audio_as_voice]]` on its own line before the `MEDIA:` line to select the
+WhatsApp voice-note route. With FFmpeg available, Hermes creates the playable
+copy from the original. See the [Hermes WhatsApp guide](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/whatsapp).
 
 ## API and admission
 

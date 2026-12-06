@@ -76,6 +76,66 @@ def test_render_binding_preserves_negated_quoted_and_alternative_model_mentions(
     assert outcome.render.width is None and outcome.render.steps is None
 
 
+@pytest.mark.parametrize("proposal", ["realistic", "audio", "realesrgan"])
+def test_unverified_generation_proposal_uses_frozen_workspace_default(session, proposal):
+    change_default(DefaultsWrite(revision=0, mode="t2i", choice="juggernaut"), session)
+    prompt = "Wygeneruj realistyczne zdjęcie papierowego latawca."
+    root = SimpleNamespace(
+        parameters={"content": prompt, "controller_image_catalog": inventory(session, prompt)}
+    )
+    outcome = Outcome(
+        kind="image", description="A paper kite", reference_mode="independent", render={"model": proposal}
+    )
+    assert bind_requested_render_settings(root, [outcome]) is True
+    assert outcome.render.model == "juggernaut"
+    assert (
+        request_profile(
+            session,
+            root,
+            SimpleNamespace(image_model=proposal),
+            "t2i",
+            [],
+            render=outcome.render.model_dump(),
+        )["backend"]
+        == "juggernaut"
+    )
+
+
+@pytest.mark.parametrize("reference", ["audio", "realesrgan", "llamacpp:local-text-model"])
+def test_explicit_model_field_cannot_be_replaced_with_workspace_default(session, reference):
+    from app.assistant_image_profiles import ImageModelSelectionError
+
+    prompt = f"Wygeneruj realistyczne zdjęcie papierowego latawca. Model: {reference}"
+    root = SimpleNamespace(
+        parameters={"content": prompt, "controller_image_catalog": inventory(session, prompt)}
+    )
+    outcome = Outcome(
+        kind="image", description="A paper kite", reference_mode="independent", render={"model": "qwen"}
+    )
+    with pytest.raises(ImageModelSelectionError, match="unavailable or ambiguous"):
+        bind_requested_render_settings(root, [outcome])
+
+
+def test_only_standalone_model_fields_are_removed_from_routing_text():
+    from app.assistant_image_profiles import image_instruction_without_model_fields
+
+    instruction = 'Generate a poster reading "Test label. Model: audio". Model: qwen; Use a blue background.'
+    assert image_instruction_without_model_fields(instruction) == (
+        'Generate a poster reading "Test label. Model: audio". Use a blue background.'
+    )
+
+
+def test_explicit_model_field_preserves_an_available_generation_choice(session):
+    change_default(DefaultsWrite(revision=0, mode="t2i", choice="juggernaut"), session)
+    prompt = "Wygeneruj realistyczne zdjęcie papierowego latawca. Model: qwen"
+    root = SimpleNamespace(
+        parameters={"content": prompt, "controller_image_catalog": inventory(session, prompt)}
+    )
+    outcome = Outcome(kind="image", description="A paper kite", reference_mode="independent")
+    assert bind_requested_render_settings(root, [outcome]) is False
+    assert outcome.render.model == "qwen"
+
+
 @pytest.mark.parametrize("selection", ["built-in", "registered"])
 def test_exact_image_id_takes_priority_over_another_models_display_name(session, selection):
     model, file = registered(session)
