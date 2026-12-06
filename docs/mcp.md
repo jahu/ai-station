@@ -32,6 +32,8 @@ Offline backup restore disables MCP, revokes restored integration tokens, and ma
 
 Settings shows the grants for Chat-first and Extended beside the profile selector before you create a credential. Custom lets you select each capability.
 
+**Strict local** is available from the [Hermes setup](managed-inference.md#hermes-agent). Its token binds MCP chat to the selected managed alias and offers local text, media and artifact tools. The server validates the selected model and rejects external providers, web search and research capabilities. Use a separate inference token for `/v1`.
+
 | Profile | Tool visibility and capability grants |
 | --- | --- |
 | Chat-first | The seven core tools below. Grants text, images, video, audio, artifacts and Studio through `chat`. |
