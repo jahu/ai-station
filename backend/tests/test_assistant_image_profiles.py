@@ -116,6 +116,15 @@ def test_explicit_model_field_cannot_be_replaced_with_workspace_default(session,
         bind_requested_render_settings(root, [outcome])
 
 
+def test_only_standalone_model_fields_are_removed_from_routing_text():
+    from app.assistant_image_profiles import image_instruction_without_model_fields
+
+    instruction = 'Generate a poster reading "Test label. Model: audio". Model: qwen; Use a blue background.'
+    assert image_instruction_without_model_fields(instruction) == (
+        'Generate a poster reading "Test label. Model: audio". Use a blue background.'
+    )
+
+
 def test_explicit_model_field_preserves_an_available_generation_choice(session):
     change_default(DefaultsWrite(revision=0, mode="t2i", choice="juggernaut"), session)
     prompt = "Wygeneruj realistyczne zdjęcie papierowego latawca. Model: qwen"

@@ -191,6 +191,9 @@ def test_bad_explicit_image_model_is_a_terminal_mcp_model_selection_error(model)
         assert failure["retryable"] is False
         assert "list_image_generation_models" in failure["guidance"]
         assert model["calls"] == []
+        assert root.parameters["content"].endswith("Model: audio")
+        inferred = json.loads(model["intent_calls"][0]["messages"][1]["content"])
+        assert inferred["instruction"] == "Wygeneruj realistyczne zdjęcie papierowego latawca."
 
 
 def test_ordinary_question_uses_streaming_reply_tool_without_media(model):

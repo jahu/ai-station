@@ -274,14 +274,27 @@ def _standalone_image_model_clause(sentence, catalog, *, session=None):
     return clause
 
 
-def _image_model_clauses(instruction, catalog, *, session=None):
-    sentences = []
+def _instruction_clauses(instruction):
     start = 0
     for token in IMAGE_INSTRUCTION_BOUNDARY.finditer(instruction):
         if token["separator"]:
-            sentences.append(instruction[start : token.start()])
+            yield instruction[start : token.start()], token["separator"]
             start = token.end()
-    sentences.append(instruction[start:])
+    yield instruction[start:], ""
+
+
+def image_instruction_without_model_fields(instruction):
+    """Keep labelled model options out of the planner's semantic instruction."""
+    routed = "".join(
+        text + separator
+        for text, separator in _instruction_clauses(instruction)
+        if IMAGE_MODEL_FIELD.match(text) is None
+    )
+    return (routed.strip() or instruction) if routed != instruction else instruction
+
+
+def _image_model_clauses(instruction, catalog, *, session=None):
+    sentences = [text for text, _ in _instruction_clauses(instruction)]
     standalone = [
         _standalone_image_model_clause(sentence, catalog, session=session) for sentence in sentences
     ]

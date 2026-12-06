@@ -299,8 +299,10 @@ ID in `preferences.model` belong to separate fields. A chat receipt labels
 its conversation model with `model_role: "language"`. Rendered model choices
 are reported separately in `media_models`.
 
-The controller can fall back to the captured default when the planner invents
-an automatic image model outside the available choices. An unavailable or
+A standalone `Model:` field is treated as a model option and kept separate from
+the text used to infer the requested output. The controller can fall back to the
+captured default when the planner invents an automatic image model outside the
+available choices. An unavailable or
 ambiguous explicit selection produces a terminal `invalid_image_model` error
 with `retryable: false`. Report the selection problem, check the catalog, and
 submit a new request only after the user corrects the choice or delegates it.
