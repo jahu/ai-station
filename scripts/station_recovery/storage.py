@@ -246,6 +246,7 @@ def normalize_copy(
     from app.models import (
         Agent,
         Approval,
+        InferenceRequest,
         IntegrationCredential,
         ResourceLock,
         Run,
@@ -287,6 +288,11 @@ def normalize_copy(
                 update(IntegrationCredential)
                 .where(IntegrationCredential.revoked_at.is_(None))
                 .values(revoked_at=now, updated_at=now)
+            ).rowcount
+            actions["inference_requests_interrupted"] = session.execute(
+                update(InferenceRequest)
+                .where(InferenceRequest.state.in_(("queued", "active", "draining")))
+                .values(state="failed", finished_at=now, error_code="offline_recovery")
             ).rowcount
             for agent in session.scalars(select(Agent)):
                 actions["agents_paused"] += int(agent.enabled)

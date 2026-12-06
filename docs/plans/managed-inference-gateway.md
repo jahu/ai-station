@@ -58,11 +58,11 @@ installation, existing Hermes profiles/messaging or unrelated services for this 
 | M1 Preflight | MCP baseline, dependency and host inventory, verified tools | Base and initial boundaries verified. MCP baseline recorded below. |
 | M2 Shared ownership | Stable hardware mapping, common admission/leases, lifecycle, fairness and recovery | Stable CUDA identity, dynamic placement, reserved-device filtering and SQLite slot admission tested. Physical CUDA load, eviction, restoration, concurrent scheduler use and streaming recovery confirmed on one and two devices. |
 | M3 Gateway | Managed definitions, scoped discovery and genuine OpenAI inference/stream/embeddings | Alias administration, scoped discovery and Chat Completions implemented. Real OpenAI SDK cold/warm, streaming and tool round trip passed. Real registered E5 embeddings passed through the metadata-only Run and its private socket. Actual text, vision and CPU runtime requests qualified. |
-| M4 Security | Transport/auth, privacy, quotas, local-only execution, race and negative tests | Independent token scopes, private routing and strict local MCP policy implemented. No-egress Hermes/MCP confirmed. Final scope and permissions review ongoing. |
+| M4 Security | Transport/auth, privacy, quotas, local-only execution, race and negative tests | Independent token scopes, private routing and strict local MCP policy implemented. No-egress Hermes/MCP confirmed. Private ingress and account/resource metadata boundaries reviewed. |
 | M5 Product UI | Setup/diagnostics and safe Hermes profile export | Existing Integrations settings now include endpoint setup, dynamic UUID selection, token rotation, SDK probes and separate Hermes profile export. Settings tests passed, including live MCP initialization, discovery and scoped invocation using the actual Settings connection check. |
 | M6 Interoperability | SDK, Hermes main/auxiliary profiles, local UI, MCP artifacts and restart | Actual CLI, MCP artifact delivery, local auxiliary vision/compression and isolated control-plane restart passed. |
 | M7 Qualification | Physical GPU/CPU, contention, full local workflow and strict scoped no-egress | Offline Hermes workflow passed with actual media and local continuation on CUDA. CPU-only request and restart passed. |
-| M8 Review | Packaging, security review/remediation, documentation and complete evidence audit | Pending. |
+| M8 Review | Packaging, security review/remediation, documentation and complete evidence audit | PR #797 targets `develop`. Reviewed private ingress, quotas, native ownership, account isolation, recovery, storage and packaging. Review fixes cover restored gateway tickets and fair rechecks of unavailable runtimes. |
 
 ## Requirements-to-evidence register
 
@@ -199,7 +199,7 @@ are recorded separately. Partial or failed checks leave acceptance open.
   strict-local ORM migration and stopped after moving 19% through the suite;
   2,296 passed and the one migration mismatch came from importing the old ORM
   before a schema file was added. The exact modern migration check passed
-  on re-run. Full-head regression and final packaging are still open.
+  on re-run. The subsequent complete relevant MCP, frontend and packaging suites passed.
 
 
 ### Confirmed offline, auxiliary and CPU acceptance
@@ -283,3 +283,26 @@ are recorded separately. Partial or failed checks leave acceptance open.
   `minimal` also produced a native separate reasoning delta and the known
   answer. The physical run observed 237 characters of reasoning deltas without
   saving their text in inference diagnostics.
+
+
+### Final local checks and review fixes
+
+| Check | Result |
+|---|---|
+| `pytest -n 4 backend/tests/test_mcp_credentials.py backend/tests/test_mcp_transport.py backend/tests/test_mcp_loopback.py backend/tests/test_mcp_operations.py backend/tests/test_mcp_local_inference.py` | 449 passed, 18 opt-in skips |
+| Gateway, topology, shared runtime, CPU, media admission, ownership and recovery suites | 248 passed. Follow-up protocol and security suites passed 50 and 47 cases. |
+| Desktop upgrade, update authority, Windows package/offer and storage | 116 passed |
+| Frontend formatting, lint, typecheck, complete tests and production build | 203 test files, 1,306 passing tests. Existing fast refresh and bundle-size warnings. |
+| Ruff checks, formatting and default/dev Compose validation | Passed |
+| Normal Docker image build with locked dependencies | Passed |
+
+- The review found two restoration edge cases. A restored database now marks
+  unfinished inference tickets as failed and retains terminal history. This
+  prevents a resurrected lease from permanently blocking updates on a restored
+  station. The recovery scheduler rotates uninspectable receipts within its
+  bounded inspection budget, so a newer verifiable slot can still settle.
+- Physical coverage is Ubuntu Linux on this workstation. The evidence includes
+  native CPU-only visibility, restricted single-CUDA visibility, physical dual
+  CUDA, and isolated network paths. Windows/WSL package and migration contracts
+  ran as repository tests. Larger, asymmetric and reordered device inventories
+  were simulated. See the [API and setup guide](../managed-inference.md).

@@ -220,3 +220,38 @@ def test_restart_does_not_release_a_draining_or_uninspected_runtime(gateway):
             row = session.get(InferenceRequest, request_id)
             assert row.state == ("canceled" if state == "finished" else "draining")
             assert admission.runtime_inference_busy(session, runtime_id) == (state != "finished")
+
+
+def test_unknown_native_receipts_do_not_starve_recoverable_slots(gateway):
+    from app.inference_recovery import recover
+    from app.runner_client import RunnerUnavailable
+
+    _, (first, second), _ = gateway
+    with control_session_factory()() as session:
+        now = utcnow()
+        requests = []
+        for index in range(5):
+            token, alias = (first, "first") if index < 4 else (second, "second")
+            item = submit(session, token, alias, now=now)
+            runtime = RuntimeInstance(name=f"Fixture {index}", runtime_key="llama.cpp", ownership="managed")
+            session.add(runtime)
+            session.flush()
+            item.runtime_id = runtime.id
+            item.state = "draining"
+            item.expires_at = now - timedelta(seconds=5 - index)
+            requests.append(item.id)
+        session.commit()
+
+    class Runner:
+        def request(self, method, path):
+            if requests[-1] in path:
+                return {"state": "finished"}
+            raise RunnerUnavailable("Fixture runtime cannot be inspected yet")
+
+    with control_session_factory()() as session:
+        recover(session, Runner())
+        assert session.get(InferenceRequest, requests[-1]).state == "draining"
+        session.commit()
+        recover(session, Runner())
+        assert session.get(InferenceRequest, requests[-1]).state == "failed"
+        assert all(session.get(InferenceRequest, identity).state == "draining" for identity in requests[:-1])

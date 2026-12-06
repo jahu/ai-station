@@ -2,7 +2,7 @@
 
 from urllib.parse import urlencode
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from app.db import read_projection, utcnow
 from app.inference_admission import ACTIVE, finish
@@ -22,7 +22,11 @@ def recover(session, runner=None):
                 InferenceRequest.state.in_(ACTIVE),
                 or_(InferenceRequest.state == "draining", InferenceRequest.expires_at <= now),
             )
-            .order_by(InferenceRequest.expires_at)
+            # Repeatedly uninspectable runtimes must not consume the whole probe budget.
+            .order_by(
+                func.coalesce(InferenceRequest.statistics["recovery_checked_at"].as_string(), ""),
+                InferenceRequest.expires_at,
+            )
             .limit(4)
         ).all()
     )
@@ -33,9 +37,7 @@ def recover(session, runner=None):
         try:
             proof = runner.request("GET", f"/v1/llama/{runtime_id}/inference/{request_id}?{query}")
         except (RunnerError, RunnerUnavailable):
-            continue
-        if proof.get("state") not in {"finished", "not_started", "gone", "idle"}:
-            continue
+            proof = {}
         row = session.get(InferenceRequest, request_id)
         if (
             row is not None
@@ -43,6 +45,10 @@ def recover(session, runner=None):
             and row.expires_at == deadline
             and row.state in ACTIVE
         ):
+            if proof.get("state") not in {"finished", "not_started", "gone", "idle"}:
+                row.statistics = {**row.statistics, "recovery_checked_at": now.isoformat()}
+                session.commit()
+                continue
             canceled = row.state == "draining" and row.error_code == "client_disconnected"
             finish(
                 session,

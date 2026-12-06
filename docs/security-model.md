@@ -1535,6 +1535,7 @@ the offline application database. Durable pending identity blocks startup until
 finish/abort validates the prepared bytes. No recovery command stops other
 services. Current account and operator credentials and rate budgets survive.
 Restore revokes sessions, node tokens and integration tokens, disables MCP and managed inference,
+and settles unfinished inference tickets in the offline copy. It also
 pauses agents, denies approvals and parks uncertain Runs for inspection.
 Corrupt current credentials require a new private password.
 Receipt paths are data-relative and contain no credential values. See
