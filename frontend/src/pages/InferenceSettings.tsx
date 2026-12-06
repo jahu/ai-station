@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Plus, Server } from "lucide-react";
+import { Copy, Plus, Power, Server } from "lucide-react";
 import { api, useHardware } from "../api";
 import { Badge, ErrorNotice, Loading } from "../components/common";
 import { Button } from "../components/ui/button";
@@ -39,16 +39,18 @@ type Draft = Omit<InferenceEndpoint, "id" | "revision" | "profile"> & {
   profile: ChatProfile;
   kind: "chat" | "embedding";
 };
-type Credential = {
+export type InferenceCredential = {
   id: string;
   name: string;
   endpoint_ids: string[];
+  updated_at: string;
   expires_at: string | null;
   revoked_at: string | null;
   expired: boolean;
   requires_rotation: boolean;
 };
-type Grant = { credential: Credential; token: string };
+type Grant = { credential: InferenceCredential; token: string };
+type Change = { path: string; options: RequestInit; hermes?: boolean };
 type Observation = {
   id: string;
   alias: string;
@@ -71,7 +73,7 @@ type Settings = {
   loopback_base_url: string | null;
   private_base_urls: string[];
   endpoints: InferenceEndpoint[];
-  credentials: Credential[];
+  credentials: InferenceCredential[];
   requests: Observation[];
 };
 type ModelChoice = {
@@ -125,11 +127,13 @@ function aliasFor(name: string) {
 
 function EndpointEditor({
   endpoint,
+  forHermes,
   onSave,
   onClose,
   busy,
 }: {
   endpoint?: InferenceEndpoint;
+  forHermes: boolean;
   onSave: (draft: Draft, expectedRevision?: number) => void;
   onClose: () => void;
   busy: boolean;
@@ -153,7 +157,17 @@ function EndpointEditor({
               ? endpoint.profile
               : emptyDraft.profile,
         }
-      : emptyDraft,
+      : forHermes
+        ? {
+            ...emptyDraft,
+            profile: {
+              ...emptyDraft.profile,
+              context_size: 65536,
+              max_output_tokens: 4096,
+              cache_type: "q8_0",
+            },
+          }
+        : emptyDraft,
   );
   const [aliasEdited, setAliasEdited] = useState(Boolean(endpoint));
   const [expectedRevision] = useState(endpoint?.revision);
@@ -209,6 +223,11 @@ function EndpointEditor({
     }));
   }
 
+  const nameInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    nameInput.current?.focus();
+  }, []);
+
   return (
     <form
       className="inference-editor"
@@ -228,6 +247,7 @@ function EndpointEditor({
         <label>
           Display name
           <input
+            ref={nameInput}
             required
             maxLength={100}
             value={draft.name}
@@ -336,8 +356,14 @@ function EndpointEditor({
         )}
       </div>
       {draft.kind === "chat" && (
-        <details className="inference-advanced">
+        <details className="inference-advanced" open={forHermes || undefined}>
           <summary>Context, devices and queue</summary>
+          {forHermes && (
+            <p>
+              Start with 65,536 context tokens if your model and hardware
+              support it. Hermes 0.23.5 needs at least 64,000.
+            </p>
+          )}
           <div className="form-grid">
             <label>
               Context window
@@ -580,6 +606,45 @@ function EndpointEditor({
   );
 }
 
+function TokenReceipt({
+  token,
+  onDone,
+}: {
+  token: string;
+  onDone: () => void;
+}) {
+  const [copyStatus, setCopyStatus] = useState("");
+  return (
+    <div className="inference-secret">
+      <strong>Copy this token now. It is shown once.</strong>
+      <div className="inference-actions">
+        <input
+          aria-label="New inference token"
+          readOnly
+          value={token}
+          onFocus={(event) => event.target.select()}
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            void copyText(token).then(
+              () => setCopyStatus("Token copied"),
+              () => setCopyStatus("Select and copy the token."),
+            );
+          }}
+        >
+          <Copy size={14} /> Copy token
+        </Button>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          Done
+        </Button>
+        <span role="status">{copyStatus}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function InferenceSettings() {
   const cache = useQueryClient();
   const settings = useQuery({
@@ -604,19 +669,20 @@ export default function InferenceSettings() {
   const [credentialName, setCredentialName] = useState("");
   const [endpointIds, setEndpointIds] = useState<string[]>([]);
   const [expiry, setExpiry] = useState("");
-  const [grant, setGrant] = useState<Grant | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [grant, setGrant] = useState<{
+    result: Grant;
+    hermes?: boolean;
+  } | null>(null);
   const mutation = useMutation({
-    mutationFn: ({ path, options }: { path: string; options: RequestInit }) =>
+    mutationFn: ({ path, options }: Change) =>
       api<Grant | undefined>(path, options),
-    onSuccess: async (result) => {
+    onSuccess: async (result, change) => {
       if (result?.token) {
-        setGrant(result);
-        setCopied(false);
+        setGrant({ result, hermes: change.hermes });
         setCredentialName("");
         setEndpointIds([]);
       }
-      setEditor(null);
+      if (change.path.startsWith("/inference/endpoints")) setEditor(null);
       await cache.invalidateQueries({ queryKey: ["inference-settings"] });
     },
   });
@@ -678,17 +744,28 @@ export default function InferenceSettings() {
         <h2>
           <Server size={17} aria-hidden="true" /> Managed inference
         </h2>
-        <Badge status={data.enabled ? "enabled" : "disabled"} />
       </div>
-      <p>
-        Let external clients use local models through AI Station. Models load on
-        demand and share resources with the rest of the station.
-      </p>
-      <ErrorNotice error={settings.error ?? mutation.error} />
-      {data.can_manage_endpoints && (
-        <div className="inference-actions">
+      <div className="inference-gateway" data-enabled={data.enabled}>
+        <div className="inference-gateway-status">
+          <span className="inference-service-icon">
+            <Power size={18} aria-hidden="true" />
+          </span>
+          <div>
+            <strong role="status">
+              {data.enabled ? "Gateway on" : "Gateway off"}
+            </strong>
+            <p>
+              {data.enabled
+                ? "Authorized clients can use enabled aliases. Models load on demand."
+                : data.can_manage_endpoints
+                  ? "Enable the gateway to connect Hermes and other clients to your local models."
+                  : "Ask a station administrator to enable the gateway before connecting a client."}
+            </p>
+          </div>
+        </div>
+        {data.can_manage_endpoints && (
           <Button
-            variant="secondary"
+            variant={data.enabled ? "secondary" : "default"}
             type="button"
             disabled={busy}
             onClick={() =>
@@ -698,19 +775,75 @@ export default function InferenceSettings() {
               })
             }
           >
-            {data.enabled ? "Disable gateway" : "Enable gateway"}
+            {mutation.isPending &&
+            mutation.variables.path === "/inference/settings"
+              ? "Saving gateway…"
+              : data.enabled
+                ? "Disable gateway"
+                : "Enable gateway"}
           </Button>
-          <Button type="button" onClick={() => setEditor("new")}>
+        )}
+      </div>
+      <ErrorNotice
+        error={
+          settings.error ?? (mutation.variables?.hermes ? null : mutation.error)
+        }
+      />
+      <HermesSetup
+        urls={urls}
+        endpoints={activeEndpoints}
+        canManage={data.can_manage_endpoints}
+        gatewayEnabled={data.enabled}
+        credentials={data.credentials}
+        busy={busy}
+        issuingToken={busy && mutation.variables.hermes === true}
+        issueError={mutation.variables?.hermes ? mutation.error : null}
+        onNewEndpoint={() => setEditor("hermes-new")}
+        onIssueToken={(alias, ids) =>
+          mutation.mutate({
+            path: "/inference/credentials",
+            options: json("POST", {
+              name: `Hermes · ${alias}`.slice(0, 100),
+              endpoint_ids: ids,
+            }),
+            hermes: true,
+          })
+        }
+        issuedGrant={grant?.hermes ? grant.result : undefined}
+        tokenReceipt={
+          grant?.hermes && (
+            <TokenReceipt
+              key={grant.result.credential.updated_at}
+              token={grant.result.token}
+              onDone={() => setGrant(null)}
+            />
+          )
+        }
+      />
+      <div className="inference-section-heading">
+        <h3>Model endpoints</h3>
+        {data.can_manage_endpoints && (
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => setEditor("new")}
+          >
             <Plus size={15} /> New endpoint
           </Button>
-        </div>
-      )}
-      {!urls.length && (
-        <p>
-          Configure private HTTPS in Access to connect clients from this
-          station's network.
-        </p>
-      )}
+        )}
+      </div>
+      {editor &&
+        (editor === "new" || editor === "hermes-new" || selected) &&
+        data.can_manage_endpoints && (
+          <EndpointEditor
+            key={editor}
+            endpoint={selected}
+            forHermes={editor === "hermes-new"}
+            onSave={save}
+            onClose={() => setEditor(null)}
+            busy={busy}
+          />
+        )}
       <div className="inference-endpoints">
         {data.endpoints.map((endpoint) => (
           <article key={endpoint.id} className="inference-endpoint">
@@ -724,6 +857,7 @@ export default function InferenceSettings() {
               </small>
             </div>
             <Badge status={endpoint.enabled ? "enabled" : "disabled"} />
+            {endpoint.enabled && !data.enabled && <small>Gateway off</small>}
             {data.can_manage_endpoints && (
               <Button
                 variant="secondary"
@@ -743,17 +877,7 @@ export default function InferenceSettings() {
           </p>
         )}
       </div>
-      {editor &&
-        (editor === "new" || selected) &&
-        data.can_manage_endpoints && (
-          <EndpointEditor
-            key={editor}
-            endpoint={selected}
-            onSave={save}
-            onClose={() => setEditor(null)}
-            busy={busy}
-          />
-        )}
+
       {(data.can_manage_endpoints || data.credentials.length > 0) && (
         <details className="inference-advanced">
           <summary>Integration tokens</summary>
@@ -804,32 +928,12 @@ export default function InferenceSettings() {
               </Button>
             </form>
           )}
-          {grant && (
-            <div className="inference-secret">
-              <strong>Copy this token now. It is shown once.</strong>
-              <div className="inference-actions">
-                <input
-                  aria-label="New inference token"
-                  readOnly
-                  value={grant.token}
-                  onFocus={(event) => event.target.select()}
-                />
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    void copyText(grant.token).then(
-                      () => setCopied(true),
-                      () => setCopied(false),
-                    );
-                  }}
-                >
-                  <Copy size={14} /> {copied ? "Copied" : "Copy"}
-                </Button>
-                <Button variant="ghost" onClick={() => setGrant(null)}>
-                  Done
-                </Button>
-              </div>
-            </div>
+          {grant && !grant.hermes && (
+            <TokenReceipt
+              key={grant.result.credential.updated_at}
+              token={grant.result.token}
+              onDone={() => setGrant(null)}
+            />
           )}
           {data.credentials.map((credential) => (
             <article key={credential.id} className="inference-endpoint">
@@ -887,11 +991,6 @@ export default function InferenceSettings() {
           ))}
         </details>
       )}
-      <HermesSetup
-        urls={urls}
-        endpoints={activeEndpoints}
-        canManage={data.can_manage_endpoints}
-      />
       {data.requests?.length > 0 && (
         <details className="inference-advanced">
           <summary>Active and recent requests</summary>
