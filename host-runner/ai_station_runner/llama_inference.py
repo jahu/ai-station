@@ -15,7 +15,10 @@ FINISH_REASONS = {"stop", "length", "tool_calls"}
 def payload_for(instance_id, body: OwnedCompletion):
     request = body.request
     payload = request.model_dump(
-        mode="json", exclude_none=True, by_alias=True, exclude={"max_completion_tokens", "store"}
+        mode="json",
+        exclude_none=True,
+        by_alias=True,
+        exclude={"max_completion_tokens", "reasoning_effort", "store"},
     )
     payload.update(model=str(instance_id), max_tokens=body.output_limit, cache_prompt=False)
     if isinstance(request.tool_choice, NamedTool):
@@ -25,12 +28,14 @@ def payload_for(instance_id, body: OwnedCompletion):
             tool for tool in payload["tools"] if tool["function"]["name"] == request.tool_choice.function.name
         ]
         payload["tool_choice"] = "required"
-    if request.reasoning_effort not in {None, "none"}:
+    if request.reasoning_effort is not None:
         payload.update(
-            chat_template_kwargs={"enable_thinking": True},
+            chat_template_kwargs={"enable_thinking": bool(request.reasoning_budget)},
             reasoning_format="deepseek",
-            reasoning_budget_tokens=-1,
+            reasoning_budget_tokens=request.reasoning_budget,
         )
+        if request.reasoning_effort == "none":
+            payload["reasoning_effort"] = "none"
     return payload
 
 

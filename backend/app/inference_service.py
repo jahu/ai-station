@@ -7,7 +7,7 @@ from uuid import UUID
 
 import anyio
 import httpx
-from ai_station_runner.inference_contract import ChatCompletion, OwnedCompletion
+from ai_station_runner.inference_contract import MIN_FINAL_TOKENS, ChatCompletion, OwnedCompletion
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -35,12 +35,23 @@ def register(token, accounts_active, request: ChatCompletion):
         row, config = admission.admit(session, identity, request.model, "chat")
         maximum = config.profile.max_output_tokens
         if request.output_limit is not None and request.output_limit > maximum:
-            raise admission.AdmissionError(400, "max_tokens", "Requested output exceeds this alias's limit")
+            raise admission.AdmissionError(
+                400,
+                "max_tokens",
+                f"This alias allows at most {maximum} output tokens. Lower the request limit or edit the endpoint.",
+            )
+        limit = request.output_limit or maximum
+        if request.reasoning_budget and limit < request.reasoning_budget + MIN_FINAL_TOKENS:
+            raise admission.AdmissionError(
+                400,
+                "reasoning_output_limit",
+                "Increase output tokens or lower reasoning effort to leave room for an answer.",
+            )
         if request.has_images and not config.profile.vision:
             raise admission.AdmissionError(400, "unsupported_modality", "This alias does not accept images")
         expected_model = inference_runtime.local_model(session, config)
         session.commit()
-        return row.id, identity, request.output_limit or maximum, expected_model
+        return row.id, identity, limit, expected_model
 
 
 def finish(request_id, runtime_id, state, *, confirmed=False, code=None, statistics=None):

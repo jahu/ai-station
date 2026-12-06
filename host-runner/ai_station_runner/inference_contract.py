@@ -14,6 +14,8 @@ from PIL import Image
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 MAX_BODY_BYTES = 8 * 1024**2
+REASONING_TOKEN_BUDGETS = {"minimal": 64, "low": 128, "medium": 256, "high": 512}
+MIN_FINAL_TOKENS = 32
 MAX_IMAGE_BYTES = 2 * 1024**2
 MAX_IMAGE_PIXELS = 4_000_000
 MAX_IMAGES = 4
@@ -235,6 +237,10 @@ class ChatCompletion(Contract):
     store: Literal[False] = False
 
     @property
+    def reasoning_budget(self):
+        return REASONING_TOKEN_BUDGETS.get(self.reasoning_effort, 0)
+
+    @property
     def output_limit(self):
         return self.max_completion_tokens or self.max_tokens
 
@@ -319,4 +325,9 @@ class OwnedCompletion(Contract):
             self.request.output_limit is not None and self.request.output_limit != self.output_limit
         ):
             raise ValueError("Output exceeds the admitted context limit")
+        if (
+            self.request.reasoning_budget
+            and self.output_limit < self.request.reasoning_budget + MIN_FINAL_TOKENS
+        ):
+            raise ValueError("The output limit does not leave room for the selected reasoning effort")
         return self

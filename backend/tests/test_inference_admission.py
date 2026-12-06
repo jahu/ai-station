@@ -184,3 +184,39 @@ def test_gateway_queue_ages_across_aliases_on_one_runtime(gateway):
         assert admission.claim(session, older, identity_for(session, first), instance=runtime, now=now)
         admission.finish(session, older.id, "succeeded", confirmed=True, now=now)
         assert admission.claim(session, newer, identity_for(session, second), instance=runtime, now=now)
+
+
+def test_restart_does_not_release_a_draining_or_uninspected_runtime(gateway):
+    from app.db import reset_engine
+    from app.inference_recovery import recover
+    from app.runner_client import RunnerUnavailable
+
+    station, (token, _), runtime_id = gateway
+    with control_session_factory()() as session:
+        row = submit(session, token, "first")
+        assert admission.claim(
+            session, row, identity_for(session, token), instance=session.get(RuntimeInstance, runtime_id)
+        )
+        request_id = row.id
+        admission.finish(session, request_id, "canceled", code="client_disconnected")
+        session.commit()
+    reset_engine()
+    assert station.get("/v1/models", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+
+    class Runner:
+        state = None
+
+        def request(self, method, path):
+            assert method == "GET" and runtime_id in path and request_id in path
+            if self.state is None:
+                raise RunnerUnavailable("Fixture runner disconnected")
+            return {"state": self.state}
+
+    runner = Runner()
+    for state in (None, "active", "finished"):
+        runner.state = state
+        with control_session_factory()() as session:
+            recover(session, runner)
+            row = session.get(InferenceRequest, request_id)
+            assert row.state == ("canceled" if state == "finished" else "draining")
+            assert admission.runtime_inference_busy(session, runtime_id) == (state != "finished")

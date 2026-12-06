@@ -177,3 +177,14 @@ def test_non_streaming_preserves_the_native_tool_call_and_reports_alias():
         assert "internal_path" not in result
 
     asyncio.run(verify())
+
+
+def test_native_reasoning_effort_has_an_explicit_bounded_token_budget():
+    disabled = payload_for("runtime", request(reasoning_effort="none"))
+    minimal = payload_for("runtime", request(reasoning_effort="minimal"))
+    assert disabled["chat_template_kwargs"] == {"enable_thinking": False}
+    assert disabled["reasoning_budget_tokens"] == 0
+    assert minimal["chat_template_kwargs"] == {"enable_thinking": True}
+    assert minimal["reasoning_budget_tokens"] == 64
+    with pytest.raises(ValueError, match="output limit does not leave room"):
+        request(reasoning_effort="high")
