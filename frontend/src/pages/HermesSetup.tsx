@@ -23,6 +23,8 @@ export default function HermesSetup({
   gatewayEnabled,
   credentials,
   busy,
+  issuingToken,
+  issueError,
   onNewEndpoint,
   onIssueToken,
   issuedGrant,
@@ -34,6 +36,8 @@ export default function HermesSetup({
   gatewayEnabled: boolean;
   credentials: InferenceCredential[];
   busy: boolean;
+  issuingToken: boolean;
+  issueError: Error | null;
   onNewEndpoint: () => void;
   onIssueToken: (alias: string, ids: string[]) => void;
   issuedGrant?: { credential: InferenceCredential; token: string };
@@ -427,9 +431,11 @@ export default function HermesSetup({
                   disabled={busy}
                   onClick={() => onIssueToken(main.alias, selectedIds)}
                 >
-                  {existingToken
-                    ? "Create another Hermes token"
-                    : "Create Hermes inference token"}
+                  {issuingToken
+                    ? "Creating token…"
+                    : existingToken
+                      ? "Create another Hermes token"
+                      : "Create Hermes inference token"}
                 </Button>
               ) : (
                 !existingToken && (
@@ -439,6 +445,7 @@ export default function HermesSetup({
                   </p>
                 )
               )}
+              <ErrorNotice error={issueError} />
               {tokenReceipt}
             </div>
             <label className="inference-check">

@@ -784,7 +784,11 @@ export default function InferenceSettings() {
           </Button>
         )}
       </div>
-      <ErrorNotice error={settings.error ?? mutation.error} />
+      <ErrorNotice
+        error={
+          settings.error ?? (mutation.variables?.hermes ? null : mutation.error)
+        }
+      />
       <HermesSetup
         urls={urls}
         endpoints={activeEndpoints}
@@ -792,6 +796,8 @@ export default function InferenceSettings() {
         gatewayEnabled={data.enabled}
         credentials={data.credentials}
         busy={busy}
+        issuingToken={busy && mutation.variables.hermes === true}
+        issueError={mutation.variables?.hermes ? mutation.error : null}
         onNewEndpoint={() => setEditor("hermes-new")}
         onIssueToken={(alias, ids) =>
           mutation.mutate({
