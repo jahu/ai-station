@@ -107,6 +107,20 @@ web tools and other providers. A profile export scopes the supported model and
 MCP routes. For strict confidentiality, also isolate Hermes and the relevant
 station services from external egress after provisioning.
 
+### Play generated audio in WhatsApp
+
+The WhatsApp gateway belongs to Hermes. Its existing messaging profile can
+run alongside the separate AI Station profile. When WhatsApp displays an
+attachment as **BIN**, ask Hermes to send it **as a voice note** for playback.
+Hermes can transcode a WAV to Opus for that message. Keep the original WAV
+when you also need a lossless file. Files generated in AI Station remain
+downloadable from Library with the appropriate account.
+
+When providing a generated file through Hermes's attachment directive, place
+`[[audio_as_voice]]` on its own line before the `MEDIA:` line to select the
+WhatsApp voice-note route. With FFmpeg available, Hermes creates the playable
+copy from the original. See the [Hermes WhatsApp guide](https://hermes-agent.nousresearch.com/docs/user-guide/messaging/whatsapp).
+
 ## API and admission
 
 | Endpoint | Contract |

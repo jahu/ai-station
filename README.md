@@ -6,7 +6,7 @@
 
 Chat, images, video, voices, music and agents — on your own computer.
 
-**[Download 0.9.0](https://github.com/jahu/ai-station/releases/tag/v0.9.0)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.9.0.md)
+**[Download 0.9.1](https://github.com/jahu/ai-station/releases/tag/v0.9.1)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.9.1.md)
 
 Linux & Windows · Local inference · Cloud optional · [Free for noncommercial use](LICENSE)
 
@@ -30,8 +30,8 @@ installation and everyday use. [Tell us what worked, what broke or what was conf
 
 | Your computer        | Official installer                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.9.0/AI-Station-0.9.0-windows-x64-Setup.exe) |
-| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.9.0/AI-Station-0.9.0-linux-amd64.deb)            |
+| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.9.1/AI-Station-0.9.1-windows-x64-Setup.exe) |
+| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.9.1/AI-Station-0.9.1-linux-amd64.deb)            |
 
 1. Install and open AI Station.
 2. Create your account and follow guided setup. Review model sizes and licenses
@@ -148,14 +148,14 @@ impressions. These are demonstrations, not endorsements or built-in celebrity
 presets. Public media and its sources are recorded in [asset provenance](website/asset-provenance.json).
 Direct publishing to social networks is still planned.
 
-## New in 0.9.0
+## New in 0.9.1
 
-Run Hermes Agent on your installed models through the **Managed Inference
-Gateway**, then let it generate media and retrieve original Library files through
-the **MCP Server**. AI Station loads models on demand and coordinates GPU
-capacity. Set up both connections in **Settings → Integrations**.
+Set up Hermes from **Settings → Integrations** and check at a glance whether the
+**Managed Inference Gateway** is on. The setup panel guides you through choosing
+a local model and connecting the **MCP Server**. Image requests use installed
+model choices and keep the station's defaults when you leave the model on Auto.
 
-[Set up Hermes Agent](docs/managed-inference.md#hermes-agent) · [Release notes](docs/releases/0.9.0.md)
+[Set up Hermes Agent](docs/managed-inference.md#hermes-agent) · [Release notes](docs/releases/0.9.1.md)
 
 ## Live face, portrait and voice
 
