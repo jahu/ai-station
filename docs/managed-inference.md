@@ -89,7 +89,7 @@ into external inference are rejected. The MCP token does not grant model
 inference and the inference token does not grant MCP access. Set
 `AI_STATION_MCP_TOKEN` in the same profile's protected `.env`.
 
-Run `hermes profile create ai-station-local` to create the profile, then
+Run `hermes profile create ai-station-local --no-credentials` to create the profile, then
 `hermes --profile ai-station-local chat` to use it. If Hermes is on another
 device, use the configured private HTTPS base URL in both sections. The two
 stored credentials remain distinct. See [MCP configuration](mcp.md) for tool
