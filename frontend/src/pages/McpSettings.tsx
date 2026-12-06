@@ -29,7 +29,7 @@ type Credential = {
   id: string;
   owner_id: string | null;
   name: string;
-  profile: Profile;
+  profile: Profile | "strict-local";
   capabilities: string[];
   expires_at: string | null;
   revoked_at: string | null;
@@ -404,8 +404,10 @@ export default function McpSettings() {
                         <div>
                           <strong>{row.name}</strong>
                           <p>
-                            {profiles[row.profile]} ·{" "}
-                            {row.capabilities.map(label).join(", ")}
+                            {row.profile === "strict-local"
+                              ? "Strict local"
+                              : profiles[row.profile]}{" "}
+                            · {row.capabilities.map(label).join(", ")}
                           </p>
                           <p className="muted">
                             {row.revoked_at

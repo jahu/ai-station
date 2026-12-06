@@ -13,7 +13,15 @@ from app.config import get_settings
 from app.db import control_session_scope, read_projection, utcnow
 from app.mcp_credentials import SwitchBody, audit, rotate
 from app.mcp_settings import actor
-from app.models import InferenceEndpoint, Setting, User
+from app.models import (
+    InferenceEndpoint,
+    InferenceRequest,
+    ModelDefinition,
+    ModelFile,
+    RuntimeInstance,
+    Setting,
+    User,
+)
 from app.private_access import access_origins
 
 router = APIRouter(prefix="/api/inference", tags=["Managed inference settings"])
@@ -86,6 +94,84 @@ def settings(request: Request, response: Response, session: DB):
             describe_endpoint(row) for row in session.scalars(aliases.order_by(InferenceEndpoint.alias))
         ],
         "credentials": grants,
+        "requests": [
+            {
+                "id": item.id,
+                "alias": alias,
+                "state": item.state,
+                "kind": item.kind,
+                "revision": item.endpoint_revision,
+                "created_at": item.created_at,
+                "finished_at": item.finished_at,
+                "error_code": item.error_code,
+                "statistics": item.statistics,
+                "runtime": (
+                    {
+                        "id": runtime.id,
+                        "status": runtime.status,
+                        "devices": runtime.metadata_json.get("gpus", []),
+                    }
+                    if runtime is not None
+                    else None
+                ),
+            }
+            for item, alias, runtime in session.execute(
+                select(InferenceRequest, InferenceEndpoint.alias, RuntimeInstance)
+                .join(InferenceEndpoint, InferenceEndpoint.id == InferenceRequest.endpoint_id)
+                .outerjoin(RuntimeInstance, RuntimeInstance.id == InferenceRequest.runtime_id)
+                .where(InferenceRequest.credential_id.in_([row.id for row in rows]))
+                .order_by(InferenceRequest.created_at.desc())
+                .limit(25)
+            )
+        ],
+    }
+
+
+@router.get("/models")
+def model_choices(request: Request, response: Response, session: DB):
+    from app.llama import loadable_model, vision_companions, vision_projector
+    from app.model_definitions import preset_of
+    from app.registered_embeddings import choices
+
+    read_projection(session)
+    _, admin, _ = actor(session, request)
+    if not admin:
+        raise HTTPException(403, "Administrator access required")
+    response.headers["Cache-Control"] = "no-store"
+    companions = vision_companions(session)
+    result = []
+    for definition, file in session.execute(
+        select(ModelDefinition, ModelFile)
+        .join(ModelFile, ModelDefinition.file_id == ModelFile.id)
+        .where(
+            ModelDefinition.status != "removed",
+            ModelFile.category == "llm",
+            ModelFile.availability == "present",
+            ModelFile.format == "gguf",
+        )
+        .order_by(ModelDefinition.name, ModelDefinition.id)
+    ):
+        if not loadable_model(file):
+            continue
+        preset = preset_of(definition)
+        cpu = (
+            {"context_size": preset["context_size"], "cache_type": preset["cache_type"]}
+            if preset.get("runtime_profile") == "llamacpp-cpu-linux-amd64-v1"
+            else None
+        )
+        result.append(
+            {
+                "id": definition.id,
+                "name": definition.name,
+                "kind": "chat",
+                "size_bytes": file.size_bytes,
+                "vision": vision_projector(session, file, companions) is not None,
+                "cpu": cpu,
+            }
+        )
+    return {
+        "models": result,
+        "embedding_models": [row for row in choices(session) if row["available"]],
     }
 
 
