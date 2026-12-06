@@ -196,6 +196,20 @@ def test_bad_explicit_image_model_is_a_terminal_mcp_model_selection_error(model)
         assert inferred["instruction"] == "Wygeneruj realistyczne zdjęcie papierowego latawca."
 
 
+def test_model_field_is_available_to_tool_selection_after_classification(model):
+    prompt = "Explain how local voice models work. Model: fish_s2_pro"
+    model["outcomes"] = [{"kind": "text", "description": "A written explanation"}]
+    model["decisions"] = [tool("chat.reply", instruction="Explain the requested voice model")]
+    with TestClient(app) as api:
+        root = submit(api, prompt)
+        drain()
+        assert root_state(root)["controller_outcome"] == "replied"
+    inferred = json.loads(model["intent_calls"][0]["messages"][1]["content"])
+    assert inferred["instruction"] == "Explain how local voice models work."
+    decision = json.loads(model["calls"][0]["messages"][1]["content"])
+    assert decision["instruction"] == prompt
+
+
 def test_ordinary_question_uses_streaming_reply_tool_without_media(model):
     model["outcomes"] = [{"kind": "text", "count": 1, "description": "An explanation"}]
     model["decisions"] = [tool("chat.reply", instruction="Answer the user's question")]

@@ -584,7 +584,6 @@ def decision_saved_sources(session, root, *, queued=None):
 
 
 def decision_context(session, root):
-    from app.assistant_image_profiles import image_instruction_without_model_fields
     from app.personal_memory import recalled
 
     observations = []
@@ -628,7 +627,7 @@ def decision_context(session, root):
     context = {
         "saved_user_context": recalled(session, root),
         "creative_projects": public_projects(root.parameters.get("controller_creative_projects", {})),
-        "instruction": image_instruction_without_model_fields(root.parameters["content"]),
+        "instruction": root.parameters["content"],
         "current_time": utcnow().isoformat(),
         "recent_context": root.parameters.get("planner_context", []),
         "recent_work": root.parameters.get("recent_work"),
