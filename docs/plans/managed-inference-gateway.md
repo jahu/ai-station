@@ -71,14 +71,14 @@ are recorded separately. Partial or failed checks leave acceptance open.
 
 | Spec | Required evidence | Status |
 |---|---|---|
-| 0–3, 25–27 | Verified base, shared execution authority, explicit boundaries, milestone audit | Initial base audit above; rest pending |
-| 4, 7–10, 20, 22 | Inventory permutations, arbitrary subsets, real occupancy, atomic ownership, fairness, lifecycle and recovery | Pending |
-| 5–6, 8, 11 | Durable aliases/revisions, lazy load, strong admission, actual supported wire fields, streaming/tools and honest errors | Pending |
-| 12–14, 18–19 | Typed transport, scoped credentials, privacy, strict local routing, bounded requests, diagnostics and no-egress results | Pending |
-| 15–17 | Dynamic Settings, local model suitability, tested Hermes configuration, UI and artifact round trip | Pending |
-| 23–24, 28 | Upgrade/restart/disabled behavior, documentation, package validation and final deliverables | Pending |
+| 0–3, 25–27 | Verified base, shared execution authority, explicit boundaries, milestone audit | MCP base and architecture reviewed in M1–M8. A04–A05 and A07 exercise one shared lifecycle through the gateway and the existing MCP flow. |
+| 4, 7–10, 20, 22 | Inventory permutations, arbitrary subsets, real occupancy, atomic ownership, fairness, lifecycle and recovery | A04–A12 and A19–A21. Topology, admission, handoff and Runner suites cover concurrency, changing inventories and failures. CPU and one/two-device physical results below. |
+| 5–6, 8, 11 | Durable aliases/revisions, lazy load, strong admission, actual supported wire fields, streaming/tools and honest errors | A01, A03, A10–A14 and A16–A17. Actual SDK and protocol regressions cover the published [compatibility contract](../managed-inference.md). |
+| 12–14, 18–19 | Typed transport, scoped credentials, privacy, strict local routing, bounded requests, diagnostics and no-egress results | A15, A18 and A21. Verified disposable private HTTPS from a separate network namespace. Offline Hermes used independent egress restrictions. |
+| 15–17 | Dynamic Settings, local model suitability, tested Hermes configuration, UI and artifact round trip | A02, A07 and A23–A24. Tested the installed Hermes CLI, Settings export and probe, native tools, local auxiliary routing and actual media delivery. |
+| 23–24, 28 | Upgrade/restart/disabled behavior, documentation, package validation and final deliverables | A16 and A22. Live Linux restart, checked upgrades, disabled gateway behavior, Docker build, [guide](../managed-inference.md) and this evidence register. |
 
-| Scenario | Verification needed |
+| Scenario | Verification evidence |
 |---|---|
 | A01 | Verified on Linux CUDA: OpenAI SDK discovered unloaded test-local, a worker loaded it on demand, and it returned BINGO. |
 | A02 | Verified with the installed Hermes 0.23.5 in a fresh CLI profile. `custom` used only the scoped managed alias and returned HERMIT with the real local model. |
@@ -251,6 +251,16 @@ are recorded separately. Partial or failed checks leave acceptance open.
   isolated Docker API. It initialized the session, discovered `chat`, and
   invoked `get_capabilities` with the test's strict local bearer. No generation
   or public network listener was required by the probe.
+- The final Docker image served the private HTTPS origin on a disposable
+  internal Docker network with a DNS-matching temporary certificate. A second
+  container used a separate network namespace and certificate verification:
+  scoped inference discovery and MCP initialization returned 200, missing
+  inference credentials returned 401, and plaintext with a spoofed HTTPS
+  forwarding header returned 403. No ports were published, and the test
+  certificate, copied database, network and credentials were disposable.
+  This qualifies private HTTPS transport between network peers on Linux.
+  Actual access from a physical LAN device and live Tailscale were outside
+  this isolated test.
 - The targeted current-head Python regression set covering the gateway,
   native runner, topology, CPU, media wait/handoff, account coordination,
   restore and assistant action contracts passed 248 cases. The desktop upgrade
