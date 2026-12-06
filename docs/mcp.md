@@ -295,7 +295,9 @@ Send the user's image instruction to `chat` and let AI Station choose the
 configured default when the user has left the choice open. If the user names a
 specific render model, use `list_image_generation_models` to resolve its exact
 ID or unique name. Capability names, runtime check names and the language-model
-ID in `preferences.model` belong to separate fields.
+ID in `preferences.model` belong to separate fields. A chat receipt labels
+its conversation model with `model_role: "language"`. Rendered model choices
+are reported separately in `media_models`.
 
 The controller can fall back to the captured default when the planner invents
 an automatic image model outside the available choices. An unavailable or

@@ -207,6 +207,7 @@ async def test_chat_first_sdk_loopback_contract(private_app, transport, monkeypa
                 initial = await client.call_tool("chat", submission)
                 assert not initial.is_error, initial.structured_content
                 queued = initial.structured_content
+                assert queued["model_role"] == "language"
                 assert queued["status"] == "queued" and not queued["terminal"]
 
                 upload = {

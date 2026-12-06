@@ -1159,6 +1159,7 @@ def get_operation(session, control, identity, operation_id, *, origin=None, page
         }
     elif failure and status in FAILURE_STATUSES:
         error = execution_error(session, failure)
+    model = selected_model(root)
     return {
         "operation_id": operation.id,
         "conversation_id": operation.conversation_id,
@@ -1173,7 +1174,8 @@ def get_operation(session, control, identity, operation_id, *, origin=None, page
         **({"pending_approvals": pending_approvals} if pending_approvals else {}),
         **({"denied_approval_run_ids": denied_runs} if denied_runs else {}),
         "resource_wait": resource_wait,
-        "model": selected_model(root),
+        "model": model,
+        **({"model_role": "language"} if model and operation.tool == "chat" else {}),
         "media_models": media_models(rows),
         **reply,
         **research_output(session, identity, operation, root, controller, query),
