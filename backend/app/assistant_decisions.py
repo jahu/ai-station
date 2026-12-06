@@ -643,13 +643,19 @@ class AssistantDecisionExecutor:
         try:
             context = run.parameters["decision_context"]
             if not context.get("outcomes"):
+                from app.assistant_image_profiles import image_instruction_without_model_fields
+
+                intent_context = {
+                    **context,
+                    "instruction": image_instruction_without_model_fields(context["instruction"]),
+                }
                 intent_messages = [
                     {"role": "system", "content": PLANNING_SYSTEM if react else INTENT_SYSTEM},
                     {
                         "role": "user",
                         "content": json.dumps(
                             {
-                                "instruction": context["instruction"],
+                                "instruction": intent_context["instruction"],
                                 "current_time": context.get("current_time"),
                                 "recent_context": context.get("recent_context", []),
                                 "recent_work": context.get("recent_work"),
@@ -663,7 +669,7 @@ class AssistantDecisionExecutor:
                     },
                 ]
                 if react:
-                    intent_messages = planning_messages(context)
+                    intent_messages = planning_messages(intent_context)
                 for attempt in range(2):
                     text = asyncio.run(infer(session, run, intent_messages))
 
