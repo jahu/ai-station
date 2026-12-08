@@ -109,7 +109,7 @@ def parameter_schema(context, name, base):
         schema["properties"]["image_model"]["description"] = (
             "Choose an exact installed alias by edit_capabilities and the user's requested changes. "
             "An explicitly user-selected model takes precedence. Otherwise prefer instruction-native "
-            "editing for changes to geometry, arrangement or visible extent; use the configured default "
+            "editing when the subject itself must change structure or proportions, even within unchanged framing; use the configured default "
             "only when it fits the task. Supply the alias when choosing a different model. "
             "Never switch checkpoints after the edit starts or to bypass validation."
         )

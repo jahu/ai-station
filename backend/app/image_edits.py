@@ -334,7 +334,7 @@ class ImageEditExecutor:
                         f"inspect:{offset}",
                         "inspect",
                         {
-                            "instruction": root.parameters["original_instruction"],
+                            "user_request": root.parameters["user_request"],
                             "indices": list(range(offset, offset + len(subset))),
                         },
                         [i["artifact_id"] for i in subset],
@@ -356,7 +356,7 @@ class ImageEditExecutor:
                 f"plan:{attempt}",
                 "plan",
                 {
-                    "instruction": root.parameters["original_instruction"],
+                    "image_scope": root.parameters["original_instruction"],
                     "user_request": root.parameters["user_request"],
                     "prior_edits": root.parameters["prior_edits"],
                     "references": observations,
@@ -460,7 +460,6 @@ class ImageEditExecutor:
                 "quality",
                 {
                     "user_request": root.parameters["user_request"],
-                    "instruction": root.parameters["original_instruction"],
                     "base_reference_id": sources[plan.base_reference_index]["artifact_id"],
                     "candidate_id": artifact.id,
                 },
@@ -491,7 +490,7 @@ class ImageEditExecutor:
                     root,
                     "ImageEditNotVerified",
                     "The generated image did not pass technical quality verification. "
-                    "Attempts and quality evidence remain available.",
+                    + (quality.defects[0] if quality.defects else quality.evidence)[:600],
                 )
                 return
             root.metadata_json = {
@@ -517,7 +516,7 @@ class ImageEditExecutor:
                         f"review:{len(attempts)}:{len(rows)}",
                         "review",
                         {
-                            "instruction": root.parameters["original_instruction"],
+                            "image_scope": root.parameters["original_instruction"],
                             "user_request": root.parameters["user_request"],
                             "prior_edits": root.parameters["prior_edits"],
                             "reference_indices": list(group),
@@ -547,7 +546,7 @@ class ImageEditExecutor:
                         "audit_review",
                         {
                             "user_request": root.parameters["user_request"],
-                            "instruction": root.parameters["original_instruction"],
+                            "image_scope": root.parameters["original_instruction"],
                             "candidate_observation": observation.model_dump(),
                             "criteria": {
                                 str(check.criterion_index): plan.criteria[check.criterion_index].model_dump()
@@ -632,11 +631,15 @@ class ImageEditExecutor:
             any(check.verdict == "failed" for check in checks)
             or any(review.request_verdict == "failed" for review in reviews)
         ):
+            evidence = next(
+                (r.request_evidence for r in reviews if r.request_verdict != "passed"),
+                next((c.evidence for c in checks if c.verdict in {"failed", "uncertain"}), ""),
+            )
             mark_failed(
                 session,
                 root,
                 "ImageEditNotVerified",
-                "The requested image changes could not be verified. Attempts and review evidence remain available.",
+                "The requested image changes could not be verified. " + evidence[:600],
             )
             return
         root.metadata_json = {
