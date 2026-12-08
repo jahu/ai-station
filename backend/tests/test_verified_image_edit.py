@@ -37,6 +37,8 @@ def edit_runtime(vision_runtime, monkeypatch):
             return
         state.setdefault("stages", []).append(title)
         if title == "SourceInspection":
+            state["inspection_request"] = payload["user_request"]
+            assert "image_scope" not in payload
             yield json.dumps(
                 {
                     "references": [
@@ -87,6 +89,7 @@ def edit_runtime(vision_runtime, monkeypatch):
                 }
             )
         elif title == "EditPlan":
+            state["plan_brief"] = payload["user_request"], payload["image_scope"]
             yield json.dumps(
                 {
                     "visual": {
@@ -327,6 +330,7 @@ def test_unverified_changes_never_become_success_or_final_preview(edit_runtime, 
         assert result["status"] == "failed", result
         assert result["error_type"] == "ImageEditNotVerified", result.get("error_message")
         assert not result["metadata"].get("accepted_artifact_ids")
+        assert "Compared actual original and candidate" in result["error_message"]
         assert edit_runtime["photos"] == expected_photos
         assert len(client.get(f"/api/images/runs/{root['id']}/workflow").json()["steps"]) == 1
 
@@ -415,6 +419,9 @@ def test_material_quality_problem_blocks_delivery_even_when_semantic_changes_wou
         detail = client.get(f"/api/runs/{root['id']}").json()
         assert detail["status"] == "failed" and detail["error_type"] == "ImageEditNotVerified"
         assert "technical quality" in detail["error_message"]
+        assert ("Lower half fades" if verdict == "failed" else "Inspected visibility") in detail[
+            "error_message"
+        ]
         assert not detail["metadata"].get("accepted_artifact_ids")
         assert edit_runtime["photos"] == attempts and edit_runtime["reviews"] == 0
         assert client.get(f"/api/artifacts?run_id={root['id']}").json() == []
@@ -833,6 +840,11 @@ def test_current_react_chat_uses_verified_edit_and_cannot_bypass_its_attempt_bou
                 )
                 for r in session.scalars(select(Run).where(Run.task_id == root["task_id"]))
             ]
+            assert edit_runtime["inspection_request"] == "Make this rectangle blue"
+            assert edit_runtime["plan_brief"] == (
+                "Make this rectangle blue",
+                "Change red to blue; keep the shape",
+            )
             assert edits[0].parameters["user_request"] == "Make this rectangle blue"
         assert edit_runtime["photos"] == (1 if verdict == "passed" else 2)
         if verdict == "failed":

@@ -167,13 +167,13 @@ def inventory(session, prompt=""):
             if item["backend"] == "qwen":
                 models[identifier]["edit_capabilities"] = {
                     "conditioning": "instruction-native",
-                    "preferred_for": "Requested structural changes, new geometry/framing/visible extent, and arbitrary multi-reference instructions.",
+                    "preferred_for": "Changes to the shape or relative proportions of the subject itself, even in identical framing; changed arrangement, visible extent, and arbitrary multi-reference instructions.",
                 }
             elif item["backend"] == "krea2":
                 models[identifier]["edit_capabilities"] = {
                     "conditioning": "reference-conditioned identity/general-edit LoRAs",
-                    "preferred_for": "Appearance, style and identity-focused variations where retaining source geometry/framing is acceptable.",
-                    "caution": "Can retain source framing despite a different-composition instruction; not the preferred automatic choice for structural reconstruction or expanding visible extent. Two-reference training uses scene plus identity, not arbitrary independent views.",
+                    "preferred_for": "Surface, texture and style variations where the existing subject geometry should carry over.",
+                    "caution": "Strong reference conditioning can also copy the original proportions. Preserving recognizable features does not require copying all geometry; not the preferred automatic choice for structural reconstruction or expanding visible extent. Two-reference training uses scene plus identity, not arbitrary independent views.",
                 }
     catalog = {"models": models, "defaults": configured}
     if explicit:
