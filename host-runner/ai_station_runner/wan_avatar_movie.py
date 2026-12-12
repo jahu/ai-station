@@ -3,7 +3,7 @@
 import tempfile
 
 from ai_station_runner.wan_avatar_decode import FPS
-from ai_station_runner.wan_avatar_light import compensate, corrections, meter
+from ai_station_runner.wan_avatar_light import meter, stabilize, surface_offsets
 
 
 def encode(frames, output, observed):
@@ -21,7 +21,7 @@ def encode(frames, output, observed):
             spool.write(frame.tobytes())
         if len(readings) != observed["target_frames"]:
             raise ValueError("Incomplete Wan frames")
-        offsets = corrections(readings)
+        offsets = surface_offsets(readings)
         spool.seek(0)
         with av.open(str(output), "w", format="mp4") as movie:
             stream = movie.add_stream("libx264", rate=FPS)
@@ -31,7 +31,7 @@ def encode(frames, output, observed):
             stream.options = {"crf": "14"}
             for index, offset in enumerate(offsets):
                 rgb = np.frombuffer(spool.read(size), dtype=np.uint8).reshape(height, width, 3)
-                frame = av.VideoFrame.from_ndarray(compensate(rgb, offset), format="rgb24")
+                frame = av.VideoFrame.from_ndarray(stabilize(rgb, *offset), format="rgb24")
                 frame.pts = index
                 movie.mux(stream.encode(frame))
             movie.mux(stream.encode())

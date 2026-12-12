@@ -19,8 +19,8 @@ permission to use.
 
 Chat shows the number of sections transcribed and reviewed, then counts completed
 narration takes. Use **Download MP3** in the conversation or open the finished
-audio in Library. One narrator
-covers all speakers. The duration may change with the delivery and language.
+audio in Library. One narrator covers all speakers. The duration may change
+with the delivery and language.
 The new recording contains speech without the original music or effects.
 
 ## Limits and checks
@@ -33,7 +33,8 @@ The new recording contains speech without the original music or effects.
   video. Private feeds, login pages, live broadcasts and playlists are outside
   this workflow. Attach a file if a platform blocks playback.
 - The worker splits the continuous PCM stream near pauses. Whisper transcribes
-  each part. A local editor uses neighboring context and a separate review pass
+  each part. The local editor can repair misheard words in context. Edits
+  must match a unique passage and preserve its digits. A separate review pass
   checks the draft against the transcript before narration. If repeated drafts
   fail review, the episode stops. Recognition and model review can miss errors.
   Listen for names, speaker attribution, numbers and transitions before sharing.

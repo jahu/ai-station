@@ -129,3 +129,18 @@ def test_progress_rejects_missing_windows_and_resets_only_step_index(tmp_path):
         progress.step(i % 20, None, None, 20)
     progress.finishing()
     assert progress.completed == 80
+
+
+def test_local_drift_corrected_only_on_stationary_surfaces():
+    from ai_station_runner.wan_avatar_light import meter, stabilize, surface_offsets
+
+    base = np.full((256, 256, 3), 28, dtype=np.uint8)
+    base[:, :64] = 8
+    changed = base.copy()
+    changed[:, :64] -= 6
+    changed[64:160, 128:224] = 120
+    readings = [meter(base)] * 30 + [meter(changed)]
+    result = stabilize(changed, *list(surface_offsets(readings))[-1])
+    assert abs(float(result[:, :48].mean()) - 8) <= 1
+    np.testing.assert_array_equal(result[80:144, 144:208], changed[80:144, 144:208])
+    np.testing.assert_array_equal(result[:, 80:112], base[:, 80:112])

@@ -10,7 +10,7 @@ from app.api import app
 from app.db import session_factory
 from app.executors import EXECUTORS
 from app.models import Artifact, Run
-from app.podcast_adaptation import CHECK, pack
+from app.podcast_adaptation import CHECK, RESTORE, pack
 from app.podcast_media import chapters, source_file
 from app.source_media import PublicMedia
 from fastapi.testclient import TestClient
@@ -57,8 +57,10 @@ def setup(monkeypatch, model, tmp_path, source, voice="input:audio:1"):
     from app.assistant_decisions import infer
 
     async def review(session, run, messages, **kwargs):
+        if messages[0]["content"] == RESTORE:
+            return json.dumps({"topic": "Greetings", "repairs": []})
         if messages[0]["content"] == CHECK:
-            return json.dumps({"faithful": True, "feedback": ""})
+            return json.dumps({"attribution": "Same speaker", "discrepancies": [], "faithful": True})
         return await infer(session, run, messages, **kwargs)
 
     monkeypatch.setattr("app.assistant_decisions.infer", review)
@@ -289,3 +291,38 @@ def test_two_sections_show_progress_and_publish_only_complete_audio(model, monke
         assert view["task_status"] == "succeeded"
         assert len(view["artifacts"]) == 1
         assert view["artifacts"][0]["metadata"]["takes"] == 2
+
+
+def test_unresolved_discrepancies_block_a_positive_verdict():
+    from app.podcast_adaptation import PodcastReview
+
+    review = PodcastReview(
+        attribution="The speaker heard a claim. The draft states it as established fact.",
+        discrepancies=["Preserve the uncertainty."],
+        faithful=True,
+    )
+    assert not review.approved
+    assert review.feedback == "Preserve the uncertainty."
+
+
+def test_speech_repairs_apply_once_and_never_renumber_or_overlap():
+    from app.podcast_adaptation import prepare_transcript
+
+    def repair(_, context, schema):
+        return schema.model_validate(
+            {
+                "topic": "Delivery",
+                "repairs": [
+                    {"original": "par cel", "replacement": "parcel"},
+                    {"original": "par cel arrived", "replacement": "message arrived"},
+                    {"original": "32", "replacement": "42"},
+                    {"original": "was", "replacement": "is"},
+                    {"original": "parcel", "replacement": "box"},
+                ],
+            }
+        )
+
+    raw = "He was told the par cel arrived. It was 32 days late."
+    value = prepare_transcript(repair, {"transcript": raw, "language": "en"})
+    assert value["raw_asr"] == raw
+    assert value["transcript"] == "He was told the parcel arrived. It was 32 days late."
