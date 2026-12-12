@@ -31,7 +31,8 @@ def test_audio_contract_includes_performance_words_music_and_each_scene(change):
     if change == "narration":
         revised["scenes"][0]["narration"] = "New spoken words."
     elif change == "narration_delivery":
-        revised["narration_delivery"] = {"pace": "fast"}
+        assert audio_contract(old)["narration_delivery"]["pace"] == "fast"
+        revised["narration_delivery"] = {"pace": "natural"}
     elif change == "music_brief":
         revised["music_brief"] = "A different score"
     else:
