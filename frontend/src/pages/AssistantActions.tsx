@@ -135,6 +135,11 @@ type TaskStep = {
   location: string;
 };
 export type ActionResult = {
+  podcast_progress?: {
+    stage: "extract" | "transcribe" | "rewrite" | "narrate";
+    done?: number;
+    total?: number;
+  };
   studio_material_id?: string | null;
   studio_revision_id?: string | null;
   controller_steps?: {
@@ -492,6 +497,7 @@ export function AssistantResults({
                   <span className="controller-step-number">{step.index}</span>
                   <strong>
                     {{
+                      "podcast.adapt": "Create podcast",
                       "web.image_search": "Find images online",
                       "web.image_import": "Save image references",
                       "image.edit": "Image · Edit",
@@ -1834,11 +1840,9 @@ export default function AssistantActions({
                       try {
                         if (file.size > 4 * 1024 ** 3)
                           throw new Error("Choose a podcast up to 4 GiB.");
-                        const body = new FormData();
-                        body.append("file", file);
                         const artifact = await api<Artifact>(
-                          "/audio/podcast/uploads",
-                          { method: "POST", body },
+                          `/audio/podcast/uploads?filename=${encodeURIComponent(file.name)}`,
+                          { method: "POST", body: file },
                         );
                         onChange({
                           ...value,

@@ -79,9 +79,7 @@ def test_one_complete_mp3(model, monkeypatch, tmp_path, linked):
         voice = reference(api)["id"]
         extra = {}
         if not linked:
-            res = api.post(
-                "/api/audio/podcast/uploads", files={"file": ("talk.mp3", compressed(), "audio/mpeg")}
-            )
+            res = api.post("/api/audio/podcast/uploads", content=compressed())
             assert res.status_code == 201, res.text
             extra = {"source_podcast_id": res.json()["id"]}
         result = submit(
@@ -128,9 +126,7 @@ def test_contiguous_chapters(tmp_path, recording):
 def test_mp4_and_invalid_upload(tmp_path):
     with TestClient(app) as api:
         for data, status in [(movie(), 201), (b"not a podcast", 422)]:
-            response = api.post(
-                "/api/audio/podcast/uploads", files={"file": ("source.mp4", data, "video/mp4")}
-            )
+            response = api.post("/api/audio/podcast/uploads", content=data)
             assert response.status_code == status
             if status == 201:
                 assert response.json()["mime_type"] == "video/mp4"
@@ -142,3 +138,154 @@ def test_reject_abridged_or_copied_script():
     for text in ["A brief summary.", original[:-8]]:
         with pytest.raises(ValueError):
             pack(Script(phrases=[{"style": "calm", "text": text}]), original)
+
+
+def test_podcast_download_cancellation_stops_before_transcription(model, monkeypatch, tmp_path):
+    from app.runs import request_cancel
+
+    setup(monkeypatch, model, tmp_path, "input:source:1")
+
+    def cancel(self, source, *, player_allowed):
+        with session_factory()() as db:
+            request_cancel(db, db.scalar(select(Run).where(Run.executor_type == "assistant_controller")))
+            db.commit()
+        self.destination.write(compressed())
+
+    monkeypatch.setattr(PublicMedia, "download", cancel)
+    with TestClient(app) as api:
+        result = submit(
+            api,
+            "Retell https://example.com/podcast.mp3",
+            audio_artifact_id=reference(api)["id"],
+            web_search={"enabled": True},
+        )
+        drain()
+        with session_factory()() as db:
+            assert db.get(Run, result["run"]["id"]).status == "canceled"
+            assert not db.scalar(
+                select(Run).where(Run.executor_type.in_(["whisper_transcribe", "fish_speech"]))
+            )
+            assert not db.scalar(
+                select(Artifact).where(Artifact.metadata_json["operation"].as_string() == "podcast.chapter")
+            )
+
+
+def test_wrong_voice_sample_or_speech_text_cannot_be_published(model, monkeypatch, tmp_path):
+    from app.podcast_adaptation import verify_speech
+
+    setup(monkeypatch, model, tmp_path, "input:audio:2")
+
+    class WrongVoice(FakeMedia):
+        def execute(self, session, run):
+            verify_speech(session, run)
+            run.parameters = {**run.parameters, "text": "Unreviewed replacement"}
+            with pytest.raises(ValueError, match="ordered script"):
+                verify_speech(session, run)
+            super().execute(session, run)
+
+    monkeypatch.setitem(EXECUTORS, "fish_speech", WrongVoice(tmp_path))
+    with TestClient(app) as api:
+        source = api.post("/api/audio/podcast/uploads", content=compressed()).json()
+        result = submit(
+            api, "Retell the podcast", audio_artifact_id=reference(api)["id"], source_podcast_id=source["id"]
+        )
+        drain()
+        with session_factory()() as db:
+            root = db.get(Run, result["run"]["id"])
+            assert root.status == "failed" and root.error_type == "PodcastAdaptationFailed"
+            assert not db.scalar(
+                select(Artifact).where(Artifact.metadata_json["operation"].as_string() == "podcast.adapt")
+            )
+
+
+def test_large_podcast_size_check_and_truncated_body():
+    from app.podcast_media import MAX_SOURCE
+
+    with TestClient(app) as api:
+        response = api.post("/api/audio/podcast/uploads", headers={"Content-Length": str(MAX_SOURCE + 1)})
+        assert response.status_code == 413
+        response = api.post(
+            "/api/audio/podcast/uploads", content=wav(), headers={"Content-Length": str(1024**3)}
+        )
+        assert response.status_code == 422
+        with session_factory()() as db:
+            assert not db.scalar(
+                select(Artifact).where(Artifact.metadata_json["operation"].as_string() == "podcast.input")
+            )
+
+
+def test_voice_and_episode_cannot_be_swapped(model, monkeypatch, tmp_path):
+    from app.podcast_adaptation import request_parameters
+
+    setup(monkeypatch, model, tmp_path, "input:audio:2")
+    with TestClient(app) as api:
+        source = api.post("/api/audio/podcast/uploads?filename=source.mp3", content=compressed()).json()
+        result = submit(
+            api, "Retell the podcast", audio_artifact_id=reference(api)["id"], source_podcast_id=source["id"]
+        )
+        with session_factory()() as db:
+            root = db.get(Run, result["run"]["id"])
+            with pytest.raises(ValueError, match="separate voice"):
+                request_parameters(db, root, {"source": "input:audio:1", "voice": "input:audio:2"})
+            with pytest.raises(ValueError):
+                request_parameters(db, root, {"source": "input:source:1", "voice": "input:audio:1"})
+
+
+def test_two_sections_show_progress_and_publish_only_complete_audio(model, monkeypatch, tmp_path):
+    from app.assistant_controller import controller_results
+    from app.engine import tick
+    from app.runner_client import RunnerClient
+
+    setup(monkeypatch, model, tmp_path, "input:audio:2")
+    original = RunnerClient.request
+    durations = {}
+
+    def request(self, method, path, payload=None):
+        data = original(self, method, path, payload)
+        if path == "/v1/runs/transcription":
+            with source_file(payload["source"]) as src, wave.open(src, "rb") as sound:
+                durations[payload["run_id"]] = sound.getnframes() / sound.getframerate()
+        if path.endswith("/report"):
+            data["duration_seconds"] = durations[data["run_id"]]
+            data["segments"][0]["end"] = min(1, data["duration_seconds"])
+        return data
+
+    monkeypatch.setattr(RunnerClient, "request", request)
+    with TestClient(app) as api:
+        source = api.post("/api/audio/podcast/uploads", content=compressed(126)).json()
+        result = submit(
+            api, "Retell the podcast", audio_artifact_id=reference(api)["id"], source_podcast_id=source["id"]
+        )
+        seen = []
+        for index in range(50):
+            with session_factory()() as db:
+                if tick(db, f"podcast-{index}") is None:
+                    break
+            with session_factory()() as db:
+                root = db.get(Run, result["run"]["id"])
+                view = controller_results(db, root)
+                if view["controller_steps"]:
+                    current = view["controller_steps"][0]["result"]
+                    if progress := current.get("podcast_progress"):
+                        assert not current["artifacts"]
+                        if not seen or progress != seen[-1]:
+                            seen.append(progress)
+        with session_factory()() as db:
+            assert not (
+                errors := [
+                    (row.executor_type, row.error_message)
+                    for row in db.scalars(select(Run).where(Run.task_id == result["task_id"]))
+                    if row.status != "succeeded"
+                ]
+            ), errors
+        assert seen == [
+            {"stage": "extract"},
+            *(
+                {"stage": stage, "done": done, "total": 2}
+                for stage in ("transcribe", "rewrite", "narrate")
+                for done in range(2)
+            ),
+        ]
+        assert view["task_status"] == "succeeded"
+        assert len(view["artifacts"]) == 1
+        assert view["artifacts"][0]["metadata"]["takes"] == 2

@@ -2323,7 +2323,7 @@ it("keeps the podcast source separate from the selected narrator", async () => {
   const fetch = vi.fn(async (path: string) => ({
     ok: true,
     json: async () =>
-      path.endsWith("/audio/podcast/uploads")
+      path.includes("/audio/podcast/uploads")
         ? { id: "clip" }
         : path.includes("/artifacts/")
           ? {

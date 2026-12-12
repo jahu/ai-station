@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from anyio import from_thread
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
 from app.artifacts import PendingArtifactFiles
@@ -21,21 +22,35 @@ router = APIRouter(prefix="/api/audio/podcast")
 
 
 @router.post("/uploads", status_code=201)
-def upload(session: Annotated[Session, Depends(session_scope)], file: Annotated[UploadFile, File()]):
-    header = file.file.read(32)
+def upload(request: Request, session: Annotated[Session, Depends(session_scope)], filename: str = "podcast"):
+    # The control plane's small /tmp cannot hold multipart spools of long episodes.
+    # Read with backpressure, keeping blocking filesystem writes off the event loop.
+    size_hint = int(request.headers.get("content-length", "0"))
+    if not 12 <= size_hint <= MAX_SOURCE:
+        raise HTTPException(413 if size_hint > MAX_SOURCE else 422, "Choose an episode up to 4 GiB")
+    stream = request.stream()
+    header = b""
+    while len(header) < 32:
+        chunk = from_thread.run(anext, stream, None)
+        if not chunk:
+            break
+        header += chunk
     try:
-        fmt = recording_format(header)
+        fmt = recording_format(header[:32])
     except ValueError as exc:
         raise HTTPException(422, "Choose an MP3 or MP4 podcast recording") from exc
     mime, suffix = FORMATS[fmt]
     kind = "audio"
-    if fmt == "mov" and Path(file.filename or "").suffix.lower() != ".m4a":
+    if fmt == "mov" and Path(filename).suffix.lower() != ".m4a":
         kind, mime, suffix = "video", "video/mp4", ".mp4"
-    elif fmt == "matroska" and (file.content_type or "").startswith("video/"):
+    elif fmt == "matroska" and request.headers.get("content-type", "").startswith("video/"):
         kind, mime = "video", "video/webm"
     identity = str(uuid4())
     relative = artifact_relative(identity, suffix)
-    path = safe_join(get_settings().data_dir, relative)
+    root = get_settings().data_dir.resolve()
+    path = safe_join(root, relative)
+    if path != root / relative:
+        raise HTTPException(409, "Choose unchanged artifact storage")
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = PendingArtifactFiles()
     try:
@@ -49,13 +64,17 @@ def upload(session: Annotated[Session, Depends(session_scope)], file: Annotated[
                     raise HTTPException(413, "Choose a podcast source up to 4 GiB")
                 digest.update(chunk)
                 out.write(chunk)
-                chunk = file.file.read(1024**2)
+                chunk = from_thread.run(anext, stream, None)
+            if size != size_hint:
+                raise HTTPException(422, "The podcast upload is incomplete")
         row = Artifact(
             id=identity,
             artifact_type=kind,
             mime_type=mime,
             relative_path=relative,
-            original_filename=Path(file.filename or f"podcast{suffix}").name[:300],
+            original_filename=Path(filename).name[:255]
+            if filename and filename != "podcast"
+            else f"podcast{suffix}",
             size_bytes=size,
             sha256=digest.hexdigest(),
             metadata_json={"source": "upload", "operation": "podcast.input"},

@@ -99,6 +99,16 @@ def publish(session, run):
         pending.close()
 
 
+def work_directory(run):
+    root = get_settings().data_dir.resolve()
+    relative = f"runs/{run.id}"
+    folder = safe_join(root, relative)
+    if folder != root / relative:
+        raise ValueError("Podcast work must stay inside its own Run")
+    folder.mkdir(parents=True, exist_ok=True)
+    return tempfile.TemporaryDirectory(dir=folder, prefix="podcast-")
+
+
 class PodcastSource:
     name = "podcast_source"
 
@@ -110,9 +120,9 @@ class PodcastSource:
         check = fence(session, run)
         session.commit()
         source = params.get("source")
-        with tempfile.TemporaryDirectory() as directory:
+        with work_directory(run) as directory:
             try:
-                with source_file(source) if source else tempfile.TemporaryFile() as handle:
+                with source_file(source) if source else tempfile.TemporaryFile(dir=directory) as handle:
                     if not source:
                         require(run.effective_permissions, "network_read")
                         try:
@@ -248,6 +258,44 @@ class PodcastScript:
         transition(session, run, RunStatus.SUCCEEDED, event_type="run.completed")
 
 
+def check_voice(anchor, state, child, index, line, text):
+    params = child.parameters
+    voice = anchor.parameters["voice"]
+    if (
+        params.get("podcast_id") != anchor.id
+        or params.get("podcast_position") != [index, line]
+        or params.get("backend") != "fish_s2_pro"
+        or params.get("reference_artifact_id") != voice["id"]
+        or params.get("reference") != {k: voice[k] for k in ("relative_path", "sha256", "size_bytes")}
+        or params.get("text") != text
+        or params.get("pace") != "natural"
+        or params.get("level_volume") is not True
+        or state["voice_profile"] != {k: params.get(k) for k in ("observation", "profile", "environment_id")}
+    ):
+        raise ValueError("Podcast take no longer matches the ordered script and selected voice")
+
+
+def verify_speech(session, child):
+    anchor = parent(session, child, validate=verify)
+    state = anchor.metadata_json
+    i, j = state["script_index"], state["line_index"]
+    script = completed(session, anchor, state["scripts"][i], "podcast_script")
+    check_voice(anchor, state, child, i, j, script.metadata_json["takes"][j])
+
+
+def progress(anchor):
+    """Expose counts only. Avoid querying a long episode's entire Run graph on each poll."""
+    state = anchor.metadata_json
+    stage = state.get("stage")
+    if stage == "whisper_transcribe":
+        return {"stage": "transcribe", "done": len(state["transcripts"]), "total": state["chapter_count"]}
+    if stage == "podcast_script":
+        return {"stage": "rewrite", "done": len(state["scripts"]), "total": state["chapter_count"]}
+    if stage == "fish_speech":
+        return {"stage": "narrate", "done": len(state["speech"]), "total": state["take_count"]}
+    return {"stage": "extract"}
+
+
 def final_audio(session, anchor):
     if anchor.executor_type != "podcast_adaptation" or anchor.status != "succeeded":
         return []
@@ -270,18 +318,30 @@ def export(session, run, state):
     session.commit()
 
     def sources():
-        for identity in state["speech"]:
-            check()
-            child = completed(session, run, identity, "fish_speech")
-            part = output(session, child, "audio")
-            if (
-                part.mime_type != "audio/wav"
-                or child.parameters["reference_artifact_id"] != run.parameters["voice"]["id"]
-            ):
-                raise ValueError("Podcast voice changed")
-            yield {"relative_path": part.relative_path, "size_bytes": part.size_bytes, "sha256": part.sha256}
+        position = 0
+        for index, identity in enumerate(state["scripts"]):
+            script = completed(session, run, identity, "podcast_script")
+            if script.parameters["index"] != index:
+                raise ValueError("Podcast chapters are out of order")
+            for line, text in enumerate(script.metadata_json["takes"]):
+                check()
+                if position >= len(state["speech"]):
+                    raise ValueError("Podcast speech incomplete")
+                child = completed(session, run, state["speech"][position], "fish_speech")
+                check_voice(run, state, child, index, line, text)
+                part = output(session, child, "audio")
+                if part.mime_type != "audio/wav":
+                    raise ValueError("Expected a verified WAV voice take")
+                position += 1
+                yield {
+                    "relative_path": part.relative_path,
+                    "size_bytes": part.size_bytes,
+                    "sha256": part.sha256,
+                }
+        if position != len(state["speech"]):
+            raise ValueError("Unexpected extra podcast speech")
 
-    with tempfile.TemporaryDirectory() as directory:
+    with work_directory(run) as directory:
         path = Path(directory) / "episode.mp3"
         identity = str(uuid4())
         relative = artifact_relative(identity, ".mp3")
@@ -304,7 +364,12 @@ def export(session, run, state):
                     mime_type="audio/mpeg",
                     original_filename="podcast.mp3",
                     run_id=run.id,
-                    metadata={"operation": "podcast.adapt", **stats},
+                    metadata={
+                        "operation": "podcast.adapt",
+                        "attribution": "Built with Fish Audio",
+                        "speech_engine": "fish_s2_pro",
+                        **stats,
+                    },
                     parent_artifact_ids=[
                         run.parameters[key]["id"] for key in ("source", "voice") if key in run.parameters
                     ],
@@ -360,13 +425,23 @@ class PodcastExecutor:
         child = completed(session, run, state["current"], state["stage"])
         if child.executor_type == "podcast_source":
             state.update(
-                source_run=child.id, transcripts=[], scripts=[], speech=[], script_index=0, line_index=0
+                source_run=child.id,
+                chapter_count=len(child.metadata_json["chapters"]),
+                take_count=0,
+                transcripts=[],
+                scripts=[],
+                speech=[],
+                script_index=0,
+                line_index=0,
             )
         elif child.executor_type == "whisper_transcribe":
             state["transcripts"] = [*state["transcripts"], child.id]
         elif child.executor_type == "podcast_script":
             state["scripts"] = [*state["scripts"], child.id]
+            state["take_count"] += len(child.metadata_json["takes"])
         elif child.executor_type == "fish_speech":
+            audio = output(session, child, "audio")
+            audio.metadata_json = {**audio.metadata_json, "internal_media": True}
             state["speech"] = [*state["speech"], child.id]
             state["line_index"] += 1
         else:
@@ -405,7 +480,15 @@ class PodcastExecutor:
                     pace="natural",
                     text=lines[state["line_index"]],
                 )
-                queue(create_audio_run(session, body, **shared))
+                speech = create_audio_run(session, body, **shared)
+                i, j = state["script_index"], state["line_index"]
+                speech.parameters = {**speech.parameters, "podcast_id": run.id, "podcast_position": [i, j]}
+                state.setdefault(
+                    "voice_profile",
+                    {k: speech.parameters.get(k) for k in ("observation", "profile", "environment_id")},
+                )
+                check_voice(run, state, speech, i, j, lines[j])
+                queue(speech)
                 return
             state["script_index"] += 1
             state["line_index"] = 0
