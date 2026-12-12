@@ -44,6 +44,7 @@ import ConversationComposer from "./ConversationComposer";
 import { musicScopeReady } from "./music-scope";
 import type { ChatProviderInfo } from "./ChatProviders";
 import {
+  mediaWebAllowed,
   acceptsLocalAttachments,
   effectsScopeReady,
   emptyOptions,
@@ -1253,7 +1254,8 @@ function ConversationView({
     options.action === "auto" &&
     !options.data;
   const web = useWebSearch(!attachments.length);
-  const webEnabled = !continuing && web.enabled;
+  const webEnabled =
+    !continuing && web.enabled && mediaWebAllowed(options, draft);
   const setWebEnabled = web.setEnabled;
   const attachmentUpload = useConversationAttachmentUpload((selection) => {
     setOptions(
@@ -1269,7 +1271,7 @@ function ConversationView({
               ],
             },
     );
-    setWebEnabled(false);
+    if (selection.kind === "data") setWebEnabled(false);
     setWebQuery("");
     web.setRenderPages(false);
   }, options.image_artifact_ids.length);
@@ -1876,8 +1878,9 @@ function ConversationView({
                           "image.generate",
                           "image.generate_video",
                         ].includes(next.action) ||
-                        next.image_artifact_ids.length ||
-                        next.audio_artifact_id ||
+                        (next.action !== "auto" &&
+                          (next.image_artifact_ids.length ||
+                            next.audio_artifact_id)) ||
                         next.coding ||
                         next.commit ||
                         next.publish ||
@@ -1966,8 +1969,7 @@ function ConversationView({
                     "image.generate",
                     "image.generate_video",
                   ].includes(options.action) &&
-                    !options.image_artifact_ids.length &&
-                    !options.audio_artifact_id &&
+                    mediaWebAllowed(options, draft) &&
                     !options.coding &&
                     !options.upscale_result)) && (
                   <WebSearchControl

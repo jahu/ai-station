@@ -18,7 +18,9 @@ transcribed locally and saved creative versions retain the settings. Reviewed
 speech agents use the same controls. The optional two-GPU adapter, measured
 short/long/cancellation checks, configuration and outstanding audible-style
 acceptance are documented in the [expressive speech contract](plans/expressive-speech.md).
-Chatterbox remains the default.
+New Fish voiceovers default to **Faster** in Audio, Studio, speech agents and
+Chat adaptations. Explicit Natural or Slower settings remain in effect.
+Chatterbox remains the default standalone engine and has separate delivery controls.
 
 Development builds offer **Shape the delivery** when the configured Chatterbox CLI
 supports its existing expression/guidance/temperature controls. Adjust Expression;

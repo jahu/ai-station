@@ -49,7 +49,7 @@ export default function StudioSoundtrack({
     revision.storyboard.narration_delivery?.direction ?? "natural",
   );
   const [pace, setPace] = useState(
-    revision.storyboard.narration_delivery?.pace ?? "natural",
+    revision.storyboard.narration_delivery?.pace ?? "fast",
   );
   const [voiceSource, setVoiceSource] = useState<"model" | "reference">(
     "model",
@@ -358,14 +358,14 @@ export default function StudioSoundtrack({
                   setModel(id);
                   setEngine("");
                   setDirection("natural");
-                  setPace("natural");
+                  setPace("fast");
                 }}
                 onEngine={(v) => {
                   setEngine(v);
                   setModel("");
                   if (v !== "fish_s2_pro") {
                     setDirection("natural");
-                    setPace("natural");
+                    setPace("fast");
                   }
                 }}
                 onDirection={setDirection}

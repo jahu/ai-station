@@ -121,7 +121,7 @@ def _parameters(body, ready):
         "profile": PROFILE,
         "observation": ready["observation"],
         "direction": body.direction or "natural",
-        "pace": body.pace or "natural",
+        "pace": body.pace or "fast",
         **(
             {
                 "environment_id": ready["environment_id"],

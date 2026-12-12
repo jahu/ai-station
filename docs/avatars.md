@@ -1,5 +1,34 @@
 # Local avatar video
 
+## Retell a short video in Chat
+
+Use automatic Chat with a local text model. Attach one PNG or JPEG portrait and
+a voice recording with **Add images** and **Voice from Library**, or upload the
+voice sample. Paste the public video URL with web access enabled, or use
+**Add source video** for a local MP4, MOV or WebM. You can also select an MP4
+from Library. Leave the optional spoken words empty.
+
+> Make a talking avatar using this portrait and sample voice. Retell the
+> attached video in different words, keeping its main points and tone.
+
+Ask for another language or just the first few seconds in the same message.
+The default uses the original spoken language and the whole source. Whisper
+transcribes speech locally. The Chat model rewrites it with phrase-level cues.
+Fish S2 Pro uses the selected voice, then Sonic animates the portrait. The
+result covers the spoken content. It does not reproduce the original footage,
+on-screen text or soundtrack. Check the wording and pronunciation before use.
+
+Source media is limited to 96 MiB and five minutes of decoded speech. Public
+YouTube videos and Shorts, including Messenger share links, are supported when
+a compatible stream is available. Vimeo and TikTok depend on public stream
+availability. Direct media links also work. For a login, platform restriction
+or incompatible stream, attach your own copy. No browser cookies are used.
+
+Install the local transcription, Fish S2 Pro and Sonic runtimes first. Each
+synthesized take must fit Sonic's 60-second limit. Longer scripts use consecutive
+takes and require the timeline renderer for one final MP4 of up to five minutes.
+GPU rendering may take hours. The Chat task has a 24-hour limit.
+
 ## Optional stable-detail engine
 
 The configured Sonic integration animates the whole recording in one Run and

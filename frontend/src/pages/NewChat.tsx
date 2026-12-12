@@ -15,7 +15,11 @@ import { useThinking } from "./chat-thinking";
 import ConversationComposer from "./ConversationComposer";
 import { musicScopeReady } from "./music-scope";
 import AssistantActions from "./AssistantActions";
-import { acceptsLocalAttachments, emptyOptions } from "./assistant-options";
+import {
+  mediaWebAllowed,
+  acceptsLocalAttachments,
+  emptyOptions,
+} from "./assistant-options";
 import TextAttachments, { type TextAttachment } from "./TextAttachments";
 import { useWebSearch } from "./useWebSearch";
 import { WebSearchControl } from "./ChatWebSearch";
@@ -106,7 +110,8 @@ export default function NewChat({
   const [attachments, setAttachments] = useState<TextAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
   const web = useWebSearch(!attachments.length);
-  const webEnabled = !workTaskId && web.enabled;
+  const webEnabled =
+    !workTaskId && web.enabled && mediaWebAllowed(options, draft);
   const setWebEnabled = web.setEnabled;
   const [webQuery, setWebQuery] = useState("");
   const attachmentUpload = useConversationAttachmentUpload((selection) => {
@@ -123,7 +128,7 @@ export default function NewChat({
               ],
             },
     );
-    setWebEnabled(false);
+    if (selection.kind === "data") setWebEnabled(false);
     setWebQuery("");
     web.setRenderPages(false);
   }, options.image_artifact_ids.length);
@@ -398,8 +403,9 @@ export default function NewChat({
                       "image.generate",
                       "image.generate_video",
                     ].includes(value.action) ||
-                    value.image_artifact_ids.length ||
-                    value.audio_artifact_id
+                    (value.action !== "auto" &&
+                      (value.image_artifact_ids.length ||
+                        value.audio_artifact_id))
                   )
                     setWebEnabled(false);
                 }}
@@ -473,8 +479,7 @@ export default function NewChat({
                 "image.generate",
                 "image.generate_video",
               ].includes(options.action) &&
-                !options.image_artifact_ids.length &&
-                !options.audio_artifact_id && (
+                mediaWebAllowed(options, draft) && (
                   <WebSearchControl
                     compact
                     enabled={webEnabled}

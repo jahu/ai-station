@@ -48,6 +48,8 @@ class Voice(NarrationDelivery):
 
     @model_validator(mode="after")
     def compatible(self):
+        if self.engine == "chatterbox" and "pace" not in self.model_fields_set:
+            self.pace = "natural"
         if self.engine == "chatterbox" and self.reference_artifact_id is None:
             raise ValueError("Choose a voice recording for Chatterbox")
         if self.engine == "fish_s2_pro" and self.model_id is not None:
