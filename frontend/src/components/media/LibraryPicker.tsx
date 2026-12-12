@@ -28,7 +28,7 @@ export default function LibraryPicker({
   onSelect,
 }: {
   kind: "image" | "video" | "audio" | "document";
-  audioMode?: "voice" | "transcription";
+  audioMode?: "voice" | "transcription" | "podcast";
   documentMode?: "data" | "reference";
   existing: string[];
   limit: number;
@@ -45,13 +45,17 @@ export default function LibraryPicker({
   );
   const available = (query.data?.pages.flat() ?? []).filter((a) =>
     kind === "audio"
-      ? (audioMode === "transcription"
+      ? (audioMode !== "voice"
           ? TRANSCRIPTION_AUDIO_TYPES
           : ["audio/wav"]
         ).includes(a.mime_type) &&
         (a.metadata?.duration_seconds === undefined ||
           a.metadata.duration_seconds <=
-            (audioMode === "transcription" ? 300 : 60))
+            (audioMode === "podcast"
+              ? 14400
+              : audioMode === "transcription"
+                ? 300
+                : 60))
       : kind === "document"
         ? documentMode === "reference"
           ? canReadDocument(a.mime_type, a.size_bytes)
@@ -92,9 +96,11 @@ export default function LibraryPicker({
               ? "Images from Library"
               : kind === "video"
                 ? "Videos from Library"
-                : audioMode === "transcription"
-                  ? "Recordings from Library"
-                  : "Voice from Library"}
+                : audioMode === "podcast"
+                  ? "Podcast from Library"
+                  : audioMode === "transcription"
+                    ? "Recordings from Library"
+                    : "Voice from Library"}
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -110,9 +116,11 @@ export default function LibraryPicker({
                   ? "Choose image references"
                   : kind === "video"
                     ? "Choose a video"
-                    : audioMode === "transcription"
-                      ? "Choose a recording"
-                      : "Choose a voice recording"}
+                    : audioMode === "podcast"
+                      ? "Choose a podcast"
+                      : audioMode === "transcription"
+                        ? "Choose a recording"
+                        : "Choose a voice recording"}
             </Dialog.Title>
             <Dialog.Close
               className="icon-button"
@@ -130,9 +138,11 @@ export default function LibraryPicker({
                 ? "Select images in the order you want the assistant to use them. Existing files are reused without another upload."
                 : kind === "video"
                   ? "Choose a completed MP4 from your Library. The original file is kept."
-                  : audioMode === "transcription"
-                    ? "Choose audio to transcribe locally. Duration is checked by the transcription job."
-                    : "Select a PCM WAV recording for speech or portrait animation."}
+                  : audioMode === "podcast"
+                    ? "Choose the original episode. Add a separate voice sample in Chat."
+                    : audioMode === "transcription"
+                      ? "Choose audio to transcribe locally. Duration is checked by the transcription job."
+                      : "Select a PCM WAV recording for speech or portrait animation."}
           </Dialog.Description>
           <label className="model-search">
             <Search size={16} />
