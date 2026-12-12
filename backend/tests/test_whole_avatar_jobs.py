@@ -24,15 +24,17 @@ from test_whole_avatars import sources as sources
 
 def fake_movie(path, body, root):
     observed = body["observed_input"]
+    wan = body["recipe"]["id"] == "wan_s2v_quality_v1"
+    fps = 16 if wan else 25
     path.parent.mkdir(parents=True, exist_ok=True)
     with av.open(str(path), "w") as movie:
-        video = movie.add_stream("libx264", rate=25)
+        video = movie.add_stream("libx264", rate=fps)
         video.width, video.height, video.pix_fmt = observed["width"], observed["height"], "yuv420p"
         sound = movie.add_stream("aac", rate=observed["sample_rate"])
         sound.layout = "mono"
         for index in range(observed["target_frames"]):
             frame = av.VideoFrame(video.width, video.height, "yuv420p")
-            frame.pts, frame.time_base = index, Fraction(1, 25)
+            frame.pts, frame.time_base = index, Fraction(1, fps)
             for plane in frame.planes:
                 plane.update(b"\x80" * plane.buffer_size)
             for packet in video.encode(frame):
@@ -54,7 +56,7 @@ def fake_movie(path, body, root):
         "version": 2 if "checkpoint" in body else 1,
         "verified": True,
         "run_id": body["run_id"],
-        "backend": "sonic",
+        "backend": "wan_s2v" if wan else "sonic",
         "recipe": body["recipe"],
         "observed_input": observed,
         "input_sha256": {key: body[key]["sha256"] for key in ("portrait", "audio")},
@@ -378,3 +380,63 @@ def test_fast_profile_preserves_bound_recipe_through_voice_handoff(bridge, monke
             run = db.get(Run, plan["whole_run_id"])
             assert run.parameters["steps"] == 12
             assert run.status == "succeeded"
+
+
+@pytest.mark.parametrize("scenario", ["complete", "cancel", "resume", "replaced"])
+def test_quality_requires_its_frozen_engine_and_preserves_every_speech_sample(bridge, monkeypatch, scenario):
+    from ai_station_runner.sonic_entry import verify_movie
+    from app.whole_avatars import QUALITY_PROFILE
+
+    identifiers, state = bridge
+    recipe = {"id": QUALITY_PROFILE, "observation": "c" * 64, "environment_id": "d" * 64}
+    quality = {
+        **PROFILE,
+        "backend": "wan_s2v",
+        "recipe": recipe,
+        "configuration_source": "managed",
+        "fps": 16,
+        "eligible_gpu_indices": [11],
+    }
+    monkeypatch.setitem(PROFILE, "quality", quality)
+    monkeypatch.setitem(PROFILE, "available", False)
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/media/jobs/avatar", json=body(identifiers, generation_profile=QUALITY_PROFILE)
+        )
+        assert response.status_code == 202, response.text
+        job = response.json()
+        endpoint = "/api/media/jobs/" + job["task_id"]
+        if scenario == "cancel":
+            state.update(hold=True, cancel_task=job["task_id"])
+        if scenario in {"resume", "replaced"}:
+            state["fail"] = True
+        drain()
+        final = client.get(endpoint).json()
+        assert len(state["whole"]) == 1, final
+        native = state["whole"][0]
+        assert native["gpus"] == [11] and native["recipe"] == recipe
+        assert native["observed_input"]["target_frames"] == 11
+        if scenario == "cancel":
+            assert final["status"] == "canceled" and not final["final_artifact_id"]
+            return
+        if scenario in {"resume", "replaced"}:
+            assert final["status"] == "failed" and final["resume_allowed"]
+            if scenario == "replaced":
+                quality["recipe"] = {**recipe, "environment_id": "a" * 64}
+            resumed = client.post(
+                endpoint + "/resume", json={"client_request_id": str(uuid4()), "expected_revision": 1}
+            )
+            if scenario == "replaced":
+                assert resumed.status_code == 409
+                return
+            assert resumed.status_code == 202, resumed.text
+            state["fail"] = False
+            drain()
+            assert state["whole"][1]["recipe"] == recipe
+            final = client.get(endpoint).json()
+        assert final["status"] == "succeeded", final
+        assert final["result_geometry"]["fps"] == 16
+        with session_factory()() as db:
+            row = db.get(Artifact, final["final_artifact_id"])
+            assert row.metadata_json["fps"] == 16
+            verify_movie(get_settings().data_dir / row.relative_path, native["observed_input"], fps=16)

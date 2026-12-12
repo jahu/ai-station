@@ -13,6 +13,7 @@ def final_media_executor(media):
     if media.get("kind") == "avatar" and (media.get("request") or {}).get("generation_profile") in {
         "sonic_whole_768_v1",
         "sonic_fast_768_v1",
+        "wan_s2v_quality_v1",
     }:
         return "sonic_whole"
     return {

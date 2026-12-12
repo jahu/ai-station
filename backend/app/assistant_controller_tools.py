@@ -68,7 +68,20 @@ class AdaptPodcast(BaseModel):
     voice: Alias = Field(description="Separate selected voice sample input:audio:1")
 
 
+class AnimateAvatar(Media):
+    profile: Literal["quality", "fast"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Only when explicitly requested. Quality uses Wan 20 and fast uses Sonic 12. Omit for automatic selection.",
+    )
+
+
 class AdaptAvatar(BaseModel):
+    profile: Literal["quality", "fast"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Only if requested. Quality uses Wan 20 and fast uses Sonic 12.",
+    )
     model_config = ConfigDict(extra="forbid")
     source: Alias = Field(
         description="Exact supplied input:source URL alias or video artifact alias for the original speech"
@@ -269,7 +282,7 @@ TOOLS = {
         permissions=("filesystem_read", "workspace_write"),
     ),
     "avatar.animate": Tool(
-        "Animate one portrait with one selected audio recording. Both references are required.", Media
+        "Animate one portrait with one selected audio recording. Both references are required.", AnimateAvatar
     ),
     "audio.speech": Tool(
         "Generate Polish speech using a selected audio voice reference and instruction as spoken text.", Media
@@ -1116,6 +1129,10 @@ def wrapper_parameters(session, root, name, raw):
             field == "upscale_result" and name in {"image.edit", "image.recompose"}
         ):
             params[field] = None if field != "upscale_result" else False
+    if name == "avatar.animate" and args.profile:
+        if params.get("avatar_model_id"):
+            raise ValueError("A custom avatar model owns its generation settings")
+        params["avatar_profile"] = args.profile
     if name == "video.generate":
         if args.duration_seconds is None or args.duration_seconds > MAX_VIDEO_SECONDS:
             raise ValueError(f"Choose an explicit video duration from 1 to {MAX_VIDEO_SECONDS} seconds")

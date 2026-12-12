@@ -65,8 +65,15 @@ the portrait. The finished MP4 appears in the conversation and your Library.
 You can also ask for a different language or attach an MP4, MOV or WebM.
 For links, enable web access. If the platform requires sign-in, attach the file.
 
-Use a local Chat model with Whisper, Fish S2 Pro and Sonic installed. Rendering
-can take an hour or more. Check the wording and pronunciation before sharing.
+Use a local Chat model with Whisper, Fish S2 Pro and a ready avatar engine.
+Choose **Quality · Wan 20** for expressive motion or **Fast · Sonic 12** for
+quicker previews. Rendering can take hours. Check wording and pronunciation
+before sharing.
+
+For audio only, use **Add podcast** for an MP3 or MP4, or paste a public
+recording link with Web enabled. Select a separate voice sample and ask Chat
+to retell the complete episode in fresh words. The [podcast workflow](docs/podcasts.md)
+exports a single MP3 and accepts recordings up to four hours and 4 GiB.
 
 [Avatar setup and limits](docs/avatars.md#retell-a-short-video-in-chat) · [Release notes](docs/releases/0.10.0.md) · [Set up Hermes Agent](docs/managed-inference.md#hermes-agent)
 

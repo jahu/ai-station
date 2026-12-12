@@ -30,14 +30,15 @@ from app.voice_level_dsp import PROFILE as VOICE_LEVEL_PROFILE
 
 PROFILE = "sonic_whole_768_v1"
 FAST_PROFILE = "sonic_fast_768_v1"
-STEPS = {PROFILE: 25, FAST_PROFILE: 12}
+QUALITY_PROFILE = "wan_s2v_quality_v1"
+STEPS = {PROFILE: 25, FAST_PROFILE: 12, QUALITY_PROFILE: 20}
 RAM_MIB = 18432
 MAX_SECONDS = 14400
 
 
 class WholeRecipe(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    id: Literal["sonic_whole_768_v1", "sonic_fast_768_v1"]
+    id: Literal["sonic_whole_768_v1", "sonic_fast_768_v1", "wan_s2v_quality_v1"]
     observation: str = Field(pattern=r"^[a-f0-9]{64}$")
     environment_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
@@ -60,6 +61,28 @@ def frozen_recipe(value):
     return WholeRecipe.model_validate(value).model_dump()
 
 
+def max_seconds(profile):
+    return 28800 if profile == QUALITY_PROFILE else MAX_SECONDS
+
+
+def frame_rate(profile):
+    return 16 if profile == QUALITY_PROFILE else 25
+
+
+def select_profile(profile, generation_profile):
+    if generation_profile == QUALITY_PROFILE and profile.get("backend") != "wan_s2v":
+        return profile.get("quality") or {}
+    return profile
+
+
+def choose_generation(profile, preference=None):
+    if preference == "fast":
+        return FAST_PROFILE
+    if preference == "quality" or (profile.get("quality") or {}).get("available"):
+        return QUALITY_PROFILE
+    return PROFILE
+
+
 def requested_recipe(profile, generation_profile):
     key = "fast_recipe" if generation_profile == FAST_PROFILE else "recipe"
     value = profile.get(key)
@@ -73,14 +96,17 @@ def verify_recipe(profile, value):
         recipe = frozen_recipe(value)
     except ValueError as exc:
         raise HTTPException(409, "Refresh whole-recording avatar setup before starting") from exc
+    quality = recipe["id"] == QUALITY_PROFILE
     if (
         profile.get("available") is not True
-        or profile.get("backend") != "sonic"
+        or profile.get("backend") != ("wan_s2v" if quality else "sonic")
+        or quality
+        and (not recipe.get("environment_id") or profile.get("configuration_source") != "managed")
         or requested_recipe(profile, recipe["id"]) != recipe
         or profile.get("ram_mib") != RAM_MIB
         or profile.get("max_side") != 768
         or profile.get("max_pixels") != 512 * 768
-        or profile.get("fps") != 25
+        or profile.get("fps") != frame_rate(recipe["id"])
         or profile.get("configuration_source") == "managed"
         and not recipe.get("environment_id")
     ):
@@ -116,7 +142,7 @@ def source_snapshot(artifact):
     }
 
 
-def inspect_sources(session, portrait_id, audio_id, *, reference=False):
+def inspect_sources(session, portrait_id, audio_id, *, reference=False, profile=PROFILE):
     portrait, audio = session.get(Artifact, str(portrait_id)), session.get(Artifact, str(audio_id))
     if (
         portrait is None
@@ -160,8 +186,8 @@ def inspect_sources(session, portrait_id, audio_id, *, reference=False):
             or len(source.readframes(samples)) != samples * channels * sample_width
         ):
             raise ValueError("Choose intact canonical PCM WAV speech of 0.68–60 seconds")
-    frames = (samples * 25 + rate - 1) // rate
-    base = (frames + 1) // 2
+    frames = (samples * frame_rate(profile) + rate - 1) // rate
+    base = frames if profile == QUALITY_PROFILE else (frames + 1) // 2
     return [source_snapshot(portrait), source_snapshot(audio)], {
         "width": width,
         "height": height,
@@ -171,7 +197,7 @@ def inspect_sources(session, portrait_id, audio_id, *, reference=False):
         "sample_width": sample_width,
         "target_frames": frames,
         "base_frames": base,
-        "endpoint_frames": frames - (2 * base - 1),
+        "endpoint_frames": 0 if profile == QUALITY_PROFILE else frames - (2 * base - 1),
     }
 
 
@@ -218,10 +244,16 @@ def create_whole_run(
         if body.gpu != "auto" and int(body.gpu) not in eligible:
             raise HTTPException(422, "Choose a GPU compatible with the installed avatar profile")
         managed = {"managed_avatar_gpu_indices": list(eligible)}
-    inputs, observation = inspect_sources(session, body.image_artifact_id, body.audio_artifact_id)
-    deadline = execution_deadline_at or (utcnow() + timedelta(seconds=MAX_SECONDS)).isoformat()
+    quality = body.generation_profile == QUALITY_PROFILE
+    inputs, observation = inspect_sources(
+        session, body.image_artifact_id, body.audio_artifact_id, profile=body.generation_profile
+    )
+    deadline = (
+        execution_deadline_at
+        or (utcnow() + timedelta(seconds=max_seconds(body.generation_profile))).isoformat()
+    )
     execution_budget(deadline)
-    count = 2 if body.gpu == "auto" and profile.get("detected_gpu_count", 1) >= 2 else 1
+    count = 2 if not quality and body.gpu == "auto" and profile.get("detected_gpu_count", 1) >= 2 else 1
     return create_run(
         session,
         task,
@@ -245,7 +277,7 @@ def create_whole_run(
             "gpu_count": count,
             "steps": STEPS[body.generation_profile],
             "max_side": 768,
-            "backend": "sonic",
+            "backend": "wan_s2v" if quality else "sonic",
             "level_volume": body.level_volume,
             "audio_level_profile": VOICE_LEVEL_PROFILE if body.level_volume else None,
             "execution_deadline_at": deadline,
@@ -267,9 +299,9 @@ class WholeAvatarExecutor(HostMediaExecutor):
         except (OSError, ValueError):
             return
         fields = {"version", "run_id", "recipe", "phase", "completed_windows", "total_windows"}
-        total = ((run.parameters["observed_input"]["base_frames"] + 24) // 25) * STEPS[
-            run.parameters["whole_recipe"].get("id", PROFILE)
-        ]
+        profile = run.parameters["whole_recipe"].get("id", PROFILE)
+        span = 88 if profile == QUALITY_PROFILE else 25
+        total = ((run.parameters["observed_input"]["base_frames"] + span - 1) // span) * STEPS[profile]
         phases = {"preparing": 0, "animating": 1, "finishing": 2}
         if (
             type(value) is not dict
@@ -325,7 +357,10 @@ class WholeAvatarExecutor(HostMediaExecutor):
         all_ids = {int(gpu["index"]) for gpu in hardware.get("gpus", [])}
         if requested != "auto" and (not requested.isdigit() or int(requested) not in all_ids):
             raise ResourceUnknown("Requested avatar GPU is not present")
-        primary_minimum = 10800 if count == 2 else 7168
+        quality = run.parameters["whole_recipe"].get("id") == QUALITY_PROFILE
+        if quality and count != 1:
+            raise ValueError("Wan requires one allocated GPU")
+        primary_minimum = 10800 if quality or count == 2 else 7168
         primaries = [
             index
             for index, free in sorted(values.items(), key=lambda row: row[1], reverse=True)
@@ -364,10 +399,20 @@ class WholeAvatarExecutor(HostMediaExecutor):
         sources = run.parameters["whole_inputs"]
         if not isinstance(sources, list) or len(sources) != 2:
             raise ValueError("Missing frozen whole-recording inputs")
-        inputs, observation = inspect_sources(session, sources[0]["artifact_id"], sources[1]["artifact_id"])
+        inputs, observation = inspect_sources(
+            session,
+            sources[0]["artifact_id"],
+            sources[1]["artifact_id"],
+            profile=run.parameters["whole_recipe"]["id"],
+        )
         if inputs != sources or observation != run.parameters["observed_input"]:
             raise ValueError("Whole-recording sources changed after publication")
-        frozen_recipe(run.parameters["whole_recipe"])
+        recipe = frozen_recipe(run.parameters["whole_recipe"])
+        if (
+            recipe["id"] != run.parameters["generation_profile"]
+            or STEPS[recipe["id"]] != run.parameters["steps"]
+        ):
+            raise ValueError("The requested avatar profile changed after publication")
         if run.parameters.get("media_inputs"):
             from app.agent_media import verify_published_inputs
 
@@ -400,6 +445,7 @@ class WholeAvatarExecutor(HostMediaExecutor):
         report = artifact.metadata_json["avatar_verification"]
         if (
             report["recipe"] != run.parameters["whole_recipe"]
+            or report["backend"] != run.parameters["backend"]
             or report.get("checkpoint") != (run.parameters.get("avatar_model") or {}).get("checkpoint")
             or report["observed_input"] != run.parameters["observed_input"]
             or any(type(value) is not int for value in report["observed_input"].values())
@@ -423,7 +469,7 @@ class WholeAvatarExecutor(HostMediaExecutor):
                 "composition_mode": "whole_recording",
                 "width": run.parameters["observed_input"]["width"],
                 "height": run.parameters["observed_input"]["height"],
-                "fps": 25,
+                "fps": frame_rate(report["recipe"]["id"]),
                 "frames": run.parameters["observed_input"]["target_frames"],
             }
             return
@@ -436,7 +482,7 @@ class WholeAvatarExecutor(HostMediaExecutor):
             "composition_mode": "whole_recording",
             "width": run.parameters["observed_input"]["width"],
             "height": run.parameters["observed_input"]["height"],
-            "fps": 25,
+            "fps": frame_rate(report["recipe"]["id"]),
             "frames": run.parameters["observed_input"]["target_frames"],
         }
         run.task.metadata_json = {
@@ -473,7 +519,8 @@ class WholeAvatarExecutor(HostMediaExecutor):
             and type(report["checkpoint"]) is not dict
             or report["verified"] is not True
             or report["run_id"] != path.stem
-            or report["backend"] != "sonic"
+            or type(report["recipe"]) is not dict
+            or report["backend"] != ("wan_s2v" if report["recipe"].get("id") == QUALITY_PROFILE else "sonic")
         ):
             raise ValueError("Missing successful native whole-recording verification")
         with path.open("rb") as source:

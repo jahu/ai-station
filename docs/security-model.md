@@ -526,6 +526,22 @@ isolate device revocation and validate optional TOTP with replay protection and
 one-use recovery codes. Authentication routes are registered by the explicit
 account profile; an activated installation refuses operator fallback.
 
+The [podcast workflow](podcasts.md) accepts a private source upload or an
+explicit public URL with Web enabled. A separate selected voice sample is
+bound by owner and content hash. The upload streams bytes into exclusive
+artifact storage. Only workers decode the source, with external media
+references disabled. Download and decode staging stay inside the data root.
+The local writer treats source speech as untrusted text and receives no
+tools. An interrupted download or native call cannot be replayed as a local
+planning retry. The podcast tool is unavailable to MCP callers.
+
+The Wan 20 profile requires the exact managed video environment, one eligible
+GPU and two additional digest-pinned SafeTensors objects. It uses the same
+18 GiB zero-swap scope as Sonic with an eight-hour maximum. The fixed entry
+checks model hashes before inference and publication. The frame count follows
+the original PCM sample clock at 16 fps. No user-supplied graph, Python
+entry point or filesystem path enters the request.
+
 The [whole-recording Sonic adapter](plans/whole-recording-avatars.md) accepts only
 frozen source hashes, a configured recipe, allocated GPUs and an absolute
 deadline over the private typed Runner API. The owned child verifies installed

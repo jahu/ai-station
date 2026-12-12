@@ -99,3 +99,33 @@ def test_exposure_meter_abstains_without_stationary_regions():
 
     readings = np.stack([np.full((100, 3), v) for v in range(5, 245, 20)])
     assert not corrections(readings).any()
+
+
+def test_exposure_pass_preserves_every_frame_and_rejects_missing_frames(tmp_path):
+    import av
+    from ai_station_runner.wan_avatar_movie import encode
+
+    observed = {"width": 192, "height": 192, "target_frames": 15}
+    frames = [np.full((192, 192, 3), 100 + i % 3 * 3, dtype=np.uint8) for i in range(15)]
+    path = tmp_path / "silent.mp4"
+    encode(iter(frames), path, observed)
+    with av.open(str(path)) as clip:
+        assert clip.streams.video[0].average_rate == 16
+        light = [frame.to_ndarray(format="rgb24").mean() for frame in clip.decode(video=0)]
+        assert len(light) == 15 and np.ptp(light) < 2
+    with pytest.raises(ValueError, match="Incomplete"):
+        encode(iter(frames[:-1]), tmp_path / "failed.mp4", observed)
+
+
+def test_progress_rejects_missing_windows_and_resets_only_step_index(tmp_path):
+    from ai_station_runner.sonic_contract import QUALITY_PROFILE
+    from ai_station_runner.sonic_progress import Progress
+
+    progress = Progress(tmp_path, "run", {"id": QUALITY_PROFILE}, 336)
+    assert progress.total == 80
+    with pytest.raises(ValueError):
+        progress.step(1, None, None, 20)
+    for i in range(80):
+        progress.step(i % 20, None, None, 20)
+    progress.finishing()
+    assert progress.completed == 80

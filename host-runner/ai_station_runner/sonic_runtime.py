@@ -89,6 +89,25 @@ def current_recipe(runtime, models):
     return {"id": PROFILE, "observation": _observed(runtime, models, signature)}
 
 
+def verified_in_background(key, function, *args):
+    """Bound cache and reader count across all whole-portrait profiles."""
+    with _hash_lock:
+        future = _readiness.get(key)
+        if future is None:
+            for previous, job in list(_readiness.items()):
+                if job.done() and len(_readiness) >= 4:
+                    del _readiness[previous]
+            if len(_readiness) >= 4:
+                raise ObservationPending("Verifying changed avatar installations; retry shortly")
+            future = _hash_workers.submit(function, *args)
+            _readiness[key] = future
+    if not future.done():
+        raise ObservationPending(
+            "Verifying installed avatar files; this initial check runs in the background"
+        )
+    return future.result()
+
+
 def ready_recipe(runtime, models, *, environment_identity=None):
     """Bounded, read-only discovery; hashing never blocks an HTTP handler.
 
@@ -98,21 +117,7 @@ def ready_recipe(runtime, models, *, environment_identity=None):
     """
     signature = _signature(runtime, models)
     key = (runtime, models, signature)
-    with _hash_lock:
-        future = _readiness.get(key)
-        if future is None:
-            for previous, job in list(_readiness.items()):
-                if job.done() and len(_readiness) >= 4:
-                    del _readiness[previous]
-            if len(_readiness) >= 4:
-                raise ObservationPending("Verifying changed avatar installations; retry shortly")
-            future = _hash_workers.submit(_observed, runtime, models, signature)
-            _readiness[key] = future
-    if not future.done():
-        raise ObservationPending(
-            "Verifying installed avatar files; this initial check runs in the background"
-        )
-    value = {"id": PROFILE, "observation": future.result()}
+    value = {"id": PROFILE, "observation": verified_in_background(key, _observed, runtime, models, signature)}
     from ai_station_runner.avatar_environment import environment_id, read_json, resolve
     from ai_station_runner.avatar_selection import selection
 
@@ -205,7 +210,25 @@ def capabilities(identity=None):
 
 
 def start_whole_avatar(manager, body):
+    from ai_station_runner.sonic_contract import QUALITY_PROFILE
     from ai_station_runner.sonic_jobs import _start_owned
+
+    if body.recipe["id"] == QUALITY_PROFILE:
+        from ai_station_runner.wan_avatar_environment import installation as wan_installation
+
+        try:
+            selected, _ = wan_installation(manager.data_dir, body.recipe)
+        except (OSError, ValueError, KeyError) as exc:
+            raise HTTPException(409, "The Wan avatar setup changed") from exc
+        return _start_owned(
+            manager,
+            body,
+            python=selected["video_python"],
+            runtime=selected["comfy_dir"],
+            models=selected["environment"] / "models",
+            hardware=collect(manager.data_dir),
+            verify_installation=False,
+        )
 
     try:
         identity = body.recipe.get("environment_id")

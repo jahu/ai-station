@@ -955,8 +955,9 @@ def avatar_run(body: AvatarRequest):
 @app.get("/v1/avatar/whole-capabilities")
 def whole_avatar_capabilities():
     from ai_station_runner.sonic_runtime import capabilities
+    from ai_station_runner.wan_avatar_environment import capabilities as quality_capabilities
 
-    return capabilities()
+    return {**capabilities(), "quality": quality_capabilities()}
 
 
 @app.post("/v1/avatar/model-capabilities")

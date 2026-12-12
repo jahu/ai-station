@@ -1,7 +1,21 @@
+Automatic local Chat uses the `podcast.adapt` tool for an [audio retelling](podcasts.md).
+Its coordinator stores chapter, transcript, script and take IDs in the Task's
+Run graph. It queues transcription before writing, then synthesis, so stages
+can reuse the same local model. The controller reads the coordinator's
+published MP3 only. This avoids counting intermediate transcripts and WAVs
+against the ordinary tool inspection limit. The export validates ordered take
+ownership and speech settings and decodes the final stream before publication.
+
+Wan S2V and Sonic profiles share the typed whole-recording launcher, owned
+process journal and cancellation path. The historical executor key is
+`sonic_whole`. The frozen recipe selects the engine, timing and step count.
+Wan reads the managed SVI engine and two immutable store objects, retains
+temporal VAE state and applies bounded exposure correction before encoding.
+
 Automatic local Chat can declare an `avatar_adaptation` outcome. The
 `avatar.adapt` coordinator publishes one stage at a time in the controller
 Task. Source demux, Whisper, local writing, reference-conditioned Fish speech
-and whole-recording Sonic use separate Runs. A multi-take script uses a saved
+and whole-recording animation use separate Runs. A multi-take script uses a saved
 timeline for its complete MP4. Only that export or the verified single take
 can satisfy the outcome. [Using source videos](avatars.md).
 

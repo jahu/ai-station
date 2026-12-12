@@ -21,6 +21,7 @@ import { api, useHardware, type Run } from "../api";
 import { ErrorNotice, PageTitle } from "../components/common";
 import { Button } from "../components/ui/button";
 import MediaInput from "../components/media/MediaInput";
+import WanAvatarSetup from "../components/media/WanAvatarSetup";
 import AvatarModelChoice from "../components/media/AvatarModelChoice";
 import MediaResult from "../components/media/MediaResult";
 import {
@@ -32,6 +33,7 @@ import AvatarWholeProfile, {
   useWholeAvatarCapabilities,
   WHOLE_AVATAR_PROFILE,
   FAST_AVATAR_PROFILE,
+  QUALITY_AVATAR_PROFILE,
   type AvatarGenerationProfile,
 } from "../components/media/AvatarWholeProfile";
 import AvatarMemoryProfile, {
@@ -90,10 +92,13 @@ function AvatarForm({
     saved.generation_profile ??
     (saved.wholeRecording ? WHOLE_AVATAR_PROFILE : undefined);
   const [selectedGeneration, setSelectedGeneration] =
-    useState<AvatarGenerationProfile>(
-      savedGeneration === FAST_AVATAR_PROFILE
-        ? FAST_AVATAR_PROFILE
-        : WHOLE_AVATAR_PROFILE,
+    useState<AvatarGenerationProfile | null>(
+      savedGeneration === QUALITY_AVATAR_PROFILE ||
+        savedGeneration === FAST_AVATAR_PROFILE
+        ? savedGeneration
+        : savedGeneration
+          ? WHOLE_AVATAR_PROFILE
+          : null,
     );
   const [search, setSearch] = useSearchParams();
   const cache = useQueryClient();
@@ -144,23 +149,38 @@ function AvatarForm({
   const [gpu, setGpu] = useState(String(saved.gpu ?? "auto"));
   const capability = useAvatarCapabilities(!modelId);
   const whole = useWholeAvatarCapabilities(true, modelId);
-  const generation = modelId ? WHOLE_AVATAR_PROFILE : selectedGeneration;
+  const qualityReady =
+    !modelId &&
+    whole.data?.quality?.available === true &&
+    whole.data.quality.recipe?.id === QUALITY_AVATAR_PROFILE;
+  const savedLegacy = hasSavedSettings && !savedGeneration;
+  const generation = modelId
+    ? WHOLE_AVATAR_PROFILE
+    : (selectedGeneration ??
+      (!savedLegacy &&
+      (qualityReady || whole.data?.quality?.readiness === "checking")
+        ? QUALITY_AVATAR_PROFILE
+        : WHOLE_AVATAR_PROFILE));
+  const quality = generation === QUALITY_AVATAR_PROFILE;
+  const currentProfile = quality ? whole.data?.quality : whole.data;
   const fastReady =
     !modelId && whole.data?.fast_recipe?.id === FAST_AVATAR_PROFILE;
-  const savedLegacy = hasSavedSettings && !savedGeneration;
   const wholeRecording =
     fullRecording &&
     (!!modelId ||
       !!savedGeneration ||
+      quality ||
       (!savedLegacy &&
         (whole.isPending ||
           whole.isError ||
           whole.data?.available ||
           (whole.data?.readiness && whole.data.readiness !== "disabled"))));
   const checkingWhole =
-    wholeRecording && (whole.isPending || whole.data?.readiness === "checking");
+    wholeRecording &&
+    (whole.isPending || currentProfile?.readiness === "checking");
   const available = wholeRecording
-    ? whole.data?.available === true &&
+    ? currentProfile?.available === true &&
+      (!quality || qualityReady) &&
       !whole.isError &&
       (generation !== FAST_AVATAR_PROFILE || fastReady)
     : capability.data?.available === true && !capability.isError;
@@ -428,7 +448,10 @@ function AvatarForm({
               <ArrowUpRight size={13} />
             </Link>
             {wholeRecording &&
-              (fastReady || generation === FAST_AVATAR_PROFILE) && (
+              (fastReady ||
+                qualityReady ||
+                quality ||
+                generation === FAST_AVATAR_PROFILE) && (
                 <label className="media-text-label">
                   <span>Rendering profile</span>
                   <select
@@ -441,21 +464,41 @@ function AvatarForm({
                       )
                     }
                   >
+                    {(whole.data?.quality || quality) && (
+                      <option
+                        value={QUALITY_AVATAR_PROFILE}
+                        disabled={!qualityReady}
+                      >
+                        Quality · Wan 20{!qualityReady && " (setup required)"}
+                      </option>
+                    )}
                     <option value={FAST_AVATAR_PROFILE} disabled={!fastReady}>
                       Fast · Sonic 12{!fastReady && " (unavailable)"}
                     </option>
-                    <option value={WHOLE_AVATAR_PROFILE}>
-                      Original · Sonic 25
-                    </option>
+                    {(!qualityReady || generation === WHOLE_AVATAR_PROFILE) && (
+                      <option
+                        value={WHOLE_AVATAR_PROFILE}
+                        disabled={!whole.data?.available}
+                      >
+                        Original · Sonic 25
+                      </option>
+                    )}
                   </select>
                 </label>
               )}
             {wholeRecording && (
               <AvatarWholeProfile
                 checking={checkingWhole}
+                quality={quality}
                 fast={generation === FAST_AVATAR_PROFILE}
               />
             )}
+            {fullRecording &&
+              !modelId &&
+              whole.data?.quality &&
+              !qualityReady && (
+                <WanAvatarSetup reason={whole.data.quality.reason} />
+              )}
             {!wholeRecording && (
               <>
                 <label className="media-text-label">
@@ -557,8 +600,10 @@ function AvatarForm({
                     hardware.data?.gpus.filter(
                       (device) =>
                         !wholeRecording ||
-                        whole.data?.configuration_source !== "managed" ||
-                        whole.data.eligible_gpu_indices?.includes(device.index),
+                        currentProfile?.configuration_source !== "managed" ||
+                        currentProfile.eligible_gpu_indices?.includes(
+                          device.index,
+                        ),
                     ) ?? []
                   }
                   disabled={uploading || busy}
@@ -568,8 +613,9 @@ function AvatarForm({
               <ErrorNotice error={hardware.error} />
               {wholeRecording && (
                 <small className="muted">
-                  Auto uses up to two available GPUs. Select one GPU to leave
-                  the other free.
+                  {quality
+                    ? "Auto selects one compatible GPU with the most free memory."
+                    : "Auto uses up to two available GPUs. Select one GPU to leave the other free."}
                 </small>
               )}
             </details>
@@ -613,8 +659,8 @@ function AvatarForm({
               )}
             {wholeRecording &&
               !checkingWhole &&
-              whole.data &&
-              !whole.data.available && (
+              currentProfile &&
+              !currentProfile.available && (
                 <p className="notice" role="status">
                   High-detail avatar generation needs setup.{" "}
                   <Link to="/setup/models?capability=avatar">

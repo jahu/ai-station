@@ -1219,7 +1219,10 @@ class AssistantExecutor:
         legacy_avatar_profile = None
         if plan and plan.action == "avatar.animate":
             from app.avatars import capabilities as legacy_avatar_capabilities
+            from app.whole_avatars import PROFILE, choose_generation, select_profile
             from app.whole_avatars import capabilities as whole_capabilities
+
+            generation = PROFILE
 
             try:
                 if run.parameters.get("avatar_model_id"):
@@ -1227,7 +1230,12 @@ class AssistantExecutor:
 
                     selected_avatar_profile = profile_for(session, run.parameters["avatar_model_id"])
                 else:
-                    selected_avatar_profile = whole_capabilities()
+                    observed = whole_capabilities()
+                    preference = run.parameters.get("avatar_profile")
+                    generation = choose_generation(observed, preference)
+                    selected_avatar_profile = select_profile(observed, generation)
+                    if preference and not selected_avatar_profile.get("available"):
+                        raise HTTPException(409, "The requested avatar profile requires setup")
                     if not selected_avatar_profile.get("available") and selected_avatar_profile.get(
                         "readiness"
                     ) not in {"checking", "unavailable"}:
@@ -1381,7 +1389,6 @@ class AssistantExecutor:
                     message.content = "Reading the selected repository's open issues and pull requests. Its snapshot will appear here; no changes are made on GitHub."
         elif plan.action == "avatar.animate":
             from app.media_jobs import FullAvatarRequest, publish_avatar
-            from app.whole_avatars import PROFILE as whole_profile
 
             if len(images) != 1 or not params.get("audio_artifact_id"):
                 message.content = "Attach exactly one portrait and one speech WAV to animate an avatar."
@@ -1391,7 +1398,7 @@ class AssistantExecutor:
                     if whole.get("available"):
                         avatar_profile = "default"
                         quality = {
-                            "generation_profile": whole_profile,
+                            "generation_profile": generation,
                             **(
                                 {"model_id": params["avatar_model_id"]}
                                 if params.get("avatar_model_id")

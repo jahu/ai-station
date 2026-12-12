@@ -1,8 +1,4 @@
-"""Opt-in native whole-recording qualification, not a public execution API.
-
-No adapter is advertised as operational yet. Use only a fixed internal request,
-an owned kernel scope, an absolute deadline and the ordinary ProcessManager.
-"""
+"""Owned offline entry for fixed, source-bound whole-recording avatar recipes."""
 
 import argparse
 import json
@@ -17,6 +13,7 @@ from pathlib import Path
 
 from ai_station_runner.sonic_contract import (
     FAST_PROFILE,
+    QUALITY_PROFILE,
     STEPS,
     checked_media,
     checked_request,
@@ -39,7 +36,7 @@ def deny_network(*args, **kwargs):
     raise RuntimeError("The fixed whole-recording avatar model runs offline")
 
 
-def verify_movie(path, observation):
+def verify_movie(path, observation, *, fps=25):
     import av
 
     count, previous = 0, None
@@ -50,7 +47,7 @@ def verify_movie(path, observation):
         if (
             video.width != observation["width"]
             or video.height != observation["height"]
-            or video.average_rate != 25
+            or video.average_rate != fps
             or audio.codec_context.channels != observation["channels"]
             or audio.duration is None
             or abs(
@@ -64,7 +61,7 @@ def verify_movie(path, observation):
                 frame.width != video.width
                 or frame.height != video.height
                 or frame.pts is None
-                or frame.pts * frame.time_base != Fraction(count, 25)
+                or frame.pts * frame.time_base != Fraction(count, fps)
                 or (previous is not None and frame.pts <= previous)
             ):
                 raise ValueError("Avatar has missing, repeated or invalid presentation timestamps")
@@ -97,7 +94,23 @@ def run(options):
         options.runtime_dir.resolve(),
         options.model_dir.resolve(),
     )
-    if request["recipe"].get("environment_id"):
+    profile = request["recipe"]["id"]
+    quality = profile == QUALITY_PROFILE
+    if quality:
+        from ai_station_runner.wan_avatar_environment import installation
+
+        selected, weights = installation(root, request["recipe"], verify=True)
+        if (
+            Path(sys.base_prefix).resolve() != selected["environment"] / "python"
+            or runtime != selected["comfy_dir"]
+            or models != selected["environment"] / "models"
+        ):
+            raise ValueError("Wan requires its frozen managed environment")
+        remaining = request["deadline_at"] - time.time()
+        if remaining <= 0:
+            raise TimeoutError("The avatar execution deadline expired")
+        signal.setitimer(signal.ITIMER_REAL, min(28800, remaining))
+    elif request["recipe"].get("environment_id"):
         from ai_station_runner.avatar_environment import resolve_id
 
         selected = resolve_id(root, request["recipe"]["environment_id"])
@@ -111,9 +124,9 @@ def run(options):
         if remaining <= 0:
             raise TimeoutError("The avatar execution deadline expired")
         signal.setitimer(signal.ITIMER_REAL, min(14400, remaining))
-    if installation_observation(runtime, models) != request["recipe"]["observation"]:
+    if not quality and installation_observation(runtime, models) != request["recipe"]["observation"]:
         raise ValueError("Sonic implementation or model observation changed")
-    observed = inspect_inputs(root, request["portrait"], request["audio"])
+    observed = inspect_inputs(root, request["portrait"], request["audio"], profile=profile)
     if observed != request["observed_input"]:
         raise ValueError("Frozen portrait geometry or canonical PCM changed")
     from ai_station_runner.security import resolve_child
@@ -132,56 +145,63 @@ def run(options):
     work.mkdir(parents=True, mode=0o700)
     output.parent.mkdir(parents=True, exist_ok=True)
     portrait, audio = checked_media(root, request["portrait"]), checked_media(root, request["audio"])
-    from PIL import Image, ImageOps
-
-    canvas = work / "portrait-canvas.png"
-    with Image.open(portrait) as image:
-        ImageOps.pad(
-            ImageOps.exif_transpose(image).convert("RGB"),
-            (observed["width"], observed["height"]),
-            method=Image.Resampling.LANCZOS,
-            color="black",
-        ).save(canvas)
     os.environ.update(
         USE_TF="0", USE_FLAX="0", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1"
     )
     socket.socket.connect, socket.create_connection = deny_network, deny_network
-    sys.path.insert(0, str(runtime))
-    from ai_station_runner.sonic_frames import encode_recording
-    from ai_station_runner.sonic_inference import generate, load_interpolator
     from ai_station_runner.sonic_progress import Progress
 
-    timing = WholeAvatarTiming(observed["samples"], observed["sample_rate"])
-    progress = Progress(work, run_id, request["recipe"], timing.base_frames)
-    frames = generate(
-        runtime,
-        models,
-        canvas,
-        audio,
-        timing,
-        observed["width"],
-        observed["height"],
-        request["seed"],
-        request["device_count"],
-        progress=progress,
-        steps=STEPS[request["recipe"]["id"]],
-        **({"checkpoint": request["checkpoint"], "data_root": root} if "checkpoint" in request else {}),
-    )
-    progress.finishing()
-    print("avatar.finishing: interpolating the complete recording", flush=True)
     silent, partial = work / "silent.mp4", work / "complete.mp4"
-    import torch
+    if quality:
+        from ai_station_runner.wan_avatar_movie import render
 
-    with torch.no_grad():
-        encode_recording(
-            frames,
+        progress = Progress(work, run_id, request["recipe"], observed["base_frames"])
+        render(selected, weights, work, portrait, audio, request, progress)
+    else:
+        from PIL import Image, ImageOps
+
+        canvas = work / "portrait-canvas.png"
+        with Image.open(portrait) as image:
+            ImageOps.pad(
+                ImageOps.exif_transpose(image).convert("RGB"),
+                (observed["width"], observed["height"]),
+                method=Image.Resampling.LANCZOS,
+                color="black",
+            ).save(canvas)
+        sys.path.insert(0, str(runtime))
+        from ai_station_runner.sonic_frames import encode_recording
+        from ai_station_runner.sonic_inference import generate, load_interpolator
+
+        timing = WholeAvatarTiming(observed["samples"], observed["sample_rate"])
+        progress = Progress(work, run_id, request["recipe"], timing.base_frames)
+        frames = generate(
+            runtime,
+            models,
+            canvas,
+            audio,
             timing,
-            load_interpolator(models, on_gpu=request["recipe"]["id"] == FAST_PROFILE),
-            silent,
             observed["width"],
             observed["height"],
+            request["seed"],
+            request["device_count"],
+            progress=progress,
+            steps=STEPS[request["recipe"]["id"]],
+            **({"checkpoint": request["checkpoint"], "data_root": root} if "checkpoint" in request else {}),
         )
-    del frames
+        progress.finishing()
+        print("avatar.finishing: interpolating the complete recording", flush=True)
+        import torch
+
+        with torch.no_grad():
+            encode_recording(
+                frames,
+                timing,
+                load_interpolator(models, on_gpu=request["recipe"]["id"] == FAST_PROFILE),
+                silent,
+                observed["width"],
+                observed["height"],
+            )
+        del frames
     # Full canonical speech; neither -shortest nor a trimming duration may hide
     # missing frames or remove the last phoneme of a non-integral recording.
     subprocess.run(
@@ -209,10 +229,12 @@ def run(options):
         check=True,
         timeout=120,
     )
-    verify_movie(partial, observed)
+    verify_movie(partial, observed, fps=16 if quality else 25)
     checked_media(root, request["portrait"])
     checked_media(root, request["audio"])
-    if installation_observation(runtime, models) != request["recipe"]["observation"]:
+    if quality:
+        installation(root, request["recipe"], verify=True)
+    elif installation_observation(runtime, models) != request["recipe"]["observation"]:
         raise ValueError("Sonic implementation or model observation changed during generation")
     if time.time() >= request["deadline_at"]:
         raise ValueError("Whole-recording deadline expired before publication")
@@ -220,7 +242,7 @@ def run(options):
         "version": request["version"],
         "verified": True,
         "run_id": run_id,
-        "backend": "sonic",
+        "backend": "wan_s2v" if quality else "sonic",
         "recipe": request["recipe"],
         "observed_input": observed,
         "input_sha256": {key: request[key]["sha256"] for key in ("portrait", "audio")},

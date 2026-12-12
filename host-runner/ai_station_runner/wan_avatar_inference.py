@@ -93,7 +93,6 @@ def generate(*, source, work, models, portrait, audio, width, height, seed, prog
     import comfy.model_management as mm
     import comfy.sample
     import comfy.sd
-    import comfy.utils
     import folder_paths
     import nodes
     import torch
@@ -104,8 +103,12 @@ def generate(*, source, work, models, portrait, audio, width, height, seed, prog
     if torch.cuda.device_count() != 1:
         raise ValueError("Wan requires exactly one allocated GPU")
 
+    from safetensors import safe_open
+
     def load(role):
-        return comfy.utils.load_torch_file(str(models[role]), safe_load=True)
+        # Store objects have digest names. Never infer a pickle loader from the suffix.
+        with safe_open(str(models[role]), framework="pt", device="cpu") as weights:
+            return {key: weights.get_tensor(key) for key in weights.keys()}, weights.metadata()
 
     def clear():
         mm.unload_all_models()
@@ -122,12 +125,16 @@ def generate(*, source, work, models, portrait, audio, width, height, seed, prog
         neg = nodes.CLIPTextEncode().encode(clip, NEGATIVE)[0]
         del clip
         clear()
-        encoder = load_audio_encoder_from_sd(load("wan_audio"))
+        encoder = load_audio_encoder_from_sd(load("wan_audio")[0])
         features = encoder.encode_audio(torch.from_numpy(mono)[None, None], rate)
         del encoder
         clear()
-        vae = comfy.sd.VAE(sd=load("wan_vae"), dtype=torch.float32)
-        model = comfy.sd.load_diffusion_model(str(models["wan_s2v"]), model_options={})
+        vae = comfy.sd.VAE(sd=load("wan_vae")[0], dtype=torch.float32)
+        state, metadata = load("wan_s2v")
+        model = comfy.sd.load_diffusion_model_state_dict(state, model_options={}, metadata=metadata)
+        del state
+        if model is None:
+            raise ValueError("Unsupported Wan S2V model")
         model = ModelSamplingSD3().patch(model, 8.0)[0]
         pieces = []
         for index, window in enumerate(windows):

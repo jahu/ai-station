@@ -903,6 +903,7 @@ def verify_wrapper(session, run, *, recheck_media=False):
             "user_message_id",
             "speech_model_id",
             "avatar_model_id",
+            "avatar_profile",
             "controller_reply_context",
             "controller_data_agent_source",
             "controller_agent_media_kind",
@@ -972,13 +973,15 @@ def project_controller_results(session, root, *, all_artifacts=False):
             )
             result = {"steps": [], "artifacts": [artifact_dict(item) for item in outputs]}
         if step["tool"] == "podcast.adapt":
-            from app.podcast_adaptation import final_audio
+            from app.podcast_adaptation import final_audio, progress
             from app.serialize import artifact_dict
 
             result = {
                 "steps": [],
                 "artifacts": [artifact_dict(item) for item in final_audio(session, anchor)],
             }
+            if anchor.status not in TERMINAL:
+                result["podcast_progress"] = progress(anchor)
         if step["tool"] == "avatar.adapt":
             from app.avatar_adaptation import final_videos
             from app.serialize import artifact_dict

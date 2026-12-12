@@ -101,3 +101,21 @@ def decode(vae, parts, frames):
         written += take
     if written != frames:
         raise ValueError("Incomplete Wan recording")
+
+
+@dataclass(frozen=True)
+class WanTiming:
+    samples: int
+    sample_rate: int
+
+    @property
+    def target_frames(self):
+        return timeline(self.samples, self.sample_rate)[0]
+
+    @property
+    def base_frames(self):
+        return self.target_frames
+
+    @property
+    def endpoint_frames(self):
+        return 0

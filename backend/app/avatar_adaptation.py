@@ -77,7 +77,7 @@ def parent(session, child, *, validate=verify):
         or anchor.status != "waiting_for_tool"
         or anchor.metadata_json.get("current") != child.id
     ):
-        raise ValueError("Avatar stage no longer belongs to the active adaptation")
+        raise ValueError("This stage no longer belongs to the active adaptation")
     validate(session, anchor)
     return anchor
 
@@ -310,7 +310,7 @@ def completed(session, anchor, identity, kind):
         or child.executor_type != kind
         or child.status != "succeeded"
     ):
-        raise ValueError(f"Missing successful {kind} stage for this avatar")
+        raise ValueError(f"Missing successful {kind} stage for this adaptation")
     return child
 
 
@@ -358,10 +358,10 @@ def join(session, run, videos):
     clips = []
     offset = 0
     for identity in videos:
-        source = video_snapshot(session, identity)
+        source = video_snapshot(session, identity, timeline=True)
         clips.append(VideoClip(artifact_id=identity, start_frame=offset, out_frame=source["frames"]))
         offset += source["frames"]
-    manifest = Manifest(width=source["width"], height=source["height"], fps=25, clips=clips)
+    manifest = Manifest(width=source["width"], height=source["height"], fps=source["fps"], clips=clips)
     child, _ = publish_timeline(
         session, run, manifest, None, "Speaking avatar", "Join the complete spoken takes in order"
     )
@@ -378,7 +378,15 @@ class AdaptExecutor:
         from app.avatar_schema import FullAvatarSettings
         from app.llama import prepare_consumer
         from app.transcription import TranscriptionRequest, create_transcription_run
-        from app.whole_avatars import PROFILE, create_whole_run
+        from app.whole_avatars import (
+            PROFILE,
+            capabilities,
+            choose_generation,
+            create_whole_run,
+            requested_recipe,
+            select_profile,
+            verify_recipe,
+        )
 
         if not start(session, run):
             return
@@ -418,6 +426,10 @@ class AdaptExecutor:
         stage = state["stage"]
         child = completed(session, run, current, stage)
         if stage == "avatar_source":
+            observed = capabilities()
+            generation = choose_generation(observed, params["arguments"].get("profile"))
+            profile = select_profile(observed, generation)
+            state["recipe"] = verify_recipe(profile, requested_recipe(profile, generation))
             audio = output(session, child, "audio")
             queue(
                 create_transcription_run(session, TranscriptionRequest(audio_artifact_id=audio.id), **shared)
@@ -444,10 +456,12 @@ class AdaptExecutor:
             body = FullAvatarSettings(
                 image_artifact_id=params["portrait"]["id"],
                 audio_artifact_id=audio.id,
-                generation_profile=PROFILE,
+                generation_profile=state.get("recipe", {}).get("id", PROFILE),
                 level_volume=False,
             )
-            animation = create_whole_run(session, body, execution_deadline_at=deadline, **shared)
+            animation = create_whole_run(
+                session, body, recipe=state.get("recipe"), execution_deadline_at=deadline, **shared
+            )
             animation.parameters = {**animation.parameters, "adaptation_id": run.id}
             queue(animation, speech_id=audio.id)
         elif stage in {"avatar_script", "sonic_whole"}:

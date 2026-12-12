@@ -14,7 +14,7 @@ from Library. Leave the optional spoken words empty.
 Ask for another language or just the first few seconds in the same message.
 The default uses the original spoken language and the whole source. Whisper
 transcribes speech locally. The Chat model rewrites it with phrase-level cues.
-Fish S2 Pro uses the selected voice, then Sonic animates the portrait. The
+Fish S2 Pro uses the selected voice, then the chosen engine animates the portrait. The
 result covers the spoken content. It does not reproduce the original footage,
 on-screen text or soundtrack. Check the wording and pronunciation before use.
 
@@ -24,12 +24,36 @@ a compatible stream is available. Vimeo and TikTok depend on public stream
 availability. Direct media links also work. For a login, platform restriction
 or incompatible stream, attach your own copy. No browser cookies are used.
 
-Install the local transcription, Fish S2 Pro and Sonic runtimes first. Each
-synthesized take must fit Sonic's 60-second limit. Longer scripts use consecutive
+Install local transcription, Fish S2 Pro and a compatible avatar engine first.
+Each synthesized take must fit the 60-second limit. Longer scripts use consecutive
 takes and require the timeline renderer for one final MP4 of up to five minutes.
 GPU rendering may take hours. The Chat task has a 24-hour limit.
 
-## Optional stable-detail engine
+## Whole-recording profiles
+
+For a new full recording, Avatars prefers **Quality · Wan 20** when installed.
+Select **Fast · Sonic 12** for a quicker preview. You can also name either
+profile in a Chat request. Choosing an unavailable profile stops the request
+with setup guidance. Existing projects keep their selected engine and recipe.
+
+| Profile | Output | Hardware and time |
+| --- | --- | --- |
+| Quality · Wan 20 | 16 fps with natural motion and exposure correction | One compatible 12 GiB GPU, at least 24 GiB RAM, up to eight hours per recording |
+| Fast · Sonic 12 | 25 fps using GPU interpolation | The Sonic environment, up to four hours per recording |
+
+For Wan, prepare the SVI Pro video engine in Models. Under **Set up Quality ·
+Wan 20** in Avatars, review and download the S2V and audio encoder weights.
+The installer uses the [Comfy-Org Wan 2.2 distribution](https://huggingface.co/Comfy-Org/Wan-2.2)
+and links to the [Wan model terms](https://huggingface.co/Wan-AI/Wan2.2-S2V-14B#license-agreement).
+An older engine may require preparation again after a dependency update.
+
+Use a sharp photo with visible hands and a stable background. Wan fits a
+64-pixel grid, carries the decoder state across sampling windows and estimates
+exposure changes from stationary surfaces. It skips uncertain corrections.
+Check mouth motion, fingers and background changes before publishing.
+Use the [podcast workflow](podcasts.md) for a long audio-only retelling.
+
+## Original Sonic profile
 
 The configured Sonic integration animates the whole recording in one Run and
 keeps the original portrait proportions, up to a 768-pixel side and 512×768

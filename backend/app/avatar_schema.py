@@ -52,7 +52,7 @@ class FullAvatarSettings(AvatarMemorySettings):
     steps: StrictInt = Field(default=8, ge=4, le=30)
     seed: StrictInt = Field(default=43, ge=0, le=2147483647)
     gpu: str = Field(default="auto", pattern=r"^(auto|[0-9]{1,12})$")
-    generation_profile: Literal["sonic_whole_768_v1", "sonic_fast_768_v1"] | None = None
+    generation_profile: Literal["sonic_whole_768_v1", "sonic_fast_768_v1", "wan_s2v_quality_v1"] | None = None
     model_id: UUID | None = None
 
     @model_validator(mode="after")
