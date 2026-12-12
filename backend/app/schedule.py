@@ -126,6 +126,7 @@ def launch_agent(
             if definition.media.request.generation_profile:
                 from app.avatar_models import profile_for_request
                 from app.whole_avatars import frozen_recipe as frozen_whole
+                from app.whole_avatars import requested_recipe
                 from app.whole_avatars import verify_recipe as verify_whole
 
                 profile = profile_for_request(
@@ -134,7 +135,9 @@ def launch_agent(
                     frozen=avatar_model if avatar_model is not ... else None,
                 )
                 recipe = (
-                    verify_whole(profile, profile.get("recipe"))
+                    verify_whole(
+                        profile, requested_recipe(profile, definition.media.request.generation_profile)
+                    )
                     if avatar_whole_recipe is ...
                     else frozen_whole(avatar_whole_recipe)
                 )

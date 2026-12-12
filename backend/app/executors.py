@@ -76,6 +76,7 @@ from app.native_llama_setup_job import NativeLlamaSetupExecutor
 from app.paths import safe_join, validate_relative
 from app.personal_memory import PersonalMemoryExecutor
 from app.photo_executor import PhotoPipeExecutor
+from app.podcast_adaptation import PodcastExecutor, PodcastScript, PodcastSource
 from app.private_ui import PrivateAccessExecutor
 from app.project_checks import ProjectPlanExecutor
 from app.project_dependencies import ProjectDependenciesExecutor
@@ -362,6 +363,9 @@ EXECUTORS = {
     StudioProductionExecutor.name: StudioProductionExecutor(),
     "assistant_controller": AssistantControllerExecutor(),
     "assistant_decision": AssistantDecisionExecutor(),
+    "podcast_adaptation": PodcastExecutor(),
+    "podcast_source": PodcastSource(),
+    "podcast_script": PodcastScript(),
     "avatar_adaptation": AdaptExecutor(),
     "avatar_source": SourceExecutor(),
     "avatar_script": ScriptExecutor(),

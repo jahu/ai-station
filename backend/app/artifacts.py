@@ -157,6 +157,7 @@ def adopt_existing(
     run_id: str | None,
     metadata: dict | None = None,
     parent_artifact_ids: list[str] | None = None,
+    artifact_id: str | None = None,
 ) -> Artifact:
     settings = get_settings()
     relative = validate_relative(relative_path)
@@ -170,6 +171,7 @@ def adopt_existing(
             size += len(chunk)
             digest.update(chunk)
     artifact = Artifact(
+        id=artifact_id,
         artifact_type=artifact_type,
         mime_type=mime_type,
         relative_path=relative,

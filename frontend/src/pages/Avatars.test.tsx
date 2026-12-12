@@ -29,7 +29,7 @@ function mount(entry = "/avatars") {
   return client;
 }
 
-function wholeRuntime(checking = false, echoAvailable = true) {
+function wholeRuntime(checking = false, echoAvailable = true, wan = false) {
   const writes: Record<string, unknown>[] = [];
   vi.stubGlobal(
     "fetch",
@@ -64,6 +64,16 @@ function wholeRuntime(checking = false, echoAvailable = true) {
           path.endsWith("whole-capabilities")
             ? {
                 available: !checking,
+                ...(wan
+                  ? {
+                      quality: {
+                        available: true,
+                        backend: "wan_s2v",
+                        recipe: { id: "wan_s2v_quality_v1" },
+                      },
+                    }
+                  : {}),
+                fast_recipe: { id: "sonic_fast_768_v1" },
                 backend: "sonic",
                 readiness: checking ? "checking" : "ready",
               }
@@ -730,4 +740,35 @@ it("does not submit from stale available data after the runtime recheck fails", 
   expect(fetch.mock.calls.every(([, init]) => init?.method !== "POST")).toBe(
     true,
   );
+});
+
+it("freezes the faster whole recording profile without accepting arbitrary step controls", async () => {
+  const writes = wholeRuntime();
+  mount("/avatars?image=portrait&audio=speech");
+  fireEvent.change(await screen.findByLabelText("Rendering profile"), {
+    target: { value: "sonic_fast_768_v1" },
+  });
+  expect(await screen.findByText("Fast portrait")).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Generate avatar video" }),
+  );
+  await vi.waitFor(() => expect(writes.length).toBe(1));
+  expect(writes[0].generation_profile).toBe("sonic_fast_768_v1");
+  expect(writes[0]).not.toHaveProperty("steps");
+});
+
+it("prefers the ready Wan recipe and keeps fast Sonic as an explicit choice", async () => {
+  const writes = wholeRuntime(false, true, true);
+  mount("/avatars?image=portrait&audio=speech");
+  expect(
+    ((await screen.findByLabelText("Rendering profile")) as HTMLSelectElement)
+      .value,
+  ).toBe("wan_s2v_quality_v1");
+  expect(screen.getByText("16 fps · full speech")).toBeTruthy();
+  expect(screen.getByRole("option", { name: "Fast · Sonic 12" })).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Generate avatar video" }),
+  );
+  await vi.waitFor(() => expect(writes.length).toBe(1));
+  expect(writes[0].generation_profile).toBe("wan_s2v_quality_v1");
 });

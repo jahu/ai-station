@@ -58,7 +58,7 @@ def capabilities():
         }
 
 
-def video_snapshot(session, identity, *, verify=False):
+def video_snapshot(session, identity, *, verify=False, timeline=False):
     source = session.get(Artifact, str(identity))
     if (
         source is None
@@ -89,7 +89,7 @@ def video_snapshot(session, identity, *, verify=False):
     if (
         any(type(v) is not int for k, v in values.items() if k != "fps")
         or type(values["fps"]) not in (int, float)
-        or values["fps"] not in (15, 24, 25)
+        or values["fps"] not in ((15, 16, 24, 25) if timeline else (15, 24, 25))
     ):
         raise ValueError("The video has no supported inspected timing")
     values["fps"] = int(values["fps"])

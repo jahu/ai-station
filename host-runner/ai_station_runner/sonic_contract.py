@@ -17,6 +17,19 @@ from ai_station_runner.security import resolve_child
 from ai_station_runner.whole_avatar_timing import WholeAvatarTiming, portrait_canvas, whole_portrait_canvas
 
 PROFILE = "sonic_whole_768_v1"
+FAST_PROFILE = "sonic_fast_768_v1"
+QUALITY_PROFILE = "wan_s2v_quality_v1"
+STEPS = {PROFILE: 25, FAST_PROFILE: 12, QUALITY_PROFILE: 20}
+
+
+def timing_for(profile, samples, rate):
+    if profile == QUALITY_PROFILE:
+        from ai_station_runner.wan_avatar_decode import WanTiming
+
+        return WanTiming(samples, rate)
+    return WholeAvatarTiming(samples, rate)
+
+
 SOURCE_REVISION = "c1bd2d133ecc72f1a5abd990f1de101efcc3cfdb"
 MODEL_FILES = (
     "RIFE/flownet.pkl",
@@ -123,11 +136,14 @@ def checked_recipe(value):
     if (
         type(value) is not dict
         or set(value) not in ({"id", "observation"}, {"id", "observation", "environment_id"})
-        or value["id"] != PROFILE
+        or type(value["id"]) is not str
+        or value["id"] not in STEPS
         or type(value["observation"]) is not str
         or re.fullmatch("[0-9a-f]{64}", value["observation"]) is None
     ):
         raise ValueError("Choose the frozen whole-recording avatar profile")
+    if value["id"] == QUALITY_PROFILE and "environment_id" not in value:
+        raise ValueError("Wan requires a prepared video environment")
     if "environment_id" in value and (
         type(value["environment_id"]) is not str
         or re.fullmatch("[0-9a-f]{64}", value["environment_id"]) is None
@@ -163,6 +179,8 @@ def checked_request(value, *, check_deadline=True):
         raise ValueError("Use a canonical Run UUID")
     checked_recipe(value["recipe"])
     if selected:
+        if value["recipe"]["id"] != PROFILE:
+            raise ValueError("Selected checkpoints require the qualified 25-step Sonic recipe")
         from ai_station_runner.avatar_checkpoints import checked_source
 
         checked_source(value["checkpoint"])
@@ -178,14 +196,21 @@ def checked_request(value, *, check_deadline=True):
         raise ValueError("Invalid frozen avatar seed")
     if type(value["device_count"]) is not int or value["device_count"] not in {1, 2}:
         raise ValueError("Choose one or two explicitly allocated GPUs")
+    quality = value["recipe"]["id"] == QUALITY_PROFILE
+    if quality and value["device_count"] != 1:
+        raise ValueError("Wan avatar generation requires one allocated GPU")
     if (
         type(value["deadline_at"]) not in {int, float}
         or not math.isfinite(value["deadline_at"])
         or value["deadline_at"] <= 0
         or check_deadline
-        and not 0 < value["deadline_at"] - time.time() <= 14400
+        and not 0 < value["deadline_at"] - time.time() <= (28800 if quality else 14400)
     ):
-        raise ValueError("Whole-recording deadline must be within the next four hours")
+        raise ValueError(
+            "Whole-recording deadline must be within the next eight hours"
+            if quality
+            else "Whole-recording deadline must be within the next four hours"
+        )
     observation = value["observed_input"]
     fields = {
         "width",
@@ -204,7 +229,7 @@ def checked_request(value, *, check_deadline=True):
         or any(type(v) is not int for v in observation.values())
     ):
         raise ValueError("Freeze the complete portrait and PCM observation")
-    timing = WholeAvatarTiming(observation["samples"], observation["sample_rate"])
+    timing = timing_for(value["recipe"]["id"], observation["samples"], observation["sample_rate"])
     if (
         observation["target_frames"] != timing.target_frames
         or observation["base_frames"] != timing.base_frames
@@ -240,7 +265,7 @@ def checked_media(root, value):
     return path
 
 
-def inspect_inputs(root, portrait, audio):
+def inspect_inputs(root, portrait, audio, *, profile=PROFILE):
     from PIL import Image, ImageOps
 
     portrait_path, audio_path = checked_media(root, portrait), checked_media(root, audio)
@@ -259,7 +284,7 @@ def inspect_inputs(root, portrait, audio):
             source.getnchannels(),
             source.getsampwidth(),
         )
-        timing = WholeAvatarTiming(samples, rate)
+        timing = timing_for(profile, samples, rate)
         if channels not in {1, 2} or sample_width not in {1, 2, 3, 4} or source.getcomptype() != "NONE":
             raise ValueError("Choose canonical PCM WAV speech")
         if len(source.readframes(samples)) != samples * channels * sample_width:

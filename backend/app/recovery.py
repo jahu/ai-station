@@ -86,7 +86,14 @@ def recover_stale(session: Session, runner: RunnerClient | None = None) -> list[
 
         cancel_expired_run(session, run.id)
         session.commit()
-        if run.executor_type in {"avatar_adaptation", "avatar_source", "avatar_script"}:
+        if run.executor_type in {
+            "avatar_adaptation",
+            "avatar_source",
+            "avatar_script",
+            "podcast_adaptation",
+            "podcast_source",
+            "podcast_script",
+        }:
             from app.avatar_adaptation import recover_stage
 
             session.refresh(run)

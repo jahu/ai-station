@@ -17,6 +17,7 @@ from ai_station_runner.memory_scope import scope_environment, scope_prefix
 from ai_station_runner.processes import ProcessNotOwned
 from ai_station_runner.security import resolve_child
 from ai_station_runner.sonic_contract import (
+    QUALITY_PROFILE,
     checked_recipe,
     checked_request,
     inspect_inputs,
@@ -72,7 +73,18 @@ def _start_owned(
         raise ValueError("Configured Sonic Python is unavailable")
     root = manager.data_dir.resolve()
     managed = None
-    if body.recipe.get("environment_id"):
+    quality = body.recipe["id"] == QUALITY_PROFILE
+    if quality:
+        from ai_station_runner.wan_avatar_environment import installation
+
+        managed, _ = installation(root, body.recipe, verify=verify_installation)
+        if (
+            python != managed["video_python"]
+            or runtime != managed["comfy_dir"]
+            or models != managed["environment"] / "models"
+        ):
+            raise ValueError("Wan launch requires the frozen engine")
+    elif body.recipe.get("environment_id"):
         from ai_station_runner.avatar_environment import resolve_id
 
         managed = resolve_id(root, body.recipe["environment_id"])
@@ -130,9 +142,16 @@ def _start_owned(
             raise ValueError("The selected avatar profile requires at least 24 GiB physical RAM")
     # Hash before creating any work or starting an owned process. Native entry
     # independently rechecks source, weights, input bytes and frozen dimensions.
-    if verify_installation and installation_observation(runtime, models) != body.recipe["observation"]:
+    if (
+        not quality
+        and verify_installation
+        and installation_observation(runtime, models) != body.recipe["observation"]
+    ):
         raise ValueError("Sonic implementation or model observation changed")
-    if inspect_inputs(root, body.portrait.model_dump(), body.audio.model_dump()) != body.observed_input:
+    if (
+        inspect_inputs(root, body.portrait.model_dump(), body.audio.model_dump(), profile=body.recipe["id"])
+        != body.observed_input
+    ):
         raise ValueError("Frozen portrait geometry or canonical PCM changed")
     devices = {str(gpu["index"]): gpu for gpu in hardware.get("gpus", [])}
     selected = []
@@ -157,7 +176,19 @@ def _start_owned(
             (devices[str(i)].get("memory_total_mib") or 0) < 12288 for i in body.gpus
         ):
             raise ValueError("The allocated avatar GPU or driver does not fit its prepared profile")
-    prefix = scope_prefix(run_id, 18432)
+    if quality:
+        from ai_station_runner.svi_environment import recipe as video_recipe
+        from ai_station_runner.video_prepare import driver_supported as video_driver
+
+        ram = (hardware.get("memory") or {}).get("total_mib")
+        if (
+            type(ram) not in {int, float}
+            or not math.isfinite(ram)
+            or ram < 24576
+            or not video_driver(video_recipe()["driver_minimum"])
+        ):
+            raise ValueError("Wan requires a compatible video driver and 24 GiB physical RAM")
+    prefix = scope_prefix(run_id, 18432, long_recording=True) if quality else scope_prefix(run_id, 18432)
     launch.mkdir(parents=True, mode=0o700)
     receipt.write_text(json.dumps(record, sort_keys=True))
     receipt.chmod(0o600)
