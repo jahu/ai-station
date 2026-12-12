@@ -54,6 +54,26 @@ function mount({ mode = "chat", failSecond = false } = {}) {
           };
         return { ok: true, json: async () => artifact("image-" + uploads) };
       }
+      for (const [type, extension] of [
+        ["audio", "wav"],
+        ["video", "mp4"],
+      ]) {
+        if (
+          path === `/api/${type}/uploads` ||
+          path === `/api/artifacts/${type}`
+        )
+          return {
+            ok: true,
+            json: async () => ({
+              id: type,
+              type,
+              original_filename: `${type}.${extension}`,
+              mime_type: `${type}/${extension}`,
+              metadata: {},
+              parent_artifact_ids: [],
+            }),
+          };
+      }
       if (init?.method === "POST") {
         writes.push(JSON.parse(String(init.body)));
         return { ok: true, json: async () => ({ conversation_id: "saved" }) };
@@ -171,3 +191,46 @@ it("keeps the stored image and parent error visible when a later upload fails", 
   expect((message as HTMLTextAreaElement).value).toBe("Keep my question");
   expect(state.writes).toHaveLength(0);
 });
+
+it.each(["url", "attachment"])(
+  "submits a single automatic avatar turn with a %s source",
+  async (source) => {
+    const { accepted, writes } = mount();
+    const content =
+      "Retell this video in other words" +
+      (source === "url" ? " https://youtu.be/abcdefghijk" : "");
+    fireEvent.change(await screen.findByRole("textbox", { name: "Message" }), {
+      target: { value: content },
+    });
+    fireEvent.change(screen.getByLabelText("Attach files"), {
+      target: { files: images(1) },
+    });
+    await screen.findByAltText("Reference 1");
+    fireEvent.change(screen.getByLabelText("Voice reference · WAV"), {
+      target: {
+        files: [new File(["voice"], "sample.wav", { type: "audio/wav" })],
+      },
+    });
+    await screen.findByRole("button", { name: "Remove voice reference" });
+    if (source === "attachment") {
+      fireEvent.change(screen.getByLabelText(/Source video · MP4/), {
+        target: {
+          files: [new File(["film"], "clip.mp4", { type: "video/mp4" })],
+        },
+      });
+      await screen.findByRole("button", { name: "Remove source video" });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    await waitFor(() => expect(accepted).toHaveBeenCalledWith("saved"));
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      action: "auto",
+      execution_mode: "assistant",
+      content,
+      image_artifact_ids: ["image-1"],
+      audio_artifact_id: "audio",
+      ...(source === "attachment" ? { source_video_id: "video" } : {}),
+      web_search: { enabled: source === "url" },
+    });
+  },
+);

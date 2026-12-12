@@ -109,6 +109,7 @@ export type AssistantOptions = {
   action: string;
   image_artifact_ids: string[];
   audio_artifact_id?: string | null;
+  source_video_id?: string | null;
   coding: CodingScope | null;
   new_project?: NewProjectScope | null;
   commit: CommitScope | null;
@@ -1097,6 +1098,10 @@ export default function AssistantActions({
   description?: string;
 }) {
   function onChange(next: AssistantOptions) {
+    if (next.action !== "auto" && next.source_video_id) {
+      next = { ...next };
+      delete next.source_video_id;
+    }
     if (
       next.avatar_model_id &&
       (next.action !== "avatar.animate" ||
@@ -1136,6 +1141,12 @@ export default function AssistantActions({
         }[]
       >("/connectors"),
     enabled: value.action === "github.inspect",
+  });
+  const videoInput = useRef<HTMLInputElement>(null);
+  const selectedVideo = useQuery({
+    queryKey: ["artifact", value.source_video_id],
+    queryFn: () => api<Artifact>(`/artifacts/${value.source_video_id}`),
+    enabled: !!value.source_video_id,
   });
   const selectedAudio = useQuery({
     queryKey: ["artifact", value.audio_artifact_id],
@@ -1564,6 +1575,18 @@ export default function AssistantActions({
   return (
     <>
       <fieldset disabled={busy} className="assistant-actions image-form">
+        {value.source_video_id && (
+          <div className="assistant-voice-reference">
+            <span>Source video · {selectedVideo.data?.original_filename}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => onChange({ ...value, source_video_id: undefined })}
+            >
+              Remove source video
+            </Button>
+          </div>
+        )}
         {value.audio_artifact_id && (
           <div className="assistant-voice-reference">
             <span>
@@ -1719,7 +1742,7 @@ export default function AssistantActions({
                       : null,
                   })
                 }
-                placeholder="Leave empty to animate the recording, or type Polish text using its voice."
+                placeholder="For a video adaptation, leave empty and describe the retelling in your message. Otherwise animate the recording or type Polish words."
               />
             </label>
           )}
@@ -1752,6 +1775,57 @@ export default function AssistantActions({
           value.action !== "project.create" &&
           value.action !== "project.create_code" && (
             <div className="assistant-attachment-toolbar">
+              {value.action === "auto" && (
+                <>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => videoInput.current?.click()}
+                  >
+                    {value.source_video_id
+                      ? "Replace source video"
+                      : "Add source video"}
+                  </Button>
+                  <input
+                    ref={videoInput}
+                    hidden
+                    aria-label="Source video · MP4, MOV or WebM"
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      onUploading(true);
+                      setError(null);
+                      try {
+                        const body = new FormData();
+                        body.append("file", file);
+                        const artifact = await api<Artifact>("/video/uploads", {
+                          method: "POST",
+                          body,
+                        });
+                        onChange({ ...value, source_video_id: artifact.id });
+                      } catch (cause) {
+                        setError(cause as Error);
+                      } finally {
+                        onUploading(false);
+                      }
+                    }}
+                  />
+                  <LibraryPicker
+                    kind="video"
+                    existing={
+                      value.source_video_id ? [value.source_video_id] : []
+                    }
+                    limit={1}
+                    busy={busy}
+                    onSelect={(items) =>
+                      onChange({ ...value, source_video_id: items[0].id })
+                    }
+                  />
+                </>
+              )}
               {["auto", "chat"].includes(value.action) && (
                 <Button
                   type="button"

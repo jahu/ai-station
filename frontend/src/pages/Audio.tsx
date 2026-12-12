@@ -167,7 +167,7 @@ function SpeechForm({ initialInput }: { initialInput: string | null }) {
   const [levelVolume, setLevelVolume] = useState(
     restored.level_volume !== false,
   );
-  const [pace, setPace] = useState(String(restored.pace ?? "natural"));
+  const [pace, setPace] = useState(String(restored.pace ?? "fast"));
   const fish = engine === "fish_s2_pro";
   const [modelId, setModelId] = useState(
     String(search.get("model") ?? restored.model_id ?? ""),

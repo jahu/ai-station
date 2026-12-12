@@ -664,7 +664,7 @@ export default function AgentMediaScopeEditor({
               }
               engine={scope.request.engine ?? ""}
               direction={scope.request.direction ?? "natural"}
-              pace={scope.request.pace ?? "natural"}
+              pace={scope.request.pace ?? "fast"}
               capabilities={speech.data}
               voiceSource={scope.request.voice_source ?? "reference"}
               onVoiceSource={(voice_source) =>
@@ -696,7 +696,7 @@ export default function AgentMediaScopeEditor({
                       ? {
                           engine: "fish_s2_pro" as const,
                           direction: "natural" as const,
-                          pace: "natural" as const,
+                          pace: "fast" as const,
                           ...(!request.reference_artifact_id &&
                           speech.data?.engines?.fish_s2_pro?.voice_sources?.includes(
                             "model",

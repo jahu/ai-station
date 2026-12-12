@@ -60,6 +60,22 @@ class Media(Images):
     duration_seconds: int | None = Field(default=None, ge=1, le=600, strict=True)
 
 
+class AdaptAvatar(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source: Alias = Field(
+        description="Exact supplied input:source URL alias or video artifact alias for the original speech"
+    )
+    portrait: Alias = Field(description="Supplied image alias for the presenter")
+    voice: Alias = Field(description="Supplied audio alias for voice timbre only")
+    first_seconds: int | None = Field(
+        default=None,
+        ge=1,
+        le=300,
+        strict=True,
+        description="Only if explicitly asked to use the first N seconds of the source. Otherwise omit to use all speech.",
+    )
+
+
 class Video(Media):
     composition_mode: Literal["continuous", "shots"] | None = Field(
         default=None,
@@ -234,6 +250,11 @@ TOOLS = {
         "Create local video from a prompt and optionally one image. Supply explicit duration_seconds, at most 300.",
         Video,
     ),
+    "avatar.adapt": Tool(
+        "Make a new talking avatar MP4 retelling a public short video or an attached film in fresh words. One call extracts and transcribes the source, rewrites in the original or requested language, voices it with Fish S2 Pro using the supplied voice, then animates the supplied portrait. Use the user's exact input aliases. Web access required for URLs.",
+        AdaptAvatar,
+        permissions=("filesystem_read", "workspace_write"),
+    ),
     "avatar.animate": Tool(
         "Animate one portrait with one selected audio recording. Both references are required.", Media
     ),
@@ -302,6 +323,12 @@ def available_tools(params):
         if (
             name in {"web.image_search", "web.image_import"}
             and params.get("controller_web_image_policy") != "public-images-v1"
+        ):
+            continue
+        if name == "avatar.adapt" and (
+            not params.get("controller_avatar_adaptation")
+            or params.get("controller_provider", {}).get("location") != "local"
+            or capabilities is not None
         ):
             continue
         if name == "studio.produce" and (
@@ -750,6 +777,10 @@ def observation(session, root, step):
             .limit(65)
         )
     )
+    if step["tool"] == "avatar.adapt":
+        from app.avatar_adaptation import final_videos
+
+        artifacts = final_videos(rows, artifacts)
     if len(artifacts) > 64:
         raise ValueError("Controller tool produced too many artifacts")
     from app.image_edits import published_artifacts

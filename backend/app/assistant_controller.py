@@ -57,6 +57,7 @@ def missing_outcomes(observations, outcomes):
         "image.upscale": "image",
         "video.generate": "video",
         "avatar.animate": "avatar",
+        "avatar.adapt": "avatar_adaptation",
         "audio.speech": "audio",
         "audio.music": "audio",
         "audio.effects": "audio",
@@ -71,7 +72,7 @@ def missing_outcomes(observations, outcomes):
                 studio_counts[index] = studio_counts.get(index, 0) + 1
         kind = media.get(name)
         types = item.get("produced_types", [])
-        if kind and ("video" if kind == "avatar" else kind) in types:
+        if kind and ("video" if kind in {"avatar", "avatar_adaptation"} else kind) in types:
             counts[kind] = counts.get(kind, 0) + 1
         if name == "audio.effects" and "audio" in types and "video" in types:
             soundtracks["effects"] = soundtracks.get("effects", 0) + 1
@@ -185,6 +186,8 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
     ids = [str(aid) for aid in body.image_artifact_ids] + (
         [str(body.audio_artifact_id)] if body.audio_artifact_id else []
     )
+    if body.source_video_id:
+        ids.append(str(body.source_video_id))
     ids += [item["id"] for item in user.metadata_json.get("attachments", [])]
     if body.data:
         ids += [str(aid) for aid in body.data.input_artifact_ids]
@@ -201,7 +204,11 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
             raise HTTPException(422, "Choose image artifacts as image references")
         if aid == str(body.audio_artifact_id) and artifact.artifact_type != "audio":
             raise HTTPException(422, "Choose an audio artifact as the recording")
-        if external is not None and aid in external.input_ids and artifact.artifact_type != "image":
+        if aid == str(body.source_video_id) and artifact.artifact_type != "video":
+            raise HTTPException(422, "Choose a video artifact as the source")
+        if aid == str(body.source_video_id) or (
+            external is not None and aid in external.input_ids and artifact.artifact_type != "image"
+        ):
             library_attachments.append(
                 {
                     "id": artifact.id,
@@ -400,6 +407,14 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
             "controller_verified_edits": VERIFIED_EDITS,
             "controller_web_image_policy": "public-images-v1",
             "controller_studio_policy": "studio-v1",
+            **(
+                {"controller_avatar_adaptation": True}
+                if external is None
+                and counts.get("image")
+                and counts.get("audio")
+                and (body.source_video_id or body.web_search.enabled)
+                else {}
+            ),
             "controller_studio_timing_policy": "fit",
             "controller_studio_revision_policy": "source-v1",
             "controller_studio_materials": studio_catalog,
@@ -713,7 +728,12 @@ def dispatch(session, root, decision):
                 "Use the selected public search query exactly; do not send private instructions instead"
             )
     snapshot = root.parameters["controller_provider"]
-    if name == "studio.produce":
+    if name == "avatar.adapt":
+        from app.avatar_adaptation import request_parameters
+
+        params = request_parameters(session, root, decision.arguments)
+        executor, permissions = "avatar_adaptation", list(TOOLS[name].permissions)
+    elif name == "studio.produce":
         from app.studio_assistant import request_parameters
 
         params = request_parameters(session, root, decision.arguments)
@@ -926,6 +946,22 @@ def project_controller_results(session, root, *, all_artifacts=False):
                 .order_by(Artifact.created_at, Artifact.id)
             )
             result = {"steps": [], "artifacts": [artifact_dict(item) for item in outputs]}
+        if step["tool"] == "avatar.adapt":
+            from app.avatar_adaptation import final_videos
+            from app.serialize import artifact_dict
+
+            outputs = (
+                session.scalars(
+                    select(Artifact).where(
+                        Artifact.run_id == anchor.metadata_json.get("final_run_id"),
+                        Artifact.owner_id == root.owner_id,
+                        Artifact.artifact_type == "video",
+                    )
+                )
+                if anchor.metadata_json.get("final_run_id")
+                else []
+            )
+            result = {"steps": [], "artifacts": [artifact_dict(item) for item in final_videos(rows, outputs)]}
         if step["tool"] == "studio.produce":
             from app.serialize import artifact_dict
             from app.studio_assistant import available_final_output, recorded_final_output
@@ -1285,6 +1321,15 @@ class AssistantControllerExecutor:
                 "assistant.tool.observed",
                 {"index": step["index"], "tool": step["tool"], "status": result["status"]},
             )
+            if step["tool"] == "avatar.adapt" and result["status"] != "succeeded":
+                message = message_for(session, run)
+                details = [error["error"] for error in result["errors"] if error.get("error")]
+                message.content = "Could not complete the talking avatar. " + (
+                    details[-1] if details else "Check the source and local media setup."
+                )
+                message.metadata_json = {**message.metadata_json, "partial": False, "routing_only": False}
+                mark_failed(session, run, "AvatarAdaptationFailed", message.content)
+                return "done"
             if blocking_edit is not None:
                 message = message_for(session, run)
                 message.content = blocking_edit.error_message

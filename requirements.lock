@@ -453,3 +453,5 @@ wrapt==2.5.2
     #   llama-index-core
 yarl==1.25.1
     # via aiohttp
+yt-dlp==2026.12.6
+    # via ai-station (backend/pyproject.toml)

@@ -86,6 +86,15 @@ def recover_stale(session: Session, runner: RunnerClient | None = None) -> list[
 
         cancel_expired_run(session, run.id)
         session.commit()
+        if run.executor_type in {"avatar_adaptation", "avatar_source", "avatar_script"}:
+            from app.avatar_adaptation import recover_stage
+
+            session.refresh(run)
+            if run.status in INSPECT_STATUSES and run.lease_expires_at and run.lease_expires_at < now:
+                recover_stage(session, run)
+                session.commit()
+                touched.append(run.id)
+            continue
         if run.executor_type in {"image_edit", "image_edit_reason"}:
             from app.image_edits import recover_control
 

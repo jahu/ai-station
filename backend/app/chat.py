@@ -87,6 +87,7 @@ class MessageBody(AssistantInputs):
     attachments: list[TextAttachment] = Field(default_factory=list, max_length=4)
     execution_mode: Literal["auto", "local", "orchestrator", "chat", "work", "assistant"] = "auto"
     reasoning: ReasoningOptions | None = None
+    source_video_id: UUID | None = Field(default=None, exclude_if=lambda value: value is None)
     analysis_agent_source_run_id: UUID | None = None
 
     @model_validator(mode="after")
@@ -800,6 +801,8 @@ def submit_message(conversation_id, body, session, *, commit=True, external=None
             # intent regexes below must not consume just one part of a tool chain.
             result = enqueue_controller(session, row, body, commit=commit)
             return run_dict(result)
+    if body.source_video_id:
+        raise HTTPException(422, "Use automatic Chat for a source video")
     if unified and body.action == "auto":
         from app.chat_policy import agent_draft_requested
 

@@ -6,7 +6,7 @@ import time
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.db import session_scope, utcnow
@@ -26,6 +26,38 @@ from app.video_schema import VideoRequest as VideoRequest
 router = APIRouter(prefix="/api/video", tags=["video"])
 DB = Annotated[Session, Depends(session_scope, scope="function")]
 DEFAULT_NATIVE_WINDOW_FRAMES = 81
+
+
+@router.post("/uploads", status_code=201)
+def upload_video(session: DB, file: Annotated[UploadFile, File()]):
+    import tempfile
+    from pathlib import Path
+
+    from app.artifacts import register_file
+    from app.serialize import artifact_dict
+    from app.source_media import MAX_MEDIA, media_format
+
+    data = file.file.read(MAX_MEDIA + 1)
+    if len(data) > MAX_MEDIA:
+        raise HTTPException(422, "Choose a source video up to 96 MiB")
+    try:
+        webm = media_format(data) == "matroska"
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    with tempfile.NamedTemporaryFile(suffix=".webm" if webm else ".mp4") as temp:
+        temp.write(data)
+        temp.flush()
+        item = register_file(
+            session,
+            source=Path(temp.name),
+            artifact_type="video",
+            mime_type="video/webm" if webm else "video/mp4",
+            original_filename=Path(file.filename or "video").name[:300],
+            run_id=None,
+            metadata={"source": "upload", "operation": "video.input"},
+        )
+    session.commit()
+    return artifact_dict(item)
 
 
 def valid_guidance_observation(value):

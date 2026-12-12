@@ -65,7 +65,7 @@ class NarrationDelivery(Fields):
     direction: Literal[
         "natural", "whisper", "happy", "sad", "afraid", "angry", "calm", "excited", "breathy", "sighing"
     ] = "natural"
-    pace: Literal["natural", "slow", "fast"] = "natural"
+    pace: Literal["natural", "slow", "fast"] = "fast"
 
 
 class NarrationSegment(Fields):

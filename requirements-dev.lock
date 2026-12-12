@@ -555,3 +555,5 @@ yarl==1.25.1
     # via
     #   -c requirements.lock
     #   aiohttp
+yt-dlp==2026.12.6
+    # via ai-station (backend/pyproject.toml)

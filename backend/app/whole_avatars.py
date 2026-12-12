@@ -337,6 +337,10 @@ class WholeAvatarExecutor(HostMediaExecutor):
         return None  # Wait for actual free VRAM; never stop an external runtime.
 
     def validate_inputs(self, session, run):
+        if "adaptation_id" in run.parameters:
+            from app.avatar_adaptation import verify_animation
+
+            verify_animation(session, run)
         if run.parameters.get("avatar_model"):
             from app.avatar_models import same_model, validate_snapshot
 
@@ -396,6 +400,19 @@ class WholeAvatarExecutor(HostMediaExecutor):
         ):
             raise ValueError("Native whole-recording verification does not match its frozen sources")
         plan = run.task.metadata_json.get("media_plan", {})
+        if "adaptation_id" in run.parameters:
+            from app.avatar_adaptation import verify_animation
+
+            verify_animation(session, run)
+            artifact.metadata_json = {
+                **artifact.metadata_json,
+                "composition_mode": "whole_recording",
+                "width": run.parameters["observed_input"]["width"],
+                "height": run.parameters["observed_input"]["height"],
+                "fps": 25,
+                "frames": run.parameters["observed_input"]["target_frames"],
+            }
+            return
         if plan.get("version") != 2 or plan.get("whole_run_id") != run.id:
             raise ValueError("Whole-recording output belongs to a stale media plan")
         artifact.metadata_json = {

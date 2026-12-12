@@ -1,5 +1,9 @@
 # Operator QA catalog and workbook
 
+Catalog v65 adds AVATAR-006 for a one-message video retelling with a portrait,
+voice sample and public video link or attached file. The 320 active cases start
+untested. Both avatar renders require an intentional GPU run.
+
 Catalog v63 adds MEM-101–103 for cross-chat learning and correction, account
 isolation, forgetting and the Chat toolbar. All 316 active cases begin untested.
 
