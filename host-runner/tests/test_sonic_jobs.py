@@ -205,3 +205,51 @@ def test_unsafe_dispatch_does_not_create_work_or_launch_a_process(prepared, monk
     with pytest.raises(ValueError):
         jobs.start_qualification(manager, body, **arguments)
     assert not manager.calls and not (manager.data_dir / "runs").exists()
+
+
+def test_quality_requires_owned_scoped_offline_launch_and_reuses_only_exact_receipt(
+    prepared, monkeypatch, tmp_path
+):
+    from ai_station_runner.sonic_contract import QUALITY_PROFILE
+    from ai_station_runner.wan_avatar_environment import recipe
+
+    body, manager, arguments = prepared
+    body.recipe = recipe("a" * 64)
+    body.gpus = [7]
+    body.observed_input = inspect_inputs(
+        tmp_path, body.portrait.model_dump(), body.audio.model_dump(), profile=QUALITY_PROFILE
+    )
+    arguments["hardware"]["memory"] = {"total_mib": 32768}
+    arguments["hardware"]["gpus"][0]["memory_total_mib"] = 12288
+    arguments["models"] = tmp_path / "models"
+    selected = {
+        "environment": tmp_path,
+        "video_python": arguments["python"],
+        "comfy_dir": arguments["runtime"],
+    }
+    from pathlib import Path
+
+    selected["video_python"] = Path(arguments["python"])
+    monkeypatch.setattr(
+        "ai_station_runner.wan_avatar_environment.installation", lambda *a, **kw: (selected, {})
+    )
+    monkeypatch.setattr("ai_station_runner.avatar_prepare.driver_supported", lambda *a: True)
+    monkeypatch.setattr("ai_station_runner.video_prepare.driver_supported", lambda *a: True)
+    values = body.model_dump()
+    for change in (
+        {"permissions": ["workspace_write"]},
+        {"permissions": ["workspace_write", "network_read"]},
+        {"gpus": [7, 11]},
+        {"recipe": {"id": QUALITY_PROFILE, "observation": "a" * 64}},
+    ):
+        with pytest.raises(ValidationError):
+            jobs.WholeAvatarRequest.model_validate({**values, **change})
+    first = jobs.start_qualification(manager, body, **arguments)
+    assert first == jobs.start_qualification(manager, body, **arguments) and len(manager.calls) == 1
+    call = manager.calls[0]
+    assert call["env"]["CUDA_VISIBLE_DEVICES"] == "GPU-first"
+    assert call["env"]["HF_HUB_OFFLINE"] == "1"
+    assert "--property=RuntimeMaxSec=28800" in call["argv"]
+    body.seed += 1
+    with pytest.raises(ValueError, match="identity changed"):
+        jobs.start_qualification(manager, body, **arguments)

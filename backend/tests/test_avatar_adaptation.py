@@ -245,7 +245,14 @@ def test_failed_adaptation_cannot_substitute_search_or_recording(model, monkeypa
 
 @pytest.mark.parametrize(
     "executor,expected",
-    [("avatar_source", "interrupted"), ("avatar_adaptation", "queued"), ("avatar_script", "queued")],
+    [
+        ("avatar_source", "interrupted"),
+        ("avatar_adaptation", "queued"),
+        ("avatar_script", "queued"),
+        ("podcast_source", "interrupted"),
+        ("podcast_adaptation", "queued"),
+        ("podcast_script", "queued"),
+    ],
 )
 def test_lost_worker_keeps_stage_identity_without_replaying_network(session, executor, expected):
     from datetime import timedelta

@@ -160,9 +160,15 @@ class ProcessManager:
             if deadline_at is not None and (
                 type(deadline_at) not in {int, float}
                 or not math.isfinite(deadline_at)
-                or not 0 < deadline_at - time.time() <= MAX_PROCESS_DEADLINE_SECONDS
+                or not 0
+                < deadline_at - time.time()
+                <= (8 * 3600 if executor == "sonic_whole" else MAX_PROCESS_DEADLINE_SECONDS)
             ):
-                raise ValueError("Owned process deadline must be within the next four hours")
+                raise ValueError(
+                    "Whole recording deadline must be within the next eight hours"
+                    if executor == "sonic_whole"
+                    else "Owned process deadline must be within the next four hours"
+                )
             # An unreadable boot identity must fail before any native side
             # effect. Darwin inspection is separate from qualified execution.
             boot_id = self._boot_identity()

@@ -388,6 +388,10 @@ class FishSpeechExecutor(AudioExecutor):
 
     def validate_inputs(self, session, run):
         super().validate_inputs(session, run)
+        if "podcast_id" in run.parameters:
+            from app.podcast_adaptation import verify_speech
+
+            verify_speech(session, run)
         if _model_voice(run):
             run.parameters = {
                 **run.parameters,
@@ -439,6 +443,11 @@ class FishSpeechExecutor(AudioExecutor):
         )
 
     def on_success(self, session, run, artifact):
+        if "podcast_id" in run.parameters:
+            from app.podcast_adaptation import verify_speech
+
+            verify_speech(session, run)
+            artifact.metadata_json = {**artifact.metadata_json, "internal_media": True}
         if not _model_voice(run):
             resolve_reference_text(session, run)
         artifact.metadata_json = {

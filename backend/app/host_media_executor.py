@@ -60,8 +60,13 @@ class HostMediaExecutor:
             raise ValueError("Execution deadlines require an explicit time zone")
         # A multi-stage workflow may last longer than one native invocation.
         # Native journals freeze the first accepted deadline; retries cannot
-        # renew it. Keep the existing four-hour process admission boundary.
-        return {"deadline_at": min(deadline.timestamp(), time.time() + 4 * 3600)}
+        # renew it. Only a managed Wan whole recording uses the longer scope.
+        maximum = 4 * 3600
+        if getattr(run, "executor_type", None) == "sonic_whole":
+            from app.whole_avatars import max_seconds
+
+            maximum = max_seconds(run.parameters.get("generation_profile"))
+        return {"deadline_at": min(deadline.timestamp(), time.time() + maximum)}
 
     def execute(self, session: Session, run: Run) -> str:
         require(run.effective_permissions, "filesystem_read")

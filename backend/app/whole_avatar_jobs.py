@@ -36,9 +36,9 @@ def verify_sources(session, snapshots):
         ) from exc
 
 
-def inspect_sources(session, portrait, audio, *, reference=False):
+def inspect_sources(session, portrait, audio, *, reference=False, profile=whole.PROFILE):
     try:
-        return whole.inspect_sources(session, portrait, audio, reference=reference)
+        return whole.inspect_sources(session, portrait, audio, reference=reference, profile=profile)
     except (OSError, ValueError, EOFError, wave.Error, Image.DecompressionBombError) as exc:
         raise HTTPException(422, "Choose an intact portrait and bounded canonical PCM recording") from exc
 
@@ -79,7 +79,7 @@ def animation_estimate(session, run):
         return None
     elapsed = (last.created_at - first.created_at).total_seconds()
     age = (utcnow() - last.created_at).total_seconds()
-    if not 0 < elapsed <= whole.MAX_SECONDS:
+    if not 0 < elapsed <= whole.max_seconds(run.parameters.get("generation_profile")):
         return None
     seconds_per_window = elapsed / (completed - initial)
     if not 0 <= age <= max(120, seconds_per_window * 3):
@@ -136,7 +136,11 @@ def view(session, task):
         "estimated_animation_seconds": animation_estimate(session, generation),
         "resource_wait": latest_resource_wait(active),
         "final_artifact_id": plan.get("final_artifact_id"),
-        "result_geometry": {"width": observation["width"], "height": observation["height"], "fps": 25}
+        "result_geometry": {
+            "width": observation["width"],
+            "height": observation["height"],
+            "fps": whole.frame_rate(plan["whole_recipe"]["id"]),
+        }
         if observation
         else None,
         "resume_allowed": not active
@@ -212,15 +216,24 @@ def publish(
             if appearance_snapshot is not None
             else None
         )
-        deadline = execution_deadline_at or (utcnow() + timedelta(seconds=whole.MAX_SECONDS)).isoformat()
+        deadline = (
+            execution_deadline_at
+            or (utcnow() + timedelta(seconds=whole.max_seconds(body.generation_profile))).isoformat()
+        )
     budget = execution_budget(deadline)
     from app.avatar_models import profile_for_request
 
     frozen_model = prior.get("avatar_model") if handoff else (appearance_snapshot or {}).get("avatar_model")
     profile = profile_for_request(session, body, observed_profile, frozen=frozen_model)
-    recipe = whole.verify_recipe(profile, selected if selected is not None else profile.get("recipe"))
+    recipe = whole.verify_recipe(profile, whole.requested_recipe(profile, body.generation_profile))
+    if selected is not None and recipe != selected:
+        raise HTTPException(409, "Whole-recording avatar setup changed before handoff")
     inputs, observation = inspect_sources(
-        session, body.image_artifact_id, body.audio_artifact_id, reference=body.speech_text is not None
+        session,
+        body.image_artifact_id,
+        body.audio_artifact_id,
+        reference=body.speech_text is not None,
+        profile=body.generation_profile,
     )
     if task is None:
         task = Task(
@@ -313,6 +326,7 @@ def resume(session, task, body, *, receipts, key):
     from app.avatar_models import profile_for_snapshot
 
     profile = profile_for_snapshot(plan["avatar_model"]) if plan.get("avatar_model") else whole.capabilities()
+    profile = whole.select_profile(profile, plan["whole_recipe"]["id"])
     whole.verify_recipe(profile, plan["whole_recipe"])
     selected = [session.get(Run, identifier) for identifier in stage_ids(plan)]
     for run in selected:
@@ -328,7 +342,7 @@ def resume(session, task, body, *, receipts, key):
             if inspected.get("alive", True) or inspected.get("completion_pending"):
                 raise HTTPException(409, "The preceding owned process is still active")
     revision = plan["revision"] + 1
-    deadline = (utcnow() + timedelta(seconds=whole.MAX_SECONDS)).isoformat()
+    deadline = (utcnow() + timedelta(seconds=whole.max_seconds(plan["whole_recipe"]["id"]))).isoformat()
     task.metadata_json = {
         key: value for key, value in task.metadata_json.items() if key != "stop_requested_at"
     }
@@ -369,7 +383,9 @@ def resume(session, task, body, *, receipts, key):
             )
             if audio is None:
                 raise HTTPException(409, "Restore the completed speech artifact before resuming")
-            inspect_sources(session, plan["request"]["image_artifact_id"], audio.id)
+            inspect_sources(
+                session, plan["request"]["image_artifact_id"], audio.id, profile=plan["whole_recipe"]["id"]
+            )
         else:
             speech = clone(speech, "speech", speech.parameters)
         planner = clone(planner, "plan", {**planner.parameters, "speech_run_id": speech.id})
