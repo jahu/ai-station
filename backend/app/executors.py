@@ -26,6 +26,7 @@ from app.assistant_controller import (
 )
 from app.assistant_decisions import AssistantDecisionExecutor
 from app.audio import AudioExecutor
+from app.avatar_adaptation import AdaptExecutor, ScriptExecutor, SourceExecutor
 from app.avatar_setup_job import AvatarSetupExecutor
 from app.avatars import AvatarExecutor
 from app.browser import BrowserExecutor
@@ -361,6 +362,9 @@ EXECUTORS = {
     StudioProductionExecutor.name: StudioProductionExecutor(),
     "assistant_controller": AssistantControllerExecutor(),
     "assistant_decision": AssistantDecisionExecutor(),
+    "avatar_adaptation": AdaptExecutor(),
+    "avatar_source": SourceExecutor(),
+    "avatar_script": ScriptExecutor(),
     "assistant_web": AssistantWebExecutor(),
     "assistant_tool_setup": AssistantToolSetupExecutor(),
     "assistant_artifact": AssistantArtifactExecutor(),

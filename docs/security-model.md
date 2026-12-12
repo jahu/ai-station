@@ -1,3 +1,17 @@
+Chat source-video adaptation binds the portrait, voice and optional video to
+the owner's captured artifact aliases. A network source must be a URL from
+the current user message with web access enabled. Only the media reader
+gets network permissions. For YouTube, `network_external` additionally permits
+the extractor's bounded unauthenticated player metadata POST to the fixed
+YouTube endpoint. No user files or transcript enter those requests. Every
+connection uses checked public DNS and pinned TLS identity for HTTPS.
+Redirects drop headers and cannot forward POST bodies. The worker uses named
+metadata extractors and reads bounded bytes itself. No external download
+program, browser login, script runtime or playlist execution is enabled.
+Local demux uses in-memory containers with external references disabled.
+The transcript is untrusted data for a local writer with no tools. The
+ordinary native adapters own process admission, cancellation and inspection.
+
 Verified Edit adds no execution authority: a fixed coordinator may request the
 existing owned local vision consumer and native photo executor, with the original
 source snapshots and selected model binding rechecked before use/publication.

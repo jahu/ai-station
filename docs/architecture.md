@@ -1,3 +1,10 @@
+Automatic local Chat can declare an `avatar_adaptation` outcome. The
+`avatar.adapt` coordinator publishes one stage at a time in the controller
+Task. Source demux, Whisper, local writing, reference-conditioned Fish speech
+and whole-recording Sonic use separate Runs. A multi-take script uses a saved
+timeline for its complete MP4. Only that export or the verified single take
+can satisfy the outcome. [Using source videos](avatars.md).
+
 The [long-video quality investigation](plans/long-video-temporal-quality.md)
 keeps existing 5B native-window configuration separate from recurrent-model
 qualification. Only advertised fixed window sizes enter new frozen timelines; legacy publications,

@@ -1,4 +1,4 @@
-import { emptyOptions } from "./assistant-options";
+import { emptyOptions, mediaWebAllowed } from "./assistant-options";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -2258,4 +2258,63 @@ it("shows an imported reference as an owned Library image inside its tool step",
   expect(
     screen.getByRole("link", { name: "Original source" }).getAttribute("href"),
   ).toBe("https://photos.example.com/photo.jpg");
+});
+
+it("keeps the portrait and voice while attaching and removing a source film", async () => {
+  const fetch = vi.fn(async (path: string) => ({
+    ok: true,
+    json: async () =>
+      path.endsWith("/video/uploads")
+        ? { id: "clip" }
+        : path.includes("/artifacts/")
+          ? {
+              id: path.split("/").at(-1),
+              original_filename: "Source",
+              type: "video",
+              mime_type: "video/mp4",
+            }
+          : [],
+  }));
+  vi.stubGlobal("fetch", fetch);
+  let current: AssistantOptions;
+  function Composer() {
+    const [value, setValue] = useState({
+      ...emptyOptions,
+      image_artifact_ids: ["portrait"],
+      audio_artifact_id: "voice",
+    } as AssistantOptions);
+    current = value;
+    return (
+      <AssistantActions
+        value={value}
+        onChange={setValue}
+        busy={false}
+        onUploading={() => {}}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <Composer />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  fireEvent.change(screen.getByLabelText(/Source video · MP4/), {
+    target: { files: [new File(["film"], "clip.mp4", { type: "video/mp4" })] },
+  });
+  await screen.findByRole("button", { name: "Remove source video" });
+  expect(current!).toMatchObject({
+    action: "auto",
+    source_video_id: "clip",
+    image_artifact_ids: ["portrait"],
+    audio_artifact_id: "voice",
+  });
+  expect(mediaWebAllowed(current!, "https://example.org/")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Remove source video" }));
+  expect(current!.source_video_id).toBeUndefined();
+  expect(mediaWebAllowed(current!, "animate my recording")).toBe(false);
+  expect(mediaWebAllowed(current!, "Retell https://example.org/video")).toBe(
+    true,
+  );
 });

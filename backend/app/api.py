@@ -102,6 +102,7 @@ from app.runtime_registry import router as runtime_router
 from app.runtime_setup_api import router as runtime_setup_router
 from app.site_preview import router as site_preview_router
 from app.skills import router as skill_router
+from app.source_media import MAX_MEDIA
 from app.state import TERMINAL, InvalidTransition, RunStatus
 from app.station_update_install import router as station_update_install_router
 from app.station_updates import router as station_updates_router
@@ -155,6 +156,7 @@ async def local_requests(request: Request, call_next):
         in {
             "/api/images/uploads",
             "/api/audio/uploads",
+            "/api/video/uploads",
             "/api/audio/transcription/uploads",
             "/api/data/uploads",
             "/api/documents/uploads",
@@ -164,8 +166,11 @@ async def local_requests(request: Request, call_next):
         length = request.headers.get("content-length", "")
         if not length.isdigit():
             return JSONResponse({"detail": "A Content-Length is required for uploads"}, status_code=411)
-        if int(length) > MAX_UPLOAD + 64 * 1024:
-            return JSONResponse({"detail": "Uploads must be at most 20 MiB"}, status_code=413)
+        limit = MAX_MEDIA if request.url.path == "/api/video/uploads" else MAX_UPLOAD
+        if int(length) > limit + 64 * 1024:
+            return JSONResponse(
+                {"detail": f"Uploads must be at most {limit // 1024**2} MiB"}, status_code=413
+            )
     if request.method not in {"GET", "HEAD", "OPTIONS"}:
         origin = request.headers.get("origin")
         if origin and not await run_in_threadpool(valid_origin, origin):

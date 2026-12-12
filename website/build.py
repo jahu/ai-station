@@ -49,6 +49,7 @@ def build(output: Path) -> None:
         "WINDOWS_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-windows-x64-Setup.exe",
         "QA_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-QA.zip",
         "RELEASE_URL": f"{repository}/releases/tag/v{config['version']}",
+        "AVATAR_SETUP_URL": f"{docs}/avatars.md#retell-a-short-video-in-chat",
         "HERMES_SETUP_URL": f"{docs}/managed-inference.md#hermes-agent",
         "MCP_SETUP_URL": f"{docs}/mcp.md",
         "MEDIA_URL": f"{docs}/media/README.md",

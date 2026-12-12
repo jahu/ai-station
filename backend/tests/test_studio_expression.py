@@ -84,7 +84,7 @@ def test_rewriting_words_clears_only_stale_phrase_hints_and_keeps_visuals():
     assert plan.scenes[0].narration_segments is not None
 
 
-def test_worker_uses_saved_expression_and_normal_delivery_without_mutating_revision(generators):  # noqa: F811
+def test_worker_uses_saved_expression_and_fast_delivery_without_mutating_revision(generators):  # noqa: F811
     speech, _, executors = generators
     with TestClient(app) as client:
         row, original = draft(client, audio="voice_music")
@@ -107,6 +107,7 @@ def test_worker_uses_saved_expression_and_normal_delivery_without_mutating_revis
             tick(session, "expression", executors=executors)
         assert len(speech) == 1
         assert speech[0]["text"].startswith("[curious and engaging]")
-        assert speech[0]["pace"] == speech[0]["direction"] == "natural"
+        assert speech[0]["pace"] == "fast"
+        assert speech[0]["direction"] == "natural"
         saved = client.get(f"/api/studio/materials/{row['id']}/revisions").json()[0]
         assert saved == revision

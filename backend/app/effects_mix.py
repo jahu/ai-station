@@ -82,7 +82,7 @@ def publish(session, run, artifact):
             ],
         }
     )
-    child, workspace = _publish_timeline(
+    child, workspace = publish_timeline(
         session, run, manifest, run.parameters["effects_mix_renderer"], "Film sound", run.parameters["prompt"]
     )
     run.metadata_json = {
@@ -109,13 +109,13 @@ def publish_score(session, run, observed_profile):
             ],
         }
     )
-    child, _ = _publish_timeline(
+    child, _ = publish_timeline(
         session, run, manifest, observed_profile, "Film score", run.parameters["content"]
     )
     return child
 
 
-def _publish_timeline(session, run, manifest, profile, label, instruction):
+def publish_timeline(session, run, manifest, profile, label, instruction):
     sources = snapshots(session, manifest)
     workspace = CreativeSession(capability="timeline", title=f"{label} · {instruction}"[:160], draft={})
     session.add(workspace)

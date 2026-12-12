@@ -416,7 +416,7 @@ it("generates an expressive voice without uploading a recording and keeps record
     engine: "fish_s2_pro",
     voice_source: "model",
     direction: "natural",
-    pace: "natural",
+    pace: "fast",
   });
 });
 

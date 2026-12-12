@@ -1,5 +1,5 @@
 {
-  "version": 64,
+  "version": 65,
   "status": "Versioned operator QA catalog; release-specific exports distinguish final handoff from drafts and preserve untested answers.",
   "sources": [
     "docs/product-completion.md",
@@ -54,7 +54,8 @@
     "docs/releases/0.7.0.md",
     "docs/plans/live-identity.md",
     "docs/releases/0.8.0.md",
-    "docs/plans/personal-conversation-memory.md"
+    "docs/plans/personal-conversation-memory.md",
+    "docs/avatars.md"
   ],
   "cases": [
     {
@@ -1455,6 +1456,29 @@
         "spec-91",
         "działające media",
         "docs/plans/echo-continuation-quality.md"
+      ]
+    },
+    {
+      "id": "AVATAR-006",
+      "area": "Audio i awatary",
+      "title": "Parafraza krótkiego filmu w jednym zgłoszeniu w Chat",
+      "priority": "P1",
+      "prerequisites": [
+        "Lokalny model rozmowy, Whisper, Fish S2 Pro i Sonic. Własny portret, próbka głosu WAV i krótki film z wypowiedzią."
+      ],
+      "steps": [
+        "Dodaj zdjęcie i próbkę głosu. Wklej publiczny link do filmu z włączonym dostępem do sieci. Poproś o film z awatarem, który przekazuje sens pierwszych 10 sekund innymi słowami.",
+        "Odtwórz MP4 w rozmowie i w Library. Porównaj znaczenie, język, głos, ruch ust i zakończenie wypowiedzi.",
+        "Powtórz z plikiem MP4 przy wyłączonym dostępie do sieci, tym razem prosząc o tłumaczenie."
+      ],
+      "expected": [
+        "Każda wiadomość daje jeden kompletny film. Awatar używa wskazanego głosu i zachowuje sens wypowiedzi oraz wybrany język.",
+        "W nowej syntezie Fish domyślne tempo to Faster. Wskazówki ekspresji nie są wypowiadane."
+      ],
+      "resources": "Świadomie uruchomione dwa rendery GPU. Czas zależy od sprzętu.",
+      "minutes": 90,
+      "requirements": [
+        "docs/avatars.md"
       ]
     },
     {
@@ -7355,7 +7379,7 @@
       "minutes": 10
     }
   ],
-  "scope_notice": "Wydanie 0.9.1: Linux i Windows oraz wspólne funkcje platformy. macOS jest niedostępny i odłożony decyzją właściciela z 2026-11-03. Przypadki SETUP-155–158 zachowano na przyszłość poza aktywnym arkuszem; nie wykonuj testów Maca. Wyniki użytkownika pozostają Nie testowano. Właściciel wykona testy GPU na fizycznym Windowsie (SETUP-164) i ocenę próbek głosu/filmu po release; pozostają Nie testowano, a nie OK. Instalator Windows jest świadomie wydawany bez podpisu; ostrzeżenia lub blokada systemowa nie są automatycznie obchodzone.",
+  "scope_notice": "Wydanie 0.10.0: Linux i Windows oraz wspólne funkcje platformy. macOS jest niedostępny i odłożony decyzją właściciela z 2026-11-03. Przypadki SETUP-155–158 zachowano na przyszłość poza aktywnym arkuszem; nie wykonuj testów Maca. Wyniki użytkownika pozostają Nie testowano. Właściciel wykona testy GPU na fizycznym Windowsie (SETUP-164) i ocenę próbek głosu/filmu po release; pozostają Nie testowano, a nie OK. Instalator Windows jest świadomie wydawany bez podpisu; ostrzeżenia lub blokada systemowa nie są automatycznie obchodzone.",
   "deferred_cases": [
     {
       "id": "SETUP-155",
