@@ -6,7 +6,7 @@
 
 Chat, images, video, voices, music and agents — on your own computer.
 
-**[Download 0.10.0](https://github.com/jahu/ai-station/releases/tag/v0.10.0)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.10.0.md)
+**[Download 0.11.0](https://github.com/jahu/ai-station/releases/tag/v0.11.0)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.11.0.md)
 
 Linux & Windows · Local inference · Cloud optional · [Free for noncommercial use](LICENSE)
 
@@ -30,8 +30,8 @@ installation and everyday use. [Tell us what worked, what broke or what was conf
 
 | Your computer        | Official installer                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.10.0/AI-Station-0.10.0-windows-x64-Setup.exe) |
-| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.10.0/AI-Station-0.10.0-linux-amd64.deb)            |
+| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.11.0/AI-Station-0.11.0-windows-x64-Setup.exe) |
+| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.11.0/AI-Station-0.11.0-linux-amd64.deb)            |
 
 1. Install and open AI Station.
 2. Create your account and follow guided setup. Review model sizes and licenses
@@ -51,7 +51,7 @@ on your hardware. [Full installation steps and requirements →](https://ai-stat
 Already using the desktop app? Open **Settings → Updates → Update and restart**.
 Version 0.4 and older need a one-time installation of the newer desktop client.
 
-## New in 0.10.0 · Turn a Short into a talking avatar
+## New in 0.11.0 · Avatar profiles and full-length podcasts
 
 Attach a portrait and a voice sample in Chat, then paste a public video link
 into the same message. For example, try this with one of your own Shorts.
@@ -75,7 +75,7 @@ recording link with Web enabled. Select a separate voice sample and ask Chat
 to retell the complete episode in fresh words. The [podcast workflow](docs/podcasts.md)
 exports a single MP3 and accepts recordings up to four hours and 4 GiB.
 
-[Avatar setup and limits](docs/avatars.md#retell-a-short-video-in-chat) · [Release notes](docs/releases/0.10.0.md) · [Set up Hermes Agent](docs/managed-inference.md#hermes-agent)
+[Avatar setup and limits](docs/avatars.md#retell-a-short-video-in-chat) · [Release notes](docs/releases/0.11.0.md) · [Set up Hermes Agent](docs/managed-inference.md#hermes-agent)
 
 ## What can I do with it?
 
