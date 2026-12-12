@@ -218,7 +218,9 @@ def publish(
 
     frozen_model = prior.get("avatar_model") if handoff else (appearance_snapshot or {}).get("avatar_model")
     profile = profile_for_request(session, body, observed_profile, frozen=frozen_model)
-    recipe = whole.verify_recipe(profile, selected if selected is not None else profile.get("recipe"))
+    recipe = whole.verify_recipe(profile, whole.requested_recipe(profile, body.generation_profile))
+    if selected is not None and recipe != selected:
+        raise HTTPException(409, "Whole-recording avatar setup changed before handoff")
     inputs, observation = inspect_sources(
         session, body.image_artifact_id, body.audio_artifact_id, reference=body.speech_text is not None
     )

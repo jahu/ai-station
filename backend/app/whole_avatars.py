@@ -29,13 +29,15 @@ from app.runs import create_run
 from app.voice_level_dsp import PROFILE as VOICE_LEVEL_PROFILE
 
 PROFILE = "sonic_whole_768_v1"
+FAST_PROFILE = "sonic_fast_768_v1"
+STEPS = {PROFILE: 25, FAST_PROFILE: 12}
 RAM_MIB = 18432
 MAX_SECONDS = 14400
 
 
 class WholeRecipe(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    id: Literal["sonic_whole_768_v1"]
+    id: Literal["sonic_whole_768_v1", "sonic_fast_768_v1"]
     observation: str = Field(pattern=r"^[a-f0-9]{64}$")
     environment_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
@@ -58,6 +60,14 @@ def frozen_recipe(value):
     return WholeRecipe.model_validate(value).model_dump()
 
 
+def requested_recipe(profile, generation_profile):
+    key = "fast_recipe" if generation_profile == FAST_PROFILE else "recipe"
+    value = profile.get(key)
+    if not isinstance(value, dict) or value.get("id") != generation_profile:
+        raise HTTPException(409, "The selected avatar profile is unavailable. Refresh avatar setup.")
+    return value
+
+
 def verify_recipe(profile, value):
     try:
         recipe = frozen_recipe(value)
@@ -66,7 +76,7 @@ def verify_recipe(profile, value):
     if (
         profile.get("available") is not True
         or profile.get("backend") != "sonic"
-        or profile.get("recipe") != recipe
+        or requested_recipe(profile, recipe["id"]) != recipe
         or profile.get("ram_mib") != RAM_MIB
         or profile.get("max_side") != 768
         or profile.get("max_pixels") != 512 * 768
@@ -188,12 +198,14 @@ def create_whole_run(
 ):
     from app.media_jobs import execution_budget
 
-    if body.generation_profile != PROFILE:
+    if body.generation_profile not in STEPS:
         raise ValueError("Whole-recording execution requires its explicitly selected quality profile")
     from app.avatar_models import profile_for_request
 
     profile = profile_for_request(session, body, observed_profile, frozen=model)
-    selected = verify_recipe(profile, recipe if recipe is not None else profile.get("recipe"))
+    selected = verify_recipe(profile, requested_recipe(profile, body.generation_profile))
+    if recipe is not None and recipe != selected:
+        raise HTTPException(409, "The frozen avatar profile changed before launch")
     managed = {}
     if selected.get("environment_id"):
         eligible = profile.get("eligible_gpu_indices")
@@ -225,13 +237,13 @@ def create_whole_run(
         parameters={
             **managed,
             **({"avatar_model": profile["avatar_model"]} if profile.get("avatar_model") else {}),
-            "generation_profile": PROFILE,
+            "generation_profile": body.generation_profile,
             "whole_recipe": selected,
             "whole_inputs": inputs,
             "observed_input": observation,
             "seed": body.seed,
             "gpu_count": count,
-            "steps": 25,
+            "steps": STEPS[body.generation_profile],
             "max_side": 768,
             "backend": "sonic",
             "level_volume": body.level_volume,
@@ -255,7 +267,9 @@ class WholeAvatarExecutor(HostMediaExecutor):
         except (OSError, ValueError):
             return
         fields = {"version", "run_id", "recipe", "phase", "completed_windows", "total_windows"}
-        total = ((run.parameters["observed_input"]["base_frames"] + 24) // 25) * 25
+        total = ((run.parameters["observed_input"]["base_frames"] + 24) // 25) * STEPS[
+            run.parameters["whole_recipe"].get("id", PROFILE)
+        ]
         phases = {"preparing": 0, "animating": 1, "finishing": 2}
         if (
             type(value) is not dict

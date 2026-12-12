@@ -2,13 +2,15 @@
 
 import json
 
+from ai_station_runner.sonic_contract import PROFILE, STEPS
+
 
 class Progress:
     def __init__(self, work, run_id, recipe, base_frames):
         self.path = work / "progress.json"
         self.run_id, self.recipe = run_id, recipe
         self.windows_per_step = (base_frames + 24) // 25
-        self.total = self.windows_per_step * 25
+        self.total = self.windows_per_step * STEPS[recipe.get("id", PROFILE)]
         self.completed = 0
         self.write("preparing")
 

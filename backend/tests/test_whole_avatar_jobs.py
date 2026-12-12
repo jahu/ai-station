@@ -356,3 +356,25 @@ def test_resume_cannot_replace_reviewed_inputs_or_repeat_an_uncertain_live_dispa
         assert resumed.status_code == 409, resumed.text
         assert client.get("/api/media/jobs/" + job["task_id"]).json()["revision"] == 1
     assert len(state["whole"]) == 1
+
+
+def test_fast_profile_preserves_bound_recipe_through_voice_handoff(bridge, monkeypatch):
+    identifiers, state = bridge
+    fast = {**PROFILE["recipe"], "id": "sonic_fast_768_v1"}
+    with TestClient(app) as client:
+        url = "/api/media/jobs/avatar"
+        request = body(identifiers, generation_profile=fast["id"], speech_text="Dzień dobry.")
+        assert client.post(url, json=request).status_code == 409
+        monkeypatch.setitem(PROFILE, "fast_recipe", fast)
+        accepted = client.post(url, json=request)
+        assert accepted.status_code == 202, accepted.text
+        drain()
+        assert len(state["speech"]) == len(state["whole"]) == 1
+        assert state["whole"][0]["recipe"] == fast
+        with session_factory()() as db:
+            task = db.get(Task, accepted.json()["task_id"])
+            plan = task.metadata_json["media_plan"]
+            assert plan["whole_recipe"] == fast
+            run = db.get(Run, plan["whole_run_id"])
+            assert run.parameters["steps"] == 12
+            assert run.status == "succeeded"

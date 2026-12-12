@@ -24,7 +24,10 @@ def generate(
     progress=None,
     checkpoint=None,
     data_root=None,
+    steps=25,
 ):
+    if type(steps) is not int or steps not in (12, 25) or (checkpoint and steps != 25):
+        raise ValueError("Invalid Sonic denoising profile")
     weights = None
     if checkpoint is not None:
         from ai_station_runner.avatar_checkpoints import load_selected
@@ -75,6 +78,7 @@ def generate(
     }
     if any(config.get(key) != value for key, value in expected.items()):
         raise ValueError("Installed Sonic configuration does not match the fixed profile")
+    config.num_inference_steps = steps
     config.decode_chunk_size, config.use_interframe = 2, False
     models = Path(models)
     svd = models / "stable-video-diffusion-img2vid-xt"
@@ -170,7 +174,7 @@ def generate(
             model.to("cpu")
         del audio_token, audio_bucket, whisper, batch
         torch.cuda.empty_cache()
-        print(f"avatar.generating: {timing.base_frames} global frames, 25 steps", flush=True)
+        print(f"avatar.generating: {timing.base_frames} global frames, {steps} steps", flush=True)
         if progress is not None:
 
             def completed_window(pipeline, index, timestep, values):
@@ -191,7 +195,7 @@ def generate(
     return frames
 
 
-def load_interpolator(models):
+def load_interpolator(models, *, on_gpu=False):
     import torch
     from src.utils.RIFE.RIFE_HDv3 import RIFEModel
 
@@ -202,4 +206,14 @@ def load_interpolator(models):
     model.flownet.load_state_dict(
         {key.removeprefix("module."): value for key, value in state.items()}, strict=True
     )
-    return model
+    if not on_gpu:
+        return model
+    model.flownet.to("cuda")
+
+    class Interpolator:
+        @staticmethod
+        def inference(previous, current):
+            # Keep only adjacent frames resident after releasing the diffusion pipeline.
+            return model.inference(previous.cuda(), current.cuda()).cpu()
+
+    return Interpolator()

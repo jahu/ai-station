@@ -17,6 +17,8 @@ from ai_station_runner.security import resolve_child
 from ai_station_runner.whole_avatar_timing import WholeAvatarTiming, portrait_canvas, whole_portrait_canvas
 
 PROFILE = "sonic_whole_768_v1"
+FAST_PROFILE = "sonic_fast_768_v1"
+STEPS = {PROFILE: 25, FAST_PROFILE: 12}
 SOURCE_REVISION = "c1bd2d133ecc72f1a5abd990f1de101efcc3cfdb"
 MODEL_FILES = (
     "RIFE/flownet.pkl",
@@ -123,7 +125,8 @@ def checked_recipe(value):
     if (
         type(value) is not dict
         or set(value) not in ({"id", "observation"}, {"id", "observation", "environment_id"})
-        or value["id"] != PROFILE
+        or type(value["id"]) is not str
+        or value["id"] not in STEPS
         or type(value["observation"]) is not str
         or re.fullmatch("[0-9a-f]{64}", value["observation"]) is None
     ):
@@ -163,6 +166,8 @@ def checked_request(value, *, check_deadline=True):
         raise ValueError("Use a canonical Run UUID")
     checked_recipe(value["recipe"])
     if selected:
+        if value["recipe"]["id"] != PROFILE:
+            raise ValueError("Selected checkpoints require the qualified 25-step Sonic recipe")
         from ai_station_runner.avatar_checkpoints import checked_source
 
         checked_source(value["checkpoint"])

@@ -15,6 +15,7 @@ from fastapi import HTTPException
 from ai_station_runner.config import get_settings
 from ai_station_runner.memory_scope import available as scope_available
 from ai_station_runner.sonic_contract import (
+    FAST_PROFILE,
     IMPLEMENTATION_FILES,
     MODEL_FILES,
     PROFILE,
@@ -185,6 +186,7 @@ def capabilities(identity=None):
             "available": True,
             "readiness": "ready",
             "recipe": recipe,
+            "fast_recipe": {**recipe, "id": FAST_PROFILE},
             "detected_gpu_count": len(gpus),
             "configuration_source": "managed" if managed else "configured",
             **({"eligible_gpu_indices": [int(g["index"]) for g in gpus]} if managed else {}),

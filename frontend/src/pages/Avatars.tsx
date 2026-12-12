@@ -31,6 +31,8 @@ import {
 import AvatarWholeProfile, {
   useWholeAvatarCapabilities,
   WHOLE_AVATAR_PROFILE,
+  FAST_AVATAR_PROFILE,
+  type AvatarGenerationProfile,
 } from "../components/media/AvatarWholeProfile";
 import AvatarMemoryProfile, {
   useAvatarCapabilities,
@@ -84,9 +86,15 @@ function AvatarForm({
       : (initialRequest ?? {})
   ) as Record<string, unknown>;
   const hasSavedSettings = Object.keys(saved).length > 0;
-  const savedGeneration = saved.wholeRecording
-    ? WHOLE_AVATAR_PROFILE
-    : saved.generation_profile;
+  const savedGeneration =
+    saved.generation_profile ??
+    (saved.wholeRecording ? WHOLE_AVATAR_PROFILE : undefined);
+  const [selectedGeneration, setSelectedGeneration] =
+    useState<AvatarGenerationProfile>(
+      savedGeneration === FAST_AVATAR_PROFILE
+        ? FAST_AVATAR_PROFILE
+        : WHOLE_AVATAR_PROFILE,
+    );
   const [search, setSearch] = useSearchParams();
   const cache = useQueryClient();
   const [modelId, setModelId] = useState(
@@ -136,6 +144,9 @@ function AvatarForm({
   const [gpu, setGpu] = useState(String(saved.gpu ?? "auto"));
   const capability = useAvatarCapabilities(!modelId);
   const whole = useWholeAvatarCapabilities(true, modelId);
+  const generation = modelId ? WHOLE_AVATAR_PROFILE : selectedGeneration;
+  const fastReady =
+    !modelId && whole.data?.fast_recipe?.id === FAST_AVATAR_PROFILE;
   const savedLegacy = hasSavedSettings && !savedGeneration;
   const wholeRecording =
     fullRecording &&
@@ -149,7 +160,9 @@ function AvatarForm({
   const checkingWhole =
     wholeRecording && (whole.isPending || whole.data?.readiness === "checking");
   const available = wholeRecording
-    ? whole.data?.available === true && !whole.isError
+    ? whole.data?.available === true &&
+      !whole.isError &&
+      (generation !== FAST_AVATAR_PROFILE || fastReady)
     : capability.data?.available === true && !capability.isError;
   const [chosenProfile, setChosenProfile] = useState<AvatarProfile | null>(
     (saved.chosenProfile ??
@@ -177,6 +190,7 @@ function AvatarForm({
       frames,
       fullRecording,
       wholeRecording,
+      generation_profile: wholeRecording ? generation : undefined,
       steps,
       seed,
       gpu,
@@ -197,7 +211,7 @@ function AvatarForm({
         const body = {
           ...(wholeRecording
             ? {
-                generation_profile: WHOLE_AVATAR_PROFILE,
+                generation_profile: generation,
                 ...(modelId ? { model_id: modelId } : {}),
               }
             : {
@@ -413,7 +427,35 @@ function AvatarForm({
               Need a voice recording? Create speech in Audio{" "}
               <ArrowUpRight size={13} />
             </Link>
-            {wholeRecording && <AvatarWholeProfile checking={checkingWhole} />}
+            {wholeRecording &&
+              (fastReady || generation === FAST_AVATAR_PROFILE) && (
+                <label className="media-text-label">
+                  <span>Rendering profile</span>
+                  <select
+                    aria-label="Rendering profile"
+                    value={generation}
+                    disabled={uploading || busy}
+                    onChange={(event) =>
+                      setSelectedGeneration(
+                        event.target.value as AvatarGenerationProfile,
+                      )
+                    }
+                  >
+                    <option value={FAST_AVATAR_PROFILE} disabled={!fastReady}>
+                      Fast · Sonic 12{!fastReady && " (unavailable)"}
+                    </option>
+                    <option value={WHOLE_AVATAR_PROFILE}>
+                      Original · Sonic 25
+                    </option>
+                  </select>
+                </label>
+              )}
+            {wholeRecording && (
+              <AvatarWholeProfile
+                checking={checkingWhole}
+                fast={generation === FAST_AVATAR_PROFILE}
+              />
+            )}
             {!wholeRecording && (
               <>
                 <label className="media-text-label">

@@ -4,10 +4,13 @@ import { api } from "../../api";
 import "./AvatarWholeProfile.css";
 
 export const WHOLE_AVATAR_PROFILE = "sonic_whole_768_v1" as const;
-export type AvatarGenerationProfile = typeof WHOLE_AVATAR_PROFILE;
+export const FAST_AVATAR_PROFILE = "sonic_fast_768_v1" as const;
+export type AvatarGenerationProfile =
+  typeof WHOLE_AVATAR_PROFILE | typeof FAST_AVATAR_PROFILE;
 type WholeCapabilities = {
   available: boolean;
   backend?: string;
+  fast_recipe?: { id: string };
   readiness?: "disabled" | "checking" | "unavailable" | "ready";
   reason?: string;
   detected_gpu_count?: number;
@@ -39,8 +42,10 @@ export function useWholeAvatarCapabilities(enabled = true, modelId = "") {
 
 export default function AvatarWholeProfile({
   checking = false,
+  fast = false,
 }: {
   checking?: boolean;
+  fast?: boolean;
 }) {
   return (
     <section
@@ -52,8 +57,8 @@ export default function AvatarWholeProfile({
           <Sparkles size={19} />
         </span>
         <div>
-          <strong>Stable detail</strong>
-          <span>Sonic · Local</span>
+          <strong>{fast ? "Fast portrait" : "Stable detail"}</strong>
+          <span>Sonic · Local · {fast ? 12 : 25} steps</span>
         </div>
         <span className="avatar-whole-tag">Up to 768 px</span>
       </div>
@@ -71,7 +76,9 @@ export default function AvatarWholeProfile({
         <Clock3 size={14} />{" "}
         {checking
           ? "Checking the installed model files…"
-          : "Detailed local rendering can take hours. Your progress is saved while you use other workspaces."}
+          : fast
+            ? "Uses fewer rendering steps and GPU frame interpolation. Check fine details around the mouth."
+            : "Detailed local rendering can take hours. Your progress is saved while you use other workspaces."}
       </p>
     </section>
   );

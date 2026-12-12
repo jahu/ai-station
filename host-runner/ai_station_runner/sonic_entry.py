@@ -16,6 +16,8 @@ from fractions import Fraction
 from pathlib import Path
 
 from ai_station_runner.sonic_contract import (
+    FAST_PROFILE,
+    STEPS,
     checked_media,
     checked_request,
     digest,
@@ -162,6 +164,7 @@ def run(options):
         request["seed"],
         request["device_count"],
         progress=progress,
+        steps=STEPS[request["recipe"]["id"]],
         **({"checkpoint": request["checkpoint"], "data_root": root} if "checkpoint" in request else {}),
     )
     progress.finishing()
@@ -171,7 +174,12 @@ def run(options):
 
     with torch.no_grad():
         encode_recording(
-            frames, timing, load_interpolator(models), silent, observed["width"], observed["height"]
+            frames,
+            timing,
+            load_interpolator(models, on_gpu=request["recipe"]["id"] == FAST_PROFILE),
+            silent,
+            observed["width"],
+            observed["height"],
         )
     del frames
     # Full canonical speech; neither -shortest nor a trimming duration may hide

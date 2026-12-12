@@ -64,6 +64,7 @@ function wholeRuntime(checking = false, echoAvailable = true) {
           path.endsWith("whole-capabilities")
             ? {
                 available: !checking,
+                fast_recipe: { id: "sonic_fast_768_v1" },
                 backend: "sonic",
                 readiness: checking ? "checking" : "ready",
               }
@@ -730,4 +731,19 @@ it("does not submit from stale available data after the runtime recheck fails", 
   expect(fetch.mock.calls.every(([, init]) => init?.method !== "POST")).toBe(
     true,
   );
+});
+
+it("freezes the faster whole recording profile without accepting arbitrary step controls", async () => {
+  const writes = wholeRuntime();
+  mount("/avatars?image=portrait&audio=speech");
+  fireEvent.change(await screen.findByLabelText("Rendering profile"), {
+    target: { value: "sonic_fast_768_v1" },
+  });
+  expect(await screen.findByText("Fast portrait")).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Generate avatar video" }),
+  );
+  await vi.waitFor(() => expect(writes.length).toBe(1));
+  expect(writes[0].generation_profile).toBe("sonic_fast_768_v1");
+  expect(writes[0]).not.toHaveProperty("steps");
 });
