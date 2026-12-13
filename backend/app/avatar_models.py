@@ -192,9 +192,9 @@ def profile_for_request(session, body, observed=None, *, frozen=None):
     if identity is None:
         if frozen is not None or observed is not None and observed.get("avatar_model"):
             raise HTTPException(409, "Choose the frozen avatar model explicitly")
-        from app.whole_avatars import capabilities
+        from app.whole_avatars import capabilities, select_profile
 
-        return observed if observed is not None else capabilities()
+        return select_profile(observed if observed is not None else capabilities(), body.generation_profile)
     if frozen is None:
         return profile_for(session, identity, observed)
     validate_snapshot(frozen)

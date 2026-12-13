@@ -32,3 +32,12 @@ def test_missing_or_reordered_model_calls_cannot_claim_complete_generation(tmp_p
     with pytest.raises(ValueError, match="frozen global"):
         progress.advance(None, 1, None, {})
     assert progress.completed == 0
+
+
+def test_fast_steps_have_their_own_window_count(tmp_path):
+    p = Progress(tmp_path, str(uuid4()), {"id": "sonic_fast_768_v1"}, 262)
+    assert p.total == 132
+    for i in range(132):
+        p.advance(None, i // 11, None, {})
+    p.finishing()
+    assert json.loads(p.path.read_text())["completed_windows"] == 132

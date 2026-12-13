@@ -60,7 +60,28 @@ class Media(Images):
     duration_seconds: int | None = Field(default=None, ge=1, le=600, strict=True)
 
 
+class AdaptPodcast(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source: Alias = Field(
+        description="Selected podcast input:audio:2, input:video:1, or supplied input:source URL"
+    )
+    voice: Alias = Field(description="Separate selected voice sample input:audio:1")
+
+
+class AnimateAvatar(Media):
+    profile: Literal["quality", "fast"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Only when explicitly requested. Quality uses Wan 20 and fast uses Sonic 12. Omit for automatic selection.",
+    )
+
+
 class AdaptAvatar(BaseModel):
+    profile: Literal["quality", "fast"] | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Only if requested. Quality uses Wan 20 and fast uses Sonic 12.",
+    )
     model_config = ConfigDict(extra="forbid")
     source: Alias = Field(
         description="Exact supplied input:source URL alias or video artifact alias for the original speech"
@@ -250,13 +271,18 @@ TOOLS = {
         "Create local video from a prompt and optionally one image. Supply explicit duration_seconds, at most 300.",
         Video,
     ),
+    "podcast.adapt": Tool(
+        "Retell the entire selected podcast in fresh words with the selected voice. Returns one MP3. Use a public link with Web enabled or an attached recording, and a distinct voice sample.",
+        AdaptPodcast,
+        permissions=("filesystem_read", "workspace_write"),
+    ),
     "avatar.adapt": Tool(
         "Make a new talking avatar MP4 retelling a public short video or an attached film in fresh words. One call extracts and transcribes the source, rewrites in the original or requested language, voices it with Fish S2 Pro using the supplied voice, then animates the supplied portrait. Use the user's exact input aliases. Web access required for URLs.",
         AdaptAvatar,
         permissions=("filesystem_read", "workspace_write"),
     ),
     "avatar.animate": Tool(
-        "Animate one portrait with one selected audio recording. Both references are required.", Media
+        "Animate one portrait with one selected audio recording. Both references are required.", AnimateAvatar
     ),
     "audio.speech": Tool(
         "Generate Polish speech using a selected audio voice reference and instruction as spoken text.", Media
@@ -323,6 +349,12 @@ def available_tools(params):
         if (
             name in {"web.image_search", "web.image_import"}
             and params.get("controller_web_image_policy") != "public-images-v1"
+        ):
+            continue
+        if name == "podcast.adapt" and (
+            not params.get("controller_podcast_adaptation")
+            or params.get("controller_provider", {}).get("location") != "local"
+            or capabilities is not None
         ):
             continue
         if name == "avatar.adapt" and (
@@ -393,7 +425,7 @@ def subtree(session, root, anchor_id):
             if len(visited) - len(registered) > _CONTROLLER_RUN_LIMIT:
                 raise ValueError("Controller tool graph exceeds its inspection bound")
             # Studio exposes its final export through its own validated registry.
-            if row.executor_type != "assistant_studio":
+            if row.executor_type not in {"assistant_studio", "podcast_adaptation"}:
                 parents.append(row.id)
         frontier = []
         for group in batched(parents, _CONTROLLER_RUN_LIMIT):
@@ -777,6 +809,10 @@ def observation(session, root, step):
             .limit(65)
         )
     )
+    if step["tool"] == "podcast.adapt":
+        from app.podcast_adaptation import final_audio
+
+        artifacts = final_audio(session, rows[0])
     if step["tool"] == "avatar.adapt":
         from app.avatar_adaptation import final_videos
 
@@ -848,6 +884,7 @@ def observation(session, root, step):
     elif (
         step["tool"]
         not in {"web.search", "web.read", "web.image_search", "web.image_import", "artifact.read"}
+        and not (step["tool"] == "podcast.adapt" and (artifacts or failed_runs))
         and not any(row.id != step["run_id"] for row in rows)
         and not any(row.metadata_json.get("agent_id") for row in rows)
     ):
@@ -1092,6 +1129,10 @@ def wrapper_parameters(session, root, name, raw):
             field == "upscale_result" and name in {"image.edit", "image.recompose"}
         ):
             params[field] = None if field != "upscale_result" else False
+    if name == "avatar.animate" and args.profile:
+        if params.get("avatar_model_id"):
+            raise ValueError("A custom avatar model owns its generation settings")
+        params["avatar_profile"] = args.profile
     if name == "video.generate":
         if args.duration_seconds is None or args.duration_seconds > MAX_VIDEO_SECONDS:
             raise ValueError(f"Choose an explicit video duration from 1 to {MAX_VIDEO_SECONDS} seconds")

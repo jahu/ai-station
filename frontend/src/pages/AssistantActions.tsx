@@ -109,6 +109,7 @@ export type AssistantOptions = {
   action: string;
   image_artifact_ids: string[];
   audio_artifact_id?: string | null;
+  source_podcast_id?: string | null;
   source_video_id?: string | null;
   coding: CodingScope | null;
   new_project?: NewProjectScope | null;
@@ -134,6 +135,11 @@ type TaskStep = {
   location: string;
 };
 export type ActionResult = {
+  podcast_progress?: {
+    stage: "extract" | "transcribe" | "rewrite" | "narrate";
+    done?: number;
+    total?: number;
+  };
   studio_material_id?: string | null;
   studio_revision_id?: string | null;
   controller_steps?: {
@@ -491,6 +497,7 @@ export function AssistantResults({
                   <span className="controller-step-number">{step.index}</span>
                   <strong>
                     {{
+                      "podcast.adapt": "Create podcast",
                       "web.image_search": "Find images online",
                       "web.image_import": "Save image references",
                       "image.edit": "Image · Edit",
@@ -1098,9 +1105,13 @@ export default function AssistantActions({
   description?: string;
 }) {
   function onChange(next: AssistantOptions) {
-    if (next.action !== "auto" && next.source_video_id) {
+    if (
+      next.action !== "auto" &&
+      (next.source_video_id || next.source_podcast_id)
+    ) {
       next = { ...next };
       delete next.source_video_id;
+      delete next.source_podcast_id;
     }
     if (
       next.avatar_model_id &&
@@ -1141,6 +1152,12 @@ export default function AssistantActions({
         }[]
       >("/connectors"),
     enabled: value.action === "github.inspect",
+  });
+  const podcastInput = useRef<HTMLInputElement>(null);
+  const selectedPodcast = useQuery({
+    queryKey: ["artifact", value.source_podcast_id],
+    queryFn: () => api<Artifact>(`/artifacts/${value.source_podcast_id}`),
+    enabled: !!value.source_podcast_id,
   });
   const videoInput = useRef<HTMLInputElement>(null);
   const selectedVideo = useQuery({
@@ -1575,6 +1592,25 @@ export default function AssistantActions({
   return (
     <>
       <fieldset disabled={busy} className="assistant-actions image-form">
+        {value.source_podcast_id && (
+          <div className="assistant-voice-reference">
+            <span>Podcast · {selectedPodcast.data?.original_filename}</span>
+            <small>
+              {value.audio_artifact_id
+                ? "The recording supplies the voice for the new MP3."
+                : "Add a separate recording as the narrator’s voice."}
+            </small>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() =>
+                onChange({ ...value, source_podcast_id: undefined })
+              }
+            >
+              Remove podcast
+            </Button>
+          </div>
+        )}
         {value.source_video_id && (
           <div className="assistant-voice-reference">
             <span>Source video · {selectedVideo.data?.original_filename}</span>
@@ -1591,7 +1627,9 @@ export default function AssistantActions({
           <div className="assistant-voice-reference">
             <span>
               <Mic size={16} />{" "}
-              {recordingInput ? "Recording" : "Voice reference"}
+              {recordingInput && !value.source_podcast_id
+                ? "Recording"
+                : "Voice reference"}
               {selectedAudio.data?.original_filename
                 ? ` · ${selectedAudio.data.original_filename}`
                 : ""}
@@ -1780,6 +1818,63 @@ export default function AssistantActions({
                   <Button
                     type="button"
                     variant="ghost"
+                    onClick={() => podcastInput.current?.click()}
+                    title="Upload an episode up to 4 GiB or paste a public link in Chat with Web enabled. Select a separate recording for the voice."
+                  >
+                    {value.source_podcast_id
+                      ? "Replace podcast"
+                      : "Add podcast"}
+                  </Button>
+                  <input
+                    hidden
+                    ref={podcastInput}
+                    type="file"
+                    aria-label="Podcast source · MP3 or MP4"
+                    accept="audio/mpeg,video/mp4,audio/mp4,.mp3,.mp4,.m4a"
+                    onChange={async (event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (!file) return;
+                      onUploading(true);
+                      setError(null);
+                      try {
+                        if (file.size > 4 * 1024 ** 3)
+                          throw new Error("Choose a podcast up to 4 GiB.");
+                        const artifact = await api<Artifact>(
+                          `/audio/podcast/uploads?filename=${encodeURIComponent(file.name)}`,
+                          { method: "POST", body: file },
+                        );
+                        onChange({
+                          ...value,
+                          source_podcast_id: artifact.id,
+                          source_video_id: undefined,
+                        });
+                      } catch (cause) {
+                        setError(cause as Error);
+                      } finally {
+                        onUploading(false);
+                      }
+                    }}
+                  />
+                  <LibraryPicker
+                    kind="audio"
+                    audioMode="podcast"
+                    existing={
+                      value.source_podcast_id ? [value.source_podcast_id] : []
+                    }
+                    limit={1}
+                    busy={busy}
+                    onSelect={(items) =>
+                      onChange({
+                        ...value,
+                        source_podcast_id: items[0].id,
+                        source_video_id: undefined,
+                      })
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
                     onClick={() => videoInput.current?.click()}
                   >
                     {value.source_video_id
@@ -1805,7 +1900,11 @@ export default function AssistantActions({
                           method: "POST",
                           body,
                         });
-                        onChange({ ...value, source_video_id: artifact.id });
+                        onChange({
+                          ...value,
+                          source_video_id: artifact.id,
+                          source_podcast_id: undefined,
+                        });
                       } catch (cause) {
                         setError(cause as Error);
                       } finally {
@@ -1821,7 +1920,11 @@ export default function AssistantActions({
                     limit={1}
                     busy={busy}
                     onSelect={(items) =>
-                      onChange({ ...value, source_video_id: items[0].id })
+                      onChange({
+                        ...value,
+                        source_video_id: items[0].id,
+                        source_podcast_id: undefined,
+                      })
                     }
                   />
                 </>

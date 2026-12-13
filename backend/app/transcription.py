@@ -333,6 +333,11 @@ class TranscriptionExecutor(NativeJobExecutor):
                     run_id=run.id,
                     parent_artifact_ids=run.parameters["parent_artifact_ids"],
                     metadata={
+                        **(
+                            {"internal_media": True}
+                            if source and source.metadata_json.get("operation") == "podcast.chapter"
+                            else {}
+                        ),
                         "operation": "audio.transcribe",
                         "language": report["language"],
                         "duration_seconds": report["duration_seconds"],

@@ -2318,3 +2318,63 @@ it("keeps the portrait and voice while attaching and removing a source film", as
     true,
   );
 });
+
+it("keeps the podcast source separate from the selected narrator", async () => {
+  const fetch = vi.fn(async (path: string) => ({
+    ok: true,
+    json: async () =>
+      path.includes("/audio/podcast/uploads")
+        ? { id: "clip" }
+        : path.includes("/artifacts/")
+          ? {
+              id: path.split("/").at(-1),
+              original_filename: "Source",
+              type: "video",
+              mime_type: "video/mp4",
+            }
+          : [],
+  }));
+  vi.stubGlobal("fetch", fetch);
+  let current: AssistantOptions;
+  function Composer() {
+    const [value, setValue] = useState({
+      ...emptyOptions,
+
+      audio_artifact_id: "voice",
+    } as AssistantOptions);
+    current = value;
+    return (
+      <AssistantActions
+        value={value}
+        onChange={setValue}
+        busy={false}
+        onUploading={() => {}}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <Composer />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(mediaWebAllowed(current!, "Retell https://example.org/talk.mp3")).toBe(
+    true,
+  );
+  fireEvent.change(screen.getByLabelText(/Podcast source · MP3/), {
+    target: {
+      files: [new File(["episode"], "talk.mp3", { type: "audio/mpeg" })],
+    },
+  });
+  await screen.findByRole("button", { name: "Remove podcast" });
+  expect(current!).toMatchObject({
+    action: "auto",
+    source_podcast_id: "clip",
+    audio_artifact_id: "voice",
+  });
+  expect(mediaWebAllowed(current!, "https://example.org/")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Remove podcast" }));
+  expect(current!.source_podcast_id).toBeUndefined();
+  expect(current!.audio_artifact_id).toBe("voice");
+});

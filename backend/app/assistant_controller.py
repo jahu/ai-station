@@ -57,6 +57,7 @@ def missing_outcomes(observations, outcomes):
         "image.upscale": "image",
         "video.generate": "video",
         "avatar.animate": "avatar",
+        "podcast.adapt": "podcast",
         "avatar.adapt": "avatar_adaptation",
         "audio.speech": "audio",
         "audio.music": "audio",
@@ -72,7 +73,8 @@ def missing_outcomes(observations, outcomes):
                 studio_counts[index] = studio_counts.get(index, 0) + 1
         kind = media.get(name)
         types = item.get("produced_types", [])
-        if kind and ("video" if kind in {"avatar", "avatar_adaptation"} else kind) in types:
+        expected_type = {"avatar": "video", "avatar_adaptation": "video", "podcast": "audio"}.get(kind, kind)
+        if kind and expected_type in types:
             counts[kind] = counts.get(kind, 0) + 1
         if name == "audio.effects" and "audio" in types and "video" in types:
             soundtracks["effects"] = soundtracks.get("effects", 0) + 1
@@ -186,6 +188,15 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
     ids = [str(aid) for aid in body.image_artifact_ids] + (
         [str(body.audio_artifact_id)] if body.audio_artifact_id else []
     )
+    if body.source_podcast_id:
+        if (
+            external is not None
+            or body.source_video_id
+            or not body.audio_artifact_id
+            or body.audio_artifact_id == body.source_podcast_id
+        ):
+            raise HTTPException(422, "Choose one podcast source and a separate voice sample in Chat")
+        ids.append(str(body.source_podcast_id))
     if body.source_video_id:
         ids.append(str(body.source_video_id))
     ids += [item["id"] for item in user.metadata_json.get("attachments", [])]
@@ -206,7 +217,9 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
             raise HTTPException(422, "Choose an audio artifact as the recording")
         if aid == str(body.source_video_id) and artifact.artifact_type != "video":
             raise HTTPException(422, "Choose a video artifact as the source")
-        if aid == str(body.source_video_id) or (
+        if aid == str(body.source_podcast_id) and artifact.artifact_type not in {"audio", "video"}:
+            raise HTTPException(422, "Choose an audio or video podcast")
+        if aid in {str(body.source_video_id), str(body.source_podcast_id)} or (
             external is not None and aid in external.input_ids and artifact.artifact_type != "image"
         ):
             library_attachments.append(
@@ -413,6 +426,13 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
                 and counts.get("image")
                 and counts.get("audio")
                 and (body.source_video_id or body.web_search.enabled)
+                else {}
+            ),
+            **(
+                {"controller_podcast_adaptation": True}
+                if external is None
+                and body.audio_artifact_id
+                and (body.source_podcast_id or body.source_video_id or body.web_search.enabled)
                 else {}
             ),
             "controller_studio_timing_policy": "fit",
@@ -728,7 +748,12 @@ def dispatch(session, root, decision):
                 "Use the selected public search query exactly; do not send private instructions instead"
             )
     snapshot = root.parameters["controller_provider"]
-    if name == "avatar.adapt":
+    if name == "podcast.adapt":
+        from app.podcast_adaptation import request_parameters
+
+        params = request_parameters(session, root, decision.arguments)
+        executor, permissions = "podcast_adaptation", list(TOOLS[name].permissions)
+    elif name == "avatar.adapt":
         from app.avatar_adaptation import request_parameters
 
         params = request_parameters(session, root, decision.arguments)
@@ -878,6 +903,7 @@ def verify_wrapper(session, run, *, recheck_media=False):
             "user_message_id",
             "speech_model_id",
             "avatar_model_id",
+            "avatar_profile",
             "controller_reply_context",
             "controller_data_agent_source",
             "controller_agent_media_kind",
@@ -946,6 +972,16 @@ def project_controller_results(session, root, *, all_artifacts=False):
                 .order_by(Artifact.created_at, Artifact.id)
             )
             result = {"steps": [], "artifacts": [artifact_dict(item) for item in outputs]}
+        if step["tool"] == "podcast.adapt":
+            from app.podcast_adaptation import final_audio, progress
+            from app.serialize import artifact_dict
+
+            result = {
+                "steps": [],
+                "artifacts": [artifact_dict(item) for item in final_audio(session, anchor)],
+            }
+            if anchor.status not in TERMINAL:
+                result["podcast_progress"] = progress(anchor)
         if step["tool"] == "avatar.adapt":
             from app.avatar_adaptation import final_videos
             from app.serialize import artifact_dict
@@ -1321,14 +1357,22 @@ class AssistantControllerExecutor:
                 "assistant.tool.observed",
                 {"index": step["index"], "tool": step["tool"], "status": result["status"]},
             )
-            if step["tool"] == "avatar.adapt" and result["status"] != "succeeded":
+            if step["tool"] in {"avatar.adapt", "podcast.adapt"} and result["status"] != "succeeded":
                 message = message_for(session, run)
                 details = [error["error"] for error in result["errors"] if error.get("error")]
-                message.content = "Could not complete the talking avatar. " + (
-                    details[-1] if details else "Check the source and local media setup."
-                )
+                podcast = step["tool"] == "podcast.adapt"
+                message.content = (
+                    "Could not complete the podcast. "
+                    if podcast
+                    else "Could not complete the talking avatar. "
+                ) + (details[-1] if details else "Check the source and local media setup.")
                 message.metadata_json = {**message.metadata_json, "partial": False, "routing_only": False}
-                mark_failed(session, run, "AvatarAdaptationFailed", message.content)
+                mark_failed(
+                    session,
+                    run,
+                    "PodcastAdaptationFailed" if podcast else "AvatarAdaptationFailed",
+                    message.content,
+                )
                 return "done"
             if blocking_edit is not None:
                 message = message_for(session, run)

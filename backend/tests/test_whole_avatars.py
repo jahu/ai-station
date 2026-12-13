@@ -290,3 +290,15 @@ def test_progress_is_source_bound_monotonic_and_does_not_complete_the_run(sessio
         (work / "progress.json").write_text(json.dumps({**value, **change}))
         executor.on_inspection(session, run, {})
         assert run.metadata_json["avatar_progress"]["completed_windows"] == 12
+
+
+def test_quality_bundle_binds_only_the_reviewed_offline_engine_components():
+    from ai_station_runner.wan_avatar_environment import COMPONENTS
+    from app.model_bundles import bundle
+
+    weights = bundle("wan22-s2v-avatar-v1")
+    assert weights.capability == "avatar"
+    assert {(f.file.sha256, f.file.size_bytes) for f in weights.files} == {
+        (f["sha256"], f["size_bytes"]) for f in COMPONENTS.values()
+    }
+    assert all(f"/resolve/{weights.revision}/" in f.file.urls[0] for f in weights.files)

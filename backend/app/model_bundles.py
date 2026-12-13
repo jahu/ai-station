@@ -64,6 +64,9 @@ def _file(name, size, sha):
     )
 
 
+WAN_REPOSITORY = "Comfy-Org/Wan-2.2"
+WAN_REVISION = "5df3a4a3ed0628002308022198249dbbbd045d09"
+
 BUNDLES = (
     Bundle(
         id="chatterbox-multilingual-v3-weights-v1",
@@ -90,6 +93,39 @@ BUNDLES = (
                 "Cangjie5_TC.json",
                 1920163,
                 "7073fd9de919443ae88e0bd2449917a65fe54898a4413ed1edcc4b67f28bce8c",
+            ),
+        ),
+    ),
+    Bundle(
+        id="wan22-s2v-avatar-v1",
+        name="Wan 2.2 S2V · quality avatar",
+        capability="avatar",
+        family="wan22",
+        license="Apache-2.0",
+        license_url="https://huggingface.co/Wan-AI/Wan2.2-S2V-14B/blob/main/LICENSE.txt",
+        source_url=f"https://huggingface.co/{WAN_REPOSITORY}/tree/{WAN_REVISION}",
+        repository=WAN_REPOSITORY,
+        revision=WAN_REVISION,
+        files=(
+            BundleFile(
+                filename="wav2vec2_large_english_fp16.safetensors",
+                file=FileSpec(
+                    size_bytes=630997322,
+                    sha256="f0017a43ea57ef6b3d4866be607844bbd8cada6d30966f7d70044ed0d63d3f9e",
+                    urls=(
+                        "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors",
+                    ),
+                ),
+            ),
+            BundleFile(
+                filename="wan2.2_s2v_14B_fp8_scaled.safetensors",
+                file=FileSpec(
+                    size_bytes=16394832474,
+                    sha256="140e75af5534ac3d91e710d9df756f7032addd64b341ba2c1c70e3e6da9aa216",
+                    urls=(
+                        "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors",
+                    ),
+                ),
             ),
         ),
     ),

@@ -75,7 +75,7 @@ def catalog(session: DB):
             }
             for item in BUNDLES
         ],
-        "scope": "Prepare all reviewed companion files; a qualified speech runtime is still required for generation.",
+        "scope": "Prepare all reviewed companion files; a compatible prepared runtime is still required for generation.",
     }
 
 

@@ -152,3 +152,44 @@ it("excludes sources, internal/rejected/deleted candidates and duplicate outputs
       .getAttribute("aria-expanded"),
   ).toBe("false");
 });
+
+it("reports private podcast stage counts and offers the single finished MP3", () => {
+  const episode = step(
+    {
+      ...image("episode"),
+      type: "audio",
+      mime_type: "audio/mpeg",
+      metadata: { operation: "podcast.adapt" },
+    },
+    "podcast.adapt",
+  );
+  const { rerender } = render(
+    view({
+      task_status: "running",
+      controller_steps: [
+        {
+          ...episode,
+          status: "running",
+          result: {
+            podcast_progress: { stage: "narrate", done: 43, total: 130 },
+          },
+        },
+      ],
+    }),
+  );
+  expect(
+    screen
+      .getByRole("progressbar", { name: "Recording narration" })
+      .getAttribute("value"),
+  ).toBe("43");
+  expect(screen.getByText("43 of 130 complete")).toBeTruthy();
+  expect(screen.queryByText("Download MP3")).toBeNull();
+  rerender(view({ task_status: "succeeded", controller_steps: [episode] }));
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByLabelText("Generated podcast").getAttribute("src")).toBe(
+    "/api/artifacts/episode/file",
+  );
+  expect(
+    screen.getByRole("link", { name: "Download MP3" }).getAttribute("download"),
+  ).toBe("podcast.mp3");
+});

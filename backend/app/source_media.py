@@ -93,18 +93,22 @@ def extract_audio(data, seconds, check, *, video_required):
 class PublicMedia:
     """Short-lived budget shared by the extractor, DNS, redirects and media."""
 
-    def __init__(self, check):
+    def __init__(self, check, *, destination=None):
         self.check = check
         self.remaining = 24
-        self.bytes_left = MAX_MEDIA + 24 * 1024**2
-        self.end = time.monotonic() + 240
+        from app.podcast_media import MAX_SOURCE
+
+        self.destination = destination
+        self.limit = MAX_SOURCE if destination is not None else MAX_MEDIA
+        self.bytes_left = self.limit + 24 * 1024**2
+        self.end = time.monotonic() + (1800 if destination is not None else 240)
 
     def guard(self):
         self.check()
         if time.monotonic() > self.end:
             raise ValueError("Source video download timed out")
 
-    def read(self, url, *, limit=MAX_MEDIA, headers=None, player=None):
+    def read(self, url, *, limit=None, headers=None, player=None):
         for attempt in range(2):
             try:
                 return self._read(url, limit, headers, player)
@@ -155,13 +159,27 @@ class PublicMedia:
                     )
                 ) or response.headers.get("content-encoding", "identity") != "identity":
                     raise ValueError("The platform did not return a readable public video")
-                result = io.BytesIO()
+                # Extractor metadata always has its own small in-memory limit.
+                sink = self.destination if limit is None else None
+                if sink is not None:
+                    sink.seek(0)
+                    sink.truncate(0)
+                result = sink if sink is not None else io.BytesIO()
+                maximum = self.limit if limit is None else limit
                 for chunk in response.iter_raw(chunk_size=65536):
                     self.guard()
                     self.bytes_left -= len(chunk)
-                    if result.tell() + len(chunk) > limit or self.bytes_left < 0:
+                    if result.tell() + len(chunk) > maximum or self.bytes_left < 0:
                         raise ValueError("Public media exceeds the download budget")
                     result.write(chunk)
+                if sink is not None:
+                    size = result.tell()
+                    if response.headers.get("content-length") is not None and size != int(
+                        response.headers["content-length"]
+                    ):
+                        raise ValueError("Incomplete podcast download")
+                    result.seek(0)
+                    return url, dict(response.headers), size
                 return url, dict(response.headers), result.getvalue()
         raise ValueError("Too many public video redirects")
 
@@ -250,7 +268,7 @@ class PublicMedia:
             and f.get("ext") in {"mp4", "m4a", "webm"}
             and f.get("protocol", "https") in {"http", "https"}
             and public_url(f.get("url"))
-            and (f.get("filesize") or 0) <= MAX_MEDIA
+            and (f.get("filesize") or 0) <= self.limit
         ]
         if not choices:
             raise ValueError("No compatible public audio track. Attach the video file instead.")
@@ -268,6 +286,6 @@ class PublicMedia:
         size = selected.get("filesize")
         end = size - 1 if type(size) is int and size > 0 else ""
         media = self.read(selected["url"], headers={"Range": f"bytes=0-{end}"})[2]
-        if size and size != len(media):
+        if size and size != (len(media) if self.destination is None else media):
             raise ValueError("Incomplete source media")
         return media

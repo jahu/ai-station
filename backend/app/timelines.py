@@ -68,7 +68,7 @@ def source_snapshot(session, identity, *, verify=False):
     if a is None or a.trashed_at or a.purge_run_id or a.purged_at:
         raise ValueError("Choose available media from your Library")
     if a.artifact_type == "video":
-        snapshot = {"artifact_id": a.id, "kind": "video", **video_snapshot(session, identity)}
+        snapshot = {"artifact_id": a.id, "kind": "video", **video_snapshot(session, identity, timeline=True)}
         if verify:
             verify_bytes(snapshot)
         return snapshot

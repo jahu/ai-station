@@ -29,7 +29,7 @@ class AvatarMemorySettings(BaseModel):
         if getattr(self, "generation_profile", None) is None:
             values.pop("generation_profile", None)
         else:
-            # The fixed whole-recording engine has its own frozen 25-step
+            # The fixed whole-recording engine has its own frozen
             # resolution profile. Do not persist misleading Echo defaults.
             values.pop("size", None)
             values.pop("steps", None)
@@ -52,12 +52,14 @@ class FullAvatarSettings(AvatarMemorySettings):
     steps: StrictInt = Field(default=8, ge=4, le=30)
     seed: StrictInt = Field(default=43, ge=0, le=2147483647)
     gpu: str = Field(default="auto", pattern=r"^(auto|[0-9]{1,12})$")
-    generation_profile: Literal["sonic_whole_768_v1"] | None = None
+    generation_profile: Literal["sonic_whole_768_v1", "sonic_fast_768_v1", "wan_s2v_quality_v1"] | None = None
     model_id: UUID | None = None
 
     @model_validator(mode="after")
     def whole_profile_controls(self):
         if self.model_id is not None:
+            if self.generation_profile not in (None, "sonic_whole_768_v1"):
+                raise ValueError("Custom Sonic models require the original 25-step profile")
             self.generation_profile = "sonic_whole_768_v1"
         if self.generation_profile is not None and self.translation is not None:
             raise ValueError("The fixed whole-recording recipe has no descriptive prompt to prepare")

@@ -89,6 +89,32 @@ export default function ControllerResults({
 
   return (
     <>
+      {!finished &&
+        steps.map((step) => {
+          const progress = step.result.podcast_progress;
+          if (step.status !== "running" || !progress) return null;
+          const label = {
+            extract: "Preparing podcast audio",
+            transcribe: "Transcribing sections",
+            rewrite: "Rewriting and reviewing sections",
+            narrate: "Recording narration",
+          }[progress.stage];
+          return (
+            <div className="row" role="status" key={step.run_id}>
+              <span>{label}</span>
+              <progress
+                aria-label={label}
+                value={progress.done}
+                max={progress.total}
+              />
+              {progress.total !== undefined && (
+                <span>
+                  {progress.done} of {progress.total} complete
+                </span>
+              )}
+            </div>
+          );
+        })}
       {artifacts.length > 0 && (
         <section
           className="controller-deliverables"
@@ -128,9 +154,11 @@ export default function ControllerResults({
                   preload="metadata"
                   src={`/api/artifacts/${artifact.id}/file`}
                   aria-label={
-                    artifact.metadata?.capability === "audio.music"
-                      ? "Generated music"
-                      : "Generated speech"
+                    artifact.metadata?.operation === "podcast.adapt"
+                      ? "Generated podcast"
+                      : artifact.metadata?.capability === "audio.music"
+                        ? "Generated music"
+                        : "Generated speech"
                   }
                   tabIndex={active ? 0 : -1}
                 />
@@ -140,6 +168,16 @@ export default function ControllerResults({
                   {artifact.title ||
                     `${artifact.type.charAt(0).toUpperCase()}${artifact.type.slice(1)} ${index + 1}`}
                 </Link>
+                {artifact.type === "audio" &&
+                  artifact.metadata?.operation === "podcast.adapt" && (
+                    <a
+                      href={`/api/artifacts/${artifact.id}/file`}
+                      download="podcast.mp3"
+                      tabIndex={active ? 0 : -1}
+                    >
+                      Download MP3
+                    </a>
+                  )}
                 {studio && (
                   <Link
                     to={`/studio/materials/${studio.id}${studio.revision ? `?revision=${encodeURIComponent(studio.revision)}` : ""}`}

@@ -86,6 +86,8 @@ from app.nodes import router as nodes_router
 from app.notices import router as notice_router
 from app.operator_auth import refresh_operator_cookie, refuse_non_loopback_bind, require_operator_session
 from app.operator_auth import router as operator_auth_router
+from app.podcast_media import MAX_SOURCE
+from app.podcast_upload import router as podcast_router
 from app.private_access import valid_host, valid_origin
 from app.private_ui import router as private_ui_router
 from app.project_setup import router as project_setup_router
@@ -156,6 +158,7 @@ async def local_requests(request: Request, call_next):
         in {
             "/api/images/uploads",
             "/api/audio/uploads",
+            "/api/audio/podcast/uploads",
             "/api/video/uploads",
             "/api/audio/transcription/uploads",
             "/api/data/uploads",
@@ -167,6 +170,8 @@ async def local_requests(request: Request, call_next):
         if not length.isdigit():
             return JSONResponse({"detail": "A Content-Length is required for uploads"}, status_code=411)
         limit = MAX_MEDIA if request.url.path == "/api/video/uploads" else MAX_UPLOAD
+        if request.url.path == "/api/audio/podcast/uploads":
+            limit = MAX_SOURCE
         if int(length) > limit + 64 * 1024:
             return JSONResponse(
                 {"detail": f"Uploads must be at most {limit // 1024**2} MiB"}, status_code=413
@@ -524,6 +529,7 @@ app.include_router(connector_router)
 app.include_router(email_router)
 app.include_router(market_feed_router)
 app.include_router(audio_router)
+app.include_router(podcast_router)
 app.include_router(voice_level_router)
 app.include_router(audio_models_router)
 app.include_router(music_router)

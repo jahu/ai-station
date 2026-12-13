@@ -38,7 +38,7 @@ def checked_limit(maximum_mib: int) -> int:
     return maximum_mib
 
 
-def scope_prefix(run_id: str, maximum_mib: int) -> list[str]:
+def scope_prefix(run_id: str, maximum_mib: int, *, long_recording: bool = False) -> list[str]:
     name = scope_name(run_id)
     limit = checked_limit(maximum_mib)
     binary = shutil.which("systemd-run")
@@ -47,8 +47,12 @@ def scope_prefix(run_id: str, maximum_mib: int) -> list[str]:
     # --scope execs the child without changing its session/process group. The
     # existing ProcessManager remains responsible for ownership and absolute
     # deadlines. Existing profiles retain their one-hour fuse; only the fixed
-    # opt-in whole-recording candidate uses the four-hour maximum.
+    # whole-recording profiles use longer bounds for sustained inference.
     runtime_seconds = 14400 if limit == 18432 else 3600
+    if long_recording:
+        if limit != 18432:
+            raise ValueError("Long recordings require the whole-avatar memory scope")
+        runtime_seconds = 28800
     return [
         binary,
         "--user",
