@@ -28,6 +28,7 @@ from app.approvals import resolve_run_approval, run_public
 from app.artifact_purge import router as artifact_purge_router
 from app.audio import router as audio_router
 from app.audio_models import router as audio_models_router
+from app.avatar_conversation import router as avatar_conversation_router
 from app.avatar_models import router as avatar_models_router
 from app.avatars import router as avatar_router
 from app.browser import router as browser_router
@@ -102,6 +103,7 @@ from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
 from app.runs import create_run, create_task, request_cancel, run_dict
 from app.runtime_registry import router as runtime_router
 from app.runtime_setup_api import router as runtime_setup_router
+from app.setup_presets import router as preset_router
 from app.site_preview import router as site_preview_router
 from app.skills import router as skill_router
 from app.source_media import MAX_MEDIA
@@ -115,6 +117,7 @@ from app.timelines import router as timeline_router
 from app.transcription import router as transcription_router
 from app.video import router as video_router
 from app.video_models import router as video_models_router
+from app.video_swap import router as swap_router
 from app.voice_level import router as voice_level_router
 
 DB = Annotated[Session, Depends(session_scope, scope="function")]
@@ -536,6 +539,8 @@ app.include_router(music_router)
 app.include_router(music_models_router)
 app.include_router(effects_router)
 app.include_router(live_router)
+app.include_router(swap_router)
+app.include_router(avatar_conversation_router)
 app.include_router(timeline_router)
 app.include_router(waveform_router)
 app.include_router(transcription_router)
@@ -567,6 +572,7 @@ app.include_router(model_hub_router)
 app.include_router(hub_installations_router)
 app.include_router(model_router)
 app.include_router(model_setup_router)
+app.include_router(preset_router)
 app.include_router(bundle_setup_router)
 app.include_router(runtime_setup_router)
 app.include_router(document_router)

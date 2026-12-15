@@ -108,6 +108,19 @@ def request_parameters(session, root, raw):
     if not set(required).issubset(supplied):
         raise ValueError("Preserve the requested supplied Studio media references")
     references = reference_ids(session, owner_id=root.owner_id, entries=entries, aliases=args.references)
+    from app.studio_audio_production import voice_sample
+    from app.whole_avatars import FAST_PROFILE, PROFILE, Q4_PROFILE, QUALITY_PROFILE
+
+    voice = None
+    samples = {a for a in outcome.get("source_inputs", []) if entries.get(a, {}).get("type") == "audio"}
+    if samples and samples != {args.voice_reference}:
+        raise ValueError("Select the requested audio alias as voice_reference")
+    if args.voice_reference:
+        entry = entries.get(args.voice_reference)
+        if not entry or entry["type"] != "audio" or args.voice_reference not in samples:
+            raise ValueError("Choose the supplied voice sample from this film's requested audio inputs")
+        # catalog() already checked this owner's exact captured snapshot and grants.
+        voice = voice_sample(session, entry["snapshot"]["id"])
     presenter = None
     if args.presenter_reference:
         if entries.get(args.presenter_reference, {}).get("type") != "image":
@@ -116,12 +129,34 @@ def request_parameters(session, root, raw):
             session, owner_id=root.owner_id, entries=entries, aliases=[args.presenter_reference]
         )[0]
         presenter = {"image_artifact_id": image, "placement": args.presenter_placement or "auto"}
+        if args.presenter_quality:
+            presenter["generation_profile"] = {
+                "quality": QUALITY_PROFILE,
+                "q4": Q4_PROFILE,
+                "fast": FAST_PROFILE,
+                "standard": PROFILE,
+            }[args.presenter_quality]
+    inherited_voice = None
+    if not voice and source and root.parameters.get("mcp_capabilities") is None:
+        old = session.get(Run, captured_source["wrapper_id"])
+        if old.parameters.get("voice_sample") and chosen["options"]["audio"] in {"voice", "voice_music"}:
+            inherited_voice = {
+                "voice_sample": old.parameters["voice_sample"],
+                "voice_language": old.parameters.get("voice_language"),
+                "voice_engine": frozen_voice_engine(old.parameters),
+            }
     inherited_presenter = False
-    if presenter is None and source and source[2].parameters.get("presenter"):
+    if (
+        presenter is None
+        and source
+        and (source[2].parameters.get("presenter") or source[2].parameters.get("cutaways"))
+    ):
         old_wrapper = session.get(Run, captured_source["wrapper_id"])
         if old_wrapper.parameters.get("presenter"):
             presenter = old_wrapper.parameters["presenter"]
             inherited_presenter = True
+    if (voice or presenter) and chosen["options"]["audio"] not in {"voice", "voice_music"}:
+        raise ValueError("A speaking presenter or a voice sample requires narration")
     return {
         "controller_parent_id": root.id,
         "instruction": args.instruction,
@@ -130,16 +165,53 @@ def request_parameters(session, root, raw):
         "reference_artifact_ids": references,
         **({"source_material": captured_source} if captured_source else {}),
         **({"presenter": presenter} if presenter else {}),
+        **(
+            {"voice_sample": voice, "voice_language": args.voice_language, "voice_engine": args.speech_engine}
+            if voice
+            else {}
+        ),
+        **(inherited_voice or {}),
+        **({"studio_inherited_voice": True} if inherited_voice else {}),
         **({"studio_inherited_presenter": True} if inherited_presenter else {}),
         **chosen,
         "model": root.parameters["controller_request"]["model"],
         **(
-            {"timing_policy": "fit"}
+            {
+                "timing_policy": "speech"
+                if presenter
+                and presenter["placement"] == "cutaways"
+                and intent.duration_seconds is None
+                and not source
+                and not chosen["creative_project_id"]
+                else "fit"
+            }
             if root.parameters.get("controller_studio_timing_policy") == "fit"
             else {}
         ),
         "execution_deadline_at": root.parameters["execution_deadline_at"],
     }
+
+
+def frozen_voice_engine(params):
+    # Existing requests chose Chatterbox for either explicit language.
+    return params.get("voice_engine", "chatterbox" if params.get("voice_language") else "fish_s2_pro")
+
+
+def production_voice(session, params, revision):
+    from app.studio_audio_production import Voice, voice_sample
+    from app.studio_schema import Storyboard
+
+    sample = params.get("voice_sample")
+    if not sample:
+        return None
+    identity = sample["artifact_id"]
+    if voice_sample(session, identity, verify=True) != sample:
+        raise ValueError("The chosen voice sample changed during planning")
+    engine = frozen_voice_engine(params)
+    if engine == "chatterbox":
+        return Voice(engine=engine, language=params["voice_language"], reference_artifact_id=identity)
+    delivery = Storyboard.model_validate(revision.storyboard).narration_delivery
+    return Voice(engine=engine, reference_artifact_id=identity, **delivery.model_dump())
 
 
 def child_tasks(session, wrapper):
@@ -515,6 +587,11 @@ class AssistantStudioExecutor:
                     "options": params["options"],
                     "project_snapshot": params["project_snapshot"],
                     **(
+                        {"cutaways": True, "original_request": controller.parameters["content"][:10000]}
+                        if params.get("presenter", {}).get("placement") == "cutaways"
+                        else {}
+                    ),
+                    **(
                         {
                             "prior_visuals": [
                                 {"scene": v["scene"], "artifact_id": v["artifact_id"]} for v in visual_inputs
@@ -524,6 +601,7 @@ class AssistantStudioExecutor:
                             **(
                                 {"preserved_audio": audio_contract(source[1])}
                                 if not intent.refresh_audio
+                                and (not params.get("voice_sample") or params.get("studio_inherited_voice"))
                                 and intent.duration_seconds is None
                                 and intent.audio in {None, source[1].options["audio"]}
                                 else {}
@@ -572,11 +650,22 @@ class AssistantStudioExecutor:
                 from app.resources import defer_resource_run
 
                 readiness = studio_render.capabilities()
+                if (
+                    readiness.get("available")
+                    and params.get("presenter")
+                    and not params.get("studio_inherited_presenter")
+                ):
+                    from app import whole_avatars
+
+                    generation = params["presenter"].get("generation_profile", whole_avatars.PROFILE)
+                    selected = whole_avatars.select_profile(whole_avatars.capabilities(), generation)
+                    if selected.get("readiness") == "checking":
+                        readiness = selected
                 if not readiness.get("available") and readiness.get("readiness") == "checking":
                     started = run.metadata_json.get("studio_renderer_check_started_at")
                     if started and utcnow() - datetime.fromisoformat(started) > timedelta(minutes=2):
                         raise ValueError(
-                            "Studio renderer verification did not finish; inspect its readiness before continuing"
+                            "Studio runtime verification did not finish; inspect its readiness before continuing"
                         )
                     run.metadata_json = {
                         **run.metadata_json,
@@ -599,7 +688,9 @@ class AssistantStudioExecutor:
 
                     controller = session.get(Run, params["controller_parent_id"])
                     capabilities = controller.parameters.get("mcp_capabilities")
-                    reuse_candidate = not params.get("presenter") or params.get("studio_inherited_presenter")
+                    reuse_candidate = (
+                        not params.get("voice_sample") or params.get("studio_inherited_voice")
+                    ) and (not params.get("presenter") or params.get("studio_inherited_presenter"))
                     if capabilities is not None or reuse_candidate:
                         try:
                             _, old_revision, old_render = source_material(
@@ -614,7 +705,9 @@ class AssistantStudioExecutor:
                             raise StudioSourceUnavailable(str(exc)) from exc
                         if reuse_candidate and audio_contract(old_revision) == audio_contract(revision):
                             reuse_export = old_render.id
-                        elif old_render.parameters.get("presenter") and not params.get("presenter"):
+                        elif (
+                            old_render.parameters.get("presenter") or old_render.parameters.get("cutaways")
+                        ) and not params.get("presenter"):
                             raise ValueError(
                                 "The revised narration needs a new presenter take; choose its portrait before producing it"
                             )
@@ -637,6 +730,7 @@ class AssistantStudioExecutor:
                         revision_id=revision.id,
                         reuse_export_run_id=reuse_export,
                         presenter=None if reuse_export else run.parameters.get("presenter"),
+                        voice=None if reuse_export else production_voice(session, params, revision),
                         timing_policy=run.parameters.get("timing_policy"),
                     ),
                 )

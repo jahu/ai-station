@@ -1,6 +1,6 @@
 use_default_settings:
   engines:
-    keep_only: [yahoo, bing images, duckduckgo images]
+    keep_only: [yahoo, mwmbl, bing images, duckduckgo images]
 server:
   limiter: false
   image_proxy: false
@@ -14,6 +14,8 @@ outgoing:
 engines:
   # keep_only does not enable engines disabled in SearXNG's defaults.
   - name: yahoo
+    disabled: false
+  - name: mwmbl
     disabled: false
   - name: bing images
     disabled: false

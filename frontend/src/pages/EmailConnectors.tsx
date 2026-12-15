@@ -542,7 +542,7 @@ function MailCard({ row }: { row: EmailConnector }) {
                 name="subject"
                 required
                 maxLength={200}
-                defaultValue="AI Station connection test"
+                defaultValue="Localune connection test"
               />
             </label>
             <label>
@@ -553,7 +553,7 @@ function MailCard({ row }: { row: EmailConnector }) {
                 rows={4}
                 required
                 maxLength={16000}
-                defaultValue="This is a reviewed test message from AI Station."
+                defaultValue="This is a reviewed test message from Localune."
               />
             </label>
             <p className="muted">

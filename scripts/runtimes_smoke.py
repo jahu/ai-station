@@ -71,7 +71,7 @@ def main():
                     ).to_be_visible()
                     page.reload()
                     expect(page.get_by_text("Local compatible endpoint", exact=True)).to_be_visible()
-                    page.screenshot(path="/tmp/ai-station-runtimes.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-runtimes.png", full_page=True)
                     result = httpx.get(url + "/api/runtimes", trust_env=False).json()
                     assert result["latest_scan"]["status"] == "succeeded"
                     assert all(row["ownership"] == "external" for row in result["items"])
@@ -102,7 +102,7 @@ def main():
                             },
                         )
                         conversation.raise_for_status()
-                    page.goto(url + "/#/")
+                    page.goto(url + "/#/home")
                     expect(page.get_by_role("heading", name="Enabled agents · 1")).to_be_visible()
                     expect(page.get_by_role("heading", name="Upcoming schedules")).to_be_visible()
                     expect(
@@ -110,12 +110,12 @@ def main():
                     ).to_be_visible()
                     page.get_by_role("link", name="Dashboard acceptance conversation", exact=False).click()
                     expect(page).to_have_url(url + "/#/chat/" + conversation.json()["id"])
-                    page.goto(url + "/#/")
+                    page.goto(url + "/#/home")
                     expect(page.get_by_role("heading", name="Recent artifacts")).to_be_visible()
-                    page.screenshot(path="/tmp/ai-station-dashboard.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-dashboard.png", full_page=True)
                     page.set_viewport_size({"width": 390, "height": 844})
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                    page.screenshot(path="/tmp/ai-station-dashboard-mobile.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-dashboard-mobile.png", full_page=True)
                     page.goto(url + "/#/runs")
                     page.get_by_text("More filters", exact=True).click()
                     page.get_by_label("Capability", exact=True).fill("runtimes.observe")
@@ -129,7 +129,9 @@ def main():
                     page.get_by_role("button", name="Apply filters").click()
                     expect(page.get_by_role("heading", name="No runs in this view")).to_be_visible()
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                    page.screenshot(path="/tmp/ai-station-run-filters-mobile.png", full_page=True)
+                    page.screenshot(
+                        path=Path(temporary) / "ai-station-run-filters-mobile.png", full_page=True
+                    )
                     assert not errors, errors
                     browser.close()
             finally:

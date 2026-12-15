@@ -691,3 +691,19 @@ def test_reviewed_speech_agent_waits_for_fish_artifact_and_reports_its_actual_re
             assert notices[0].title == "Agent media ready"
         assert client.get("/api/agents/" + agent["id"]).json()["last_status"] == "succeeded"
         assert len(client.get("/api/artifacts", params={"run_id": output.id}).json()) == 1
+
+
+def test_long_single_take_is_only_available_to_fish_with_a_recording():
+    from app.audio_schema import SpeechRequest
+    from pydantic import ValidationError
+
+    ref = uuid4()
+    body = dict(text="x" * 1200, engine="fish_s2_pro", reference_artifact_id=ref)
+    assert len(SpeechRequest(**body).text) == 1200
+    for changes in (
+        dict(engine=None),
+        dict(reference_artifact_id=None, voice_source="model"),
+        dict(text="x" * 1201),
+    ):
+        with pytest.raises(ValidationError):
+            SpeechRequest(**{**body, **changes})

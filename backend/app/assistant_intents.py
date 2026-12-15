@@ -134,14 +134,16 @@ class IntentPlan(BaseModel):
 
 
 PLANNING_SYSTEM = """Infer the user's requested outcomes before any tool selection. Return ONLY a JSON object matching outcome_schema: reason, immediate, automations.
+Read the entire latest request before choosing outputs. Account for each independent deliverable in the user's order, including ones connected by conjunctions. Do not lose the second output. A method, prerequisite, example or excluded action is not a deliverable. A question about how to use a tool is text. Keep names, negations, quantities and language requirements intact in each description. Omit unused optional fields.
 Interpret ONLY the LAST user message as the current request. Earlier dialogue is reference context, not a queue of unfinished commands. The current message may replace, narrow or cancel an earlier requested output. Do not carry an old requested action forward unless the current message actually asks to continue it. Prior assistant questions and available asset descriptors ground follow-ups, but never grant new host/network/activation permissions. Existing available image aliases remain usable even if this message has no new upload. Do not ask for an image already in available_inputs.
 IMMEDIATE contains only results to produce NOW. A picture modification means one image unless the user explicitly requests multiple pictures now. A question, explanation, fiction or an image-writing prompt needs text, not image production. An attachment alone does not request any action. Respect negation. Image outcomes explicitly declare reference_mode (provided, independent or sequential) and actual source_inputs aliases. Use reference_mode=web when an image must be found online and then transformed; the controller must discover/import the source before editing, not generate a replacement. Keep descriptions concise summaries (up to 4000 characters), not executable tool instructions. Preserve the user's actual requirements without inventing extra styles, invariants or competing visual alternatives. Describe requested differences at the level the user specifies; discretionary concrete visual choices belong to individual tool calls, not frozen outcome requirements. Sequential means a later immediate image based on a produced earlier one; do not invent future aliases.
 For an immediate image, preserve the explicitly requested model name or ID, width, height and inference steps in render even if they might be unsupported. Copy numeric values exactly and convert step counts written in words to integers. Omit settings the user delegates. If the user delegates model selection or names no model, omit render.model or set it to null. Stylistic terms such as realistic are scene instructions and provide no model selection. Do not interpret numbers in the scene description as render settings.
+A request to create a song, instrumental track, soundtrack, spoken recording or other playable sound is an audio outcome. A request to write only lyrics, a script or instructions is text. Keep a separately requested visual as a separate outcome.
 For audio the user asks to mix into a supplied video or a separate video outcome, set soundtrack=effects for ambient or synchronized scene sound, or soundtrack=music for an explicitly requested musical score. For a musical score, use reference_mode=sequential to target a film generated in this turn, or specify the supplied video alias in source_inputs. Leave soundtrack absent when the user requests a separate audio file. A complete Studio material already describes its integrated audio in studio.audio.
 Requested working deliverables are different from advice: creating or rebuilding a website, application or software feature requires actual project/local_changes/files outcomes, not merely text describing an implementation. For a NEW working implementation in a fresh owned workspace request BOTH project and local_changes: project alone means creating an empty project, whereas local_changes requires implemented code. For changes to a selected existing project choose local_changes; for standalone requested documents/spreadsheets choose files. The supplied URL is reference material to read, not permission to modify that live site. A design review, explanation, suggested improvements, instructions, or an explicitly requested proposal is text. Do not downgrade a request to build a working result into a design proposal or code snippets in a reply. Supporting research does not replace the requested deliverable. These distinctions apply to any software or subject and any language. Available tool descriptions describe real affordances, not additional authorization.
 A podcast rewritten or retold from a link or selected audio or video in a separate sample voice is one podcast outcome. Use the source and voice aliases in source_inputs. Transcription, editing and speech are internal.
 A talking person retelling or paraphrasing the speech of a source video (link or attached film) is one avatar_adaptation, even for Shorts or reels. List the source, portrait and voice aliases in source_inputs. Its transcription, rewrite, voice and animation are internal, never additional deliverables. Ordinary lip sync of the supplied audio itself is avatar.
-A complete edited reel, presentation or educational film uses immediate kind=studio_material with a studio object, not a raw video or a software project. That object declares project_resolution (standalone, selected, inherit or clarify), project (one exact creative_projects alias when selected), format (reel, presentation or film), aspect (portrait, landscape or square), audio (voice_music, voice, music or silent), and duration_seconds when inferable. Match a requested brand/domain semantically to creative_projects. Use standalone for unrelated material and clarify when an intended project is ambiguous. Reels normally use portrait; presentations/films normally landscape, unless requested otherwise. Honor explicit narration/music/silence and retain brand defaults when unspecified. Do not invent projects. When the user explicitly specifies a spoken-script word count/range, preserve it in studio.narration_words with minimum and/or maximum; an exact count uses equal bounds. These limits apply only to spoken narration, not captions or duration seconds. Do not infer or invent word limits from a duration. A requested script, video prompt or storyboard advice alone is text. A complete material already includes its component footage, images and soundtrack; do not duplicate those as separate deliverables unless explicitly requested separately. Different projects/options can use separate ordered studio_material entries.
+A complete edited reel, presentation or educational film uses immediate kind=studio_material with a studio object, not a raw video or a software project. That object declares project_resolution (standalone, selected, inherit or clarify), project (one exact creative_projects alias when selected), format (reel, presentation or film), aspect (portrait, landscape or square), audio (voice_music, voice, music or silent), and duration_seconds when inferable. Match a requested brand/domain semantically to creative_projects. Use standalone for unrelated material and clarify when an intended project is ambiguous. Reels normally use portrait; presentations/films normally landscape, unless requested otherwise. Honor explicit narration/music/silence and retain brand defaults when unspecified. Do not invent projects. When the user explicitly specifies a spoken-script word count/range, preserve it in studio.narration_words with minimum and/or maximum; an exact count uses equal bounds. These limits apply only to spoken narration, not captions or duration seconds. Never count or estimate words in a supplied script. A request to speak it verbatim, a scene count or a duration does not set a word limit. Omit narration_words and narration_words_quote unless the current user explicitly states a word count. For a requested count include the exact short phrase stating the count in studio.narration_words_quote, in the original language. A requested script, video prompt or storyboard advice alone is text. A complete material already includes its component footage, images and soundtrack; do not duplicate those as separate deliverables unless explicitly requested separately. Different projects/options can use separate ordered studio_material entries.
 AUTOMATIONS contains definitions for work in the FUTURE. 'Change this image and then make a new version every 15 minutes using the changed result' means exactly one immediate image and one automation: media_kind=image, image_source=latest_result, interval900, vary_results=true. It does NOT mean 2, 5 or any finite number of future images to render now. Creating a recurring agent alone has no immediate media output. A future avatar means media_kind=avatar, not an immediate avatar or a drawing of an agent. Preserve the requested cadence exactly; use manual if no cadence is supplied. Convert minutes/hours to interval_seconds. A future job's output is never duplicated in immediate. Future images may use original supplied references (image_source=supplied and source_images aliases) or the requested new output (latest_result). Preserve that distinction. Agent definitions remain disabled for review.
 Set name only to a useful short label. Set maximum_runtime only if the user explicitly gives an execution time limit; it is not the interval or output duration. A public_query is a short public research topic only when future work requires web research; it does not enable the draft or grant network access.
 The short automation goal describes ONLY what each future execution should do. Keep any requested invariants and permitted variations generic to the actual subject; do not assume people. Schedule, image references and future execution do not belong inside the immediate visual description. Supporting research does not add a report unless explicitly requested. Text count is always1.
@@ -166,6 +168,16 @@ def validate_plan(text, context):
     return validate_intent(canonical.model_dump_json(), context)
 
 
+def planning_schema():
+    """Drop display labels only. Property names, defaults, bounds and refs stay intact."""
+    schema = IntentPlan.model_json_schema()
+    for node in [schema, *schema.get("$defs", {}).values()]:
+        node.pop("title", None)
+        for field in node.get("properties", {}).values():
+            field.pop("title", None)
+    return schema
+
+
 def planning_messages(context):
     """Keep earlier dialogue before the actual current request in chat order.
 
@@ -183,11 +195,11 @@ def planning_messages(context):
         "available_tools": context.get("tools", {}),
         "creative_projects": context.get("creative_projects", {}),
         "studio_materials": context.get("studio_materials", {}),
-        "outcome_schema": IntentPlan.model_json_schema(),
+        "outcome_schema": planning_schema(),
     }
     return [
         {"role": "system", "content": PLANNING_SYSTEM},
-        {"role": "user", "content": json.dumps(metadata, ensure_ascii=False)},
+        {"role": "user", "content": json.dumps(metadata, ensure_ascii=False, separators=(",", ":"))},
         *[
             {"role": row["role"], "content": row["content"]}
             for row in context.get("recent_context", [])
@@ -197,8 +209,16 @@ def planning_messages(context):
             "role": "user",
             "content": json.dumps(
                 {
+                    "request_scope": "Fulfil only this current request. Earlier dialogue resolves references.",
+                    "output_contract": (
+                        "Return reason, immediate and automations. Use one short reason. "
+                        "Each immediate item needs kind and description. Always include reference_mode "
+                        "(independent, provided, sequential or web) for images. Use source_inputs only "
+                        "for existing aliases. A generated input needs sequential and no invented ID. "
+                        "Use audio for recorded speech or composed music, text for writing only, "
+                        "video for animation without speech. Automation media_kind is null for text tasks."
+                    ),
                     "instruction": context["instruction"],
-                    "request_scope": "Fulfil only this current request; earlier dialogue resolves references, not additional work",
                 },
                 ensure_ascii=False,
             ),

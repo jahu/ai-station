@@ -529,7 +529,7 @@ function EndpointEditor({
               <p>
                 {draft.profile.placement === "reserved"
                   ? "Selected devices are set aside for this endpoint."
-                  : "Leave all devices unselected to let AI Station choose a compatible group."}
+                  : "Leave all devices unselected to let Localune choose a compatible group."}
               </p>
               {hardware.data?.gpus.map((gpu) => (
                 <label key={gpu.uuid} className="inference-check">

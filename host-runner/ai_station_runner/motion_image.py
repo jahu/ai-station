@@ -15,6 +15,7 @@ FILES = (
     "motion_container.py",
     "motion_contract.py",
     "motion_document.py",
+    "motion_illustrations.py",
     "motion_qc.mjs",
     "media_inputs.py",
 )

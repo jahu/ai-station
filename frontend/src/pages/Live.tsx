@@ -218,7 +218,9 @@ export default function Live() {
               <Square size={16} />
               Stop session
             </Button>
-          ) : undefined
+          ) : (
+            <Link to="/video-swap">Swap a recorded video →</Link>
+          )
         }
       >
         A different face. A different voice. Still you, in real time.
@@ -244,7 +246,7 @@ export default function Live() {
             Camera and microphone need a secure connection.{" "}
             {capabilities.data?.secure_origin ? (
               <a href={`${capabilities.data.secure_origin}/#/live`}>
-                Open AI Station over private HTTPS
+                Open Localune over private HTTPS
               </a>
             ) : (
               "Open this station over HTTPS, or use localhost on the station itself."

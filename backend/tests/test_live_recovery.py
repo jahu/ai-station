@@ -10,7 +10,7 @@ from app.runner_client import RunnerError, RunnerUnavailable
 from app.runs import create_run, create_task, request_cancel, transition
 
 
-def dispatched(session):
+def dispatched(session, executor="live_identity"):
     task = create_task(
         session, title="Live qualification", prompt="Local capture", capability="live.identity"
     )
@@ -19,7 +19,7 @@ def dispatched(session):
         task,
         run_type="live",
         capability="live.identity",
-        executor_type="live_identity",
+        executor_type=executor,
         permissions=["filesystem_read", "workspace_write"],
     )
     run.worker_id = "old-worker"
@@ -34,8 +34,9 @@ def dispatched(session):
 
 
 @pytest.mark.parametrize("reachable", [True, False])
-def test_lost_dispatch_is_fenced_before_gpu_release(session, reachable):
-    run = dispatched(session)
+@pytest.mark.parametrize(("executor", "endpoint"), [("live_identity", "live"), ("video_swap", "video-swap")])
+def test_lost_dispatch_is_fenced_before_gpu_release(session, reachable, executor, endpoint):
+    run = dispatched(session, executor)
 
     class Native:
         fenced = False
@@ -44,11 +45,11 @@ def test_lost_dispatch_is_fenced_before_gpu_release(session, reachable):
             raise RunnerError(404, "not found")
 
         def request(self, method, path):
-            assert method == "POST" and path == f"/v1/live/{run.id}/cancel"
+            assert method == "POST" and path == f"/v1/{endpoint}/{run.id}/cancel"
             if not reachable:
                 raise RunnerUnavailable("offline")
             self.fenced = True
-            return {"run_id": run.id, "executor": "live_identity", "alive": False, "status": "canceled"}
+            return {"run_id": run.id, "executor": executor, "alive": False, "status": "canceled"}
 
     native = Native()
     assert recover_stale(session, native) == [run.id]

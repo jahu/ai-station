@@ -305,25 +305,29 @@ def vision_projector(session, model, companions=None):
     return matches[0] if len(matches) == 1 else None
 
 
-@router.get("")
-def catalog(session: DB):
+def catalog_models(session):
     from app.gguf_bindings import size_of
 
     companions = vision_companions(session)
+    return [
+        {
+            "id": selections.selection_id(row, definition),
+            "file_id": row.id,
+            "definition_id": definition.id if definition else None,
+            "name": definition.name if definition else label_of(row),
+            "size_bytes": size_of(session, row, selections.definition_id(definition)),
+            "model_key": "llamacpp:" + selections.selection_id(row, definition),
+            "vision_available": vision_projector(session, row, companions) is not None,
+        }
+        for row, definition in selections.choices(session)
+        if loadable_model(row)
+    ]
+
+
+@router.get("")
+def catalog(session: DB):
     return {
-        "models": [
-            {
-                "id": selections.selection_id(row, definition),
-                "file_id": row.id,
-                "definition_id": definition.id if definition else None,
-                "name": definition.name if definition else label_of(row),
-                "size_bytes": size_of(session, row, selections.definition_id(definition)),
-                "model_key": "llamacpp:" + selections.selection_id(row, definition),
-                "vision_available": vision_projector(session, row, companions) is not None,
-            }
-            for row, definition in selections.choices(session)
-            if loadable_model(row)
-        ],
+        "models": catalog_models(session),
         "instances": [runtime_dict(row) for row in instances(session)],
     }
 
@@ -1281,6 +1285,12 @@ def prepare_consumer(session, run):
     file_id = row.id
     definition_id = selections.definition_id(definition)
     matching = [i for i in instances(session) if selections.matches(i.metadata_json, row, definition)]
+    if run.executor_type == "chat":
+        # A warm chat needs only the live candidates. Preserve the full
+        # history when resolving a cold preset or an in-flight transition.
+        ready = [i for i in matching if i.status in {"ready", "queued", "loading"}]
+        if ready:
+            matching = ready
     try:
         matching.sort(
             key=lambda item: (runtime_load_facts(session, item)["created_at"], item.id), reverse=True

@@ -32,6 +32,13 @@ class StudioIntent(Fields):
     aspect: Literal["portrait", "landscape", "square"] | None = None
     audio: Literal["voice_music", "voice", "music", "silent"] | None = None
     duration_seconds: int | None = Field(default=None, ge=5, le=600, strict=True)
+    narration_words_quote: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=256,
+        exclude_if=lambda v: v is None,
+        description="Exact short quote requesting a word count, only if the user specified one.",
+    )
     narration_words: NarrationWords | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="after")
@@ -57,15 +64,31 @@ class StudioCall(Fields):
     references: list[Alias] = Field(default_factory=list, max_length=12)
     outcome_index: int | None = Field(default=None, ge=0, le=7, strict=True)
     presenter_reference: Alias | None = Field(default=None, exclude_if=lambda value: value is None)
-    presenter_placement: Literal["auto", "right", "bottom"] | None = Field(
+    voice_reference: Alias | None = Field(default=None, exclude_if=lambda value: value is None)
+    voice_language: Literal["en", "pl"] | None = Field(default=None, exclude_if=lambda value: value is None)
+    voice_engine: Literal["fish_s2_pro", "chatterbox"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
+    presenter_quality: Literal["quality", "q4", "standard", "fast"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    presenter_placement: Literal["auto", "right", "bottom", "cutaways"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+    @property
+    def speech_engine(self):
+        return self.voice_engine or ("chatterbox" if self.voice_language == "pl" else "fish_s2_pro")
 
     @model_validator(mode="after")
     def distinct(self):
         if len(set(self.references)) != len(self.references):
             raise ValueError("Choose each supplied media reference once")
-        if self.presenter_placement and not self.presenter_reference:
+        if (self.voice_language or self.voice_engine) and not self.voice_reference:
+            raise ValueError("Select the voice sample before its speech settings")
+        if self.voice_engine == "chatterbox" and not self.voice_language:
+            raise ValueError("Choose the language for Chatterbox")
+        if (self.presenter_placement or self.presenter_quality) and not self.presenter_reference:
             raise ValueError("Choose the supplied presenter image before its placement")
         return self
 

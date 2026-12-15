@@ -36,7 +36,7 @@ const scope: ResultEmailScope = {
   recipients: ["one@example.com"],
   mode: "review",
   content: "report",
-  subject_prefix: "AI Station",
+  subject_prefix: "Localune",
 };
 afterEach(() => {
   cleanup();
@@ -77,7 +77,7 @@ it("keeps mail optional and lazy, then defaults to review with one saved recipie
   const fetch = fetchAccounts();
   mount(<Settings />);
   expect(fetch).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText("Email delivery · AI Station only"));
+  fireEvent.click(screen.getByText("Email delivery · Localune only"));
   await screen.findByRole("option", { name: "Personal email" });
   fireEvent.change(screen.getByLabelText("Deliver results to"), {
     target: { value: "mail" },
@@ -104,7 +104,7 @@ it("keeps mail optional and lazy, then defaults to review with one saved recipie
 it("uses a metadata summary for code and media with report text unavailable", async () => {
   fetchAccounts();
   mount(<Settings summaryOnly />);
-  fireEvent.click(screen.getByText("Email delivery · AI Station only"));
+  fireEvent.click(screen.getByText("Email delivery · Localune only"));
   await screen.findByRole("option", { name: "Personal email" });
   fireEvent.change(screen.getByLabelText("Deliver results to"), {
     target: { value: "mail" },

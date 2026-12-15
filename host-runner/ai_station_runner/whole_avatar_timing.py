@@ -44,6 +44,18 @@ class WholeAvatarTiming:
         return self.target_frames - (self.base_frames * 2 - 1)
 
 
+class DirectTiming(WholeAvatarTiming):
+    """One native frame per 40 ms, with no interpolation or endpoint hold."""
+
+    @property
+    def base_frames(self):
+        return self.target_frames
+
+    @property
+    def endpoint_frames(self):
+        return 0
+
+
 def portrait_canvas(width, height, *, max_side):
     """Return a canvas bounded by the explicitly frozen resolution profile.
 

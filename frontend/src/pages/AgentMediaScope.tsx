@@ -150,7 +150,7 @@ export default function AgentMediaScopeEditor({
                 !speech.data.engines?.fish_s2_pro?.voice_sources?.includes(
                   "model",
                 )
-                  ? "Update AI Station or choose a voice recording."
+                  ? "Update Localune or choose a voice recording."
                   : (speech.data?.engines?.fish_s2_pro?.reason ??
                     "Checking expressive speech setup…"),
             }

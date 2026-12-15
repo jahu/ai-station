@@ -210,10 +210,28 @@ def capabilities(identity=None):
 
 
 def start_whole_avatar(manager, body):
-    from ai_station_runner.sonic_contract import QUALITY_PROFILE
+    from ai_station_runner.sonic_contract import FLASH_PROFILE, WAN_PROFILES
     from ai_station_runner.sonic_jobs import _start_owned
 
-    if body.recipe["id"] == QUALITY_PROFILE:
+    if body.recipe["id"] == FLASH_PROFILE:
+        from ai_station_runner.flashhead_environment import installation as flash_installation
+
+        try:
+            root, _, _ = flash_installation(
+                manager.data_dir, get_settings().avatar_flashhead_root, body.recipe
+            )
+        except (OSError, ValueError) as exc:
+            raise HTTPException(409, "The FlashHead Lite setup changed") from exc
+        return _start_owned(
+            manager,
+            body,
+            python=root / "env/bin/python",
+            runtime=root,
+            models=root / "models",
+            hardware=collect(manager.data_dir),
+            verify_installation=False,
+        )
+    if body.recipe["id"] in WAN_PROFILES:
         from ai_station_runner.wan_avatar_environment import installation as wan_installation
 
         try:

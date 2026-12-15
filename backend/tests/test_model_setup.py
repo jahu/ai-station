@@ -534,13 +534,19 @@ def test_catalog_exposes_distinct_larger_quantizations_without_network_or_new_ru
         assert (
             len(entries)
             == len([item for item in CANDIDATES if "darwin" not in (item.runtime_profile or "")])
-            == 9
+            == 11
         )
         assert {row["id"] for row in entries if row["starter"]} == {"huihui-qwen3-4b-2507-q4km-cpu"}
         for row in entries:
             if row["starter"] or row["id"] in STARTER_CANDIDATE_IDS:
                 continue
-            if row["id"].startswith("rvn-"):
+            if row["id"] == "gemma4-12b-it-q4km":
+                assert row["architecture"] == "gemma4" and row["kv_heads"] == 1
+                assert row["attention_layers"] == 8 and row["state_reserve_mib"] == 512
+            elif row["id"] == "qwen35-9b-q6k":
+                assert row["architecture"] == "qwen35" and row["quantization"] == "Q6_K"
+                assert row["file"]["size_bytes"] == 7458301152
+            elif row["id"].startswith("rvn-"):
                 assert "27B" in row["name"] and row["trained_context"] == 262144
             else:
                 assert "mlabonne" in row["name"] and row["trained_context"] == 40960

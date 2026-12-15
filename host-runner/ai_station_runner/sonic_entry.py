@@ -13,8 +13,12 @@ from pathlib import Path
 
 from ai_station_runner.sonic_contract import (
     FAST_PROFILE,
-    QUALITY_PROFILE,
+    FLASH_PROFILE,
+    FLASH_RAM_MIB,
+    Q4_PROFILE,
+    Q4_RAM_MIB,
     STEPS,
+    WAN_PROFILES,
     checked_media,
     checked_request,
     digest,
@@ -24,12 +28,14 @@ from ai_station_runner.sonic_contract import (
 from ai_station_runner.whole_avatar_timing import WholeAvatarTiming
 
 
-def qualification_scope(run_id):
+def qualification_scope(run_id, profile=None):
     from ai_station_runner.memory_scope import require_scope
 
     if os.environ.get("AI_STATION_REAL_GPU_TESTS") != "1":
         raise ValueError("Whole-recording qualification requires an explicit real-GPU opt-in")
-    return require_scope(run_id, 18432)
+    return require_scope(
+        run_id, FLASH_RAM_MIB if profile == FLASH_PROFILE else Q4_RAM_MIB if profile == Q4_PROFILE else 18432
+    )
 
 
 def deny_network(*args, **kwargs):
@@ -88,15 +94,26 @@ def run(options):
     if options.request.stat().st_size > 65536:
         raise ValueError("Oversized internal avatar request")
     request = checked_request(json.loads(options.request.read_text()))
-    qualification_scope(request["run_id"])
+    qualification_scope(request["run_id"], request["recipe"]["id"])
     root, runtime, models = (
         options.data_root.resolve(),
         options.runtime_dir.resolve(),
         options.model_dir.resolve(),
     )
     profile = request["recipe"]["id"]
-    quality = profile == QUALITY_PROFILE
-    if quality:
+    quality = profile in WAN_PROFILES
+    flash = profile == FLASH_PROFILE
+    if flash:
+        from ai_station_runner.flashhead_environment import installation as flash_installation
+
+        install, detector, _ = flash_installation(root, runtime, request["recipe"], verify=True)
+        if Path(sys.prefix).resolve() != install / "env" or models != install / "models":
+            raise ValueError("Use the configured FlashHead environment")
+        remaining = request["deadline_at"] - time.time()
+        if remaining <= 0:
+            raise TimeoutError("The avatar execution deadline expired")
+        signal.setitimer(signal.ITIMER_REAL, min(3600, remaining))
+    elif quality:
         from ai_station_runner.wan_avatar_environment import installation
 
         selected, weights = installation(root, request["recipe"], verify=True)
@@ -124,7 +141,11 @@ def run(options):
         if remaining <= 0:
             raise TimeoutError("The avatar execution deadline expired")
         signal.setitimer(signal.ITIMER_REAL, min(14400, remaining))
-    if not quality and installation_observation(runtime, models) != request["recipe"]["observation"]:
+    if (
+        not quality
+        and not flash
+        and installation_observation(runtime, models) != request["recipe"]["observation"]
+    ):
         raise ValueError("Sonic implementation or model observation changed")
     observed = inspect_inputs(root, request["portrait"], request["audio"], profile=profile)
     if observed != request["observed_input"]:
@@ -152,7 +173,15 @@ def run(options):
     from ai_station_runner.sonic_progress import Progress
 
     silent, partial = work / "silent.mp4", work / "complete.mp4"
-    if quality:
+    if flash:
+        # The verified SDK opens its pinned inference YAML relative to the SDK root.
+        os.chdir(runtime / "sdk")
+        sys.path.insert(0, str(runtime / "sdk"))
+        from ai_station_runner.flashhead_movie import render as render_flashhead
+
+        progress = Progress(work, run_id, request["recipe"], observed["base_frames"])
+        render_flashhead(detector, models, work, portrait, audio, request, progress)
+    elif quality:
         from ai_station_runner.wan_avatar_movie import render
 
         progress = Progress(work, run_id, request["recipe"], observed["base_frames"])
@@ -232,7 +261,9 @@ def run(options):
     verify_movie(partial, observed, fps=16 if quality else 25)
     checked_media(root, request["portrait"])
     checked_media(root, request["audio"])
-    if quality:
+    if flash:
+        flash_installation(root, runtime, request["recipe"], verify=True)
+    elif quality:
         installation(root, request["recipe"], verify=True)
     elif installation_observation(runtime, models) != request["recipe"]["observation"]:
         raise ValueError("Sonic implementation or model observation changed during generation")
@@ -242,7 +273,7 @@ def run(options):
         "version": request["version"],
         "verified": True,
         "run_id": run_id,
-        "backend": "wan_s2v" if quality else "sonic",
+        "backend": "flashhead_lite" if flash else "wan_s2v" if quality else "sonic",
         "recipe": request["recipe"],
         "observed_input": observed,
         "input_sha256": {key: request[key]["sha256"] for key in ("portrait", "audio")},

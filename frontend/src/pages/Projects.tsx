@@ -261,7 +261,7 @@ function ProjectForm({
             maxLength={200}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="AI Station"
+            placeholder="Localune"
           />
         </label>
         {!project && (
@@ -682,7 +682,7 @@ export function NewProject() {
           <ol>
             <li>
               <strong>Name your project</strong>
-              <span>AI Station sets up its home on this machine.</span>
+              <span>Localune sets up its home on this machine.</span>
             </li>
             <li>
               <strong>Choose your agent</strong>

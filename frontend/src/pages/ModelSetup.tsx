@@ -34,6 +34,7 @@ import AvatarSetupPanel from "./AvatarSetupPanel";
 import EffectsSetupPanel from "./EffectsSetupPanel";
 import FishSetupPanel from "./FishSetupPanel";
 import ModelManagement from "./ModelManagement";
+import HardwarePreset from "./HardwarePreset";
 import "./ModelSetup.css";
 
 type Entry = {
@@ -532,11 +533,15 @@ export default function ModelSetup() {
           </p>
           <p className="setup-small muted">
             {storage
-              ? `${size(storage.free_bytes)} free in AI Station storage`
+              ? `${size(storage.free_bytes)} free in Localune storage`
               : "Available storage will be checked before downloading."}
           </p>
         </div>
       </div>
+      {catalog.data?.can_prepare &&
+        catalog.data.engine_profile === "llamacpp-cuda-linux-amd64-v1" && (
+          <HardwarePreset />
+        )}
       <ErrorNotice
         error={
           catalog.error ??
@@ -776,7 +781,7 @@ export default function ModelSetup() {
                       <>
                         {insufficientStorage && (
                           <p className="notice" role="alert">
-                            More free AI Station storage is needed for this
+                            More free Localune storage is needed for this
                             download and its safety headroom. Existing files are
                             kept.
                           </p>

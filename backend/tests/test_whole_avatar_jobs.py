@@ -24,7 +24,7 @@ from test_whole_avatars import sources as sources
 
 def fake_movie(path, body, root):
     observed = body["observed_input"]
-    wan = body["recipe"]["id"] == "wan_s2v_quality_v1"
+    wan = body["recipe"]["id"] in {"wan_s2v_quality_v1", "wan_s2v_q4_k_v1"}
     fps = 16 if wan else 25
     path.parent.mkdir(parents=True, exist_ok=True)
     with av.open(str(path), "w") as movie:
@@ -56,7 +56,11 @@ def fake_movie(path, body, root):
         "version": 2 if "checkpoint" in body else 1,
         "verified": True,
         "run_id": body["run_id"],
-        "backend": "wan_s2v" if wan else "sonic",
+        "backend": "flashhead_lite"
+        if body["recipe"]["id"] == "flashhead_lite_v1"
+        else "wan_s2v"
+        if wan
+        else "sonic",
         "recipe": body["recipe"],
         "observed_input": observed,
         "input_sha256": {key: body[key]["sha256"] for key in ("portrait", "audio")},
@@ -382,27 +386,45 @@ def test_fast_profile_preserves_bound_recipe_through_voice_handoff(bridge, monke
             assert run.status == "succeeded"
 
 
-@pytest.mark.parametrize("scenario", ["complete", "cancel", "resume", "replaced"])
-def test_quality_requires_its_frozen_engine_and_preserves_every_speech_sample(bridge, monkeypatch, scenario):
+@pytest.mark.parametrize("mode", ["quality", "q4", "flashhead"])
+@pytest.mark.parametrize("scenario", ["complete", "speech", "cancel", "resume", "replaced"])
+def test_profile_requires_its_frozen_engine_and_preserves_every_speech_sample(
+    bridge, monkeypatch, scenario, mode
+):
     from ai_station_runner.sonic_entry import verify_movie
-    from app.whole_avatars import QUALITY_PROFILE
+    from app.whole_avatars import Q4_PROFILE, Q4_RAM_MIB, QUALITY_PROFILE
+
+    flash = mode == "flashhead"
+    generation = "flashhead_lite_v1" if flash else Q4_PROFILE if mode == "q4" else QUALITY_PROFILE
+    fps = 25 if flash else 16
 
     identifiers, state = bridge
-    recipe = {"id": QUALITY_PROFILE, "observation": "c" * 64, "environment_id": "d" * 64}
+    recipe = {"id": generation, "observation": "c" * 64, "environment_id": "d" * 64}
     quality = {
         **PROFILE,
         "backend": "wan_s2v",
         "recipe": recipe,
         "configuration_source": "managed",
         "fps": 16,
+        "ram_mib": Q4_RAM_MIB if mode == "q4" else 18432,
         "eligible_gpu_indices": [11],
     }
-    monkeypatch.setitem(PROFILE, "quality", quality)
+    if flash:
+        quality.update(
+            backend="flashhead_lite",
+            configuration_source="configured",
+            max_side=512,
+            max_pixels=512**2,
+            fps=25,
+            ram_mib=11264,
+        )
+    monkeypatch.setitem(PROFILE, mode, quality)
     monkeypatch.setitem(PROFILE, "available", False)
     with TestClient(app) as client:
-        response = client.post(
-            "/api/media/jobs/avatar", json=body(identifiers, generation_profile=QUALITY_PROFILE)
-        )
+        request = body(identifiers, generation_profile=generation)
+        if scenario == "speech":
+            request["speech_text"] = "Dzień dobry."
+        response = client.post("/api/media/jobs/avatar", json=request)
         assert response.status_code == 202, response.text
         job = response.json()
         endpoint = "/api/media/jobs/" + job["task_id"]
@@ -415,7 +437,12 @@ def test_quality_requires_its_frozen_engine_and_preserves_every_speech_sample(br
         assert len(state["whole"]) == 1, final
         native = state["whole"][0]
         assert native["gpus"] == [11] and native["recipe"] == recipe
-        assert native["observed_input"]["target_frames"] == 11
+        expected = fps if scenario == "speech" else 18 if flash else 11
+        assert len(state["speech"]) == int(scenario == "speech")
+        assert native["observed_input"]["target_frames"] == expected
+        if flash:
+            assert native["observed_input"]["height"] == native["observed_input"]["width"] == 512
+            assert native["observed_input"]["base_frames"] == expected
         if scenario == "cancel":
             assert final["status"] == "canceled" and not final["final_artifact_id"]
             return
@@ -435,8 +462,8 @@ def test_quality_requires_its_frozen_engine_and_preserves_every_speech_sample(br
             assert state["whole"][1]["recipe"] == recipe
             final = client.get(endpoint).json()
         assert final["status"] == "succeeded", final
-        assert final["result_geometry"]["fps"] == 16
+        assert final["result_geometry"]["fps"] == fps
         with session_factory()() as db:
             row = db.get(Artifact, final["final_artifact_id"])
-            assert row.metadata_json["fps"] == 16
-            verify_movie(get_settings().data_dir / row.relative_path, native["observed_input"], fps=16)
+            assert row.metadata_json["fps"] == fps
+            verify_movie(get_settings().data_dir / row.relative_path, native["observed_input"], fps=fps)

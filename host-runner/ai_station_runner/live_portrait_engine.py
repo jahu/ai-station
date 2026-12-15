@@ -101,8 +101,10 @@ class PortraitEngine(FaceEngine):
             raise FaceTrackingError("Invalid portrait motion; output paused")
         return info
 
-    def set_reference(self, image):
-        tensor = self._tensor(self._crop(image, driving=False))
+    def set_reference(self, image, *, framed=False):
+        # The Talk renderer has already checked and framed a single face.
+        pixels = self.cv.resize(image, (256, 256)) if framed else self._crop(image, driving=False)
+        tensor = self._tensor(pixels)
         with self.torch.inference_mode(), self.torch.autocast("cuda", dtype=self.torch.float16):
             motion = self._motion(tensor)
             self.features = self.networks["appearance_feature_extractor"](tensor).float()

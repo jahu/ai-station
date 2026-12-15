@@ -19,14 +19,23 @@ from ai_station_runner.whole_avatar_timing import WholeAvatarTiming, portrait_ca
 PROFILE = "sonic_whole_768_v1"
 FAST_PROFILE = "sonic_fast_768_v1"
 QUALITY_PROFILE = "wan_s2v_quality_v1"
-STEPS = {PROFILE: 25, FAST_PROFILE: 12, QUALITY_PROFILE: 20}
+Q4_PROFILE = "wan_s2v_q4_k_v1"
+FLASH_PROFILE = "flashhead_lite_v1"
+FLASH_RAM_MIB = 11264
+WAN_PROFILES = (QUALITY_PROFILE, Q4_PROFILE)
+STEPS = {PROFILE: 25, FAST_PROFILE: 12, QUALITY_PROFILE: 20, Q4_PROFILE: 20, FLASH_PROFILE: 4}
+Q4_RAM_MIB = 11264
 
 
 def timing_for(profile, samples, rate):
-    if profile == QUALITY_PROFILE:
+    if profile in WAN_PROFILES:
         from ai_station_runner.wan_avatar_decode import WanTiming
 
         return WanTiming(samples, rate)
+    if profile == FLASH_PROFILE:
+        from ai_station_runner.whole_avatar_timing import DirectTiming
+
+        return DirectTiming(samples, rate)
     return WholeAvatarTiming(samples, rate)
 
 
@@ -142,7 +151,9 @@ def checked_recipe(value):
         or re.fullmatch("[0-9a-f]{64}", value["observation"]) is None
     ):
         raise ValueError("Choose the frozen whole-recording avatar profile")
-    if value["id"] == QUALITY_PROFILE and "environment_id" not in value:
+    if value["id"] == FLASH_PROFILE and "environment_id" not in value:
+        raise ValueError("FlashHead requires a configured environment")
+    if value["id"] in WAN_PROFILES and "environment_id" not in value:
         raise ValueError("Wan requires a prepared video environment")
     if "environment_id" in value and (
         type(value["environment_id"]) is not str
@@ -196,7 +207,10 @@ def checked_request(value, *, check_deadline=True):
         raise ValueError("Invalid frozen avatar seed")
     if type(value["device_count"]) is not int or value["device_count"] not in {1, 2}:
         raise ValueError("Choose one or two explicitly allocated GPUs")
-    quality = value["recipe"]["id"] == QUALITY_PROFILE
+    quality = value["recipe"]["id"] in WAN_PROFILES
+    flash = value["recipe"]["id"] == FLASH_PROFILE
+    if flash and value["device_count"] != 1:
+        raise ValueError("FlashHead requires exactly one GPU")
     if quality and value["device_count"] != 1:
         raise ValueError("Wan avatar generation requires one allocated GPU")
     if (
@@ -204,10 +218,12 @@ def checked_request(value, *, check_deadline=True):
         or not math.isfinite(value["deadline_at"])
         or value["deadline_at"] <= 0
         or check_deadline
-        and not 0 < value["deadline_at"] - time.time() <= (28800 if quality else 14400)
+        and not 0 < value["deadline_at"] - time.time() <= (3600 if flash else 28800 if quality else 14400)
     ):
         raise ValueError(
-            "Whole-recording deadline must be within the next eight hours"
+            "FlashHead deadline must be within the next hour"
+            if flash
+            else "Whole-recording deadline must be within the next eight hours"
             if quality
             else "Whole-recording deadline must be within the next four hours"
         )
@@ -231,7 +247,8 @@ def checked_request(value, *, check_deadline=True):
         raise ValueError("Freeze the complete portrait and PCM observation")
     timing = timing_for(value["recipe"]["id"], observation["samples"], observation["sample_rate"])
     if (
-        observation["target_frames"] != timing.target_frames
+        (flash and (observation["width"], observation["height"]) != (512, 512))
+        or observation["target_frames"] != timing.target_frames
         or observation["base_frames"] != timing.base_frames
         or observation["endpoint_frames"] != timing.endpoint_frames
         or observation["channels"] not in {1, 2}
@@ -274,9 +291,13 @@ def inspect_inputs(root, portrait, audio, *, profile=PROFILE):
             raise ValueError("Choose an intact PNG/JPEG portrait")
         # Bound decoding before EXIF transpose or loading the image's pixels.
         portrait_canvas(*image.size, max_side=768)
+        if profile == FLASH_PROFILE and (min(image.size) < 64 or image.width * image.height > 20_000_000):
+            raise ValueError("FlashHead needs a portrait at least 64 px per side and at most 20 megapixels")
         image.verify()
     with Image.open(portrait_path) as image:
         width, height = whole_portrait_canvas(*ImageOps.exif_transpose(image).size)
+    if profile == FLASH_PROFILE:
+        width = height = 512
     with wave.open(str(audio_path), "rb") as source:
         samples, rate, channels, sample_width = (
             source.getnframes(),

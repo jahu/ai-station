@@ -109,7 +109,7 @@ it("explains private HTTPS instead of starting inaccessible LAN capture", async 
   open();
   expect(
     await screen.findByRole("link", {
-      name: "Open AI Station over private HTTPS",
+      name: "Open Localune over private HTTPS",
     }),
   ).toHaveProperty("href", "https://station.example/#/live");
   fireEvent.change(screen.getByLabelText("Reference portrait"), {

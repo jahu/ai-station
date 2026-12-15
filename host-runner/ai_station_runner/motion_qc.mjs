@@ -46,8 +46,13 @@ try {
     if (url.startsWith(origin + "/") || url.startsWith("data:") || url.startsWith("blob:")) request.continue();
     else { blocked.push(url.slice(0, 300)); request.abort(); }
   });
-  await page.goto(origin + "/index.html", { waitUntil: "networkidle0", timeout: 30000 });
-  await page.evaluate(() => window.__stationReady);
+  // Chromium can leave range requests open for paused video and audio.
+  // Wait for the layout inputs explicitly. The container probes media separately.
+  await page.goto(origin + "/index.html", { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.evaluate(async () => {
+    if (!window.__stationReady) throw new Error("Composition bootstrap missing");
+    await Promise.all([window.__stationReady, ...Array.from(document.images, image => image.decode())]);
+  });
   const canvas = await page.evaluate(() => { const root = document.querySelector('[data-composition-id="main"]'); return { width: Number(root.dataset.width), height: Number(root.dataset.height) }; });
   await page.setViewport({ ...canvas, deviceScaleFactor: 1 });
   const result = await page.evaluate(async () => {

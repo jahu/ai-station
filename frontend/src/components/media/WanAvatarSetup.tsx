@@ -6,7 +6,6 @@ import { randomId } from "../../lib/random-id";
 import { Button } from "../ui/button";
 import { ErrorNotice } from "../common";
 
-const profile = "wan22-s2v-avatar-v1";
 type Bundle = {
   id: string;
   manifest_sha256: string;
@@ -29,7 +28,14 @@ function size(bytes: number) {
   return (bytes / 1024 ** 3).toFixed(2) + " GiB";
 }
 
-export default function WanAvatarSetup({ reason }: { reason?: string }) {
+export default function WanAvatarSetup({
+  reason,
+  q4 = false,
+}: {
+  reason?: string;
+  q4?: boolean;
+}) {
+  const profile = q4 ? "wan22-s2v-q4-k-avatar-v1" : "wan22-s2v-avatar-v1";
   const [open, setOpen] = useState(false);
   const [accepted, setAccepted] = useState("");
   const cache = useQueryClient();
@@ -43,7 +49,7 @@ export default function WanAvatarSetup({ reason }: { reason?: string }) {
   });
   const bundle = catalog.data?.bundles.find((b) => b.id === profile);
   const downloads = useQuery({
-    queryKey: ["avatar-downloads"],
+    queryKey: ["avatar-downloads", profile],
     enabled: open && !!bundle,
     queryFn: async () =>
       (await api<Download[]>("/setup/bundles/downloads")).find(
@@ -90,7 +96,7 @@ export default function WanAvatarSetup({ reason }: { reason?: string }) {
         },
       );
     },
-    onSuccess: (row) => cache.setQueryData(["avatar-downloads"], row),
+    onSuccess: (row) => cache.setQueryData(["avatar-downloads", profile], row),
   });
   const active = current && !current.resume_allowed && !success;
   return (
@@ -98,7 +104,7 @@ export default function WanAvatarSetup({ reason }: { reason?: string }) {
       onToggle={(event) => setOpen(event.currentTarget.open)}
       className="avatar-whole-profile"
     >
-      <summary>Set up Quality · Wan 20</summary>
+      <summary>Set up {q4 ? "Q4_K" : "Quality"} · Wan 20</summary>
       <p>{reason}</p>
       <p>
         Uses the shared{" "}
@@ -159,7 +165,9 @@ export default function WanAvatarSetup({ reason }: { reason?: string }) {
               >
                 {current?.resume_allowed
                   ? "Resume download"
-                  : "Download quality weights"}
+                  : q4
+                    ? "Download Q4_K weights"
+                    : "Download quality weights"}
               </Button>
             </>
           )}

@@ -64,7 +64,7 @@ def main():
                     expect(page.get_by_role("textbox", name="Content", exact=True)).to_have_value(
                         "Prefer concise Polish explanations with verifiable examples."
                     )
-                    page.screenshot(path="/tmp/ai-station-memory-detail.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-memory-detail.png", full_page=True)
                     page.get_by_label("Enabled", exact=True).uncheck()
                     page.get_by_role("button", name="Save memory").click()
                     expect(page.get_by_role("button", name="Save memory")).to_be_enabled()
@@ -75,9 +75,9 @@ def main():
                     expect(
                         page.get_by_text("Prefer concise Polish explanations with verifiable examples.")
                     ).to_be_visible()
-                    page.screenshot(path="/tmp/ai-station-memory.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-memory.png", full_page=True)
                     page.set_viewport_size({"width": 390, "height": 844})
-                    page.screenshot(path="/tmp/ai-station-memory-mobile.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-memory-mobile.png", full_page=True)
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                     page.get_by_text("Prefer concise Polish explanations with verifiable examples.").click()
                     page.get_by_role("button", name="Delete memory…").click()

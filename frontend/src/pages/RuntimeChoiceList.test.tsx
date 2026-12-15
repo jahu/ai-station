@@ -35,10 +35,10 @@ it("moves through owned runtimes without sending", () => {
   const first = screen.getByLabelText("Runtime run-a");
   expect(first.tabIndex).toBe(0);
   expect(
-    screen.getByText(/AI Station runtime choices. Use arrow keys/),
+    screen.getByText(/Localune runtime choices. Use arrow keys/),
   ).toBeTruthy();
   expect(
-    screen.getByText(/Only AI Station–managed llama.cpp instances are listed/),
+    screen.getByText(/Only Localune–managed llama.cpp instances are listed/),
   ).toBeTruthy();
   const list = first.closest(".runtime-choice-list") as HTMLElement;
   fireEvent.keyDown(list, { key: "End" });

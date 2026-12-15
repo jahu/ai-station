@@ -41,11 +41,11 @@ export function RuntimeChoiceList({
   return (
     <>
       <p className="dashboard-note">
-        Only AI Station–managed llama.cpp instances are listed.
+        Only Localune–managed llama.cpp instances are listed.
       </p>
       <p id={labelId} className="sr-only">
-        AI Station runtime choices. Use arrow keys to move, then Space or Enter
-        to select.
+        Localune runtime choices. Use arrow keys to move, then Space or Enter to
+        select.
       </p>
       <div
         ref={listRef}

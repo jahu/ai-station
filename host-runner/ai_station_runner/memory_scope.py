@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 from uuid import UUID
 
-APPROVED_LIMITS_MIB = frozenset({256, 4096, 11264, 12288, 18432, 24576})
+APPROVED_LIMITS_MIB = frozenset({256, 4096, 11264, 12288, 16384, 18432, 24576})
 
 
 def available() -> bool:
@@ -50,7 +50,7 @@ def scope_prefix(run_id: str, maximum_mib: int, *, long_recording: bool = False)
     # whole-recording profiles use longer bounds for sustained inference.
     runtime_seconds = 14400 if limit == 18432 else 3600
     if long_recording:
-        if limit != 18432:
+        if limit not in {11264, 18432}:
             raise ValueError("Long recordings require the whole-avatar memory scope")
         runtime_seconds = 28800
     return [

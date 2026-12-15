@@ -54,7 +54,7 @@ export function ConversationModeChoiceList({
   return (
     <>
       <p id={labelId} className="dashboard-note">
-        Let the assistant operate AI Station, or keep this conversation for
+        Let the assistant operate Localune, or keep this conversation for
         answers.
       </p>
       <div

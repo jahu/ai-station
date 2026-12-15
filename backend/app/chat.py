@@ -433,6 +433,7 @@ def enqueue(
     operation_key=None,
     controller_context=None,
     attachments=(),
+    live_session_id=None,
 ):
     if type(reserve_context) is not int or not 0 <= reserve_context <= 20000:
         raise ValueError("Invalid reserved conversation context")
@@ -484,7 +485,7 @@ def enqueue(
     agent_result_sources = []
     agent_result_seen = set()
     transcript_budget = 20000
-    budget = 56000 - reserve_context
+    budget = (5500 if live_session_id else 56000) - reserve_context
     for message in history:
         metadata = message.metadata_json
         if not isinstance(metadata, dict) or metadata.get("controller_internal"):
@@ -634,7 +635,7 @@ def enqueue(
             conversation_id=row.id,
         )
     )
-    page_read = freeze_page_read(session, row.id, user, web_search)
+    page_read = None if live_session_id else freeze_page_read(session, row.id, user, web_search)
     run = create_run(
         session,
         task,
@@ -644,6 +645,7 @@ def enqueue(
         executor_type="chat",
         execution_target="container",
         parameters={
+            **({"avatar_session_id": live_session_id} if live_session_id else {}),
             "web_search": web_search,
             **(
                 {"web_search_plan_version": 2}
@@ -655,7 +657,7 @@ def enqueue(
             "page_read": page_read,
             **(
                 {"web_search_context": conversation_query_context(session, row.id, user)}
-                if web_search and web_search.get("contextual")
+                if web_search and web_search.get("contextual") and not live_session_id
                 else {}
             ),
             "execution_mode": "local",
@@ -771,7 +773,7 @@ def send(conversation_id: UUID, body: MessageBody, session: DB):
     return submit_message(conversation_id, body, session)
 
 
-def submit_message(conversation_id, body, session, *, commit=True, external=None):
+def submit_message(conversation_id, body, session, *, commit=True, external=None, live_session_id=None):
     row = conversation(session, conversation_id)
     ensure_idle(session, row.id)
     if external is not None:
@@ -954,7 +956,14 @@ def submit_message(conversation_id, body, session, *, commit=True, external=None
     ):
         raise HTTPException(422, "Select Platform assistant for this turn to use capability actions")
     else:
-        result = enqueue(session, row, user=user, commit=False, attachments=body.attachments)
+        result = enqueue(
+            session,
+            row,
+            user=user,
+            commit=False,
+            attachments=body.attachments,
+            live_session_id=live_session_id,
+        )
     if body.attachments and not user.metadata_json.get("attachments"):
         user.metadata_json = {
             **user.metadata_json,
@@ -986,7 +995,13 @@ class TurnBody(MessageBody):
 
 @router.post("/turns", status_code=202)
 def accept_turn(body: TurnBody, session: DB):
+    return accept_scoped_turn(body, session)
+
+
+def accept_scoped_turn(body, session, *, live_session_id=None):
     payload = body.model_dump(mode="json")
+    if live_session_id:
+        payload["avatar_session_id"] = live_session_id
     if body.analysis_agent_source_run_id is None:
         payload.pop("analysis_agent_source_run_id")
     if body.expected_provider_version is None:
@@ -1070,7 +1085,7 @@ def accept_turn(body: TurnBody, session: DB):
         if get_provider(session, row.provider).updated_at != body.expected_provider_version:
             raise HTTPException(409, "Provider configuration changed; choose the model again")
     message = MessageBody.model_validate({key: getattr(body, key) for key in MessageBody.model_fields})
-    result = submit_message(row.id, message, session, commit=False)
+    result = submit_message(row.id, message, session, commit=False, live_session_id=live_session_id)
     session.flush()
     user = session.scalar(select(Message).where(Message.run_id == result["id"], Message.role == "user"))
     receipt = ChatTurnRequest(

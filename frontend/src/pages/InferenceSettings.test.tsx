@@ -163,7 +163,7 @@ describe("Managed inference Settings", () => {
       (await screen.findByLabelText<HTMLInputElement>("New inference token"))
         .value,
     ).toBe("fixture-token");
-    fireEvent.click(screen.getByLabelText(/Connect the AI Station MCP Server/));
+    fireEvent.click(screen.getByLabelText(/Connect the Localune MCP Server/));
     expect(
       screen.queryByRole("link", { name: "Download config.yaml" }),
     ).toBeNull();

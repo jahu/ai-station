@@ -570,6 +570,12 @@ def select_model(identity: UUID, body: SelectModel, session: DB):
 
 @router.post("/prepare", status_code=202)
 def prepare_local(body: PrepareBody, session: DB):
+    run = enqueue_local(body, session)
+    session.commit()
+    return run_dict(run)
+
+
+def enqueue_local(body, session, *, task=None):
     setup = load_setup(session)
     if body.expected_revision != setup["revision"]:
         raise HTTPException(409, "Memory settings changed. Reload before preparing a model.")
@@ -579,6 +585,7 @@ def prepare_local(body: PrepareBody, session: DB):
         raise HTTPException(422, "Explicitly confirm the model download first")
     run = _enqueue(
         session,
+        task=task,
         capability="memory.embed.prepare",
         title="Prepare local semantic memory",
         setup=setup,
@@ -586,8 +593,7 @@ def prepare_local(body: PrepareBody, session: DB):
     )
     setup["prepare_run_id"] = run.id
     save_setup(session, setup)
-    session.commit()
-    return run_dict(run)
+    return run
 
 
 @router.post("/health", status_code=202)

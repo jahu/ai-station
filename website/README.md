@@ -2,13 +2,14 @@
 
 The public site is **https://ai-station.dev**, hosted on Cloudflare Pages from
 `master`. The landing page and installation guide use `site.config.json` for
-release filenames and links. The download links target **0.11.0**.
-Update the configuration and the “What's new” section together when preparing a
+release filenames and links. The download links target **0.12.0**.
+Update the configuration and the version link below the download buttons together when preparing a
 release, then verify the compiled output against the GitHub release assets.
 See [the release checklist](../docs/release-policy.md#public-release-information).
 
-Only previously approved neutral showcase media is public. New photographs,
-generated imagery or private Library exports still need the owner's review;
+On 2026-12-15 the owner approved the 0.12.0 showcase, including the trailer,
+creator portrait, voice, avatars, camera excerpts and profile link. Future
+photographs, generated imagery and Library exports require owner review;
 see [the showcase plan](../docs/plans/public-showcase.md).
 
 A standalone, static product website. It lives alongside the application so its
@@ -18,14 +19,15 @@ directory to a separate Git repository does not require application files.
 
 ## Build and preview
 
-Python 3.12+ is already a project prerequisite. From the application repository:
+Use Python 3.12+ from the application repository.
 
 ```bash
+python3 website/test_site.py
 python3 website/build.py
 python3 -m http.server 8766 --bind 127.0.0.1 --directory website/dist
 ```
 
-Open **http://127.0.0.1:8766**. Stop the preview with Ctrl+C. The AI Station app
+Open **http://127.0.0.1:8766**. Stop the preview with Ctrl+C. The Localune app
 on port 8765 is independent and is not restarted or exposed by this preview.
 
 From a standalone website checkout, use `python3 build.py` and serve `dist`.
@@ -34,9 +36,14 @@ From a standalone website checkout, use `python3 build.py` and serve `dist`.
 
 Edit **site.config.json**, then rebuild. It controls the product name, release
 version, GitHub repository, release branch and optional canonical website URL.
-Names and links are rendered into real HTML at build time; they do not depend on
-JavaScript or an API call. The logo is the existing `assets/station.svg` and can
-be replaced as a separate branding decision.
+The Linux source instructions at `install/#source` derive the clone URL,
+checkout directory and branch from the same configuration. Both language
+versions link there from the download menu. Names and links are rendered
+into HTML at build time and work without JavaScript. Keep the crescent in `assets/station.svg`, the
+desktop landscape and the font
+in sync with `frontend/public/` when updating the shared design. Changing the
+display name leaves the installer filenames and repository slug intact. A full
+rename also needs a review of the app, screenshots, credits and release assets.
 
 `canonical_url` is set to `https://ai-station.dev`. For a standalone fork, set it
 to the fork’s own HTTPS address, or leave it empty until one exists. Once configured,
@@ -44,11 +51,80 @@ the build adds canonical/Open Graph URL and image tags, a sitemap and its robots
 entry. A URL with a repository subpath works; asset paths are relative. Rebuilding
 without a domain removes an old generated sitemap. No fabricated domain is used.
 
-Page structure and copy live in `src/index.html`, styles in `src/style.css`, and
-the small browser-only interactions in `src/app.js`. There are no tracking scripts,
-external font requests, signup forms or private application endpoints. Links open
-normally in the same tab. Native FAQs, content and installation links work with
-JavaScript disabled. Clipboard copying also has a fallback for insecure contexts.
+## Page structure
+
+- English is the default at `/`, `/install/`, `/examples/` and `/about/`. Polish uses
+  `/pl/`, `/pl/install/`, `/pl/examples/` and `/pl/about/`. Each pair shares one HTML
+  template and a translation file (`home.json`, `install.json`, `about.json` or
+  `examples.json` in `src/`). The builder escapes translated text and
+  generates canonical and alternate links for each page. The home and
+  gallery switches preserve fragments with JavaScript enabled. The guide
+  works entirely without JavaScript. Keep the two languages in sync when
+  adding steps, examples, captions and accessibility labels.
+- The footer links to the creator at `about/`. Each locale has one AI avatar
+  video with WebVTT captions and a matching transcript. The player has native
+  controls with JavaScript disabled. Use the blue shirt portrait in both locales.
+  Keep the private voice reference and intermediate audio outside the site.
+- **Platform** links to the product demos, the orchestrator and integrations.
+  Without JavaScript the preview links lead to images or the examples gallery.
+- The hero links to `#hardware` for the in-app recommendation steps. A gaming
+  card may suffice. Keep the distinction between CPU chat and video requirements.
+- `#orchestrator` illustrates model and tool selection for film, podcast and
+  data tasks. The short prompts are examples. The result links point to the
+  existing film, edited episode and agent chart. Only the podcast replay shows
+  a single recorded Chat request alongside its manual alternative.
+  `#chat-preview` opens the actual Chat screenshot at full size.
+  Play buttons share the final episode tracks and timed transcript below.
+  The initially open replay at `#replay` shows twelve milestones from the first Chat adaptation
+  of The Last Ferry. Elapsed times and resource allocations come from
+  `homepage_demos.podcast.replay` in `asset-provenance.json`. The 48-second
+  replay assigns four seconds per stage. The RAM label is the reservation for
+  that speech job. The queue event reports available host RAM, separate from GPU memory.
+  The 32-second reload spans the start of llama.cpp to the runtime ready event.
+  The durations and hardware reflect this specific run. The static timeline remains
+  readable without JavaScript. The page never connects to a running station.
+- `#integrations` links to the built-in MCP server and Hermes setup. Verify
+  changes against `docs/memory.md`, `docs/mcp.md` and `docs/managed-inference.md`.
+  Keep the tool credential separate from the model inference token.
+- `#video-swap` compares a real recording to two offline face replacements
+  with the original audio. Each H.264 file includes both views. The buttons
+  switch the portrait at the current playhead. Without JavaScript each
+  portrait links directly to the corresponding comparison. Both videos
+  include English and Polish subtitle tracks.
+- `#live` shows the Live portrait and face engines processing the same
+  recorded performance separately. Playback follows the source cadence.
+  The speed selector also offers half and quarter speed. The slider samples
+  the middle and right panels of the same frame. The explorer reference opens
+  as a still. The page never opens a camera or microphone.
+  See `homepage_demos.live`, `homepage_demos.video_swap` and NOTICE for
+  Wikitongues credits, synthetic portraits, edits and capture details.
+- The podcast player uses the final Chatterbox narration in both languages.
+  The earlier Chat adaptation is shown in the workflow. The Polish audio was
+  re-recorded from an edited script using a Polish synthetic reference.
+  Each transcript line has an independent start time in seconds. When replacing
+  audio, update the transcript, timing, waveform SVG, capture and asset hashes.
+  Check the actual playback and the transcript buttons in both languages.
+  The owner approved these samples on 2026-12-15.
+- `#soundtracks` follows The Last Ferry. Both complete tracks were generated
+  locally. The animations were rendered separately to the audio. Check playback
+  from the start and both chorus shortcuts on a cold load. The expanded
+  inputs preserve the English prompts and requested lyrics in both languages.
+  The sung arrangement differs from the submitted lyrics. See
+  `homepage_demos.soundtracks` for the requests, seeds and original WAV hashes.
+- The homepage and gallery share `src/examples.js` for exclusive media
+  playback and keyboard seeking. For local seeking tests use an HTTP server
+  with byte-range support. Python's basic HTTP server is sufficient for layout.
+- **Inside the app** links to four workflows with expandable screenshots.
+  Each workflow stays readable without scripts.
+- The full gallery at `examples/` uses `src/examples.html` and `src/examples.js`.
+  Published home page fragments for the film, music, avatar and agent examples
+  still work through a small redirect. Link directly to the new paths in new copy.
+- The illustrated setup guide at `install/` uses `src/install.html` and
+  `src/install.css`. It has no scripts. The gallery and guide share `src/style.css`.
+
+The download menu, navigation, FAQ, tour link and gallery media work without
+JavaScript. Keyboard tabs, the tour dialog and audio player controls progressively
+enhance the pages. No analytics, external fonts or app endpoints are required.
 
 ## Hosting
 
@@ -64,26 +140,22 @@ models, secrets or private workstation endpoints belong in the public output.
 
 ## Content, privacy and licensing
 
-- The main message is approachable local AI: download, guided installation and a
-  familiar conversation, with creation tools in the same app. The three-step
-  journey uses the 0.1 Linux/Windows packages; qualification and unsigned-Windows
-  behavior remain visible, and manual Linux commands stay in native details.
-  Physical Windows NVIDIA and voice/film listening are post-release QA by owner
-  decision, not claimed passes. The owner deferred macOS on 2026-11-03;
-  it is an unsupported known startup issue, not an active release promise.
-- Testing and feedback have a dedicated section with direct issue/suggestion
-  links. No technical background or code contribution is required to help.
-  README and the page lead with the same promise: no AI or IT background, one
-  conversation and guided setup. Keep published-release requirements visible
-  until that download-and-install experience is qualified and released. Feedback
-  asks for attempted action, expected result and actual result, without secrets.
-- Benchmarks quote the existing recorded runs, with hardware, scope and a link to
-  the full methodology. It does not invent user counts, testimonials or partners.
-- Current Chat, Library, Video and Agents captures replace the older screenshots; the tour remains a historical composition. The agent screenshot is explicitly a disabled review draft, while the market chart/report links come from the separate verified execution. The owner reviewed these images and the longer film and requested only the agent-copy reframing documented below.
-  The new showcase uses actual generated outputs and real result/recipe views
-  from a separate demo account. No operator Library, conversation or agent
-  configuration is exported. Failed experiments are excluded from the curated
-  gallery. Voice impressions are labeled synthetic, with source attribution;
+- The home page uses original decorative dawn illustrations, with a separate
+  composition for small screens. The app and website share the crescent and
+  desktop landscape. See `asset-provenance.json` for hashes and capture details.
+- The installation and workspace previews use an isolated build with demo
+  data for setup, Chat starters, drafts and the avatar in progress. The Library
+  search, gallery inspector views, gallery conversation and Live sessions
+  show real work in the dedicated Localune demo account. The owner approved
+  these captures on 2026-12-15.
+- Keep supported systems, unsigned Windows installer status and pending Windows
+  GPU qualification visible. macOS remains unsupported. The FAQ links to the
+  QA workbook, issue tracker and feedback form.
+- Chat, Library, Video and Agents captures are real application screens.
+  The agent screenshot shows a disabled draft. The chart and report come from
+  a separate verified run. The gallery uses results and recipe views from a
+  dedicated demo account. No operator data belongs on the public site.
+  Voice impressions are labeled synthetic, with source attribution;
   they are not authentic speech, endorsements or official built-in presets.
   Playback MP3s use documented linear volume matching only; original application
   artifacts stay unchanged. No denoising, EQ or watermark-removal processing.
@@ -106,7 +178,7 @@ models, secrets or private workstation endpoints belong in the public output.
   their own licenses.
 
 Browser QA should cover mobile/desktop, keyboard tabs, FAQs, menu, modal focus and
-Escape, video, clipboard fallback, no external requests, and no JavaScript errors.
+Escape, media playback, download links, no external requests, and no JavaScript errors.
 Use the compiled output and include a GitHub Pages-style subpath. Application
 tests are independent; do not claim a new full app qualification for a site-only
 change.
@@ -130,16 +202,7 @@ The market result is one supporting example. The prompt cards are illustrative,
 not fabricated transcripts or additional smoke tests. Social video generation is
 distinguished from direct social publishing, whose integrations remain planned.
 
-## Installation guide
-
-The separate `install/` page renders from `src/install.html`, with its own
-`src/install.css`. The landing page links to it; no setup wizard or additional
-installation detail is added to the showcase. Both pages work without JavaScript.
-Canonical URLs and the sitemap include the guide and preserve a configured
-repository subpath. Public screenshots must be real neutral QA captures, recorded
-in asset provenance and reviewed by the owner before publication.
-
-## Live showcase in 0.8.0
+## Historical Live capture in the project README
 
 The owner-approved `assets/live.png` is a real pre-release Animated portrait
 capture with Show local input enabled. A fictional generated webcam participant
@@ -147,5 +210,14 @@ is visible in the inset; the main view uses the already credited public-domain
 Morgan Freeman reference. The screen is not retouched or composited for the site.
 The earlier Face swap candidate was rejected and is not published. This capture
 has no voice conversion; independent measured duplex results are labeled in the
-release text. The site and README identify synthetic footage and do not imply
+release text. The README identifies synthetic footage and do not imply
 endorsement or an official celebrity preset.
+
+## Localune 0.12 launch
+
+The first player at `#sample-trailer` uses the 25-second English or Polish cut.
+The Video tab still plays the harbor film. The three portrait examples at
+`#premiere` show the unmodified Polish Studio export, the microphone test and
+a listening capture. The last two videos are silent. All three are reachable
+without JavaScript. Keep the translated captions, original prompt, notice and
+launch checksums aligned. Social previews use a 1200 × 630 JPEG per language.

@@ -91,7 +91,9 @@ it("omits unsupported thinking controls", async () => {
   await screen.findByRole("textbox", { name: "Message" });
   await vi.waitFor(() =>
     expect(
-      screen.getByRole("button", { name: "Change model" }).textContent,
+      screen.getByRole("button", {
+        name: "Change model Local model llama.cpp · local GGUF",
+      }).textContent,
     ).toContain("Local model"),
   );
   expect(screen.queryByRole("switch", { name: "Thinking" })).toBeNull();

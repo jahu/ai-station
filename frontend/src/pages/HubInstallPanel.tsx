@@ -103,18 +103,18 @@ export default function HubInstallPanel({
       </h2>
       <p className="muted">
         {plan.capability === "avatar"
-          ? "AI Station prepares the local avatar engine and its required components, then checks your model before adding it to Avatars and compatible assistant tools."
+          ? "Localune prepares the local avatar engine and its required components, then checks your model before adding it to Avatars and compatible assistant tools."
           : plan.capability === "embedding"
-            ? "AI Station downloads the encoder and its fixed tokenizer, checks the complete graph and probes it on CPU. Use for memory is a separate choice; installation keeps your current encoder."
+            ? "Localune downloads the encoder and its fixed tokenizer, checks the complete graph and probes it on CPU. Use for memory is a separate choice; installation keeps your current encoder."
             : plan.capability === "music"
-              ? "AI Station prepares the fixed music engine and all companions, then verifies your checkpoint before adding it to Music and compatible assistant tools."
+              ? "Localune prepares the fixed music engine and all companions, then verifies your checkpoint before adding it to Music and compatible assistant tools."
               : plan.capability === "speech"
-                ? "AI Station prepares the fixed local speech engine and companions, then verifies your checkpoint before adding it to Audio and compatible assistant tools."
+                ? "Localune prepares the fixed local speech engine and companions, then verifies your checkpoint before adding it to Audio and compatible assistant tools."
                 : ["video", "music", "avatar"].includes(plan.capability ?? "")
-                  ? "AI Station prepares the fixed local video engine and companions, then verifies your checkpoint before adding it to Video and compatible assistant tools."
+                  ? "Localune prepares the fixed local video engine and companions, then verifies your checkpoint before adding it to Video and compatible assistant tools."
                   : plan.capability === "image"
-                    ? "AI Station prepares the required image engine and companions, then verifies your checkpoint before adding it to Images and compatible assistant tools."
-                    : "AI Station checks the download and fits the model to your GPUs before adding it to Chat. Open a conversation when preparation is complete."}
+                    ? "Localune prepares the required image engine and companions, then verifies your checkpoint before adding it to Images and compatible assistant tools."
+                    : "Localune checks the download and fits the model to your GPUs before adding it to Chat. Open a conversation when preparation is complete."}
       </p>
       {(!!plan.component_licenses?.length || !!plan.components?.length) && (
         <details className="hub-context-options">

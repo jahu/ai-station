@@ -105,3 +105,112 @@ def test_platform_dependency_supports_duplex_connections_without_bypassing_admis
                 with client.websocket_connect("/v1/live/test/stream"):
                     pytest.fail("Unqualified platform reached live transport")
             assert blocked.value.code == 1008
+
+
+def test_video_swap_dispatch_is_closed_owned_and_cancelable(native):
+    from ai_station_runner.video_swap_contract import SwapRequest
+
+    manager, live, launches = native
+    fields = dict(
+        run_id=live.run_id,
+        managed_runtime=live.managed_runtime,
+        image=live.image,
+        seed=1,
+        video={"relative_path": "artifacts/test.mov", "size_bytes": 100, "sha256": "d" * 64},
+        gpu=3,
+        permissions=live.permissions,
+        ram_mib=12288,
+    )
+    for change in (
+        {"argv": ["true"]},
+        {"permissions": ["workspace_write"]},
+        {"ram_mib": 1024},
+        {"video": {**fields["video"], "relative_path": "artifacts/../test.mov"}},
+    ):
+        with pytest.raises(ValueError):
+            SwapRequest(**{**fields, **change})
+    body = SwapRequest(**fields)
+    first = live_api.start(manager, body)
+    assert live_api.start(manager, body)["pid"] == first["pid"] and len(launches) == 1
+    assert "ai_station_runner.video_swap_job" in launches[0]["argv"]
+    with pytest.raises(HTTPException):
+        live_api.cancel(manager, body.run_id)
+    assert live_api.cancel(manager, body.run_id, swap=True)["status"] == "canceled"
+    for identity in (body.run_id, uuid4()):
+        live_api.cancel(manager, identity, swap=True)
+        with pytest.raises(HTTPException):
+            live_api.start(manager, body.model_copy(update={"run_id": identity}))
+    assert len(launches) == 1
+
+
+def test_conversation_recovery_stops_exact_group_and_rejects_replaced_weights(native, monkeypatch):
+    manager, original, launches = native
+    runtime = original.managed_runtime.model_copy(
+        update={"profile": "live-portrait-linux-x86-64-python312-v1"}
+    )
+    request = LiveRequest.model_validate(
+        {
+            **original.model_dump(),
+            "mode": "conversation",
+            "managed_runtime": runtime,
+            "ram_mib": 16384,
+            "speech_identity": "d" * 64,
+            "voice": {**original.image.model_dump(), "relative_path": "uploads/voice.wav"},
+        }
+    )
+    ready = dict(
+        available=True,
+        eligible_gpu_indices=[3],
+        managed_runtime=runtime.model_dump(),
+        speech_identity="e" * 64,
+    )
+    monkeypatch.setattr(live_api, "capabilities", lambda mode: ready)
+    monkeypatch.setattr(live_api.avatar_runtime, "options", lambda settings: {"voice_python": "configured"})
+    with pytest.raises(HTTPException) as changed:
+        live_api.start(manager, request)
+    assert changed.value.status_code == 409 and not launches
+    ready["speech_identity"] = request.speech_identity
+    first = live_api.start(manager, request)
+    assert live_api.start(manager, request)["pid"] == first["pid"] and len(launches) == 1
+    assert "AI_STATION_LIVE_SPEECH" in launches[0]["env"]
+    assert not live_api.cancel(manager, request.run_id)["alive"]
+    with pytest.raises(HTTPException):
+        live_api.start(manager, request)
+
+
+def test_mic_camera_dispatch_recovery_never_restarts_capture(native, monkeypatch):
+    manager, original, launches = native
+    runtime = original.managed_runtime.model_copy(
+        update={"profile": "live-portrait-linux-x86-64-python312-v1"}
+    )
+    request = LiveRequest.model_validate(
+        {
+            **original.model_dump(),
+            "mode": "mic_avatar",
+            "managed_runtime": runtime,
+            "renderer": "liveportrait-mic",
+            "meeting_camera": "v4l2",
+            "speech_identity": "d" * 64,
+        }
+    )
+    settings = live_api.get_settings()
+    settings.avatar_speech_models = "expressions"
+    monkeypatch.setattr(live_api, "get_settings", lambda: settings)
+    ready = dict(
+        available=True,
+        eligible_gpu_indices=[3],
+        managed_runtime=runtime.model_dump(),
+        speech_identity=request.speech_identity,
+        renderer=request.renderer,
+        meeting_camera="pipewire",
+    )
+    monkeypatch.setattr(live_api, "capabilities", lambda mode: ready)
+    with pytest.raises(HTTPException):
+        live_api.start(manager, request)
+    ready["meeting_camera"] = "v4l2"
+    first = live_api.start(manager, request)
+    assert live_api.start(manager, request)["pid"] == first["pid"] and len(launches) == 1
+    assert launches[0]["env"]["AI_STATION_LIVE_SPEECH"] == '{"root": "expressions"}'
+    assert not live_api.cancel(manager, request.run_id)["alive"]
+    with pytest.raises(HTTPException):
+        live_api.start(manager, request)

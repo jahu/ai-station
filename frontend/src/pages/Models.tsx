@@ -169,7 +169,7 @@ function ModelFileCards({ models }: { models: ModelFile[] }) {
               </span>
             </div>
             <p className="muted model-path">
-              {model.relative_path ? "AI Station storage" : model.host_path}
+              {model.relative_path ? "Localune storage" : model.host_path}
             </p>
             <small className="muted">
               {model.last_seen_at
@@ -613,8 +613,8 @@ export function ModelDetail() {
     <>
       <ModelManagement current="installed" title={row.filename}>
         {row.relative_path
-          ? "AI Station manages these verified model files in application storage."
-          : "This file stays in its existing host location. AI Station stores metadata only and never downloads replacement weights."}
+          ? "Localune manages these verified model files in application storage."
+          : "This file stays in its existing host location. Localune stores metadata only and never downloads replacement weights."}
       </ModelManagement>
       <ErrorNotice
         error={
@@ -779,7 +779,7 @@ export function ModelDetail() {
             {canManage
               ? "Discovery does not create definitions. Save one explicitly, then install it to confirm the local file (and llama.cpp image, when applicable) without downloading anything."
               : row.category === "llm" && row.format === "gguf"
-                ? "No saved preset. You can select this model in a conversation; AI Station prepares it when needed."
+                ? "No saved preset. You can select this model in a conversation; Localune prepares it when needed."
                 : "No saved setup. An administrator can configure this model for its supported workspace."}
           </p>
         )}
@@ -1060,7 +1060,7 @@ export function ModelDetail() {
               )}
             </div>
             <p className="muted">
-              Health inspects only this AI Station-owned llama.cpp container. It
+              Health inspects only this Localune-owned llama.cpp container. It
               does not stop, restart or signal external processes such as
               Ollama.
             </p>

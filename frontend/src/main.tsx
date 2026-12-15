@@ -5,6 +5,7 @@ import { HashRouter } from "react-router-dom";
 import App from "./App";
 import AccountGate from "./pages/AccountGate";
 import "./styles.css";
+import "./localune.css";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 3000 } },

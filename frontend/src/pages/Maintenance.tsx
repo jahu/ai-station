@@ -118,7 +118,7 @@ function OfflineRecoveryGuide({ copy }: { copy: BackupInspect }) {
     <details className="maintenance-recovery-guide mt">
       <summary>Recover this backup on the workstation</summary>
       <p className="muted">
-        Use a terminal in the same AI Station checkout and data configuration.
+        Use a terminal in the same Localune checkout and data configuration.
         This database copy needs the original application data folder, including
         its artifacts and worktrees.
       </p>
@@ -130,8 +130,8 @@ function OfflineRecoveryGuide({ copy }: { copy: BackupInspect }) {
           </pre>
         </li>
         <li>
-          Unload AI Station models in Models, finish or stop active tasks, then
-          stop the AI Station supervisor with Ctrl+C in its terminal.
+          Unload Localune models in Models, finish or stop active tasks, then
+          stop the Localune supervisor with Ctrl+C in its terminal.
         </li>
         <li>
           After reviewing the inspection, apply this exact copy:
@@ -140,7 +140,7 @@ function OfflineRecoveryGuide({ copy }: { copy: BackupInspect }) {
           </pre>
         </li>
         <li>
-          Start AI Station with <code>./scripts/start.sh</code>. Your current
+          Start Localune with <code>./scripts/start.sh</code>. Your current
           password stays in place. Devices sign in again, agents stay paused and
           interrupted tasks wait for inspection. A private recovery receipt
           records the result and retained original files.

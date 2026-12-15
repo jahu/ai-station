@@ -57,6 +57,22 @@ def storage_info(hardware=None):
         return None
 
 
+def ranked_gpus(hardware):
+    """Largest first, using the same stable physical indices for all setup estimates."""
+    devices = [
+        g
+        for g in (hardware.get("gpus") or [])
+        if isinstance(g, dict)
+        and type(g.get("index")) is int
+        and g["index"] >= 0
+        and type(g.get("memory_total_mib")) in {int, float}
+        and math.isfinite(g["memory_total_mib"])
+        and 0 < g["memory_total_mib"] < 1048576
+    ]
+    devices.sort(key=lambda g: (-g["memory_total_mib"], g["index"]))
+    return devices
+
+
 def recommendation(entry, hardware):
     if getattr(entry, "origin", None) == "hub_split":
         from app.hub_split_candidates import recommendation as bundle_recommendation
@@ -127,17 +143,7 @@ def recommendation(entry, hardware):
             "gpus": [],
             "context_size": None,
         }
-    devices = [
-        g
-        for g in (hardware.get("gpus") or [])
-        if isinstance(g, dict)
-        and type(g.get("index")) is int
-        and g["index"] >= 0
-        and type(g.get("memory_total_mib")) in {int, float}
-        and math.isfinite(g["memory_total_mib"])
-        and 0 < g["memory_total_mib"] < 1048576
-    ]
-    devices.sort(key=lambda g: (-g["memory_total_mib"], g["index"]))
+    devices = ranked_gpus(hardware)
     if len(devices) > 16 or len({g["index"] for g in devices}) != len(devices):
         return {
             "fits": False,
@@ -410,22 +416,9 @@ def attempt(session, task, saved, *, previous=None):
     return run
 
 
-@router.post("/downloads", status_code=202)
-def download(body: Download, session: DB):
-    administrator(session)
+def enqueue(body, session):
     if not body.license_accepted:
-        raise HTTPException(422, "Review and accept this model's license before downloading")
-    prior = session.get(Task, str(body.client_request_id))
-    if prior is not None:
-        saved = prior.metadata_json.get("model_download") or {}
-        if (
-            prior.intent != INTENT
-            or saved.get("catalog_id") != body.catalog_id
-            or saved.get("manifest_sha256") != body.manifest_sha256
-            or bool(saved.get("download_only", False)) != body.download_only
-        ):
-            raise HTTPException(409, "This submission ID belongs to a different request")
-        return view(session, prior)
+        raise HTTPException(422, "Review the license before downloading")
     item = candidate(body.catalog_id)
     if item is None or fingerprint(item.model_dump(mode="json")) != body.manifest_sha256:
         raise HTTPException(409, "The model catalog changed. Refresh and review its download/license details")
@@ -446,10 +439,30 @@ def download(body: Download, session: DB):
         intent=INTENT,
         metadata_json={},
     )
+    session.add(task)
+    session.flush()
+    attempt(session, task, saved)
+    return task
+
+
+@router.post("/downloads", status_code=202)
+def download(body: Download, session: DB):
+    administrator(session)
+    if not body.license_accepted:
+        raise HTTPException(422, "Review and accept this model's license before downloading")
+    prior = session.get(Task, str(body.client_request_id))
+    if prior is not None:
+        saved = prior.metadata_json.get("model_download") or {}
+        if (
+            prior.intent != INTENT
+            or saved.get("catalog_id") != body.catalog_id
+            or saved.get("manifest_sha256") != body.manifest_sha256
+            or bool(saved.get("download_only", False)) != body.download_only
+        ):
+            raise HTTPException(409, "This submission ID belongs to a different request")
+        return view(session, prior)
     try:
-        session.add(task)
-        session.flush()
-        attempt(session, task, saved)
+        task = enqueue(body, session)
         session.commit()
     except IntegrityError as exc:
         session.rollback()

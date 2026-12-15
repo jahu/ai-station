@@ -2,7 +2,7 @@
 
 import json
 
-from ai_station_runner.sonic_contract import PROFILE, QUALITY_PROFILE, STEPS
+from ai_station_runner.sonic_contract import FLASH_PROFILE, PROFILE, STEPS, WAN_PROFILES
 
 
 class Progress:
@@ -10,11 +10,13 @@ class Progress:
         self.path = work / "progress.json"
         self.run_id, self.recipe = run_id, recipe
         self.windows_per_step = (base_frames + 24) // 25
-        if recipe.get("id") == QUALITY_PROFILE:
+        if recipe.get("id") in WAN_PROFILES:
             from ai_station_runner.wan_avatar_decode import MAX_POSITIONS, STRIDE
 
             span = MAX_POSITIONS * STRIDE
             self.windows_per_step = (base_frames + span - 1) // span
+        if recipe.get("id") == FLASH_PROFILE:
+            self.windows_per_step = (base_frames + 23) // 24
         self.total = self.windows_per_step * STEPS[recipe.get("id", PROFILE)]
         self.completed = 0
         self.write("preparing")
@@ -42,13 +44,19 @@ class Progress:
 
     def step(self, index, x0, x, total):
         if (
-            self.recipe["id"] != QUALITY_PROFILE
-            or total != STEPS[QUALITY_PROFILE]
+            self.recipe["id"] not in WAN_PROFILES
+            or total != STEPS[self.recipe["id"]]
             or self.completed >= self.total
             or index != self.completed % total
         ):
             raise ValueError("Wan sampling differs from its frozen timeline")
         self.completed += 1
+        self.write("animating")
+
+    def complete_window(self):
+        if self.recipe["id"] != FLASH_PROFILE or self.completed >= self.total:
+            raise ValueError("Unexpected FlashHead window")
+        self.completed += STEPS[FLASH_PROFILE]
         self.write("animating")
 
     def finishing(self):

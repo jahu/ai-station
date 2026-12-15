@@ -101,6 +101,8 @@ def test_every_later_chunk_uses_one_fixed_voice_anchor_and_its_matching_text(
     text = "[curious] Look at the changing light. " * 19
     chunks = text_chunks(text)
     assert len(chunks) >= 3
+    if reference:
+        chunks = [text.strip()]
     request = SimpleNamespace(
         text=text,
         reference_text="Words in the recording" if reference else None,
@@ -117,8 +119,11 @@ def test_every_later_chunk_uses_one_fixed_voice_anchor_and_its_matching_text(
     )
     assert len(calls) == len(report["parts"]) == len(chunks)
     assert seeds == [42] * len(chunks)
-    assert [c["text"] for c in calls] == chunks
+    assert [c["text"] for c in calls] == [("<|speaker:0|>" if reference else "") + chunk for chunk in chunks]
+    assert [p["text"] for p in report["parts"]] == chunks
     if reference:
+        assert len(calls) == 1
+        assert calls[0]["max_new_tokens"] == 2048
         assert all(c["prompt_tokens"][0].marker == "original recording" for c in calls)
         assert all(c["prompt_text"] == ["Words in the recording"] for c in calls)
         assert report["voice_continuity"] == "provided_reference"
@@ -145,3 +150,22 @@ def test_incomplete_first_chunk_cannot_become_a_voice_reference_or_start_another
         render(request, runtime=tmp_path, models=tmp_path, work=tmp_path, reference=None)
     assert len(calls) == 1
     assert not list(tmp_path.glob("part-*.wav"))
+
+
+@pytest.mark.parametrize("direction,prefix", [("natural", ""), ("excited", "[excited] ")])
+def test_recorded_speech_uses_the_reference_speaker_before_style_and_every_word(
+    tmp_path, monkeypatch, direction, prefix
+):
+    calls, _ = runtime(monkeypatch)
+    request = SimpleNamespace(
+        text="First words. <|speaker:1|>Next words.",
+        reference_text="Original recording",
+        direction=direction,
+        pace="natural",
+        deadline_at=float("inf"),
+    )
+    report = render(request, runtime=tmp_path, models=tmp_path, work=tmp_path, reference=tmp_path / "ref.wav")
+    assert len(calls) == 1
+    assert calls[0]["text"].split() == ("<|speaker:0|>" + prefix + "First words. Next words.").split()
+    assert calls[0]["prompt_text"] == ["Original recording"]
+    assert report["parts"][0]["text"].split() == "First words. Next words.".split()

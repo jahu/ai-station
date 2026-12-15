@@ -32,20 +32,45 @@ GPU rendering may take hours. The Chat task has a 24-hour limit.
 ## Whole-recording profiles
 
 For a new full recording, Avatars prefers **Quality · Wan 20** when installed.
-Select **Fast · Sonic 12** for a quicker preview. You can also name either
-profile in a Chat request. Choosing an unavailable profile stops the request
+For a quick square video, choose **Express · FlashHead Lite** under **Rendering profile**.
+Choose **Q4_K · Wan 20** for smaller weights or **Fast · Sonic 12** for a preview. You can also name a profile in a Chat request. Choosing an unavailable profile stops the request
 with setup guidance. Existing projects keep their selected engine and recipe.
 
 | Profile | Output | Hardware and time |
 | --- | --- | --- |
 | Quality · Wan 20 | 16 fps with natural motion and exposure correction | One compatible 12 GiB GPU, at least 24 GiB RAM, up to eight hours per recording |
+| Q4_K · Wan 20 | Same 16 fps timeline with quantized weights | One compatible 12 GiB GPU, at least 24 GiB RAM, up to eight hours per recording |
 | Fast · Sonic 12 | 25 fps using GPU interpolation | The Sonic environment, up to four hours per recording |
+| Express · FlashHead Lite | 512 × 512 at 25 fps, four steps per window | One BF16 CUDA GPU with at least 8 GiB VRAM, up to one hour per recording |
+
+For Express, upload a clear portrait of one person and a WAV recording of up to
+60 seconds. Rectangular portraits are cropped to a square around the face.
+**Type what to say** adds a separate speech synthesis step. Express animates
+the face continuously from the audio. Choose Wan for scene and camera direction.
+
+Express reuses the [FlashHead Lite installation](avatar-conversations.md#optional-flashhead-lite-renderer)
+configured on the Linux Host Runner. It also needs the Live YuNet detector,
+PyAV with libx264, FFmpeg and a private memory scope. A recorded voice needs
+no running conversation, language model or speech synthesizer. In a local test
+on one RTX 3060 (12 GiB), a 60-second recording took 134 seconds including
+model checks, loading and MP4 verification. Queueing and synthesis add time.
 
 For Wan, prepare the SVI Pro video engine in Models. Under **Set up Quality ·
 Wan 20** in Avatars, review and download the S2V and audio encoder weights.
 The installer uses the [Comfy-Org Wan 2.2 distribution](https://huggingface.co/Comfy-Org/Wan-2.2)
 and links to the [Wan model terms](https://huggingface.co/Wan-AI/Wan2.2-S2V-14B#license-agreement).
 An older engine may require preparation again after a dependency update.
+
+For the optional Q4_K profile, open **Set up Q4_K · Wan 20** and review the
+[Noxalis Q4_K weights](https://huggingface.co/noxalis/Wan2.2-S2V-14B-GGUF/tree/98afe3476b45a74fcba729fe6a726146409b09fb).
+The download reuses the audio encoder when present. The main weights occupy
+8.77 GiB on disk. Working buffers and intermediate frames also need memory.
+Check lip movement and fine detail before choosing a profile for a long take.
+
+Two independent Q4_K requests can use different GPUs when both have room
+and the scheduler can reserve 11 GiB of host RAM per request plus its safety
+margin. Auto assigns one GPU per film. A single film keeps its own timeline.
+For a comparison, use the same picture, WAV and seed in both profiles.
 
 Use a sharp photo with visible hands and a stable background. Wan fits a
 64-pixel grid, carries the decoder state across sampling windows and estimates

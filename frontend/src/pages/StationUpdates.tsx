@@ -133,7 +133,7 @@ export default function StationUpdates() {
                         active.has(data.latest_check?.status ?? "")
                       ? "Looking for a newer version"
                       : available
-                        ? `AI Station ${data.release!.version} is available`
+                        ? `Localune ${data.release!.version} is available`
                         : data.release
                           ? "You’re up to date"
                           : "Ready to check"}
@@ -141,7 +141,7 @@ export default function StationUpdates() {
                 <p className="muted">
                   {data.checked_at
                     ? `Last checked ${new Date(data.checked_at).toLocaleString()}`
-                    : "Checks the official AI Station stable release on GitHub."}
+                    : "Checks the official Localune stable release on GitHub."}
                 </p>
               </div>
             </div>
@@ -161,7 +161,7 @@ export default function StationUpdates() {
                 <p className="muted">
                   {restarting
                     ? "The page reconnects automatically. Your saved work stays in place."
-                    : "You can keep using AI Station while the package downloads. Active tasks will finish before the restart."}
+                    : "You can keep using Localune while the package downloads. Active tasks will finish before the restart."}
                 </p>
                 {!!native?.size_bytes && (
                   <progress

@@ -62,7 +62,7 @@ function mount(element: ReactElement) {
 it("selects an account and allowed recipient without sending or granting consent", async () => {
   const change = vi.fn();
   mount(<MarketEmailSettings value={DEFAULT_MARKET} onChange={change} />);
-  await screen.findByRole("option", { name: "AI Station + email · My email" });
+  await screen.findByRole("option", { name: "Localune + email · My email" });
   fireEvent.change(screen.getByLabelText("Deliver alerts to"), {
     target: { value: connection.id },
   });

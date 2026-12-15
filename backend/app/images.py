@@ -36,7 +36,17 @@ FORMATS = {"PNG": (".png", "image/png"), "JPEG": (".jpg", "image/jpeg"), "WEBP":
 
 
 @router.get("/images/capabilities")
-def image_capabilities(session: DB, model_id: UUID | None = None):
+def image_capabilities(session: DB, model_id: UUID | None = None, check_edit: bool = False):
+    report = engine_capabilities(session, model_id)
+    if not check_edit:
+        return report
+    from app.vision import vision_candidates
+
+    candidates, _ = vision_candidates(session)
+    return {**report, "edit_vision_available": bool(candidates)}
+
+
+def engine_capabilities(session, model_id):
     if model_id:
         from app.image_models import frozen_model
 

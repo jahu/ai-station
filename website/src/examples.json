@@ -1,0 +1,854 @@
+{
+  "description": {
+    "en": "Explore films, image edits, music and agent reports made with local models in {{NAME}}. See the prompts and settings behind each result.",
+    "pl": "Zobacz filmy, edycje zdjęć, muzykę i raporty agentów powstałe na lokalnych modelach w {{NAME}}. Poznaj prompty i ustawienia każdego przykładu."
+  },
+  "title": {
+    "en": "Examples made with {{NAME}}",
+    "pl": "Przykłady z {{NAME}}"
+  },
+  "skip": {
+    "en": "Skip to examples",
+    "pl": "Przejdź do przykładów"
+  },
+  "back": {
+    "en": "← Overview",
+    "pl": "← Strona główna"
+  },
+  "language": {
+    "en": "Language",
+    "pl": "Język"
+  },
+  "made": {
+    "en": "Made with {{NAME}}",
+    "pl": "Stworzone w {{NAME}}"
+  },
+  "heading": {
+    "en": "Local AI in action",
+    "pl": "Lokalne AI w akcji"
+  },
+  "intro": {
+    "en": "Explore the prompts and settings behind each result. Open the screenshots to see the work in {{NAME}}.",
+    "pl": "Zobacz, z jakich promptów i ustawień powstały te materiały. Otwórz zrzuty ekranu, żeby sprawdzić, jak wyglądała praca w {{NAME}}."
+  },
+  "categories": {
+    "en": "Example categories",
+    "pl": "Kategorie przykładów"
+  },
+  "images": {
+    "en": "Images",
+    "pl": "Obrazy"
+  },
+  "video": {
+    "en": "Video",
+    "pl": "Wideo"
+  },
+  "avatars": {
+    "en": "Avatars",
+    "pl": "Awatary"
+  },
+  "voice": {
+    "en": "Voice",
+    "pl": "Głos"
+  },
+  "music": {
+    "en": "Music",
+    "pl": "Muzyka"
+  },
+  "agents": {
+    "en": "Agents",
+    "pl": "Agenci"
+  },
+  "portrait_alt": {
+    "en": "Locally generated portrait of a fictional adult presenter, wearing a navy blazer and ivory blouse, with natural studio lighting",
+    "pl": "Wygenerowany lokalnie portret fikcyjnej prezenterki w granatowej marynarce i kremowej bluzce, w naturalnym świetle studyjnym"
+  },
+  "portrait_label": {
+    "en": "01 / A PERSON WHO NEVER EXISTED",
+    "pl": "01 / POSTAĆ, KTÓRA NIGDY NIE ISTNIAŁA"
+  },
+  "meet": {
+    "en": "Meet Maya.",
+    "pl": "Poznaj Mayę."
+  },
+  "presenter": {
+    "en": "A fictional presenter. From a description to a photographic portrait.",
+    "pl": "Fikcyjna prezenterka. Od opisu do realistycznego portretu."
+  },
+  "portrait_steps": {
+    "en": "35 steps",
+    "pl": "35 kroków"
+  },
+  "prompt": {
+    "en": "Read the actual prompt",
+    "pl": "Zobacz oryginalny prompt po angielsku"
+  },
+  "portrait_link": {
+    "en": "See this portrait and its prompt in {{NAME}}",
+    "pl": "Zobacz portret i prompt w {{NAME}}"
+  },
+  "coast_alt": {
+    "en": "Burgundy classic grand touring car beside a turquoise Mediterranean harbor, photographed with rain-wet cobblestones and warm morning light; generated locally",
+    "pl": "Bordowe klasyczne coupé przy nabrzeżu śródziemnomorskiego portu"
+  },
+  "coast_label": {
+    "en": "02 / A SCENE WORTH STEPPING INTO",
+    "pl": "02 / KADR Z PODRÓŻY"
+  },
+  "getaway": {
+    "en": "A little cinematic escape.",
+    "pl": "Krótka filmowa ucieczka."
+  },
+  "coast_note": {
+    "en": "Glass, chrome, morning mist and wet stone. Describe the atmosphere; keep the result.",
+    "pl": "Szkło, chrom, poranna mgła i mokry kamień. Opisz atmosferę i zapisz gotowy obraz."
+  },
+  "coast_link": {
+    "en": "See this scene and its prompt in {{NAME}}",
+    "pl": "Zobacz scenę i prompt w {{NAME}}"
+  },
+  "comparison": {
+    "en": "Original and edited portrait, side by side",
+    "pl": "Porównanie portretu przed edycją i po niej"
+  },
+  "before": {
+    "en": "Before editing: fictional presenter wearing a navy-blue blazer",
+    "pl": "Przed edycją fikcyjna prezenterka nosi granatową marynarkę."
+  },
+  "original": {
+    "en": "Original · Qwen",
+    "pl": "Oryginał · Qwen"
+  },
+  "after": {
+    "en": "After editing: the same fictional presenter with an emerald blazer and a gold leaf brooch",
+    "pl": "Po edycji ta sama fikcyjna prezenterka ma szmaragdową marynarkę ze złotą broszką."
+  },
+  "edited": {
+    "en": "Edited · LUSTIFY",
+    "pl": "Po edycji · LUSTIFY"
+  },
+  "detail": {
+    "en": "A NEW DETAIL. THE SAME PERSON.",
+    "pl": "NOWY DETAL. TA SAMA OSOBA."
+  },
+  "edit_title": {
+    "en": "Change your mind.",
+    "pl": "Zmień styl."
+  },
+  "edit_subtitle": {
+    "en": "Keep your character.",
+    "pl": "Zachowaj postać."
+  },
+  "edit_note": {
+    "en": "Ask for an emerald blazer and a gold brooch. The image is edited locally, using the original as its reference.",
+    "pl": "Poproś o szmaragdową marynarkę i złotą broszkę. Model edytuje obraz lokalnie na podstawie oryginału."
+  },
+  "edit": {
+    "en": "Image edit",
+    "pl": "Edycja obrazu"
+  },
+  "edit_steps": {
+    "en": "8 steps",
+    "pl": "8 kroków"
+  },
+  "edit_prompt": {
+    "en": "Read the edit instruction",
+    "pl": "Zobacz polecenie edycji po angielsku"
+  },
+  "edit_link": {
+    "en": "See the edit and its saved instructions in {{NAME}}",
+    "pl": "Zobacz edycję i zapisane polecenie w {{NAME}}"
+  },
+  "motion_alt": {
+    "en": "Locally animated coastal scene with AI-generated harbor sound",
+    "pl": "Animowana lokalnie scena na wybrzeżu z dźwiękiem wygenerowanym przez AI"
+  },
+  "video_error": {
+    "en": "Your browser does not support video.",
+    "pl": "Twoja przeglądarka nie obsługuje wideo."
+  },
+  "film_download": {
+    "en": "Download the film",
+    "pl": "Pobierz film"
+  },
+  "picture": {
+    "en": "PICTURE → MOTION → SOUND",
+    "pl": "OBRAZ → RUCH → DŹWIĘK"
+  },
+  "animate": {
+    "en": "Let a still moment",
+    "pl": "Ożyw"
+  },
+  "moment": {
+    "en": "come to life.",
+    "pl": "zatrzymaną chwilę."
+  },
+  "animation": {
+    "en": "The Qwen image above becomes an eight-second moving shot with Wan 2.2. MMAudio creates a harbor soundscape from the resulting video. Press play with sound.",
+    "pl": "Wan 2.2 zamienił powyższy obraz z modelu Qwen w ośmiosekundowe ujęcie. Na podstawie filmu MMAudio wygenerował odgłosy portu. Odtwórz z dźwiękiem."
+  },
+  "duration": {
+    "en": "8 seconds",
+    "pl": "8 sekund"
+  },
+  "frame_rate": {
+    "en": "24 fps",
+    "pl": "24 kl./s"
+  },
+  "motion_prompts": {
+    "en": "Read the motion and sound prompts",
+    "pl": "Prompty ruchu i dźwięku po angielsku"
+  },
+  "motion": {
+    "en": "Motion:",
+    "pl": "Ruch"
+  },
+  "sound": {
+    "en": "Sound:",
+    "pl": "Dźwięk"
+  },
+  "fictional_alt": {
+    "en": "Fictional coastal portrait generated locally from text, with AI-generated ocean ambience",
+    "pl": "Fikcyjna postać na wybrzeżu w wygenerowanym lokalnie filmie z dźwiękiem"
+  },
+  "text_video": {
+    "en": "TEXT → VIDEO → SOUND",
+    "pl": "TEKST → WIDEO → DŹWIĘK"
+  },
+  "text_scene": {
+    "en": "A scene, from words.",
+    "pl": "Scena ze słów."
+  },
+  "text_note": {
+    "en": "No reference image. A written description becomes a short coastal portrait with Wan 2.2, then MMAudio creates the sound of the sea and breeze from the finished video. The person and scene are synthetic. Press play with sound.",
+    "pl": "Wan 2.2 stworzył ujęcie na wybrzeżu z samego opisu. MMAudio dodał do gotowego filmu szum morza i powiewy wiatru. Postać i scena są fikcyjne. Włącz dźwięk."
+  },
+  "video_prompt": {
+    "en": "Read the video and sound prompts",
+    "pl": "Prompty wideo i dźwięku po angielsku"
+  },
+  "clip": {
+    "en": "Video:",
+    "pl": "Wideo"
+  },
+  "video_meta": {
+    "en": "Native resolution · 192 frames · 3 generated segments · 40 video steps per segment · CFG 5 · Seed 317749. No input photograph: the first segment is generated from text, then later segments use the preceding generated video for continuity. No looping, frame interpolation, upscale or face retouching. MMAudio creates sound from the full finished film, then {{NAME}} combines them. The three video Runs took 45 min 37 s in total; the sound Run took 77 s on the showcase workstation, including model setup and excluding queue. Composition/mixing are recorded separately in the provenance.",
+    "pl": "Natywna rozdzielczość · 192 klatki · 3 segmenty po 40 kroków · CFG 5 · ziarno 317749. Pierwszy fragment powstał wyłącznie z tekstu. W kolejnych model korzystał z poprzedniego ujęcia, żeby zachować ciągłość. Bez zapętlania, interpolacji klatek, zwiększania rozdzielczości i retuszu twarzy. MMAudio wygenerował dźwięk na podstawie pełnego filmu. {{NAME}} połączył obraz z dźwiękiem. Na komputerze demonstracyjnym trzy etapy generowania wideo zajęły łącznie 45 min 37 s, a generowanie dźwięku 77 s. Czasy obejmują przygotowanie modeli i pomijają kolejkę. Montaż i miks opisaliśmy osobno w danych o pochodzeniu materiałów."
+  },
+  "behind": {
+    "en": "THE LAST FERRY · BEHIND THE SCENES",
+    "pl": "THE LAST FERRY · KULISY"
+  },
+  "studio": {
+    "en": "From a portrait",
+    "pl": "Od portretu"
+  },
+  "news": {
+    "en": "to the evening news.",
+    "pl": "do serwisu informacyjnego."
+  },
+  "prompt_short": {
+    "en": "The request, shortened",
+    "pl": "Polecenie w skrócie"
+  },
+  "request": {
+    "en": "“Take this portrait and voice recording. Put the presenter in a television studio, then make a talking-avatar video.”",
+    "pl": "„Weź portret i nagranie głosu. Umieść prezenterkę w studiu telewizyjnym i zrób film z mówiącym awatarem”."
+  },
+  "workflow": {
+    "en": "We started in Chat with a portrait and a four-second recording. Once the studio image was ready, we opened it in Avatars to finish the report.",
+    "pl": "Zaczęliśmy na czacie od portretu i krótkiego nagrania. Gotowy portret w studiu otworzyliśmy w zakładce Avatars, żeby dokończyć materiał."
+  },
+  "compare_inputs": {
+    "en": "Actual supplied portrait and first tool result",
+    "pl": "Portret wejściowy i wynik pierwszego narzędzia"
+  },
+  "supplied_alt": {
+    "en": "Original fictional presenter portrait supplied to the orchestrator",
+    "pl": "Oryginalny portret fikcyjnej prezenterki przekazany orkiestratorowi"
+  },
+  "supplied": {
+    "en": "Supplied portrait",
+    "pl": "Portret wejściowy"
+  },
+  "studio_alt": {
+    "en": "The same fictional presenter in a television studio overlooking a harbor at dusk",
+    "pl": "Ta sama fikcyjna prezenterka w studiu telewizyjnym z widokiem na port o zmierzchu"
+  },
+  "generated": {
+    "en": "Generated studio image",
+    "pl": "Portret w studiu"
+  },
+  "inputs": {
+    "en": "Start with two inputs",
+    "pl": "Dwa materiały na początek"
+  },
+  "inputs_note": {
+    "en": "A fictional portrait and an existing voice recording are attached to one request.",
+    "pl": "Do wiadomości dołączyliśmy portret fikcyjnej postaci oraz nagranie głosu."
+  },
+  "setting": {
+    "en": "Set the scene",
+    "pl": "Zmiana scenerii"
+  },
+  "setting_note": {
+    "en": "Qwen Image moves the presenter into a studio overlooking the harbor at dusk.",
+    "pl": "Qwen Image przenosi prezenterkę do studia z widokiem na port o zmierzchu."
+  },
+  "speak": {
+    "en": "Make that result speak",
+    "pl": "Prezenterka zabiera głos"
+  },
+  "speak_note": {
+    "en": "In Avatars, we paired the new portrait with the original recording and selected Fast · Sonic 12.",
+    "pl": "W module Avatars połączyliśmy nowy portret z oryginalnym nagraniem, wybierając Fast · Sonic 12."
+  },
+  "full": {
+    "en": "Read the full submitted prompt",
+    "pl": "Pełne polecenie po angielsku"
+  },
+  "chat_link": {
+    "en": "See the submitted request in {{NAME}}",
+    "pl": "Zobacz oryginalną wiadomość w {{NAME}}"
+  },
+  "avatar_link": {
+    "en": "See the finished video in Avatars",
+    "pl": "Zobacz gotowy film w Avatars"
+  },
+  "avatar_alt": {
+    "en": "Actual locally generated fictional presenter speaking the supplied English recording",
+    "pl": "Wygenerowana lokalnie fikcyjna prezenterka czyta wiadomość po angielsku"
+  },
+  "avatar_download": {
+    "en": "Download the avatar film",
+    "pl": "Pobierz film z awatarem"
+  },
+  "result": {
+    "en": "THE ACTUAL RESULT",
+    "pl": "GOTOWY MATERIAŁ"
+  },
+  "anchor": {
+    "en": "Meet your presenter.",
+    "pl": "Poznaj prezenterkę."
+  },
+  "bulletin": {
+    "en": "“The last ferry arrived at midnight. Nobody was on board.”",
+    "pl": "„Ostatni prom przypłynął o północy. Na pokładzie nikogo nie było”."
+  },
+  "avatar_note": {
+    "en": "A fictional presenter reads the opening lines of our mystery. Sonic animates her face to match the synthetic English narration.",
+    "pl": "Fikcyjna prezenterka czyta pierwsze zdania naszej zagadki. Sonic dopasowuje mimikę do syntetycznej angielskiej narracji."
+  },
+  "avatar_duration": {
+    "en": "4.52 seconds",
+    "pl": "4,52 s"
+  },
+  "resolution": {
+    "en": "512 × 640 native",
+    "pl": "Natywne 512 × 640"
+  },
+  "avatar_rate": {
+    "en": "25 fps",
+    "pl": "25 kl./s"
+  },
+  "captions": {
+    "en": "Native output, shown without upscaling or face retouching. English captions available.",
+    "pl": "Oryginalna rozdzielczość, bez retuszu twarzy. Dostępne napisy polskie i angielskie."
+  },
+  "audio": {
+    "en": "HEAR LOCAL GENERATION",
+    "pl": "POSŁUCHAJ EFEKTU LOKALNEJ SYNTEZY"
+  },
+  "narration": {
+    "en": "A voice, from words.",
+    "pl": "Od słów do głosu."
+  },
+  "narration_note": {
+    "en": "Listen to the synthetic English narration used in the bulletin. Chatterbox generated it locally from the script and a synthetic voice sample.",
+    "pl": "Posłuchaj angielskiej narracji z serwisu informacyjnego. Chatterbox wygenerował ją lokalnie na podstawie tekstu i próbki syntetycznego głosu."
+  },
+  "narration_alt": {
+    "en": "Original English synthetic voice created locally",
+    "pl": "Angielski głos syntetyczny wygenerowany lokalnie"
+  },
+  "audio_error": {
+    "en": "Your browser does not support audio playback.",
+    "pl": "Twoja przeglądarka nie obsługuje odtwarzania dźwięku."
+  },
+  "download": {
+    "en": "Download the sample",
+    "pl": "Pobierz próbkę"
+  },
+  "english": {
+    "en": "English",
+    "pl": "Angielski"
+  },
+  "transcript": {
+    "en": "Read the spoken text",
+    "pl": "Zobacz tekst nagrania po angielsku"
+  },
+  "credit": {
+    "en": "Voice reference built with Fish Audio. Model and source licenses apply independently of the application license.",
+    "pl": "Próbka głosu powstała w Fish Audio. Modele i źródła mają własne licencje, niezależne od licencji aplikacji."
+  },
+  "voice_link": {
+    "en": "See the original voice in {{NAME}}",
+    "pl": "Zobacz oryginalne nagranie w {{NAME}}"
+  },
+  "voices_intro": {
+    "en": "REFERENCE-DRIVEN VOICE EXPERIMENTS",
+    "pl": "EKSPERYMENTY Z PRÓBKAMI GŁOSU"
+  },
+  "voices": {
+    "en": "Familiar voices.",
+    "pl": "Znajome głosy."
+  },
+  "words": {
+    "en": "Entirely new words.",
+    "pl": "Zupełnie nowe słowa."
+  },
+  "voice_disclaimer": {
+    "en": "Hear five synthetic impressions, all speaking English. Made locally from short public-source reference clips. These are demonstrations, not real recordings or endorsements.",
+    "pl": "Pięć anglojęzycznych imitacji wygenerowaliśmy lokalnie z krótkich, publicznie dostępnych próbek. To syntetyczne demonstracje. Przedstawione osoby nie nagrały tych wypowiedzi ani nie promują za ich pośrednictwem aplikacji."
+  },
+  "demo": {
+    "en": "AI VOICE DEMO",
+    "pl": "GŁOS AI"
+  },
+  "synthetic": {
+    "en": "Synthetic imitation · English",
+    "pl": "Imitacja AI · angielski"
+  },
+  "morgan_play": {
+    "en": "Play synthetic Morgan Freeman sample",
+    "pl": "Odtwórz syntetyczną próbkę · Morgan Freeman"
+  },
+  "morgan_progress": {
+    "en": "Morgan Freeman playback progress",
+    "pl": "Postęp odtwarzania · Morgan Freeman"
+  },
+  "morgan_description": {
+    "en": "Synthetic English voice impression based on a Morgan Freeman reference",
+    "pl": "Syntetyczna imitacja głosu po angielsku · Morgan Freeman"
+  },
+  "sample": {
+    "en": "Download synthetic sample",
+    "pl": "Pobierz syntetyczną próbkę"
+  },
+  "credits": {
+    "en": "Sources & credits",
+    "pl": "Źródła i autorzy"
+  },
+  "bbc": {
+    "en": "; short reference excerpt, converted to mono PCM. The output is newly generated speech. No subject authorization or endorsement is implied.",
+    "pl": ". Krótki fragment przekonwertowaliśmy do formatu mono PCM. Wypowiedź wygenerowaliśmy od nowa. Prezentacja nie oznacza autoryzacji ani poparcia ze strony tej osoby."
+  },
+  "photo": {
+    "en": "Portrait:",
+    "pl": "Zdjęcie"
+  },
+  "public": {
+    "en": "Public domain",
+    "pl": "Domena publiczna"
+  },
+  "license_note": {
+    "en": ". Cropped, resized and converted to WebP; this portrait retains its source license, independently of the site license.",
+    "pl": ". Portret przycięto, przeskalowano i zapisano jako WebP. Wciąż obowiązuje licencja źródłowa, niezależna od licencji strony."
+  },
+  "speech": {
+    "en": "See the actual result & spoken text in {{NAME}} ↗",
+    "pl": "Zobacz wynik i tekst nagrania w {{NAME}} ↗"
+  },
+  "donald_play": {
+    "en": "Play synthetic Donald Trump sample",
+    "pl": "Odtwórz syntetyczną próbkę · Donald Trump"
+  },
+  "donald_progress": {
+    "en": "Donald Trump playback progress",
+    "pl": "Postęp odtwarzania · Donald Trump"
+  },
+  "donald_description": {
+    "en": "Synthetic English voice impression based on a Donald Trump reference",
+    "pl": "Syntetyczna imitacja głosu po angielsku · Donald Trump"
+  },
+  "us": {
+    "en": ". Public-domain US government recording; short reference excerpt. The output is newly generated speech. No subject authorization or endorsement is implied.",
+    "pl": ". Krótka próbka z nagrania rządu USA w domenie publicznej. Wypowiedź wygenerowaliśmy od nowa. Prezentacja nie oznacza autoryzacji ani poparcia ze strony tej osoby."
+  },
+  "elon_play": {
+    "en": "Play synthetic Elon Musk sample",
+    "pl": "Odtwórz syntetyczną próbkę · Elon Musk"
+  },
+  "elon_progress": {
+    "en": "Elon Musk playback progress",
+    "pl": "Postęp odtwarzania · Elon Musk"
+  },
+  "elon_description": {
+    "en": "Synthetic English voice impression based on a Elon Musk reference",
+    "pl": "Syntetyczna imitacja głosu po angielsku · Elon Musk"
+  },
+  "nasa": {
+    "en": ". NASA source acknowledgment; short reference excerpt. No NASA endorsement. The output is newly generated speech. No subject authorization or endorsement is implied.",
+    "pl": ". Użyliśmy krótkiej próbki z materiału NASA. NASA nie promuje tej aplikacji. Wypowiedź wygenerowaliśmy od nowa. Prezentacja nie oznacza autoryzacji ani poparcia ze strony tej osoby."
+  },
+  "oprah_play": {
+    "en": "Play synthetic Oprah Winfrey sample",
+    "pl": "Odtwórz syntetyczną próbkę · Oprah Winfrey"
+  },
+  "oprah_progress": {
+    "en": "Oprah Winfrey playback progress",
+    "pl": "Postęp odtwarzania · Oprah Winfrey"
+  },
+  "oprah_description": {
+    "en": "Synthetic English voice impression based on a Oprah Winfrey reference",
+    "pl": "Syntetyczna imitacja głosu po angielsku · Oprah Winfrey"
+  },
+  "michelle_play": {
+    "en": "Play synthetic Michelle Obama sample",
+    "pl": "Odtwórz syntetyczną próbkę · Michelle Obama"
+  },
+  "michelle_progress": {
+    "en": "Michelle Obama playback progress",
+    "pl": "Postęp odtwarzania · Michelle Obama"
+  },
+  "michelle_description": {
+    "en": "Synthetic English voice impression based on a Michelle Obama reference",
+    "pl": "Syntetyczna imitacja głosu po angielsku · Michelle Obama"
+  },
+  "shared": {
+    "en": "Read the shared spoken text",
+    "pl": "Wspólny tekst nagrań po angielsku"
+  },
+  "soundtrack": {
+    "en": "FROM AN IDEA TO A SOUNDTRACK",
+    "pl": "OD POMYSŁU DO ŚCIEŻKI DŹWIĘKOWEJ"
+  },
+  "music_title": {
+    "en": "Find your sound.",
+    "pl": "Znajdź brzmienie."
+  },
+  "own": {
+    "en": "Make it your own.",
+    "pl": "Nadaj mu swój charakter."
+  },
+  "music_note": {
+    "en": "Write a mood, a genre or your own lyrics. These two original 45-second examples were made locally in {{NAME}} — one cinematic, one electronic.",
+    "pl": "Opisz nastrój i gatunek albo dodaj tekst piosenki. Te dwa 45-sekundowe utwory powstały lokalnie w {{NAME}}. Jeden ma filmowy charakter, drugi jest elektroniczny."
+  },
+  "instrumental": {
+    "en": "Cinematic instrumental",
+    "pl": "Filmowy utwór instrumentalny"
+  },
+  "piano": {
+    "en": "Felt piano, warm strings and a slow sunrise.",
+    "pl": "Wyciszone pianino, ciepłe smyczki i powolny wschód słońca."
+  },
+  "length": {
+    "en": "45 seconds",
+    "pl": "45 sekund"
+  },
+  "local": {
+    "en": "Local generation",
+    "pl": "Wygenerowano lokalnie"
+  },
+  "play_light": {
+    "en": "Play original First Light music",
+    "pl": "Odtwórz utwór First Light"
+  },
+  "seek_light": {
+    "en": "Seek within First Light",
+    "pl": "Przewiń First Light"
+  },
+  "light_alt": {
+    "en": "Original locally generated First Light music",
+    "pl": "Wygenerowany lokalnie utwór First Light"
+  },
+  "save_light": {
+    "en": "Download First Light",
+    "pl": "Pobierz First Light"
+  },
+  "settings": {
+    "en": "Prompt & settings",
+    "pl": "Prompt po angielsku i ustawienia"
+  },
+  "lyrics_none": {
+    "en": "Instrumental · no supplied lyrics or voice reference.",
+    "pl": "Utwór instrumentalny. Nie podawaliśmy tekstu ani próbki głosu."
+  },
+  "light_meta": {
+    "en": "Seed 732041 · full, uncut stereo output, exported as a 320 kbps MP3. Generated in the separate demo account. No existing song or artist recording was supplied.",
+    "pl": "Ziarno 732041 · pełny utwór stereo wyeksportowany do MP3 o przepływności 320 kb/s. Powstał na osobnym koncie demonstracyjnym, bez dostarczania istniejących utworów ani nagrań artystów."
+  },
+  "synth": {
+    "en": "Synthpop · English vocal",
+    "pl": "Synthpop · wokal angielski"
+  },
+  "synth_note": {
+    "en": "Bright synths, a driving beat and a synthetic English vocal.",
+    "pl": "Wyraziste syntezatory, pulsujący rytm i syntetyczny wokal po angielsku."
+  },
+  "play_signals": {
+    "en": "Play original Little Signals music",
+    "pl": "Odtwórz utwór Little Signals"
+  },
+  "seek_signals": {
+    "en": "Seek within Little Signals",
+    "pl": "Przewiń Little Signals"
+  },
+  "signals_alt": {
+    "en": "Original locally generated Little Signals music",
+    "pl": "Wygenerowany lokalnie utwór Little Signals"
+  },
+  "save_signals": {
+    "en": "Download Little Signals",
+    "pl": "Pobierz Little Signals"
+  },
+  "song_prompt": {
+    "en": "Prompt & supplied lyrics",
+    "pl": "Prompt i tekst piosenki po angielsku"
+  },
+  "lyrics": {
+    "en": "Supplied lyrics",
+    "pl": "Tekst piosenki"
+  },
+  "signals_meta": {
+    "en": "Seed 732042 · full, uncut stereo output, exported as a 320 kbps MP3. Generated in the separate demo account. No existing song or artist recording was supplied.",
+    "pl": "Ziarno 732042 · pełny utwór stereo wyeksportowany do MP3 o przepływności 320 kb/s. Powstał na osobnym koncie demonstracyjnym, bez dostarczania istniejących utworów ani nagrań artystów."
+  },
+  "agent_label": {
+    "en": "AUTONOMOUS AGENTS. ON YOUR TERMS.",
+    "pl": "SAMODZIELNI AGENCI NA TWOICH ZASADACH"
+  },
+  "instruction": {
+    "en": "One prompt.",
+    "pl": "Jedno polecenie."
+  },
+  "your_agent": {
+    "en": "Your own agent.",
+    "pl": "Własny agent."
+  },
+  "agent_note": {
+    "en": "Describe what you want done and how often. {{NAME}} turns your request into an agent draft with instructions, tools and a schedule. Review it, enable it, and let it get to work — on your machine.",
+    "pl": "Opisz zadanie i ustal, jak często je powtarzać. {{NAME}} przygotuje projekt agenta z instrukcjami, narzędziami i harmonogramem. Sprawdź ustawienia i włącz agenta na swoim komputerze."
+  },
+  "instructions": {
+    "en": "Example instructions for different agents",
+    "pl": "Przykładowe polecenia dla agentów"
+  },
+  "create": {
+    "en": "Create on repeat",
+    "pl": "Twórz regularnie"
+  },
+  "example": {
+    "en": "Example instruction",
+    "pl": "Przykładowe polecenie"
+  },
+  "product": {
+    "en": "“Every morning, create a new product photo using these references, with a different setting each time.”",
+    "pl": "„Codziennie rano przygotuj nowe zdjęcie produktu na podstawie tych wzorów. Za każdym razem zmień otoczenie”."
+  },
+  "campaigns": {
+    "en": "Fresh images, campaign concepts and regular creative work.",
+    "pl": "Nowe obrazy, pomysły na kampanie i regularna praca twórcza."
+  },
+  "social": {
+    "en": "Make social content",
+    "pl": "Przygotuj materiały do publikacji"
+  },
+  "post": {
+    "en": "“Every Monday, generate a short video for my next social post, using this image.”",
+    "pl": "„W każdy poniedziałek na podstawie tego obrazu wygeneruj krótki film do następnego wpisu”."
+  },
+  "publish": {
+    "en": "Clips for your content calendar. Direct social publishing integrations are planned.",
+    "pl": "Filmy do kalendarza publikacji. Integracje do bezpośredniej publikacji w mediach społecznościowych są w planach."
+  },
+  "follow": {
+    "en": "Follow what matters",
+    "pl": "Śledź ważne informacje"
+  },
+  "watchlist": {
+    "en": "“Each morning, research my stock watchlist and give me a short report with a chart.”",
+    "pl": "„Każdego ranka sprawdź obserwowane przeze mnie akcje i przygotuj krótki raport z wykresem”."
+  },
+  "research": {
+    "en": "Research, public information and a regular brief you can return to.",
+    "pl": "Wyszukiwanie informacji publicznych i regularne raporty, do których możesz wrócić."
+  },
+  "routine": {
+    "en": "Handle the routine",
+    "pl": "Zautomatyzuj rutynowe zadania"
+  },
+  "sheet": {
+    "en": "“Every Friday, analyze this spreadsheet and summarize the changes in a report.”",
+    "pl": "„W każdy piątek przeanalizuj ten arkusz i podsumuj zmiany w raporcie”."
+  },
+  "files": {
+    "en": "File analysis and recurring jobs, with local Python when the work needs code.",
+    "pl": "Analiza plików i powtarzalne zadania z lokalnym Pythonem, jeśli potrzebny jest kod."
+  },
+  "stages": {
+    "en": "From one instruction to a recurring agent",
+    "pl": "Od polecenia do cyklicznej pracy agenta"
+  },
+  "describe": {
+    "en": "Describe the job",
+    "pl": "Opisz zadanie"
+  },
+  "describe_note": {
+    "en": "Say what you need, in your own words. Add files or references when useful.",
+    "pl": "Napisz własnymi słowami, czego potrzebujesz. W razie potrzeby dodaj pliki lub materiały źródłowe."
+  },
+  "enable": {
+    "en": "Review and enable",
+    "pl": "Sprawdź i włącz"
+  },
+  "schedule": {
+    "en": "Check the proposed tools, access and schedule. You decide when it starts.",
+    "pl": "Zweryfikuj narzędzia, uprawnienia i harmonogram. Ty decydujesz, kiedy agent zacznie działać."
+  },
+  "results": {
+    "en": "Come back to results",
+    "pl": "Wróć po wyniki"
+  },
+  "review": {
+    "en": "Let it work on schedule. Inspect the output, follow its history or pause it.",
+    "pl": "Agent pracuje zgodnie z harmonogramem. Możesz przejrzeć wyniki i historię albo wstrzymać jego pracę."
+  },
+  "report_label": {
+    "en": "ONE EXAMPLE. REAL OUTPUT.",
+    "pl": "PRZYKŁAD Z RZECZYWISTEGO ZADANIA"
+  },
+  "market": {
+    "en": "An agent that follows your watchlist.",
+    "pl": "Agent obserwuje wybrane spółki."
+  },
+  "market_note": {
+    "en": "This configured agent reads public Apple, Microsoft and NVIDIA prices, runs local analysis, and leaves a brief, a chart and the numbers behind them. The same agent workspace supports other jobs; this is one recorded example.",
+    "pl": "Ten agent pobiera publiczne notowania Apple, Microsoftu i NVIDII. Lokalnie analizuje dane i zapisuje raport, wykres oraz liczby źródłowe. To jeden z przykładów zadań, które możesz zlecić agentom."
+  },
+  "daily": {
+    "en": "Daily research brief · local AI + Python",
+    "pl": "Codzienny raport · lokalne AI i Python"
+  },
+  "recorded": {
+    "en": "A recorded example · closing data, 6 November 2026",
+    "pl": "Zapisany przykład · dane na zamknięcie z 6 listopada 2026 r."
+  },
+  "table": {
+    "en": "Actual report values · USD close and last-session change",
+    "pl": "Dane z raportu · kurs zamknięcia w USD i zmiana w ostatniej sesji"
+  },
+  "company": {
+    "en": "Company",
+    "pl": "Spółka"
+  },
+  "close": {
+    "en": "Close",
+    "pl": "Zamknięcie"
+  },
+  "session": {
+    "en": "Session",
+    "pl": "Sesja"
+  },
+  "market_quote": {
+    "en": "NVIDIA · actual report watch item after a −21.40% observed-window move",
+    "pl": "NVIDIA · uwaga z raportu po zmianie o −21,40% w badanym okresie"
+  },
+  "read": {
+    "en": "Read the actual brief",
+    "pl": "Przeczytaj raport po angielsku"
+  },
+  "csv": {
+    "en": "Download CSV",
+    "pl": "Pobierz CSV"
+  },
+  "chart_open": {
+    "en": "Open the original agent-generated price chart at full size",
+    "pl": "Otwórz wykres cen przygotowany przez agenta w pełnym rozmiarze"
+  },
+  "chart": {
+    "en": "Actual agent-generated AAPL, MSFT and NVDA closing-price chart, rebased to 100 over 23 common trading dates",
+    "pl": "Wykres cen zamknięcia AAPL, MSFT i NVDA sporządzony przez agenta. Wartość początkowa to 100."
+  },
+  "chart_source": {
+    "en": "Original agent output. 7 October–6 November 2026 · 23 common trading dates · Yahoo Finance.",
+    "pl": "Wynik pracy agenta. 7 października – 6 listopada 2026 r. · 23 wspólne sesje · Yahoo Finance."
+  },
+  "verification": {
+    "en": "Schedule, source and verification",
+    "pl": "Harmonogram, źródło i weryfikacja"
+  },
+  "verification_note": {
+    "en": "This is one verified execution of a configured persistent agent, with its daily trigger set to 07:00 Europe/Warsaw and paused after the demonstration. It is not a live price feed or a claim of repeated daily execution. Local Qwen via llama.cpp generated the analysis; the exported prices and percentage changes were checked against the same captured Yahoo Finance responses. Earlier unsuccessful experiments remain in the application's history.",
+    "pl": "Pokazujemy jedno zweryfikowane wykonanie zadania. Agent miał uruchamiać się codziennie o 07:00 czasu warszawskiego. Po demonstracji został wstrzymany. Dane są historyczne i nie potwierdzają codziennego wykonywania zadania. Analizę wygenerował lokalny model Qwen przez llama.cpp. Ceny i zmiany procentowe porównaliśmy z zapisanymi odpowiedziami Yahoo Finance. Wcześniejsze nieudane próby pozostały w historii aplikacji."
+  },
+  "limits": {
+    "en": "The brief is a general, price-based research watchlist. Its conditional watch items do not establish why prices changed. No trade was placed and no email was sent.",
+    "pl": "Raport opiera się na cenach obserwowanych spółek. Wskazane scenariusze nie wyjaśniają przyczyn zmian notowań. Agent nie zawarł transakcji ani nie wysłał wiadomości e-mail."
+  },
+  "inspect": {
+    "en": "Inspect the original chart in Library",
+    "pl": "Zobacz oryginalny wykres w bibliotece"
+  },
+  "hardware": {
+    "en": "Demonstration hardware",
+    "pl": "Sprzęt demonstracyjny"
+  },
+  "workstation": {
+    "en": "No cloud GPU. An ordinary, older desktop.",
+    "pl": "Zwykły komputer. Bez GPU w chmurze."
+  },
+  "specs": {
+    "en": "These examples were made on an Intel i7-6900K workstation with 32 GB RAM and two RTX 3060 12 GB cards. Faster GPUs can shorten the wait; more VRAM can enable larger models and higher settings. The model and settings shape the result, too.",
+    "pl": "Przykłady powstały na komputerze z procesorem Intel i7-6900K, 32 GB RAM i dwiema kartami RTX 3060 po 12 GB. Szybsze GPU mogą skrócić czas oczekiwania, a większa pamięć VRAM pozwala użyć większych modeli i wyższych ustawień. Na efekt wpływają też wybrany model i jego konfiguracja."
+  },
+  "sources": {
+    "en": "Models, recipes & source credits",
+    "pl": "Modele, ustawienia i źródła ↗"
+  },
+  "choices": {
+    "en": "YOUR COMPUTER. YOUR CREATIVE CHOICES.",
+    "pl": "TWÓJ KOMPUTER. TWÓJ WYBÓR."
+  },
+  "local_models": {
+    "en": "Local models.",
+    "pl": "Lokalne modele."
+  },
+  "filter": {
+    "en": "No extra platform filter.",
+    "pl": "Bez dodatkowego filtra platformy."
+  },
+  "uncensored": {
+    "en": "Use compatible uncensored models for adult/NSFW creation, too. {{NAME}} adds no separate content filter to local generation. Models have their own behavior and licenses; the public examples here stay safe for work.",
+    "pl": "Możesz również korzystać ze zgodnych modeli bez cenzury do tworzenia treści dla dorosłych. {{NAME}} nie nakłada dodatkowego filtra na lokalne generowanie. Każdy model działa inaczej i ma własne warunki licencyjne. W publicznej galerii pokazujemy wyłącznie treści odpowiednie do oglądania w pracy."
+  },
+  "footer": {
+    "en": "Local AI, made simple.",
+    "pl": "Lokalne AI w prostym wydaniu."
+  },
+  "navigation": {
+    "en": "Footer navigation",
+    "pl": "Nawigacja w stopce"
+  },
+  "docs": {
+    "en": "Docs",
+    "pl": "Instalacja"
+  },
+  "license": {
+    "en": "License",
+    "pl": "Licencja"
+  },
+  "commercial": {
+    "en": "Commercial use",
+    "pl": "Użytek komercyjny"
+  },
+  "copyright": {
+    "en": "© 2026 Jacek Gralak. Free for permitted noncommercial use.",
+    "pl": "© 2026 Jacek Gralak. Bezpłatnie w dozwolonych zastosowaniach niekomercyjnych."
+  },
+  "listen": {
+    "en": "Listen to the sample",
+    "pl": "Posłuchaj próbki"
+  }
+}

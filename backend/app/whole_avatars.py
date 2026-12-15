@@ -31,14 +31,25 @@ from app.voice_level_dsp import PROFILE as VOICE_LEVEL_PROFILE
 PROFILE = "sonic_whole_768_v1"
 FAST_PROFILE = "sonic_fast_768_v1"
 QUALITY_PROFILE = "wan_s2v_quality_v1"
-STEPS = {PROFILE: 25, FAST_PROFILE: 12, QUALITY_PROFILE: 20}
+Q4_PROFILE = "wan_s2v_q4_k_v1"
+FLASH_PROFILE = "flashhead_lite_v1"
+FLASH_RAM_MIB = 11264
+WAN_PROFILES = (QUALITY_PROFILE, Q4_PROFILE)
+STEPS = {PROFILE: 25, FAST_PROFILE: 12, QUALITY_PROFILE: 20, Q4_PROFILE: 20, FLASH_PROFILE: 4}
+Q4_RAM_MIB = 11264
 RAM_MIB = 18432
 MAX_SECONDS = 14400
 
 
 class WholeRecipe(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    id: Literal["sonic_whole_768_v1", "sonic_fast_768_v1", "wan_s2v_quality_v1"]
+    id: Literal[
+        "sonic_whole_768_v1",
+        "sonic_fast_768_v1",
+        "wan_s2v_quality_v1",
+        "wan_s2v_q4_k_v1",
+        "flashhead_lite_v1",
+    ]
     observation: str = Field(pattern=r"^[a-f0-9]{64}$")
     environment_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
@@ -62,20 +73,34 @@ def frozen_recipe(value):
 
 
 def max_seconds(profile):
-    return 28800 if profile == QUALITY_PROFILE else MAX_SECONDS
+    if profile == FLASH_PROFILE:
+        return 3600
+    return 28800 if profile in WAN_PROFILES else MAX_SECONDS
 
 
 def frame_rate(profile):
-    return 16 if profile == QUALITY_PROFILE else 25
+    return 16 if profile in WAN_PROFILES else 25
+
+
+def backend_for(profile):
+    if profile == FLASH_PROFILE:
+        return "flashhead_lite"
+    return "wan_s2v" if profile in WAN_PROFILES else "sonic"
 
 
 def select_profile(profile, generation_profile):
-    if generation_profile == QUALITY_PROFILE and profile.get("backend") != "wan_s2v":
-        return profile.get("quality") or {}
+    if generation_profile == FLASH_PROFILE and profile.get("backend") != "flashhead_lite":
+        return profile.get("flashhead") or {}
+    if generation_profile in WAN_PROFILES and profile.get("backend") != "wan_s2v":
+        return profile.get("q4" if generation_profile == Q4_PROFILE else "quality") or {}
     return profile
 
 
 def choose_generation(profile, preference=None):
+    if preference == "flashhead":
+        return FLASH_PROFILE
+    if preference == "q4":
+        return Q4_PROFILE
     if preference == "fast":
         return FAST_PROFILE
     if preference == "quality" or (profile.get("quality") or {}).get("available"):
@@ -96,16 +121,20 @@ def verify_recipe(profile, value):
         recipe = frozen_recipe(value)
     except ValueError as exc:
         raise HTTPException(409, "Refresh whole-recording avatar setup before starting") from exc
-    quality = recipe["id"] == QUALITY_PROFILE
+    quality = recipe["id"] in WAN_PROFILES
+    flash = recipe["id"] == FLASH_PROFILE
+    ram = FLASH_RAM_MIB if flash else Q4_RAM_MIB if recipe["id"] == Q4_PROFILE else RAM_MIB
     if (
         profile.get("available") is not True
-        or profile.get("backend") != ("wan_s2v" if quality else "sonic")
+        or profile.get("backend") != backend_for(recipe["id"])
+        or flash
+        and (not recipe.get("environment_id") or profile.get("configuration_source") != "configured")
         or quality
         and (not recipe.get("environment_id") or profile.get("configuration_source") != "managed")
         or requested_recipe(profile, recipe["id"]) != recipe
-        or profile.get("ram_mib") != RAM_MIB
-        or profile.get("max_side") != 768
-        or profile.get("max_pixels") != 512 * 768
+        or profile.get("ram_mib") != ram
+        or profile.get("max_side") != (512 if flash else 768)
+        or profile.get("max_pixels") != (512 * 512 if flash else 512 * 768)
         or profile.get("fps") != frame_rate(recipe["id"])
         or profile.get("configuration_source") == "managed"
         and not recipe.get("environment_id")
@@ -166,6 +195,8 @@ def inspect_sources(session, portrait_id, audio_id, *, reference=False, profile=
         if image.format not in {"PNG", "JPEG"}:
             raise ValueError("Choose an intact PNG/JPEG portrait")
         canvas(*image.size)  # Bound decoding before loading pixels/EXIF transpose.
+        if profile == FLASH_PROFILE and (min(image.size) < 64 or image.width * image.height > 20_000_000):
+            raise ValueError("FlashHead needs a portrait at least 64 px per side and at most 20 megapixels")
         image.verify()
     with Image.open(io.BytesIO(raw[0])) as image:
         width, height = canvas(*ImageOps.exif_transpose(image).size)
@@ -187,7 +218,10 @@ def inspect_sources(session, portrait_id, audio_id, *, reference=False, profile=
         ):
             raise ValueError("Choose intact canonical PCM WAV speech of 0.68–60 seconds")
     frames = (samples * frame_rate(profile) + rate - 1) // rate
-    base = frames if profile == QUALITY_PROFILE else (frames + 1) // 2
+    if profile == FLASH_PROFILE:
+        width = height = 512
+    direct = profile in WAN_PROFILES or profile == FLASH_PROFILE
+    base = frames if direct else (frames + 1) // 2
     return [source_snapshot(portrait), source_snapshot(audio)], {
         "width": width,
         "height": height,
@@ -197,7 +231,7 @@ def inspect_sources(session, portrait_id, audio_id, *, reference=False, profile=
         "sample_width": sample_width,
         "target_frames": frames,
         "base_frames": base,
-        "endpoint_frames": 0 if profile == QUALITY_PROFILE else frames - (2 * base - 1),
+        "endpoint_frames": 0 if direct else frames - (2 * base - 1),
     }
 
 
@@ -244,7 +278,7 @@ def create_whole_run(
         if body.gpu != "auto" and int(body.gpu) not in eligible:
             raise HTTPException(422, "Choose a GPU compatible with the installed avatar profile")
         managed = {"managed_avatar_gpu_indices": list(eligible)}
-    quality = body.generation_profile == QUALITY_PROFILE
+    single = body.generation_profile in WAN_PROFILES or body.generation_profile == FLASH_PROFILE
     inputs, observation = inspect_sources(
         session, body.image_artifact_id, body.audio_artifact_id, profile=body.generation_profile
     )
@@ -253,7 +287,7 @@ def create_whole_run(
         or (utcnow() + timedelta(seconds=max_seconds(body.generation_profile))).isoformat()
     )
     execution_budget(deadline)
-    count = 2 if not quality and body.gpu == "auto" and profile.get("detected_gpu_count", 1) >= 2 else 1
+    count = 2 if not single and body.gpu == "auto" and profile.get("detected_gpu_count", 1) >= 2 else 1
     return create_run(
         session,
         task,
@@ -263,7 +297,7 @@ def create_whole_run(
         execution_target="host",
         permissions=["filesystem_read", "workspace_write"],
         requested_gpu=body.gpu,
-        requested_resources={"ram_mib": RAM_MIB, "gpu_count": count},
+        requested_resources={"ram_mib": profile["ram_mib"], "gpu_count": count},
         retry_class="inspect",
         parent_run_id=parent_run_id,
         parameters={
@@ -276,8 +310,8 @@ def create_whole_run(
             "seed": body.seed,
             "gpu_count": count,
             "steps": STEPS[body.generation_profile],
-            "max_side": 768,
-            "backend": "wan_s2v" if quality else "sonic",
+            "max_side": profile["max_side"],
+            "backend": backend_for(body.generation_profile),
             "level_volume": body.level_volume,
             "audio_level_profile": VOICE_LEVEL_PROFILE if body.level_volume else None,
             "execution_deadline_at": deadline,
@@ -300,7 +334,7 @@ class WholeAvatarExecutor(HostMediaExecutor):
             return
         fields = {"version", "run_id", "recipe", "phase", "completed_windows", "total_windows"}
         profile = run.parameters["whole_recipe"].get("id", PROFILE)
-        span = 88 if profile == QUALITY_PROFILE else 25
+        span = 24 if profile == FLASH_PROFILE else 88 if profile in WAN_PROFILES else 25
         total = ((run.parameters["observed_input"]["base_frames"] + span - 1) // span) * STEPS[profile]
         phases = {"preparing": 0, "animating": 1, "finishing": 2}
         if (
@@ -357,9 +391,10 @@ class WholeAvatarExecutor(HostMediaExecutor):
         all_ids = {int(gpu["index"]) for gpu in hardware.get("gpus", [])}
         if requested != "auto" and (not requested.isdigit() or int(requested) not in all_ids):
             raise ResourceUnknown("Requested avatar GPU is not present")
-        quality = run.parameters["whole_recipe"].get("id") == QUALITY_PROFILE
-        if quality and count != 1:
-            raise ValueError("Wan requires one allocated GPU")
+        profile = run.parameters["whole_recipe"].get("id")
+        quality = profile in WAN_PROFILES
+        if (quality or profile == FLASH_PROFILE) and count != 1:
+            raise ValueError("Wan and FlashHead require one allocated GPU")
         primary_minimum = 10800 if quality or count == 2 else 7168
         primaries = [
             index
@@ -520,7 +555,7 @@ class WholeAvatarExecutor(HostMediaExecutor):
             or report["verified"] is not True
             or report["run_id"] != path.stem
             or type(report["recipe"]) is not dict
-            or report["backend"] != ("wan_s2v" if report["recipe"].get("id") == QUALITY_PROFILE else "sonic")
+            or report["backend"] != backend_for(report["recipe"].get("id"))
         ):
             raise ValueError("Missing successful native whole-recording verification")
         with path.open("rb") as source:

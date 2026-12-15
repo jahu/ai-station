@@ -69,18 +69,18 @@ class AdaptPodcast(BaseModel):
 
 
 class AnimateAvatar(Media):
-    profile: Literal["quality", "fast"] | None = Field(
+    profile: Literal["quality", "fast", "q4", "flashhead"] | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
-        description="Only when explicitly requested. Quality uses Wan 20 and fast uses Sonic 12. Omit for automatic selection.",
+        description="Only when explicitly requested. Quality uses Wan FP8, q4 uses Wan Q4_K, fast uses Sonic 12 and flashhead uses FlashHead Lite for a rapid square close-up. Omit for automatic selection.",
     )
 
 
 class AdaptAvatar(BaseModel):
-    profile: Literal["quality", "fast"] | None = Field(
+    profile: Literal["quality", "fast", "q4", "flashhead"] | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
-        description="Only if requested. Quality uses Wan 20 and fast uses Sonic 12.",
+        description="Only if requested. Quality uses Wan FP8, q4 uses Wan Q4_K, fast uses Sonic 12 and flashhead uses FlashHead Lite for a rapid square close-up.",
     )
     model_config = ConfigDict(extra="forbid")
     source: Alias = Field(
@@ -219,7 +219,7 @@ class Tool:
 
 TOOLS = {
     "studio.produce": Tool(
-        "Create a complete edited reel, presentation or educational film: storyboard, actual generated footage/images, requested narration/music and final MP4. Uses the frozen studio_material outcome and creative-project identity; no settings are duplicated in the call. outcome_index selects the original outcome when several materials were requested. references are supplied image/video aliases for the story visuals. When the user requests a speaking presenter/avatar over the film, presenter_reference selects its supplied image alias separately from B-roll; it uses this film's same complete narration and requires a narrated audio policy. Optional presenter_placement is auto/right/bottom. Do not invent an image alias or add a presenter unless requested. This is not a raw video clip or a software/Git project.",
+        "Create a complete edited reel, presentation or educational film: storyboard, actual generated footage/images, requested narration/music and final MP4. Uses the frozen studio_material outcome and creative-project identity; no settings are duplicated in the call. outcome_index selects the original outcome when several materials were requested. references are supplied image/video aliases for the story visuals. For a speaking avatar, set presenter_reference to its supplied portrait alias separately from references. For full-screen presenter with animated cutaways set presenter_placement=cutaways. For persistent overlay choose auto/right/bottom. presenter_quality=quality uses Wan FP8, q4 uses Wan Q4_K, standard or fast uses Sonic. For a requested sample voice set voice_reference to the supplied WAV alias, voice_language=en for English (Fish S2 Pro), pl for Polish (Chatterbox), or omit for other languages (Fish). Only set voice_engine for an explicit engine request. Chatterbox requires en/pl. Requires narrated audio. Never invent aliases or add a presenter/voice sample unless requested. This is not a raw video clip or a software/Git project.",
         StudioCall,
         permissions=("filesystem_read", "workspace_write"),
     ),

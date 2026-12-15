@@ -64,3 +64,42 @@ def test_other_database_errors_are_not_hidden_as_transient(monkeypatch, exc):
         worker_main.worker_loop("worker")
     assert caught.value is exc and calls == ["rollback", "close"]
     assert not sqlite_busy(exc)
+
+
+def test_calls_wake_sleeping_slots_without_claiming_queued_work(session, monkeypatch):
+    from app.models import Run, Task
+
+    task = Task(title="Example", prompt="Example", intent="live.identity")
+    session.add(task)
+    session.flush()
+    live = Run(
+        task_id=task.id,
+        status="running",
+        executor_type="live_identity",
+        parameters={"mode": "conversation"},
+        metadata_json={"live_ready": False},
+    )
+    chat = Run(task_id=task.id, status="queued", executor_type="chat")
+    session.add_all([live, chat])
+    session.commit()
+    waits = []
+    now = 0
+
+    def sleep(delay):
+        nonlocal now
+        waits.append(delay)
+        now += delay
+
+    monkeypatch.setattr(worker_main, "time", SimpleNamespace(sleep=sleep, monotonic=lambda: now))
+    factory = worker_main.control_session_factory()
+    worker_main.wait_for_chat(factory, 5)
+    assert waits == [5]
+    live.metadata_json = {"live_ready": True}
+    session.commit()
+    worker_main.wait_for_chat(factory, 5)
+    assert waits == [5, 0.15]
+    assert chat.worker_id is None and chat.status == "queued"
+    chat.status = "succeeded"
+    session.commit()
+    worker_main.wait_for_chat(factory, 5)
+    assert now == pytest.approx(10.15)

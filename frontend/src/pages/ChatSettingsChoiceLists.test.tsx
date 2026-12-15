@@ -82,7 +82,7 @@ it("moves through saved conversation mode without creating a conversation", () =
   render(<ModeHost />);
   const localMode = screen.getByLabelText("Mode local");
   expect(localMode.tabIndex).toBe(0);
-  expect(screen.getByText(/Let the assistant operate AI Station/)).toBeTruthy();
+  expect(screen.getByText(/Let the assistant operate Localune/)).toBeTruthy();
   expect(
     (
       screen.getByRole("radio", {

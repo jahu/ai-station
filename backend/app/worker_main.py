@@ -11,12 +11,47 @@ import time
 import uuid
 
 from app.config import get_settings
-from app.db import control_session_factory, migrate, sqlite_busy
+from app.db import control_session_factory, migrate, read_projection, sqlite_busy
 from app.engine import tick
 
 
 def worker_id() -> str:
     return os.environ.get("AI_STATION_WORKER_ID") or f"{socket.gethostname()}-{uuid.uuid4()}"
+
+
+def wait_for_chat(factory, seconds):
+    """Wake idle slots on queued speech replies without keeping a writer open.
+
+    This is only a wake-up hint. The normal tick still owns admission, queue
+    order, ownership, leases and dispatch. Maintenance never waits longer.
+    """
+    from sqlalchemy import select
+
+    from app.models import Run
+
+    deadline = time.monotonic() + seconds
+    calls = (
+        select(1)
+        .where(
+            Run.status == "running",
+            Run.executor_type == "live_identity",
+            Run.parameters["mode"].as_string() == "conversation",
+            Run.metadata_json["live_ready"].as_boolean().is_(True),
+        )
+        .limit(1)
+    )
+    queued = select(1).where(Run.status == "queued", Run.executor_type == "chat").limit(1)
+    with factory() as probe:
+        read_projection(probe)
+        live = probe.scalar(calls)
+    while live and time.monotonic() < deadline:
+        time.sleep(min(0.15, max(0, deadline - time.monotonic())))
+        with factory() as probe:
+            read_projection(probe)
+            if probe.scalar(queued):
+                return
+    if not live:
+        time.sleep(max(0, deadline - time.monotonic()))
 
 
 def worker_loop(identity: str) -> None:
@@ -28,6 +63,10 @@ def worker_loop(identity: str) -> None:
         worked = False
         try:
             worked = tick(session, identity) is not None
+            if not worked:
+                session.rollback()
+                wait_for_chat(factory, settings.heartbeat_seconds)
+                continue
         except Exception as exc:
             session.rollback()
             if not sqlite_busy(exc):

@@ -1,271 +1,497 @@
-/* Browser-local interactions only. No analytics, requests to APIs or user data storage. */
-(() => {
-  document.documentElement.classList.add("js");
-  const menu = document.querySelector(".menu-toggle");
-  const navigation = document.querySelector("#navigation");
-  menu.hidden = false;
-  const closeMenu = () => {
-    menu.setAttribute("aria-expanded", "false");
-    navigation.dataset.open = "false";
-  };
-  menu.addEventListener("click", () => {
-    const open = menu.getAttribute("aria-expanded") !== "true";
-    menu.setAttribute("aria-expanded", String(open));
-    navigation.dataset.open = String(open);
-  });
-  navigation.addEventListener("click", (event) => {
-    if (event.target.closest("a")) closeMenu();
-  });
-  document.addEventListener("pointerdown", (event) => {
-    if (!navigation.contains(event.target) && !menu.contains(event.target))
-      closeMenu();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      menu.getAttribute("aria-expanded") === "true"
-    ) {
-      closeMenu();
-      menu.focus();
-    }
-  });
+// Preserve published links to the examples that used to live on the home page.
+const galleryLinks = [
+  "showcase",
+  "text-to-video",
+  "film-title",
+  "workflow-title",
+  "avatar-title",
+  "reference-voices-title",
+  "agents-title",
+  "text-video-title",
+  "music-title",
+  "agents-showcase",
+  "market-agent-title",
+];
+function followExample() {
+  if (galleryLinks.includes(location.hash.slice(1)))
+    location.replace(document.querySelector(".all").href + location.hash);
+}
+followExample();
+window.addEventListener("hashchange", followExample);
 
-  const image = document.querySelector("#workspace-image");
-  const panel = document.querySelector("#workspace-panel");
-  const tabs = [...document.querySelectorAll("[data-screen]")];
-  const screens = {
-    chat: [
-      "conversation.png",
-      "Actual Chat with a completed local Qwen film-planning reply in the demo account",
-      "Start with a conversation. Keep your ideas, files and results together.",
-    ],
-    create: [
-      "library.png",
-      "Actual demo Library with the generated presenter, emerald-blazer edit, studio image and two completed films",
-      "Make something. Keep the output, its settings and where it came from.",
-    ],
-    video: [
-      "video.png",
-      "Actual Video workspace with the coastal source image, real motion prompt and completed eight-second film",
-      "From a scene to a short film, with inspectable progress and reusable results.",
-    ],
-    live: [
-      "live.png",
-      "Actual Live Animated portrait preview with Morgan Freeman and a fictional webcam participant visible in Show local input",
-      "See your camera input beside the locally animated reference portrait. Synthetic demonstration, not authentic footage or endorsement.",
-    ],
-    agents: [
-      "agents.png",
-      "Actual Agents workspace showing a saved, paused daily market-research draft awaiting review",
-      "Review a saved daily research draft. Its schedule and tools stay under your control.",
-    ],
-  };
-  document.querySelector(".workspace-tabs").hidden = false;
-  function selectTab(tab) {
-    const [file, alt, caption] = screens[tab.dataset.screen];
-    tabs.forEach((candidate) => {
-      const selected = candidate === tab;
-      candidate.setAttribute("aria-selected", String(selected));
-      candidate.tabIndex = selected ? 0 : -1;
-    });
-    image.src = `assets/${file}`;
-    image.alt = alt;
-    panel.setAttribute("aria-labelledby", tab.id);
-    document.querySelector("#screen-caption").textContent = caption;
+const menu = document.querySelector(".menu");
+const links = document.querySelector("#links");
+const platform = links.querySelector(".platform");
+const install = document.querySelector("#install");
+const summary = install.querySelector("summary");
+function menuOpen(open) {
+  menu.setAttribute("aria-expanded", String(open));
+}
+menu.hidden = false;
+menu.addEventListener("click", () => {
+  const open = menu.getAttribute("aria-expanded") !== "true";
+  menuOpen(open);
+  if (open) platform.querySelector("summary").focus();
+});
+function dismiss(event) {
+  const followLink = event.type === "click" && event.target.closest("a");
+  if (!menu.contains(event.target) && (!links.contains(event.target) || followLink))
+    menuOpen(false);
+  if (!platform.contains(event.target) || followLink) platform.open = false;
+  if (!install.contains(event.target)) install.open = false;
+}
+document.addEventListener("click", dismiss);
+document.addEventListener("focusin", dismiss);
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  if (platform.open) {
+    platform.open = false;
+    platform.querySelector("summary").focus();
+    return;
   }
-  tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => selectTab(tab));
-    tab.addEventListener("keydown", (event) => {
-      const direction = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-      let next;
-      if (direction)
-        next = tabs[(index + direction + tabs.length) % tabs.length];
-      else if (event.key === "Home") next = tabs[0];
-      else if (event.key === "End") next = tabs.at(-1);
-      if (next) {
-        event.preventDefault();
-        next.focus();
-        selectTab(next);
-      }
-    });
-  });
+  if (menu.getAttribute("aria-expanded") === "true") {
+    menuOpen(false);
+    menu.focus();
+  }
+  if (install.open) {
+    install.open = false;
+    summary.focus();
+  }
+});
+const hardware = document.querySelector("#hardware");
+document.querySelector(".easy a").addEventListener("click", () => {
+  hardware.open = true;
+});
+function showTarget() {
+  if (location.hash === "#hardware") hardware.open = true;
+  if (location.hash === "#uncensored") document.querySelector("#uncensored").open = true;
+  if (location.hash === "#install") install.open = true;
+}
+showTarget();
+window.addEventListener("hashchange", showTarget);
 
-  function bindDialog(dialog) {
-    dialog.addEventListener("close", () =>
-      document.body.classList.remove("modal-open"),
-    );
-    dialog.addEventListener("click", (event) => {
-      if (event.target !== dialog) return;
-      const box = dialog.getBoundingClientRect();
-      if (
-        event.clientX < box.left ||
-        event.clientX > box.right ||
-        event.clientY < box.top ||
-        event.clientY > box.bottom
-      )
-        dialog.close();
+function enableTabs(list, preview) {
+  const tabs = [...list.querySelectorAll("a")];
+  const panels = tabs.map((tab) => document.getElementById("sample-" + tab.id));
+  list.setAttribute("role", "tablist");
+  function select(index) {
+    tabs.forEach((tab, i) => {
+      const selected = index === i;
+      tab.tabIndex = selected ? 0 : -1;
+      tab.setAttribute("aria-selected", String(selected));
+      panels[i].hidden = !selected;
+      if (!selected) panels[i].querySelectorAll("audio,video").forEach((player) => player.pause());
     });
   }
-  const tour = document.querySelector("#tour-dialog");
-  const enlarged = document.querySelector("#screen-dialog");
-  if (typeof tour.showModal === "function") {
-    [tour, enlarged].forEach(bindDialog);
-    document.querySelector("[data-tour]").addEventListener("click", (event) => {
+  tabs.forEach((tab, i) => {
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panels[i].id);
+    panels[i].setAttribute("role", "tabpanel");
+    panels[i].setAttribute("aria-labelledby", tab.id);
+    panels[i].tabIndex = 0;
+    tab.removeAttribute("aria-current");
+    tab.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      tour.showModal();
-      document.body.classList.add("modal-open");
-      tour
-        .querySelector("video")
-        .play()
-        .catch(() => {
-          // User-initiated playback can fall back to the native video controls.
-        });
+      select(i);
     });
-    tour.addEventListener("close", () => tour.querySelector("video").pause());
-    const expand = document.querySelector(".expand-screen");
-    expand.hidden = false;
-    expand.addEventListener("click", () => {
-      const target = enlarged.querySelector("img");
-      target.src = image.src;
-      target.alt = image.alt;
-      enlarged.showModal();
-      document.body.classList.add("modal-open");
+    tab.addEventListener("keydown", (event) => {
+      const keys = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+      let next;
+      if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length - 1;
+      else if (event.key === " ") next = i;
+      else if (keys[event.key]) next = (i + keys[event.key] + tabs.length) % tabs.length;
+      else return;
+      event.preventDefault();
+      select(next);
+      tabs[next].focus();
+    });
+  });
+  select(panels.findIndex((panel) => !panel.hidden));
+  function followTab() {
+    const i = panels.findIndex((panel) => "#" + panel.id === location.hash);
+    if (i < 0) return;
+    select(i);
+    list.closest("section").scrollIntoView();
+  }
+  followTab();
+  window.addEventListener("hashchange", followTab);
+  if (preview) {
+    document.querySelectorAll("[data-preview]").forEach((link) => {
+      link.href = "#sample-" + link.dataset.preview;
+      link.addEventListener("click", (event) => {
+        if (!event.metaKey && !event.ctrlKey && link.hash === location.hash) {
+          event.preventDefault();
+          followTab();
+        }
+      });
+    });
+  }
+}
+enableTabs(document.querySelector(".tabs"), true);
+enableTabs(document.querySelector(".tasks"), false);
+enableTabs(document.querySelector(".demo-modes"), false);
+enableTabs(document.querySelector(".route-tabs"), false);
+
+document.querySelectorAll(".film").forEach((frame) => {
+  const movie = frame.querySelector("video");
+  const play = frame.querySelector(".play");
+  function nativeControls() {
+    movie.controls = true;
+    play.hidden = true;
+  }
+  movie.controls = false;
+  play.hidden = false;
+  function start(seconds) {
+    nativeControls();
+    if (seconds !== undefined) movie.currentTime = seconds;
+    movie.focus({ preventScroll: true });
+    movie.play().catch(nativeControls);
+  }
+  play.addEventListener("click", () => start());
+  if (frame.closest("#sample-trailer")) {
+    document.querySelector(".watch").addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      document.querySelector("#trailer").click();
+      frame.scrollIntoView({ block: "center" });
+      start();
+    });
+  }
+  const jump = frame.parentElement.querySelector("[data-jump]");
+  if (jump) {
+    jump.hidden = false;
+    jump.addEventListener("click", () => start(Number(jump.dataset.jump)));
+  }
+  movie.addEventListener("ended", () => {
+    movie.controls = false;
+    play.hidden = false;
+  });
+});
+document.querySelector(".open-prompt").addEventListener("click", (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  document.querySelector("#avatar-film").click();
+  document.querySelector("#sample-avatar-film details").open = true;
+});
+const tour = document.querySelector("dialog");
+if (typeof tour.showModal === "function") {
+  document.querySelectorAll(".screen, .capture, .proof").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      document.querySelectorAll("audio,video").forEach((player) => player.pause());
+      const image = tour.querySelector("img");
+      image.src = link.href;
+      image.alt = link.querySelector("img")?.alt || link.dataset.title;
+      tour.querySelector("a").href = link.href;
+      const panel = link.closest("[role=tabpanel]");
+      tour.querySelector("span").textContent =
+        link.dataset.title ||
+        document.getElementById(panel.getAttribute("aria-labelledby")).textContent.trim();
+      tour.showModal();
+    });
+  });
+  tour.addEventListener("click", (event) => {
+    if (event.target !== tour) return;
+    const box = tour.getBoundingClientRect();
+    if (
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom
+    )
+      tour.close();
+  });
+}
+
+// Each movie already contains both sides, so the two faces cannot drift apart.
+function enableSwap(section) {
+  const movies = [...section.querySelectorAll("video")];
+  const choices = [...section.querySelectorAll(".casting a")].map((link, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.append(...link.childNodes);
+    button.setAttribute("aria-pressed", String(!movies[index].hidden));
+    link.replaceWith(button);
+    return button;
+  });
+  let active = movies.find((movie) => !movie.hidden);
+  let position = 0;
+  let resume = false;
+  choices.forEach((choice, index) => {
+    choice.addEventListener("click", () => {
+      const next = movies[index];
+      if (next === active) return;
+      if (active.readyState) {
+        position = active.ended ? 0 : active.currentTime;
+        resume = !active.paused;
+      }
+      next.muted = active.muted;
+      next.volume = active.volume;
+      next.playbackRate = active.playbackRate;
+      active.pause();
+      active.hidden = true;
+      active = next;
+      next.hidden = false;
+      choices.forEach((item) => item.setAttribute("aria-pressed", String(item === choice)));
+      if (position || resume || next.currentTime) {
+        next.preload = "auto";
+        next.currentTime = position;
+      }
+      if (resume) next.play().catch(() => {});
+    });
+  });
+}
+enableSwap(document.querySelector("#video-swap"));
+
+// The three views share a single frame clock, including when visitors scrub.
+function enableLive(stage) {
+  const film = stage.querySelector("video");
+  const controls = stage.querySelector(".take-controls");
+  const play = controls.querySelector("button");
+  const seek = controls.querySelector(".take-seek");
+  const rate = controls.querySelector("select");
+  const clock = controls.querySelector(".timecode");
+  const views = stage.querySelector(".compare-mode");
+  const buttons = views.querySelectorAll("button");
+  const compare = stage.querySelector("#reveal");
+  const canvas = compare.querySelector("canvas");
+  const context = canvas.getContext("2d");
+  const split = compare.querySelector("input");
+  if (!context) return;
+  const compact = matchMedia("(max-width: 700px)");
+  const poster = new Image();
+  const fps = Number(rate.options[0].value);
+  const seconds = new Intl.NumberFormat(document.documentElement.lang, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const duration = seconds.format((Number(seek.max) + 1) / fps);
+  let frameRequest;
+  let displayedFrame;
+
+  // Copy the same columns from the poster or the current decoded frame.
+  function drawComparison() {
+    if (compare.hidden) return;
+    const source = film.readyState >= 2 ? film : poster;
+    if (source === poster && !poster.naturalWidth) return;
+    const size = canvas.width;
+    const x = Math.round((split.valueAsNumber * size) / 100);
+    context.drawImage(source, size * 2, 0, size, size, 0, 0, size, size);
+    if (x) context.drawImage(source, size, 0, x, size, 0, 0, x, size);
+  }
+
+  function show(view) {
+    stage.dataset.view = view;
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button.dataset.view === view));
+    }
+    compare.hidden = view !== "wipe";
+    if (!compare.hidden && !poster.src) poster.src = film.poster;
+    drawComparison();
+  }
+  poster.addEventListener("load", drawComparison);
+  split.addEventListener("input", () => {
+    compare.style.setProperty("--split", split.value + "%");
+    split.setAttribute("aria-valuetext", split.value + "%");
+    drawComparison();
+  });
+  buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.view)));
+  function chooseLayout() {
+    if (compare.hidden) show(compact.matches ? "portrait" : "all");
+  }
+  compact.addEventListener("change", chooseLayout);
+  chooseLayout();
+
+  function refresh() {
+    const frame = Math.min(Number(seek.max), Math.floor(film.currentTime * fps));
+    if (frame !== displayedFrame) {
+      displayedFrame = frame;
+      seek.value = frame;
+      seek.style.setProperty("--progress", (frame / Number(seek.max)) * 100 + "%");
+      clock.textContent = seconds.format(frame / fps) + " / " + duration + " s";
+    }
+    drawComparison();
+  }
+  function tick() {
+    refresh();
+    if (!film.paused) frameRequest = requestAnimationFrame(tick);
+  }
+  function updatePlayback() {
+    for (const tag of ["svg", "span"]) {
+      const [start, pause] = play.querySelectorAll(tag);
+      start.toggleAttribute("hidden", !film.paused);
+      pause.toggleAttribute("hidden", film.paused);
+    }
+    cancelAnimationFrame(frameRequest);
+    tick();
+  }
+  function toggle() {
+    if (film.controls) return;
+    if (!film.paused) return film.pause();
+    film.play().catch((error) => {
+      if (error.name === "AbortError") return;
+      show("all");
+      delete stage.dataset.view;
+      views.hidden = controls.hidden = true;
+      film.controls = true;
+    });
+  }
+  play.addEventListener("click", toggle);
+  film.addEventListener("click", toggle);
+  film.addEventListener("play", updatePlayback);
+  film.addEventListener("pause", updatePlayback);
+  film.addEventListener("seeked", refresh);
+  seek.addEventListener("input", () => {
+    const frame = seek.valueAsNumber;
+    film.pause();
+    // With preload disabled, a seek before first play would leave the poster visible.
+    if (!film.readyState) film.preload = "auto";
+    // Seek to the middle of the selected frame.
+    film.currentTime = (frame + 0.5) / fps;
+  });
+  rate.addEventListener("change", () => {
+    film.defaultPlaybackRate = film.playbackRate = Number(rate.value) / fps;
+  });
+  film.controls = false;
+  views.hidden = controls.hidden = false;
+  refresh();
+}
+enableLive(document.querySelector("#live"));
+
+// Both narrations have their own timing. The printed transcript remains available offline.
+const subtitle = document.querySelector(".spoken-line");
+const episode = document.querySelector("#episode");
+episode.querySelector(".cue-hint").hidden = false;
+episode.querySelectorAll(".track").forEach((track) => {
+  const audio = track.querySelector("audio");
+  const link = document.querySelector(`.comparison-play[data-listen="${audio.dataset.language}"]`);
+  const control = document.createElement("button");
+  control.type = "button";
+  control.className = link.className;
+  control.append(...link.cloneNode(true).childNodes);
+  link.replaceWith(control);
+  const line = document.querySelector(".heard-line");
+  const toggle = track.querySelector(".voice-toggle");
+  function refreshPlayer() {
+    control.setAttribute("aria-pressed", String(!audio.paused));
+    control.querySelector(".solid").toggleAttribute("hidden", !audio.paused);
+    control.querySelector("svg + svg").toggleAttribute("hidden", audio.paused);
+    if (audio.paused && line.lang === audio.dataset.language) line.hidden = true;
+  }
+  refreshPlayer();
+  control.addEventListener("click", () => toggle.click());
+  audio.addEventListener("play", refreshPlayer);
+  audio.addEventListener("pause", refreshPlayer);
+  audio.addEventListener("error", () => control.replaceWith(link));
+  const text = episode.querySelector(`.transcript[lang="${audio.dataset.language}"]`);
+  const cues = Array.from(text.querySelectorAll("[data-start]"), (span) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = span.textContent;
+    const start = Number(span.dataset.start);
+    button.addEventListener("click", () => {
+      audio.currentTime = start;
+      if (audio.paused) track.querySelector(".voice-toggle").click();
+    });
+    span.replaceWith(button);
+    return { button, start };
+  });
+  function syncText() {
+    if (audio.paused) return;
+    const cue = cues.findLast((line) => line.start <= audio.currentTime);
+    if (!cue || cue.button.hasAttribute("aria-current")) return;
+    episode.querySelector(".transcript [aria-current]")?.removeAttribute("aria-current");
+    cue.button.setAttribute("aria-current", "true");
+    subtitle.lang = audio.dataset.language;
+    subtitle.textContent = cue.button.textContent;
+    subtitle.hidden = false;
+    line.lang = subtitle.lang;
+    line.textContent = subtitle.textContent;
+    line.hidden = false;
+  }
+  audio.addEventListener("timeupdate", syncText);
+  audio.addEventListener("play", syncText);
+  audio.addEventListener("pause", () => {
+    text.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    if (subtitle.lang === audio.dataset.language) subtitle.hidden = true;
+  });
+});
+
+// Let visitors inspect the recorded steps even if the script never loads.
+function enableReplay(replay) {
+  const controls = replay.querySelector(".playback");
+  const play = controls.querySelector("button");
+  const caption = controls.querySelector("p");
+  const devices = replay.querySelectorAll("[data-phase]");
+  const steps = [...replay.querySelectorAll("[data-step]")];
+  const buttons = steps.map((step, index) => {
+    const button = document.createElement("button");
+    const label = step.querySelector("span");
+    button.append(...label.childNodes);
+    label.replaceWith(button);
+    button.addEventListener("click", () => {
+      pause();
+      select(index);
+      if (index === steps.length - 1) setMode("replay");
+    });
+    return button;
+  });
+  let current;
+  let mode = "replay";
+  let timer;
+
+  function select(index) {
+    current = index;
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    const step = steps[index];
+    devices.forEach((device) => {
+      device.hidden = device.dataset.phase !== step.dataset.step;
+    });
+    caption.textContent = step.querySelector("p").textContent;
+    replay.dataset.active = step.dataset.step;
+  }
+
+  function setMode(next) {
+    mode = next;
+    const playing = mode === "playing";
+    replay.classList.toggle("playing", playing);
+    play
+      .querySelectorAll("svg")
+      .forEach((icon, i) => icon.toggleAttribute("hidden", i !== Number(playing)));
+    play.querySelectorAll("span").forEach((label, i) => {
+      label.hidden = i !== ["replay", "playing", "paused"].indexOf(mode);
     });
   }
 
-  const copy = document.querySelector(".copy-button");
-  copy.hidden = false;
-  copy.addEventListener("click", async () => {
-    const code = document.querySelector("#install-code");
-    const status = document.querySelector("#copy-status");
-    let copied = false;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(code.textContent);
-        copied = true;
-      }
-    } catch {
-      /* Insecure contexts and denied permissions use the selection fallback. */
-    }
-    if (!copied) {
-      const field = document.createElement("textarea");
-      field.value = code.textContent;
-      field.style.cssText = "position:fixed;left:-9999px;top:0";
-      document.body.append(field);
-      field.select();
-      try {
-        copied = document.execCommand("copy");
-      } catch {
-        /* Manual selection remains available. */
-      }
-      field.remove();
-      copy.focus();
-    }
-    if (!copied) {
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const selection = window.getSelection();
-      selection.removeAllRanges();
-      selection.addRange(range);
-    }
-    status.textContent = copied
-      ? "Commands copied. Follow the setup guide to configure your models."
-      : "Commands selected. Copy the selection with your device’s copy command.";
-  });
-})();
+  function pause() {
+    clearInterval(timer);
+    setMode("paused");
+  }
 
-// Progressive enhancement: native audio controls remain usable without JavaScript.
-(() => {
-  const showcase = document.querySelector("#showcase");
-  if (!showcase) return;
-  const players = [...showcase.querySelectorAll("audio, video")];
-  players.forEach((player) =>
-    player.addEventListener("play", () => {
-      players.forEach((other) => {
-        if (other !== player) other.pause();
-      });
-    }),
-  );
-  showcase.querySelectorAll("[data-audio-sample]").forEach((card) => {
-    const audio = card.querySelector("audio");
-    const transport = card.querySelector(".voice-transport");
-    const button = card.querySelector(".voice-toggle");
-    const name = card.querySelector("h4").textContent;
-    const sampleLabel = card.dataset.sampleLabel || `synthetic ${name} sample`;
-    const action = card.querySelector(".voice-action");
-    const progress = card.querySelector("progress, .music-seek");
-    const time = card.querySelector(".voice-time");
-    const error = card.querySelector(".voice-error");
-    if (!audio || !transport || !button) return;
-    const format = (seconds) =>
-      `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-    const update = () => {
-      const playing = !audio.paused && !audio.ended;
-      card.classList.toggle("is-playing", playing);
-      button.setAttribute("aria-pressed", String(playing));
-      button.setAttribute(
-        "aria-label",
-        `${playing ? "Pause" : "Play"} ${sampleLabel}`,
-      );
-      action.textContent = playing
-        ? "Now playing"
-        : audio.ended
-          ? "Play again"
-          : audio.currentTime > 0
-            ? "Continue listening"
-            : "Listen to the sample";
-      progress.value =
-        Number.isFinite(audio.duration) && audio.duration > 0
-          ? audio.currentTime / audio.duration
-          : 0;
-      if (progress.matches("input")) {
-        progress.disabled =
-          !Number.isFinite(audio.duration) || audio.duration <= 0;
-        progress.style.setProperty("--played", `${progress.value * 100}%`);
+  play.addEventListener("click", () => {
+    if (mode === "playing") {
+      pause();
+      return;
+    }
+    if (mode === "replay") select(0);
+    setMode("playing");
+    timer = setInterval(() => {
+      if (current + 1 < steps.length) select(current + 1);
+      else {
+        clearInterval(timer);
+        setMode("replay");
       }
-      time.textContent = format(
-        playing || audio.currentTime > 0
-          ? audio.currentTime
-          : Number.isFinite(audio.duration)
-            ? audio.duration
-            : 0,
-      );
-    };
-    ["play", "pause", "ended", "timeupdate", "loadedmetadata"].forEach(
-      (event) => audio.addEventListener(event, update),
-    );
-    if (progress.matches("input"))
-      progress.addEventListener("input", () => {
-        if (Number.isFinite(audio.duration) && audio.duration > 0)
-          audio.currentTime = Number(progress.value) * audio.duration;
-      });
-    button.addEventListener("click", async () => {
-      error.textContent = "";
-      if (!audio.paused) {
-        audio.pause();
-        return;
-      }
-      try {
-        await audio.play();
-      } catch {
-        error.textContent =
-          "Playback could not start. Try again or use the audio controls below.";
-        audio.controls = true;
-      }
-    });
-    const loadError = () => {
-      error.textContent = "This sample could not load. Please try again.";
-      audio.controls = true;
-      update();
-    };
-    audio.addEventListener("error", loadError);
-    // Failed <source> downloads do not bubble their error to <audio>.
-    audio
-      .querySelectorAll("source")
-      .forEach((source) => source.addEventListener("error", loadError));
-    transport.hidden = false;
-    audio.controls = false;
-    audio.preload = "metadata";
-    update();
+    }, 4000);
   });
-})();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && mode === "playing") pause();
+  });
+  replay.closest("details").addEventListener("toggle", (event) => {
+    if (!event.target.open && mode === "playing") pause();
+  });
+  controls.hidden = false;
+  select(steps.findIndex((step) => step.dataset.step === "allocate"));
+}
+enableReplay(document.querySelector(".replay"));

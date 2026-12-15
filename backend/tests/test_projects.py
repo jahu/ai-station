@@ -1540,6 +1540,12 @@ def local_coding_bridge(owned_runner, tmp_path, monkeypatch):
                 instance = os.environ.get("AI_STATION_SMOKE_LLAMA_INSTANCE")
                 model = instance or os.environ["AI_STATION_SMOKE_LOCAL_MODEL"]
                 target = f"http://runner/v1/llama/{instance}" if instance else "http://runner/v1/llm"
+                # Preserve the Runner's route selection. Proposals can exceed the
+                # chat token budget even when exploration used the chat endpoint.
+                route = {
+                    "/v1/llm/chat/completions": "/chat/completions",
+                    "/v1/llm/coding/completions": "/coding/completions",
+                }[self.path]
                 headers = (
                     {}
                     if instance
@@ -1549,7 +1555,7 @@ def local_coding_bridge(owned_runner, tmp_path, monkeypatch):
                 with httpx.Client(transport=transport, timeout=300, trust_env=False) as upstream:
                     with upstream.stream(
                         "POST",
-                        target + "/chat/completions",
+                        target + route,
                         headers=headers,
                         json={**request, "model": model},
                     ) as response:

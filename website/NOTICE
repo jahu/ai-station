@@ -1,6 +1,6 @@
 Required Notice: Copyright (c) 2026 Jacek Gralak (https://github.com/jahu)
 
-The AI Station website uses the PolyForm Noncommercial License 1.0.0 (LICENSE).
+The Localune website uses the PolyForm Noncommercial License 1.0.0 (LICENSE).
 Commercial licensing: https://github.com/jahu/ai-station/blob/master/COMMERCIAL.md
 
 Geist font: copyright and SIL Open Font License in assets/fonts/OFL.txt.
@@ -11,7 +11,7 @@ speech and screenshots are generated/captured in the dedicated demo account.
 Models retain their own terms; model weights and complete source recordings
 are not redistributed with this website.
 
-Original model-generated voice: Built with Fish Audio. Fish Audio Community
+Synthetic voice reference built with Fish Audio. Fish Audio Community
 License, installed source revision 0f8a12e8a651062fdee9c33a894bdccd3a8513f1:
 https://github.com/fishaudio/fish-speech/blob/0f8a12e8a651062fdee9c33a894bdccd3a8513f1/LICENSE
 
@@ -70,3 +70,51 @@ fictional and AI-generated. The Morgan Freeman reference uses the public-domain
 DoD photograph credited above. This is synthetic demonstration media, not an
 authentic recording, endorsement or an official celebrity preset. Models and SDK
 weights are not distributed with the website.
+
+Homepage demos, December 2026
+The Last Ferry is fictional. The episode and news bulletin use Chatterbox
+narration. Qwen Image created the studio portrait for the Sonic avatar.
+Juggernaut created the episode cover. The English voice reference and first
+Chat adaptation were built with Fish Audio. The final Polish narration uses
+a revised script and
+a synthetic reference made with Piper pl_PL-gosia-medium (CC0 dataset).
+https://huggingface.co/rhasspy/piper-voices/blob/main/pl/pl_PL/gosia/medium/MODEL_CARD
+No Piper software, voice model or original reference WAV is distributed.
+Live and Video Swap use excerpts from Louis speaking Louisiana French & English
+by Wikitongues, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm
+The Live excerpt is muted, cropped and paired with an animated portrait
+and a synthetic face replacement. The explorer is a fictional OpenAI ImageGen
+portrait. The second reference was made in Localune with Juggernaut.
+The Video Swap excerpt is cropped and subtitled, with the original speech.
+The right half of each comparison uses an AI face replacement based on a
+fictional portrait generated in Localune. Neither speaker nor Wikitongues
+endorses the product or the edits.
+The five synthetic voice impressions and portraits reuse the examples gallery
+assets under the source terms and credits above. The Polish subtitle track
+is a translation of the original English avatar captions.
+
+Porch Light and Black Glass are original synthetic tracks generated locally
+with ACE-Step 1.5 Turbo. The supplied song lyrics, English and Polish cues
+and sound-reactive visualizations were created for this showcase.
+
+Jacek Gralak supplied the portrait and authorized these AI avatar greetings.
+The navy shirt image is a retouched crop of his photo from Puls Biznesu.
+https://images.pb.pl/filtered/f95dd90a-2bdb-496e-b6b4-e3b82bb99ba8/5a67db5c-3b23-55ea-93ed-2dd96db866d5.jpg
+Localune synthesized Jacek’s English narration with Fish S2 Pro and his
+Polish narration with Chatterbox Multilingual. It animated the portrait
+with Wan 2.2 S2V at 20 steps, FP8 for Polish and Q4_K for English.
+The middle sequence illustrates the
+workflow with original graphics and an excerpt of the coastal walk from the
+existing Text to Video demo. The voice sample is not included.
+
+Localune 0.12 trailer and avatar demonstrations
+The trailer is an editorial montage of local generation results, a Localune
+Chat capture and the original visuals for Black Glass and Porch Light.
+The soundtrack is a 25-second excerpt of Black Glass. The titles, editing and
+social layouts were prepared for the launch. The trailer is separate from the
+unaltered 15-second Studio film about sound, generated from one message.
+The AI presenter uses Jacek Gralak’s portrait and synthetic speech. The muted
+microphone demonstration shows a test render driven by synthetic speech.
+The listening example is a silent capture from the virtual camera during
+a test call. No meeting participant audio or private voice reference is included.

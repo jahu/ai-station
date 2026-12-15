@@ -80,7 +80,8 @@ def director(monkeypatch):
             yield json.dumps(
                 board(
                     audio,
-                    scenes=[
+                    scenes=state.get("scenes")
+                    or [
                         {
                             "purpose": "An opening visual",
                             "duration_frames": 150,
@@ -130,6 +131,7 @@ def director(monkeypatch):
                 eligible = [o for o in context["missing_outcomes"] if not o.get("studio_planning_exhausted")]
                 if eligible:
                     args["outcome_index"] = eligible[0]["outcome_index"]
+                args.update(state.get("film_options", {}))
                 if state.get("presenter_reference"):
                     args["presenter_reference"] = state["presenter_reference"]
                 yield (
@@ -456,7 +458,9 @@ def test_cold_renderer_check_waits_durably_without_replanning_or_duplicating_pro
 
 def test_spoken_word_limits_survive_semantic_intent_to_complete_production(accounts, director, movie):
     _, alice, _ = accounts
-    director["studio"].update(audio="voice", narration_words={"minimum": 6, "maximum": 6})
+    director["studio"].update(
+        audio="voice", narration_words={"minimum": 6, "maximum": 6}, narration_words_quote="six spoken words"
+    )
     result = submit(alice, "Create a complete film with exactly six spoken words")
     advance(movie)
     with owned(alice) as db:
@@ -479,7 +483,11 @@ def test_spoken_word_limits_survive_semantic_intent_to_complete_production(accou
 
 def test_exhausted_word_repairs_do_not_create_more_materials_in_the_same_turn(accounts, director, movie):
     _, alice, _ = accounts
-    director["studio"].update(audio="voice", narration_words={"minimum": 20, "maximum": 20})
+    director["studio"].update(
+        audio="voice",
+        narration_words={"minimum": 20, "maximum": 20},
+        narration_words_quote="twenty spoken words",
+    )
     result = submit(alice, "Make a complete film with exactly twenty spoken words")
     advance(movie)
     with owned(alice) as db:
@@ -503,7 +511,11 @@ def test_exhausted_plan_does_not_block_a_separately_requested_material(accounts,
         {
             "kind": "studio_material",
             "description": "A twenty-word film",
-            "studio": {"audio": "voice", "narration_words": {"minimum": 20, "maximum": 20}},
+            "studio": {
+                "audio": "voice",
+                "narration_words": {"minimum": 20, "maximum": 20},
+                "narration_words_quote": "twenty spoken words",
+            },
         },
         {"kind": "studio_material", "description": "A separate short film", "studio": {"audio": "voice"}},
     ]

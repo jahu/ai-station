@@ -56,17 +56,29 @@ def capture(session, identity, revision):
         if source != render.parameters["sources"].get(soundtrack):
             raise ValueError("The original soundtrack changed")
         state.update(soundtrack_id=soundtrack, soundtrack_source=audio_source(session, soundtrack))
-    if presenter := render.parameters.get("presenter"):
-        layer = Presenter.model_validate(presenter)
+    presenter = render.parameters.get("presenter")
+    cutaways = render.parameters.get("cutaways")
+    if presenter or cutaways:
         from app.studio_materials import source_snapshot
 
         sources = {}
-        for media, _, _ in layer.segments(Storyboard.model_validate(revision.storyboard).frames):
+        plan = Storyboard.model_validate(revision.storyboard)
+        if cutaways:
+            from app.studio_narration_pcm import presenter_intervals
+
+            presenter_intervals(plan)
+            state["reused_cutaways"] = cutaways
+            clips = cutaways
+        else:
+            layer = Presenter.model_validate(presenter)
+            state["reused_presenter"] = layer.model_dump(mode="json")
+            clips = [media for media, _, _ in layer.segments(plan.frames)]
+        for media in clips:
             source = source_snapshot(session, media, complete=True, internal_role="presenter_part")
             if source != render.parameters["sources"].get(str(media)):
                 raise ValueError("The original presenter clip changed")
             sources[str(media)] = source
-        state.update(reused_presenter=layer.model_dump(mode="json"), reused_presenter_sources=sources)
+        state["reused_presenter_sources"] = sources
     return state
 
 

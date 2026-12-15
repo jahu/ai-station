@@ -9,7 +9,9 @@
 .guide-steps a,
 .guide-note a,
 .guide-help a {
-  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--accent);
 }
 .guide-main {
   padding-top: 85px;
@@ -25,7 +27,7 @@
   margin: 20px 0 30px;
 }
 .guide-lead {
-  color: #c3ccbf;
+  color: #cdccdc;
   max-width: 690px;
   font-size: 21px;
   line-height: 1.65;
@@ -47,10 +49,10 @@
   transition: border-color 0.15s;
 }
 .guide-choices a:hover {
-  border-color: var(--green);
+  border-color: var(--accent);
 }
 .guide-choices span {
-  color: var(--green);
+  color: var(--accent);
   font-size: 12px;
 }
 .guide-choices b {
@@ -98,7 +100,7 @@
   letter-spacing: -0.02em;
 }
 .guide-steps p {
-  color: #bec7bb;
+  color: #cdccdc;
   margin: 0 0 14px;
   line-height: 1.8;
 }
@@ -114,13 +116,27 @@
   margin-bottom: 28px;
 }
 .guide-steps li::marker {
-  color: var(--green);
+  color: var(--accent);
   font-size: 14px;
 }
 .guide-steps code {
   color: var(--text);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+.source-commands {
+  margin: 14px 0;
+  padding: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #0c0c13;
+  line-height: 1.8;
+}
+.source-commands code {
+  color: #d5cdff;
+  user-select: all;
 }
 .guide-steps .guide-warning {
   font-size: 14px;
@@ -239,7 +255,7 @@
 }
 .guide-terminal summary {
   cursor: pointer;
-  color: var(--green);
+  color: var(--accent);
   font-size: 14px;
 }
 .guide-terminal p {
@@ -250,4 +266,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.8;
+}
+.guide-choices a:last-child {
+  grid-column: 1 / -1;
+}
+.guide-section-title,
+.guide-steps {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

@@ -148,7 +148,7 @@ export function Memory() {
           </Link>
         }
       >
-        Inspect what AI Station remembers, where it came from, and where it
+        Inspect what Localune remembers, where it came from, and where it
         applies.
       </PageTitle>
       <PersonalMemory />

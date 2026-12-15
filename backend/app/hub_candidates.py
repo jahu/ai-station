@@ -173,12 +173,20 @@ class LanguageProfile(BaseModel):
     state_reserve_mib: StrictInt = Field(ge=0, le=4096)
 
 
+def language_source(observation):
+    """Only admit the text decoder from a supported conditional model."""
+    hint = observation.get("pipeline_hint", "")
+    return hint in {"", "text-generation"} or (
+        hint == "image-text-to-text" and observation.get("architecture_hint") == "qwen35"
+    )
+
+
 async def resolve_profile(observation, check):
     check()
     if not isinstance(observation, dict) or not COMMIT.fullmatch(str(observation.get("revision", ""))):
         raise ValueError("Inspect an immutable model source first")
     architecture = observation.get("architecture_hint") or None
-    if observation.get("pipeline_hint") not in {"", "text-generation"}:
+    if not language_source(observation):
         raise ValueError("This capability needs its own compatible recipe, not a language-model installation")
     if architecture not in {None, "llama", "qwen2", "qwen3", "qwen35"}:
         raise ValueError("This GGUF needs a supported architecture profile before installation")
@@ -205,6 +213,12 @@ async def resolve_profile(observation, check):
         f"https://huggingface.co/{configuration_repository}/resolve/{configuration_revision}/config.json"
     )
     config = await metadata_json(config_url, check)
+    if observation.get("pipeline_hint") == "image-text-to-text" and not (
+        isinstance(config, dict)
+        and isinstance(config.get("text_config"), dict)
+        and config.get("architectures") == ["Qwen3_5ForConditionalGeneration"]
+    ):
+        raise ValueError("This model does not expose a supported text decoder")
     dimensions = geometry(config, architecture)
     return LanguageProfile(
         source_repository=repository,
