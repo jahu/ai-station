@@ -23,7 +23,7 @@ def cleanup_revoked_runtime_setup(session, run, worker_id):
     image_job = run.executor_type == "photo_pipe" and isinstance(
         run.parameters.get("managed_image_runtime"), dict
     )
-    live_job = run.executor_type == "live_identity"
+    live_job = run.executor_type in {"live_identity", "video_swap"}
     if (
         run.executor_type
         not in {
@@ -179,11 +179,13 @@ def cleanup_revoked_runtime_setup(session, run, worker_id):
         try:
             if live_job:
                 from app.live_executor import LiveRunnerClient
+                from app.video_swap import SwapRunnerClient
 
-                result = LiveRunnerClient(timeout=10).cancel_process(identity)
+                client = SwapRunnerClient if run.executor_type == "video_swap" else LiveRunnerClient
+                result = client(timeout=10).cancel_process(identity)
                 confirmed = (
                     result.get("run_id") == identity
-                    and result.get("executor") == "live_identity"
+                    and result.get("executor") == run.executor_type
                     and result.get("alive") is False
                     and not result.get("completion_pending")
                     and result.get("status") == "canceled"

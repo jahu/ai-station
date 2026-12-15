@@ -113,6 +113,7 @@ from app.transcription import TranscriptionExecutor
 from app.validation_executor import ProjectValidationExecutor
 from app.video import VideoExecutor
 from app.video_setup_job import VideoSetupExecutor
+from app.video_swap import SwapExecutor
 from app.voice_level import VoiceLevelExecutor
 from app.whole_avatars import WholeAvatarExecutor
 from app.worktree_executor import WorktreeExecutor
@@ -381,6 +382,7 @@ EXECUTORS = {
     "live_setup": LiveSetupExecutor(),
     "live_portrait_setup": PortraitSetupExecutor(),
     "live_identity": LiveExecutor(),
+    "video_swap": SwapExecutor(),
     "avatar_setup": AvatarSetupExecutor(),
     "effects_setup": EffectsSetupExecutor(),
     "fish_setup": FishSetupExecutor(),

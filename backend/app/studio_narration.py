@@ -63,6 +63,11 @@ def inputs(session, revision, *, verify=False):
     frozen_mix = audio_snapshot(session, soundtrack.id, plan.frames, verify=verify)
     frozen_voices = origin.parameters.get("voices") or {}
     wanted = {str(i) for i, scene in enumerate(plan.scenes) if scene.narration}
+    continuous = origin.parameters.get("request", {}).get("timing_policy") == "continuous"
+    if continuous:
+        if len(wanted) != len(plan.scenes) or any(s.visual_kind != "graphics" for s in plan.scenes):
+            raise ValueError("The continuous narration plan changed")
+        wanted = {"0"}
     if not wanted or set(frozen_voices) != wanted:
         raise ValueError("The complete measured narration cues are missing")
     voices = {}
@@ -75,10 +80,10 @@ def inputs(session, revision, *, verify=False):
         voices[int(index)] = current
     if sum(source["size_bytes"] for source in voices.values()) > 1024**3:
         raise ValueError("Keep one narration within one GiB of source PCM")
-    return plan, voices, frozen_mix
+    return plan, voices, frozen_mix, continuous
 
 
-def create_narration(session, material_id, body):
+def create_narration(session, material_id, body, *, cutaways=False):
     material = get_material(session, material_id, lock=True, active=True)
     revision = get_revision(session, material, body.revision_id)
     key = "studio-narration:" + str(body.client_request_id)
@@ -89,13 +94,16 @@ def create_narration(session, material_id, body):
         )
     )
     if prior:
-        if prior.parameters["studio_revision_id"] != revision.id or (
-            prior.parameters.get("portrait") or {}
-        ).get("artifact_id") != (str(body.portrait_artifact_id) if body.portrait_artifact_id else None):
+        if (
+            prior.parameters.get("cutaways", False) != cutaways
+            or prior.parameters["studio_revision_id"] != revision.id
+            or (prior.parameters.get("portrait") or {}).get("artifact_id")
+            != (str(body.portrait_artifact_id) if body.portrait_artifact_id else None)
+        ):
             raise HTTPException(409, "This narration receipt belongs to another saved edit")
         return prior
     try:
-        plan, voices, soundtrack = inputs(session, revision)
+        plan, voices, soundtrack, continuous = inputs(session, revision)
         from app.studio_presenter_sources import portrait_snapshot
 
         portrait = (
@@ -129,7 +137,9 @@ def create_narration(session, material_id, body):
             "revision_sha256": digest(plan.model_dump(mode="json")),
             "voices": {str(i): source for i, source in voices.items()},
             "soundtrack": soundtrack,
+            **({"continuous": True} if continuous else {}),
             **({"portrait": portrait} if portrait else {}),
+            **({"cutaways": True} if cutaways else {}),
             "parent_artifact_ids": sorted(
                 narration_parents | ({portrait["artifact_id"]} if portrait else set())
             ),
@@ -186,7 +196,7 @@ def narrations(material_id: UUID, session: DB, revision_id: UUID):
 def frozen_inputs(session, run):
     material = get_material(session, run.parameters["studio_material_id"])
     revision = get_revision(session, material, run.parameters["studio_revision_id"])
-    plan, voices, soundtrack = inputs(session, revision, verify=True)
+    plan, voices, soundtrack, continuous = inputs(session, revision, verify=True)
     if run.parameters.get("portrait"):
         from app.studio_presenter_sources import portrait_snapshot
 
@@ -198,6 +208,7 @@ def frozen_inputs(session, run):
         or digest(plan.model_dump(mode="json")) != run.parameters["revision_sha256"]
         or {str(i): source for i, source in voices.items()} != run.parameters["voices"]
         or soundtrack != run.parameters["soundtrack"]
+        or continuous != run.parameters.get("continuous", False)
     ):
         raise ValueError("The frozen presenter narration or approved edit changed")
     return material, revision, plan, voices
@@ -301,8 +312,17 @@ class StudioNarrationExecutor:
             with tempfile.TemporaryDirectory(prefix="narration-", dir=staging) as temporary:
                 folder = Path(temporary)
                 stem = folder / "narration.wav"
-                report = mix(plan, voices, None, open_source, folder / "bus.f32", stem, check=check)
-                parts = split(stem, plan, folder, check=check)
+                report = mix(
+                    plan,
+                    voices,
+                    None,
+                    open_source,
+                    folder / "bus.f32",
+                    stem,
+                    continuous=run.parameters.get("continuous", False),
+                    check=check,
+                )
+                parts = split(stem, plan, folder, check=check, cutaways=run.parameters.get("cutaways", False))
                 portrait_path = None
                 if run.parameters.get("portrait"):
                     from app.studio_presenter_sources import normalize_portrait

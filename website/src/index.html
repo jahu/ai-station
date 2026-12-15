@@ -1,2418 +1,1445 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{LANG}}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta
-      name="description"
-      content="Your own AI, without an AI or IT background. A familiar ChatGPT-style experience for chat, images, video, voice, music, Creative Studio and agents on your computer."
-    />
-    <meta name="theme-color" content="#101310" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="theme-color" content="#fafaff" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="{{NAME}} — Local AI, made simple." />
-    <meta
-      property="og:description"
-      content="You bring the hardware. We're making setup simple: one app for local chat, images, video, voice, music, Creative Studio and agents, without technical expertise."
-    />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{social}}" />
     {{CANONICAL_META}}
-    <title>{{NAME}} — Local AI, made simple.</title>
-    <link rel="icon" href="assets/station.svg" type="image/svg+xml" />
+    <link rel="icon" href="{{BASE}}assets/station.svg" type="image/svg+xml" />
     <link
       rel="preload"
-      href="assets/fonts/geist-latin.woff2"
+      href="{{BASE}}assets/fonts/geist-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/style.css" />
-    <script src="assets/app.js" defer></script>
+    <link rel="preload" href="{{BASE}}assets/dawn.webp" media="(min-width: 661px)" as="image" />
+    <link
+      rel="preload"
+      href="{{BASE}}assets/dawn-mobile.webp"
+      media="(max-width: 660px)"
+      as="image"
+    />
+    <link rel="stylesheet" href="{{BASE}}assets/home.css" />
+    <script src="{{BASE}}assets/examples.js" defer></script>
+    <script src="{{BASE}}assets/app.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <div class="shell header-inner">
-        <a class="brand" href="#top" aria-label="{{NAME}} home"
-          ><img src="assets/station.svg" width="32" height="32" alt="" /><span
-            >{{NAME}}</span
-          ></a
-        >
-        <button
-          class="menu-toggle"
-          aria-expanded="false"
-          aria-controls="navigation"
-          hidden
-        >
-          Menu <span aria-hidden="true">☰</span>
-        </button>
-        <nav id="navigation" aria-label="Main navigation">
-          <a href="#showcase">Made here</a><a href="#studio">Studio</a><a href="#updates">Avatars</a
-          ><a href="#possibilities">Possibilities</a
-          ><a href="#local">Why local</a><a href="#feedback">Feedback</a>
-          <a class="nav-github" href="{{REPO}}"
-            ><svg width="18" height="18" aria-hidden="true">
-              <use href="#icon-github" />
-            </svg>
-            GitHub <span aria-hidden="true">↗</span></a
+    <a class="skip" href="#main">{{skip}}</a>
+    <header>
+      <a class="brand" href="{{HOME}}"
+        ><img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />{{NAME}}</a
+      >
+      <nav id="links" aria-label="{{nav}}">
+        <details class="platform">
+          <summary>
+            {{platform}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div class="catalog">
+            <a href="#orchestrator"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="5" width="14" height="14" rx="3" />
+                <path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z" /></svg
+              ><span>{{engine}}<small>{{engine_hint}}</small></span></a
+            >
+            <a href="#premiere">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <span>{{mode_talk}}<small>{{mode_film}} · {{mode_camera}}</small></span></a>
+            <a href="#integrations"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="m10 14 4-4M7 10l-3 3a5 5 0 0 0 7 7l3-3M17 14l3-3a5 5 0 0 0-7-7l-3 3"
+                /></svg
+              ><span>{{connections}}<small>MCP · Hermes Agent</small></span></a
+            >
+            <a data-preview="chat" href="{{BASE}}assets/workspaces/chat.png"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 14a4 4 0 0 1-4 4H9l-5 3V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" /></svg
+              ><span>{{chat}}<small>{{chat_hint}}</small></span></a
+            >
+            <a data-preview="agents" href="examples/#agents-showcase"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="7" width="16" height="13" rx="4" />
+                <path d="M12 3v4m-3 6v1m6-1v1M2 12v3m20-3v3" /></svg
+              ><span>{{agents}}<small>{{agents_hint}}</small></span></a
+            >
+            <a data-preview="images" href="examples/#images"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="4" />
+                <circle cx="9" cy="9" r="1.5" />
+                <path d="m5 20 9-9 7 7" /></svg
+              ><span>{{images}}<small>{{images_hint}}</small></span></a
+            >
+            <a href="#films"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="5" width="14" height="14" rx="3" />
+                <path d="m16 10 6-4v12l-6-4" /></svg
+              ><span>{{movies}}<small>{{movie_hint}}</small></span></a
+            >
+            <a href="#soundtracks"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="6" cy="18" r="3" />
+                <circle cx="17" cy="16" r="3" />
+                <path d="M9 18V5l11-2v13" /></svg
+              ><span>{{music}}<small>{{music_hint}}</small></span></a
+            >
+            <a href="#demos"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-7v4" /></svg
+              ><span>{{cloning}}<small>{{voice_hint}}</small></span></a
+            >
+            <a href="#episode"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3" /></svg
+              ><span>{{podcasts}}<small>{{podcast_hint}}</small></span></a
+            >
+            <a href="#video-swap"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M10 8l6 4-6 4z" /></svg
+              ><span>Video Swap<small>{{swap_hint}}</small></span></a
+            >
+            <a href="#workflows"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4" /></svg
+              ><span>{{inside}}<small>{{examples}}</small></span></a
+            >
+            <a href="#live"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 3H4v4m12-4h4v4m0 10v4h-4M4 17v4h4M9 9v1m6-1v1m-6 4q3 4 6 0" /></svg
+              ><span>{{live_tools}}<small>{{live_hint}}</small></span></a
+            >
+          </div>
+        </details>
+        <a href="#orchestrator">{{engine}}</a>
+        <a href="#video-swap">Video Swap</a>
+        <a href="examples/">{{examples}}</a>
+        <a href="{{SETUP_URL}}">{{setup}}</a>
+        <a href="#faq">FAQ</a>
+        <a href="{{REPO}}/tree/{{BRANCH}}/docs"
+          >{{docs}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
+        ></a>
+      </nav>
+      <div class="langs" aria-label="{{language}}" role="group">
+        <a lang="en" hreflang="en" href="{{EN_PAGE}}" aria-label="EN · English">EN</a>
+        <a lang="pl" hreflang="pl" href="{{PL_PAGE}}" aria-label="PL · Polski">PL</a>
+      </div>
+      <a class="github" href="{{REPO}}"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-github" /></svg>GitHub</a
+      >
+      <button class="menu" hidden aria-controls="links" aria-expanded="false" aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18" /></svg>
+      </button>
+    </header>
+    <main id="main" data-demos>
+      <section class="intro" aria-labelledby="title">
+        <details class="freedom" id="uncensored">
+          <summary class="release">
+            <strong>Uncensored AI</strong><span>{{freedom}}</span
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p>{{filters}}</p>
+        </details>
+        <h1 id="title">{{headline}} <em>{{local_word}}</em> {{studio}}<span>.</span></h1>
+        <p class="lead">{{lead}} <strong>{{lead_auto}}</strong> {{lead_local}}</p>
+        <p class="easy">
+          {{easy}}
+          <a href="#hardware"
+            >{{gaming}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+          ></a>
+        </p>
+        <div class="actions">
+          <details id="install">
+            <summary class="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#download" /></svg
+              ><span>{{download}}<span class="product-name"> {{NAME}}</span></span
+              ><svg viewBox="0 0 24 24" class="chevron" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </summary>
+            <div class="downloads">
+              <a href="{{WINDOWS_DOWNLOAD_URL}}"
+                ><svg viewBox="0 0 24 24" aria-hidden="true" class="solid">
+                  <path
+                    d="M2 3.8 10.7 2.6v8.5H2zm10.4-1.4L22 1v10.1h-9.6zM2 12.8h8.7v8.6L2 20.2zm10.4 0H22V23l-9.6-1.4z"
+                  /></svg
+                ><span>Windows 10 &amp; 11<small>{{windows}}</small></span
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#download" /></svg
+              ></a>
+              <a href="{{LINUX_DOWNLOAD_URL}}"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7" />
+                  <g class="solid">
+                    <circle cx="3" cy="12" r="2.6" />
+                    <circle cx="17" cy="4" r="2.6" />
+                    <circle cx="17" cy="20" r="2.6" />
+                  </g></svg
+                ><span>Ubuntu 24.04<small>{{linux}}</small></span
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#download" /></svg
+              ></a>
+              <a href="{{SETUP_URL}}#source"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" /></svg
+                ><span>{{from_source}}<small>{{source_tools}}</small></span
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+              ></a>
+              <a href="{{REPO}}/releases/latest"
+                >{{latest}}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg>
+              </a>
+              <a href="{{SETUP_URL}}"
+                >{{requirements}}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+              ></a>
+            </div>
+          </details>
+          <a class="button watch" href="#sample-trailer"
+            ><svg class="solid" aria-hidden="true"><use href="#play" /></svg>{{watch}}</a
+          >
+        </div>
+        <p class="platforms">
+          <a id="updates" href="{{RELEASE_NOTES_URL}}" aria-label="{{release}} v{{VERSION}}"
+            >{{release}} · v{{VERSION}}</a
+          >
+          <span>·</span> Windows &amp; Ubuntu <span>·</span> {{free}}
+        </p>
+      </section>
+
+      <section class="preview" id="workspace-preview" aria-label="{{gallery}}">
+        <div class="showcase-deck">
+          <a class="wing still" data-preview="images" href="examples/#images"
+            ><img alt="" src="{{BASE}}assets/showcase/maya-edited.webp" /><span>{{edit}} ↗</span></a
+          >
+          <a class="wing album" href="#episode"
+            ><img alt="" src="{{BASE}}assets/showcase/ferry-cover.webp" /><span
+              >{{listen_episode}} ↗</span
+            ></a
+          >
+          <div class="stage">
+            <div id="sample-trailer">
+              <div class="frame film">
+                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/cover-{{LANG}}.webp" aria-label="{{trailer_alt}}">
+                  <source src="{{BASE}}assets/launch/localune-{{LANG}}.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/reel-en.vtt" srclang="en" {{DEFAULT_EN}} />
+                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/reel-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/localune-{{LANG}}.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{trailer_alt}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg></button>
+              </div>
+              <div class="caption">
+                <p>{{trailer_credit}}</p>
+                <a class="open-prompt" href="#premiere">{{trailer_more}} ↘</a>
+              </div>
+            </div>
+            <div id="sample-video" hidden>
+              <div class="frame film">
+                <video
+                  controls
+                  playsinline
+                  preload="none"
+                  poster="{{BASE}}assets/showcase/coastal-video-poster.webp"
+                  aria-label="{{harbor_alt}}"
+                >
+                  <source src="{{BASE}}assets/showcase/coastal-with-sound.mp4" type="video/mp4" />
+                  <a href="{{BASE}}assets/showcase/coastal-with-sound.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{play_harbor}}">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" class="solid">
+                    <use href="#play" />
+                  </svg>
+                </button>
+              </div>
+              <div class="caption">
+                <img
+                  width="58"
+                  height="44"
+                  src="{{BASE}}assets/showcase/coastal-original.webp"
+                  alt="{{image_video}}"
+                />
+                <p>{{harbor}}</p>
+                <a href="examples/#film"
+                  >{{prompts}}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+                ></a>
+              </div>
+            </div>
+            <div id="sample-images" hidden>
+              <div class="bar">
+                <h2>{{edit}}</h2>
+                <span>Qwen + LUSTIFY</span>
+              </div>
+              <div class="frame portraits">
+                <img
+                  loading="lazy"
+                  src="{{BASE}}assets/showcase/maya-original.webp"
+                  alt="{{original_alt}}"
+                />
+                <img
+                  loading="lazy"
+                  src="{{BASE}}assets/showcase/maya-edited.webp"
+                  alt="{{edited_alt}}"
+                />
+              </div>
+              <div class="caption">
+                <p>{{jacket}}</p>
+                <a href="examples/#images"
+                  >{{prompts}}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+                ></a>
+              </div>
+            </div>
+            <div id="sample-chat" hidden>
+              <div class="bar">
+                <h2>{{start_chat}}</h2>
+                <span>{{workspace}}</span>
+              </div>
+              <a class="frame capture" href="{{BASE}}assets/workspaces/chat.png"
+                ><img loading="lazy" src="{{BASE}}assets/workspaces/chat.png" alt="{{chat_alt}}"
+              /></a>
+              <div class="caption">
+                <p>{{chat_intro}}</p>
+                <a href="{{BASE}}assets/workspaces/chat.png"
+                  >{{fullscreen}}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
+                ></a>
+              </div>
+            </div>
+            <div id="sample-music" hidden>
+              <div class="bar">
+                <h2>{{original_music}}</h2>
+                <span>ACE-Step 1.5 Turbo</span>
+              </div>
+              <div class="frame record">
+                <strong>First Light</strong>
+                <audio
+                  controls
+                  preload="none"
+                  src="{{BASE}}assets/showcase/first-light.mp3"
+                  aria-label="{{listen_light}}"
+                ></audio>
+              </div>
+              <div class="caption">
+                <p>{{instrumental}}</p>
+                <a href="examples/#music-title"
+                  >{{prompt}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+                ></a>
+              </div>
+            </div>
+            <div id="sample-agents" hidden>
+              <div class="bar">
+                <h2>{{brief}}</h2>
+                <span>Qwen</span>
+              </div>
+              <a class="frame chart" href="{{BASE}}assets/showcase/market-chart.png"
+                ><img
+                  loading="lazy"
+                  src="{{BASE}}assets/showcase/market-chart.png"
+                  alt="{{chart_alt}}"
+              /></a>
+              <div class="caption">
+                <p>{{comparison}}</p>
+                <a href="examples/#market-agent-title"
+                  >{{report}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+                ></a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <nav class="tabs" aria-label="{{examples_by}}">
+          <a id="trailer" href="{{BASE}}assets/launch/localune-{{LANG}}.mp4" aria-current="true"><svg aria-hidden="true"><use href="#play"/></svg>{{trailer_tab}}</a>
+          <a id="chat" href="{{BASE}}assets/workspaces/chat.png"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 14a4 4 0 0 1-4 4H9l-5 3V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" /></svg
+            >{{chat}}</a
+          >
+          <a id="images" href="examples/#images"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <circle cx="9" cy="9" r="1.5" />
+              <path d="m5 20 9-9 7 7" /></svg
+            >{{images}}</a
+          >
+          <a id="video" href="examples/#film"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="14" height="14" rx="3" />
+              <path d="m16 10 6-4v12l-6-4" /></svg
+            >{{video}}</a
+          >
+          <a id="music" href="examples/#music-title"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="17" cy="16" r="3" />
+              <path d="M9 18V5l11-2v13" /></svg
+            >{{music}}</a
+          >
+          <a id="agents" href="examples/#agents-showcase"
+            ><svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="7" width="16" height="13" rx="4" />
+              <path d="M12 3v4m-3 6v1m6-1v1M2 12v3m20-3v3" /></svg
+            >{{agents}}</a
           >
         </nav>
-      </div>
-    </header>
-
-    <main id="main">
-      <section class="hero shell" id="top" aria-labelledby="hero-title">
-        <a class="release-pill" href="{{RELEASE_URL}}"
-          ><span class="status-dot" aria-hidden="true"></span>Meet {{NAME}}
-          <span class="pill-version">v{{VERSION}}</span
-          ><span aria-hidden="true">↗</span></a
-        >
-        <p class="eyebrow">LOCAL AI. ONE SIMPLE APP.</p>
-        <h1 id="hero-title">Your own AI.<br /><span>Made simple.</span></h1>
-        <p class="hero-freedom">
-          No platform censorship. Your models. Your rules.
-        </p>
-        <p class="hero-copy">
-          A familiar ChatGPT-style experience, on your own computer.<br />
-          No AI or IT background needed. Chat, images, video, voice, music, Live and
-          agents — together in one app.
-        </p>
-        <div class="hero-actions">
-          <a class="button primary" href="#install"
-            >Try {{NAME}} <span aria-hidden="true">↗</span></a
-          ><a class="button secondary" href="assets/station-tour.mp4" data-tour
-            ><span class="play-icon" aria-hidden="true">▶</span> Take a look
-            around</a
-          >
-          <a class="button secondary" href="#updates"
-            >Explore avatars and podcasts <span aria-hidden="true">↗</span></a
-          >
-        </div>
-        <p class="hero-footnote">
-          Linux &amp; Windows <span>·</span> Cloud optional <span>·</span> Free
-          for noncommercial use
-        </p>
-
-        <div class="workspace-preview" id="workspace-preview">
-          <div class="window-bar">
-            <span class="window-dots" aria-hidden="true"
-              ><i></i><i></i><i></i></span
-            ><span>Your workspace, on your machine</span
-            ><span class="local-label"
-              ><span class="status-dot" aria-hidden="true"></span>
-              LOCAL-FIRST</span
-            >
-          </div>
-          <div
-            class="workspace-tabs"
-            role="tablist"
-            aria-label="Explore the workspace"
-            hidden
-          >
-            <button
-              id="tab-chat"
-              role="tab"
-              aria-selected="true"
-              aria-controls="workspace-panel"
-              tabindex="0"
-              data-screen="chat"
-            >
-              <svg aria-hidden="true"><use href="#icon-chat" /></svg>Chat
-            </button>
-            <button
-              id="tab-create"
-              role="tab"
-              aria-selected="false"
-              aria-controls="workspace-panel"
-              tabindex="-1"
-              data-screen="create"
-            >
-              <svg aria-hidden="true"><use href="#icon-image" /></svg>Create
-            </button>
-            <button
-              id="tab-video"
-              role="tab"
-              aria-selected="false"
-              aria-controls="workspace-panel"
-              tabindex="-1"
-              data-screen="video"
-            >
-              <svg aria-hidden="true"><use href="#icon-play" /></svg>Video
-            </button>
-            <button
-              id="tab-live"
-              role="tab"
-              aria-selected="false"
-              aria-controls="workspace-panel"
-              tabindex="-1"
-              data-screen="live"
-            >
-              <svg aria-hidden="true"><use href="#icon-image" /></svg>Live
-            </button>
-            <button
-              id="tab-agents"
-              role="tab"
-              aria-selected="false"
-              aria-controls="workspace-panel"
-              tabindex="-1"
-              data-screen="agents"
-            >
-              <svg aria-hidden="true"><use href="#icon-agent" /></svg>Agents
-            </button>
-          </div>
-          <div
-            id="workspace-panel"
-            role="tabpanel"
-            aria-labelledby="tab-chat"
-            tabindex="0"
-          >
-            <img
-              id="workspace-image"
-              src="assets/conversation.png"
-              width="1600"
-              height="1200"
-              alt="Actual Chat with a completed local Qwen film-planning reply in the demo account"
-              fetchpriority="high"
-            />
-            <button
-              class="expand-screen"
-              aria-label="Enlarge workspace screenshot"
-              hidden
-            >
-              <svg width="18" height="18" aria-hidden="true">
-                <use href="#icon-expand" />
-              </svg>
-            </button>
-          </div>
-        </div>
-        <div class="preview-caption">
-          <p id="screen-caption">
-            Start with a conversation. Chain tools, reuse results and review
-            recurring agents. Keep your ideas, files and results together.
-          </p>
-          <a href="{{MEDIA_URL}}"
-            >Actual UI · private demo dataset
-            <span aria-hidden="true">↗</span></a
-          >
-        </div>
       </section>
-
-      <section
-        class="runtime-strip shell"
-        aria-label="Compatible local runtimes"
-      >
-        <p>Powerful local models. One simple workspace.</p>
-        <div>
-          <span>llama.cpp</span><span>Wan</span><span>EchoMimic</span
-          ><span>Chatterbox</span><span>ACE-Step</span>
+      <a class="browse all" href="examples/"
+        >{{explore}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+      ></a>
+      <section id="premiere" aria-labelledby="premiere-heading">
+        <div class="premiere-head">
+          <a class="version" href="{{RELEASE_NOTES_URL}}">{{premiere}} {{NAME}} {{VERSION}} ↗</a>
+          <h2 id="premiere-heading">{{avatar_express}} <em>{{avatar_vocal}}</em></h2>
+          <nav class="demo-modes" aria-label="{{avatar_modes}}">
+            <a id="avatar-film" href="#sample-avatar-film">{{mode_film}}</a>
+            <a id="avatar-mic" href="#sample-avatar-mic">{{mode_camera}}</a>
+            <a id="avatar-talk" href="#sample-avatar-talk">{{mode_talk}}</a>
+          </nav>
         </div>
+        <div class="take" id="sample-avatar-film">
+          <div class="take-copy">
+            <p class="take-meta">{{film_stats}}</p>
+            <p>{{film_intro}}</p>
+            <a class="byline" href="about/">{{film_byline}} ↗</a>
+            <details>
+              <summary>{{film_prompt_label}}</summary>
+              <blockquote lang="pl">{{film_prompt}}</blockquote>
+              <p>{{film_compute}}</p>
+            </details>
+          </div>
+          <div class="frame film">
+                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/voice.webp" aria-label="{{film_play}}">
+                  <source src="{{BASE}}assets/launch/voice.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/voice-en.vtt" srclang="en" {{DEFAULT_EN}} />
+                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/voice-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/voice.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{film_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:15</button>
+              </div>
+        </div>
+        <div class="take" id="sample-avatar-mic">
+          <div class="take-copy">
+            <p class="take-meta">{{mic_caption}}</p>
+            <p>{{mic_intro}}</p>
+            <p class="byline">{{avatar_safety}}</p>
+            <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
+          </div>
+          <div class="frame film">
+                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/microphone.webp" aria-label="{{mic_play}}">
+                  <source src="{{BASE}}assets/launch/microphone.mp4" type="video/mp4" />
+
+                  <a href="{{BASE}}assets/launch/microphone.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{mic_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:12</button>
+              </div>
+        </div>
+        <div class="take" id="sample-avatar-talk">
+          <div class="take-copy">
+            <p class="take-meta">{{talk_clip}}</p>
+            <p>{{talk_intro}}</p>
+            <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
+          </div>
+          <div class="frame film">
+                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/listening.webp" aria-label="{{talk_play}}">
+                  <source src="{{BASE}}assets/launch/listening.mp4" type="video/mp4" />
+
+                  <a href="{{BASE}}assets/launch/listening.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{talk_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:13</button>
+              </div>
+        </div>
+        <a class="take-next" href="#orchestrator">{{avatar_how}} ↓</a>
       </section>
-
-      <section
-        class="section shell creation-showcase"
-        id="showcase"
-        aria-labelledby="showcase-title"
-      >
-        <div class="showcase-heading">
-          <div>
-            <p class="eyebrow">CREATED HERE. ON A REAL HOME WORKSTATION.</p>
-            <h2 id="showcase-title">
-              An idea is all<br /><span>you need to start.</span>
-            </h2>
+      <section id="orchestrator" class="reel" aria-labelledby="flow-heading">
+        <p class="kicker">{{orchestration}}</p>
+        <h2 id="flow-heading">{{flow_heading}} <span>{{flow_switch}}</span></h2>
+        <p class="flow-intro">{{flow_intro}}</p>
+        <div class="routes">
+          <nav class="route-tabs" aria-label="{{route_examples}}">
+            <a id="route-film" href="#sample-route-film">{{route_film}}</a>
+            <a id="route-podcast" href="#sample-route-podcast">{{route_podcast}}</a>
+            <a id="route-data" href="#sample-route-data">{{route_data}}</a>
+          </nav>
+          <div class="route" id="sample-route-film">
+            <p>{{harbor}}</p>
+            <div class="steps">
+              <div><small>Wan</small>{{motion_step}}</div>
+              <div><small>MMAudio</small>{{sound_step}}</div>
+              <div><small>{{mix}}</small>{{mix_step}}</div>
+              <a data-preview="video" href="examples/#film"
+                ><img src="{{BASE}}assets/showcase/coastal-video-poster.webp" alt="" />{{open_film}}
+                ↗</a
+              >
+            </div>
           </div>
-          <p>
-            Real images, edits, films and voices — made locally in AI Station.
-            Open a result, read its prompt and see the actual workspace. Every
-            example comes from a separate demonstration account.
-          </p>
+          <div class="route" id="sample-route-podcast">
+            <p>{{audio_request}}</p>
+            <div class="steps">
+              <div><small>Whisper</small>{{text_step}}</div>
+              <div><small>{{flow_model}}</small>{{adapt_step}}</div>
+              <div><small>Fish Audio</small>{{voice_step}}</div>
+              <a href="#episode"
+                ><img src="{{BASE}}assets/showcase/ferry-cover.webp" alt="" />{{final_take}} ↗</a
+              >
+            </div>
+          </div>
+          <div class="route" id="sample-route-data">
+            <p>{{market_request}}</p>
+            <div class="steps">
+              <div><small>Qwen3.5</small>{{plan_step}}</div>
+              <div><small>Yahoo Finance</small>{{fetch_step}}</div>
+              <div><small>Python</small>{{chart_step}}</div>
+              <a data-preview="agents" href="examples/#market-agent-title"
+                ><img src="{{BASE}}assets/showcase/market-chart.png" alt="" />{{see_chart}} ↗</a
+              >
+            </div>
+          </div>
         </div>
-        <div class="creation-grid">
-          <article class="creation-card creation-portrait">
-            <a
-              class="creation-image"
-              href="assets/showcase/maya-original.webp"
-              aria-label="Open full fictional presenter portrait"
-            >
-              <img
-                src="assets/showcase/maya-original.webp"
-                width="896"
-                height="1152"
-                loading="lazy"
-                decoding="async"
-                alt="Locally generated portrait of a fictional adult presenter, wearing a navy blazer and ivory blouse, with natural studio lighting"
-              />
-              <span class="creation-label"
-                >01 / A PERSON WHO NEVER EXISTED</span
-              >
-            </a>
-            <div class="creation-caption">
-              <h3>Meet Maya.</h3>
-              <p>
-                A fictional presenter. From a description to a photographic
-                portrait.
-              </p>
-              <div class="creation-meta">
-                <span>Qwen Image</span><span>896 × 1152</span
-                ><span>35 steps</span>
-              </div>
-              <details>
-                <summary>Read the actual prompt</summary>
-                <p>
-                  Photorealistic editorial studio portrait of a fictional adult
-                  woman, age 36, warm medium-brown skin, dark brown eyes,
-                  straight shoulder-length dark brown hair, wearing a
-                  beautifully fitted midnight-blue blazer over an ivory silk
-                  blouse. Waist-up composition, facing the camera directly,
-                  relaxed shoulders, gentle closed-mouth smile, natural
-                  understated makeup, individual skin pores and fine facial
-                  detail, clear eyes with soft realistic catchlights. A subtle
-                  warm-gray studio background, soft large-window key light and
-                  delicate rim light, flattering natural contrast. Professional
-                  85mm portrait photography, realistic proportions, refined
-                  color grading, authentic magazine portrait.
-                </p>
-              </details>
-              <a
-                class="showcase-proof"
-                href="assets/showcase/portrait-workspace.webp"
-                >See this portrait and its prompt in AI Station
-                <span aria-hidden="true">↗</span></a
-              >
-            </div>
-          </article>
-          <article class="creation-card creation-landscape">
-            <a
-              class="creation-image"
-              href="assets/showcase/coastal-original.webp"
-              aria-label="Open full locally generated coastal scene"
-            >
-              <img
-                src="assets/showcase/coastal-original.webp"
-                width="1344"
-                height="768"
-                loading="lazy"
-                decoding="async"
-                alt="Burgundy classic grand touring car beside a turquoise Mediterranean harbor, photographed with rain-wet cobblestones and warm morning light; generated locally"
-              />
-              <span class="creation-label"
-                >02 / A SCENE WORTH STEPPING INTO</span
-              >
-            </a>
-            <div class="creation-caption">
-              <h3>A little cinematic escape.</h3>
-              <p>
-                Glass, chrome, morning mist and wet stone. Describe the
-                atmosphere; keep the result.
-              </p>
-              <div class="creation-meta">
-                <span>Qwen Image</span><span>1344 × 768</span
-                ><span>35 steps</span>
-              </div>
-              <details>
-                <summary>Read the actual prompt</summary>
-                <p>
-                  An extraordinary photorealistic cinematic photograph: a
-                  beautifully restored unbranded deep burgundy 1960s grand
-                  touring sports coupe parked beside a small Mediterranean
-                  seaside cafe after a gentle rain. Rich wet cobblestone
-                  reflections, a quiet azure harbor, limestone cliffs and
-                  distant old terracotta buildings, golden morning sunlight
-                  cutting through the last silver clouds. Three-quarter front
-                  view, elegant authentic coachwork, beautifully rendered glass
-                  and chrome, natural perspective. A tiny terracotta espresso
-                  cup on a cafe table in the foreground, soft shallow depth of
-                  field, atmospheric sea mist. High-end automotive editorial
-                  photography, 35mm lens, realistic physically grounded detail,
-                  tasteful cinematic colors.
-                </p>
-              </details>
-              <a
-                class="showcase-proof"
-                href="assets/showcase/coastal-workspace.webp"
-                >See this scene and its prompt in AI Station
-                <span aria-hidden="true">↗</span></a
-              >
-            </div>
-          </article>
-        </div>
-        <article class="creation-edit" aria-labelledby="edit-title">
-          <div
-            class="edit-comparison"
-            aria-label="Original and edited portrait, side by side"
-          >
-            <figure>
-              <a href="assets/showcase/maya-original.webp"
-                ><img
-                  src="assets/showcase/maya-original.webp"
-                  width="896"
-                  height="1152"
-                  loading="lazy"
-                  alt="Before editing: fictional presenter wearing a navy-blue blazer"
-              /></a>
-              <figcaption>Original · Qwen</figcaption>
-            </figure>
-            <figure>
-              <a href="assets/showcase/maya-edited.webp"
-                ><img
-                  src="assets/showcase/maya-edited.webp"
-                  width="896"
-                  height="1152"
-                  loading="lazy"
-                  alt="After editing: the same fictional presenter with an emerald blazer and a gold leaf brooch"
-              /></a>
-              <figcaption>Edited · LUSTIFY</figcaption>
-            </figure>
-          </div>
-          <div class="creation-caption">
-            <p class="eyebrow">A NEW DETAIL. THE SAME PERSON.</p>
-            <h3>Change your mind.<br />Keep your character.</h3>
-            <p>
-              Ask for an emerald blazer and a gold brooch. The image is edited
-              locally, using the original as its reference.
-            </p>
-            <div class="creation-meta">
-              <span>Image edit</span><span>LUSTIFY v10 Turbo</span
-              ><span>8 steps</span>
-            </div>
-            <details>
-              <summary>Read the edit instruction</summary>
-              <p>
-                Change the midnight-blue blazer to a deep emerald-green blazer
-                with a small polished gold leaf brooch on the left lapel.
-                Preserve her natural facial identity and photographic skin
-                detail, hair, expression, pose, ivory blouse and soft studio
-                lighting.
-              </p>
-            </details>
-            <a class="showcase-proof" href="assets/showcase/edit-workspace.webp"
-              >See the edit and its saved instructions in AI Station
-              <span aria-hidden="true">↗</span></a
-            >
-          </div>
-        </article>
-        <article class="creation-film" aria-labelledby="film-title">
-          <div class="creation-film-player">
-            <video
-              controls
-              playsinline
-              preload="none"
-              poster="assets/showcase/coastal-video-poster.webp"
-              aria-label="Locally animated coastal scene with AI-generated harbor sound"
-            >
-              <source
-                src="assets/showcase/coastal-with-sound.mp4"
-                type="video/mp4"
-              />
-              Your browser does not support video.
-              <a href="assets/showcase/coastal-with-sound.mp4"
-                >Download the film</a
-              >.
-            </video>
-          </div>
-          <div class="creation-caption">
-            <p class="eyebrow">PICTURE → MOTION → SOUND</p>
-            <h3 id="film-title">Let a still moment<br />come to life.</h3>
-            <p>
-              The Qwen image above becomes an eight-second moving shot with Wan
-              2.2. MMAudio creates a harbor soundscape from the resulting video.
-              Press play with sound.
-            </p>
-            <div class="creation-meta">
-              <span>1280 × 704</span><span>8 seconds</span><span>24 fps</span>
-            </div>
-            <details>
-              <summary>Read the motion and sound prompts</summary>
-              <p>
-                <strong>Motion:</strong> An elegant continuous automotive cinema
-                shot at a Mediterranean harbor at dawn. The camera makes a
-                confident smooth forward dolly with a gentle leftward slide,
-                creating clearly visible parallax across the wet foreground
-                cobblestones and the parked burgundy classic grand touring car.
-                Keep the exact same car body, wheels, headlights and paint
-                physically stable and sharply detailed throughout. The car
-                remains parked. Turquoise water ripples visibly, small reflected
-                highlights sparkle, a thin veil of sea mist moves gently across
-                the harbor. Rich natural dawn light, realistic smooth motion,
-                restrained premium cinematography. No sudden camera changes.
-              </p>
-              <p>
-                <strong>Sound:</strong> A peaceful Mediterranean harbor at dawn:
-                quiet gentle water lapping against the stone quay, a soft sea
-                breeze, one distant gull call. Subtle realistic ambience. The
-                parked car is silent.
-              </p>
-            </details>
-          </div>
-        </article>
-        <article
-          class="creation-film"
-          id="text-to-video"
-          aria-labelledby="text-video-title"
-        >
-          <div class="creation-film-player">
-            <video
-              controls
-              playsinline
-              preload="none"
-              poster="assets/showcase/text-video-poster.webp"
-              aria-label="Fictional coastal portrait generated locally from text, with AI-generated ocean ambience"
-            >
-              <source
-                src="assets/showcase/text-video-with-sound.mp4"
-                type="video/mp4"
-              />
-              Your browser does not support video.
-              <a href="assets/showcase/text-video-with-sound.mp4"
-                >Download the film</a
-              >.
-            </video>
-          </div>
-          <div class="creation-caption">
-            <p class="eyebrow">TEXT → VIDEO → SOUND</p>
-            <h3 id="text-video-title">A scene, from words.</h3>
-            <p>
-              No reference image. A written description becomes a short coastal
-              portrait with Wan 2.2, then MMAudio creates the sound of the sea
-              and breeze from the finished video. The person and scene are
-              synthetic. Press play with sound.
-            </p>
-            <div class="creation-meta">
-              <span>1280 × 704</span><span>8 seconds</span><span>24 fps</span>
-            </div>
-            <details>
-              <summary>Read the video and sound prompts</summary>
-              <p>
-                <strong>Video:</strong> Photorealistic live-action cinema. A
-                medium close-up portrait of one fictional adult woman, about
-                thirty years old, standing on a quiet Atlantic coastal path at
-                golden hour. She wears a textured charcoal wool coat and a soft
-                cream scarf. Her auburn hair moves naturally in a light sea
-                breeze. She looks out toward the ocean, then gently turns her
-                head a little toward the camera with a relaxed, subtle
-                closed-mouth smile. Clear natural eyes, consistent facial
-                identity and proportions, realistic skin texture and fine hair
-                detail. Soft warm side light, delicate highlights in her eyes,
-                ocean waves softly out of focus behind her. Authentic high-end
-                documentary cinematography, restrained film color, shallow depth
-                of field, an 85mm portrait lens. The camera is stable, with a
-                very gentle cinematic push-in. Continuous single shot,
-                believable natural movement, crisp face, realistic cloth and
-                hair. Fully clothed, tasteful editorial portrait. Maintain the
-                same person and natural facial proportions throughout the
-                continuous take. After a small head turn, hold the relaxed gaze
-                rather than restarting the action. Keep the camera movement
-                restrained and the ocean background coherent.
-              </p>
-              <p>
-                <strong>Sound:</strong> A calm coastal ambience matching the
-                video: a light sea breeze brushing nearby grass and a wool
-                scarf, gentle ocean surf in the distance, one quiet distant
-                gull. Subtle realistic location sound. No speech, no music, no
-                crowd.
-              </p>
-              <p class="muted">
-                Native resolution · 192 frames · 3 generated segments · 40 video
-                steps per segment · CFG 5 · Seed 317749. No input photograph:
-                the first segment is generated from text, then later segments
-                use the preceding generated video for continuity. No looping,
-                frame interpolation, upscale or face retouching. MMAudio creates
-                sound from the full finished film, then AI Station combines
-                them. The three video Runs took 45 min 37 s in total; the sound
-                Run took 77 s on the showcase workstation, including model setup
-                and excluding queue. Composition/mixing are recorded separately
-                in the provenance.
-              </p>
-            </details>
-          </div>
-        </article>
-        <div class="creation-workflow" aria-labelledby="workflow-title">
-          <div class="workflow-copy">
-            <p class="eyebrow">YOUR IDEA. A CONNECTED WORKFLOW.</p>
-            <h3 id="workflow-title">
-              One request.<br /><span>More than one tool.</span>
-            </h3>
-            <p class="workflow-brief-label">The request, shortened</p>
-            <blockquote>
-              “Take this portrait and voice recording. Put the presenter in a
-              television studio, then make a talking-avatar video.”
-            </blockquote>
-            <p>
-              The assistant chooses an available tool, observes its result, and
-              passes that result to the next step. Your inputs, progress and
-              finished creations stay together in the conversation.
-            </p>
-            <div
-              class="workflow-contact"
-              aria-label="Actual supplied portrait and first tool result"
-            >
-              <figure>
-                <a href="assets/showcase/maya-original.webp"
-                  ><img
-                    src="assets/showcase/maya-original.webp"
-                    width="896"
-                    height="1152"
-                    loading="lazy"
-                    alt="Original fictional presenter portrait supplied to the orchestrator"
-                /></a>
-                <figcaption>Supplied portrait</figcaption>
-              </figure>
-              <span aria-hidden="true">→</span>
-              <figure>
-                <a href="assets/showcase/maya-studio.webp"
-                  ><img
-                    src="assets/showcase/maya-studio.webp"
-                    width="768"
-                    height="1024"
-                    loading="lazy"
-                    alt="Actual first tool result: the same fictional presenter in a cyan-lit television studio"
-                /></a>
-                <figcaption>Generated studio image</figcaption>
-              </figure>
-            </div>
-            <ol class="workflow-steps">
+        <p class="compare-heading">{{compare_heading}}</p>
+        <div class="handoffs">
+          <article class="by-hand">
+            <h3>{{manual_tools}}</h3>
+            <ol>
               <li>
-                <span>01</span>
-                <div>
-                  <strong>Start with two inputs</strong>
-                  <p>
-                    A fictional portrait and an existing voice recording are
-                    attached to one request.
-                  </p>
-                </div>
+                <b>{{manual_text}}</b>
+                <p>{{action_text}}</p>
               </li>
               <li>
-                <span>02</span>
-                <div>
-                  <strong>Set the scene</strong>
-                  <p>
-                    The assistant uses the image tool to create the studio
-                    portrait, then observes the actual result.
-                  </p>
-                </div>
+                <b>{{manual_adapt}}</b>
+                <p>{{action_adapt}}</p>
               </li>
               <li>
-                <span>03</span>
-                <div>
-                  <strong>Make that result speak</strong>
-                  <p>
-                    The avatar tool receives the new portrait and the same
-                    supplied recording. Two tools, one conversation.
-                  </p>
-                </div>
+                <b>{{manual_voice}}</b>
+                <p>{{action_voice}}</p>
+              </li>
+              <li>
+                <b>{{manual_file}}</b>
+                <p>{{action_file}}</p>
               </li>
             </ol>
-            <details class="workflow-prompt">
-              <summary>Read the full submitted prompt</summary>
-              <p>
-                Take this fictional presenter portrait and this voice recording.
-                Use the installed LUSTIFY image model to create a new
-                photorealistic portrait of the same woman in a modern television
-                news studio, with cyan accent lighting and a small fictional AI
-                STATION sign. Keep her face large and recognizable. Then animate
-                that new studio portrait with the exact supplied recording to
-                produce the complete speaking-avatar video, using the available
-                whole-recording Sonic engine. Keep both the new studio image and
-                finished video in this conversation.
-              </p>
-            </details>
+          </article>
+          <article class="one-chat">
+            <h3>
+              <img src="{{BASE}}assets/station.svg" alt="" width="27" height="27" />{{one_chat}}
+            </h3>
             <a
-              class="showcase-proof"
-              href="assets/showcase/conversation-request.webp"
-              >See the submitted request in AI Station
-              <span aria-hidden="true">↗</span></a
+              id="chat-preview"
+              class="proof chat-shot"
+              href="{{BASE}}assets/showcase/ferry-retold.png"
+              data-title="{{podcasts_alt}}"
             >
+              <img
+                src="{{BASE}}assets/showcase/ferry-retold.png"
+                width="1280"
+                height="1080"
+                alt="{{podcasts_alt}}"
+                loading="lazy"
+              />
+              <span>{{chat_zoom}} <span aria-hidden="true">↗</span></span>
+            </a>
+            <p class="answer">{{auto_action}}</p>
+            <div class="listen-pair">
+              <img
+                class="jacket"
+                src="{{BASE}}assets/showcase/ferry-cover.webp"
+                width="100"
+                height="100"
+                alt="The Last Ferry"
+              />
+              <div>
+                <a class="comparison-play" data-listen="en" href="#episode"
+                  ><svg class="solid" aria-hidden="true"><use href="#play" /></svg
+                  ><svg hidden viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-width="4" d="M8 4v16M16 4v16" /></svg
+                  ><span>{{listen_en}}</span
+                  ><img alt="" src="{{BASE}}assets/waves/ferry-en.svg" /></a
+                ><a class="comparison-play" data-listen="pl" href="#episode"
+                  ><svg class="solid" aria-hidden="true"><use href="#play" /></svg
+                  ><svg hidden viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-width="4" d="M8 4v16M16 4v16" /></svg
+                  ><span>{{listen_pl}}</span><img alt="" src="{{BASE}}assets/waves/ferry-pl.svg"
+                /></a>
+              </div>
+            </div>
+            <p class="heard-line" hidden></p>
+            <p class="edit-note">{{edit_note}}</p>
+          </article>
+        </div>
+        <details class="behind" id="replay" open>
+          <summary>{{inside_run}}</summary>
+          <div class="replay">
+            <div class="record-bar">
+              <span><i></i>{{flow_record}}</span>
+              <span>{{flow_length}}</span>
+            </div>
+            <h3 class="run-title">{{flow_lead}}</h3>
+            <p class="run-overview">{{flow_overview}}</p>
+            <dl class="run-stats">
+              <div>
+                <dt>{{flow_ram}}</dt>
+                <dd>{{flow_ram_value}}</dd>
+              </div>
+              <div>
+                <dt>{{flow_gpu_label}}</dt>
+                <dd>GPU 0 + GPU 1</dd>
+              </div>
+              <div>
+                <dt>{{flow_restore}}</dt>
+                <dd>32 s</dd>
+              </div>
+            </dl>
+            <div class="circuit">
+              <div class="brief">
+                <small>{{flow_brief}}</small>
+                <p>{{flow_request}}</p>
+                <div>
+                  <img
+                    loading="lazy"
+                    src="{{BASE}}assets/showcase/ferry-cover.webp"
+                    alt=""
+                    width="34"
+                    height="34"
+                  />{{flow_track}}
+                </div>
+              </div>
+              <div class="wiring" aria-hidden="true">
+                <svg viewBox="0 0 300 180" preserveAspectRatio="none">
+                  <path
+                    id="wire-path"
+                    d="M0 90H300 M150 90 C234 90 205 28 270 28 H300 M150 90 C234 90 205 152 270 152 H300"
+                  />
+                  <use href="#wire-path" />
+                </svg>
+                <div class="core">
+                  <img src="{{BASE}}assets/station.svg" alt="" width="60" height="60" />
+                </div>
+              </div>
+              <div class="devices" aria-hidden="true">
+                <div hidden data-phase="plan">
+                  <small>{{flow_model}}</small><b>Qwen 27B</b><span>llama.cpp</span>
+                </div>
+                <div hidden data-phase="tools">
+                  <small>Qwen 27B</small><b>podcast.adapt</b><span>Chat → Audio</span>
+                </div>
+                <div hidden data-phase="transcribe">
+                  <small>Whisper · {{flow_cpu}}</small><b>{{flow_text}}</b><span>MP3 → TXT</span>
+                </div>
+                <div hidden data-phase="rewrite">
+                  <small>Qwen 27B</small><b>{{flow_polish}}</b><span>EN → PL</span>
+                </div>
+                <div hidden data-phase="queue">
+                  <small>Fish Audio S2 Pro</small><b>{{flow_queued}}</b
+                  ><span>{{flow_ram_value}}</span>
+                </div>
+                <div hidden data-phase="handoff">
+                  <small>llama.cpp · Qwen 27B</small><b>{{flow_off}}</b><span>01:26 → 01:30</span>
+                </div>
+                <div data-phase="allocate">
+                  <small>Fish Audio S2 Pro</small>
+                  <div class="chips">
+                    <span>GPU 0</span><span>GPU 1</span><span>RAM <strong>24 GiB</strong></span>
+                  </div>
+                </div>
+                <div hidden data-phase="load">
+                  <small>{{flow_loading}}</small><b>Fish Audio S2 Pro</b><span>GPU 0 + GPU 1</span>
+                </div>
+                <div hidden data-phase="speak">
+                  <small>Fish Audio S2 Pro</small><b>{{flow_voiceparts}}</b
+                  ><span>03:46 → 05:15</span>
+                </div>
+                <div hidden data-phase="mix">
+                  <small>{{flow_mix}}</small><b>{{flow_audio}}</b><span>−8.34 → −4.58 dBFS</span>
+                </div>
+                <div hidden data-phase="return">
+                  <small>Qwen 27B · GPU 0 + GPU 1</small><b>{{flow_file}}</b
+                  ><span>{{flow_ready}}</span>
+                </div>
+                <div hidden data-phase="done">
+                  <small>Qwen 27B</small><b>{{flow_sent}}</b><span>{{flow_cache}}</span>
+                </div>
+              </div>
+            </div>
+            <ol class="timeline" aria-label="{{flow_stages}}">
+              {{MILESTONES}}
+            </ol>
+            <div class="playback" hidden>
+              <button type="button" class="replay-button">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+                <svg hidden viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-width="4" d="M8 4v16M16 4v16" />
+                </svg>
+                <span>{{flow_play}}</span><span hidden>{{flow_pause}}</span
+                ><span hidden>{{flow_resume}}</span>
+              </button>
+              <p aria-live="polite" aria-atomic="true"></p>
+            </div>
+          </div>
+          <div class="flow-links">
             <a
-              class="showcase-proof"
-              href="assets/showcase/conversation-result.webp"
-              >See the actual video in the conversation
-              <span aria-hidden="true">↗</span></a
+              class="proof"
+              data-title="{{podcasts_alt}}"
+              href="{{BASE}}assets/showcase/ferry-retold.png"
+              >{{flow_evidence}} <svg aria-hidden="true"><use href="#external" /></svg
+            ></a>
+            <span>{{flow_original}}</span>
+            <a href="#episode"
+              >{{flow_final}} <svg aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+          </div>
+        </details>
+        <div class="connections" id="integrations">
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
+            </svg>
+            <h3>{{memory_heading}}</h3>
+            <p>{{memory_copy}}</p>
+            <a href="{{REPO}}/blob/{{BRANCH}}/docs/memory.md"
+              >{{memory_link}} <svg aria-hidden="true"><use href="#external" /></svg
+            ></a>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="8" rx="2" />
+              <rect x="3" y="13" width="18" height="8" rx="2" />
+              <path d="M7 7h1M7 17h1M13 7h4M13 17h4" />
+            </svg>
+            <h3>{{mcp_heading}}</h3>
+            <p>{{mcp_copy}}</p>
+            <a href="{{SETUP_URL}}#integrations"
+              >{{mcp_link}} <svg aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m10 14 4-4M7 10l-3 3a5 5 0 0 0 7 7l3-3M17 14l3-3a5 5 0 0 0-7-7l-3 3" />
+            </svg>
+            <h3>{{hermes_heading}}</h3>
+            <p>{{hermes_copy}}</p>
+            <a href="{{SETUP_URL}}#hermes"
+              >{{hermes_link}} <svg aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+          </article>
+        </div>
+      </section>
+      <section class="reel swap-demo" id="video-swap" aria-labelledby="swap-heading">
+        <div class="swap-copy">
+          <p class="kicker">{{NAME}} Video Swap</p>
+          <h2 id="swap-heading">{{swap_heading}}<span>.</span></h2>
+          <p>{{swap_body}}</p>
+          <div class="casting" aria-label="{{swap_choose}}" role="group">
+            <a href="{{BASE}}assets/showcase/swap-miles.mp4"
+              ><img
+                src="{{BASE}}assets/showcase/swap-miles.webp"
+                alt=""
+                width="58"
+                height="58"
+              />Miles</a
+            >
+            <a href="{{BASE}}assets/showcase/swap-erik.mp4"
+              ><img
+                src="{{BASE}}assets/showcase/swap-erik.webp"
+                alt=""
+                width="58"
+                height="58"
+              />Erik</a
             >
           </div>
-          <article class="avatar-preview" aria-labelledby="avatar-title">
+          <small>{{swap_caption}}</small>
+        </div>
+        <div class="swap-example">
+          <div class="swap-player">
+            <div class="swap-labels">
+              <span>{{swap_original}}</span><span>{{swap_changed}}</span>
+            </div>
             <video
               controls
               playsinline
               preload="none"
-              poster="assets/showcase/avatar-poster.webp"
-              aria-label="Actual locally generated fictional presenter speaking the supplied English recording"
+              width="1360"
+              height="680"
+              poster="{{BASE}}assets/showcase/swap-miles-poster.webp"
+              aria-label="{{swap_alt}}"
+              src="{{BASE}}assets/showcase/swap-miles.mp4"
             >
-              <source
-                src="assets/showcase/studio-avatar.mp4"
-                type="video/mp4"
-              />
               <track
-                src="assets/showcase/avatar-en.vtt"
-                kind="captions"
+                kind="subtitles"
+                src="{{BASE}}assets/showcase/swap-en.vtt"
                 srclang="en"
                 label="English"
-                default
+                {{DEFAULT_EN}}
               />
-              Your browser does not support video.
-              <a href="assets/showcase/studio-avatar.mp4"
-                >Download the avatar film</a
-              >.
+              <track
+                kind="subtitles"
+                src="{{BASE}}assets/showcase/swap-pl.vtt"
+                srclang="pl"
+                label="Polski"
+                {{DEFAULT_PL}}
+              />
             </video>
-            <div class="creation-caption">
-              <p class="eyebrow">THE ACTUAL RESULT</p>
-              <h3 id="avatar-title">Meet your presenter.</h3>
-              <p>
-                The studio image and supplied recording become a complete
-                speaking avatar. Created locally with Sonic; this is a fictional
-                person and synthetic speech.
-              </p>
-              <p>
-                AI Station 0.4 adds even voice volume for new speech and
-                avatars. Existing recordings can get a balanced copy, without
-                regenerating the voice or video and without changing the
-                original.
-              </p>
-              <div class="creation-meta">
-                <span>Sonic</span><span>12.76 seconds</span
-                ><span>512 × 640 native</span><span>25 fps</span>
-              </div>
-              <p class="avatar-native-note">
-                Native output, shown without upscaling or face retouching.
-                English captions available.
-              </p>
-            </div>
-          </article>
-        </div>
-        <article class="voice-preview original-voice-feature">
-          <div class="voice-preview-art" aria-hidden="true">
-            <span>✳</span>
-            <div></div>
-          </div>
-          <div class="creation-caption">
-            <p class="eyebrow">HEAR LOCAL GENERATION</p>
-            <h3>A voice, from words.</h3>
-            <p>
-              This is the recording supplied to the avatar request above. An
-              original English voice generated locally — not an authentic
-              recording of a real person.
-            </p>
-            <audio
+            <video
+              hidden
               controls
+              playsinline
               preload="none"
-              aria-label="Original English synthetic voice created locally"
+              width="1360"
+              height="680"
+              poster="{{BASE}}assets/showcase/swap-erik-poster.webp"
+              aria-label="{{swap_alt}}"
+              src="{{BASE}}assets/showcase/swap-erik.mp4"
             >
-              <source
-                src="assets/showcase/original-voice.mp3"
-                type="audio/mpeg"
+              <track
+                kind="subtitles"
+                src="{{BASE}}assets/showcase/swap-en.vtt"
+                srclang="en"
+                label="English"
+                {{DEFAULT_EN}}
               />
-              Your browser does not support audio playback.
-              <a href="assets/showcase/original-voice.mp3"
-                >Download the sample</a
-              >.
-            </audio>
-            <div class="creation-meta">
-              <span>English</span><span>Fish S2 Pro</span
-              ><span>12.7 seconds</span>
-            </div>
-            <details>
-              <summary>Read the spoken text</summary>
-              <p>
-                You're hearing an AI-generated voice. A quiet harbor, soft
-                golden light, and a story ready to begin. This short sample was
-                created locally in AI Station.
-              </p>
-            </details>
-            <p class="voice-attribution">
-              Built with Fish Audio. Model and source licenses apply
-              independently of the application license.
-            </p>
-            <a
-              class="showcase-proof"
-              href="assets/showcase/voice-workspace.webp"
-              >See the original voice in AI Station
-              <span aria-hidden="true">↗</span></a
-            >
+              <track
+                kind="subtitles"
+                src="{{BASE}}assets/showcase/swap-pl.vtt"
+                srclang="pl"
+                label="Polski"
+                {{DEFAULT_PL}}
+              />
+            </video>
           </div>
-        </article>
-
-        <div class="reference-voices" aria-labelledby="reference-voices-title">
-          <div class="reference-voices-heading">
-            <div>
-              <p class="eyebrow">REFERENCE-DRIVEN VOICE EXPERIMENTS</p>
-              <h3 id="reference-voices-title">
-                Familiar voices.<br /><span>Entirely new words.</span>
-              </h3>
-            </div>
-            <p>
-              Hear five synthetic impressions, all speaking English. Made
-              locally from short public-source reference clips. These are
-              demonstrations, not real recordings or endorsements.
-            </p>
-          </div>
-          <div class="reference-voice-grid">
-            <article
-              class="reference-voice"
-              data-audio-sample
-              data-voice="morgan"
-            >
-              <div class="reference-voice-person">
-                <img
-                  src="assets/showcase/morgan-portrait.webp"
-                  alt="Morgan Freeman"
-                  width="80"
-                  height="100"
-                  loading="lazy"
-                />
-                <div>
-                  <span class="voice-kind">AI VOICE DEMO</span>
-                  <h4>Morgan Freeman</h4>
-                  <p>Synthetic imitation · English</p>
-                </div>
-              </div>
-              <div class="voice-transport" hidden>
-                <button
-                  type="button"
-                  class="voice-toggle"
-                  aria-label="Play synthetic Morgan Freeman sample"
-                  aria-pressed="false"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
-                    <path
-                      class="voice-pause-icon"
-                      d="M7 5h4v14H7z M15 5h4v14h-4z"
-                    />
-                  </svg>
-                </button>
-                <div class="voice-playback">
-                  <span class="voice-action">Listen to the sample</span
-                  ><progress
-                    class="voice-progress"
-                    max="1"
-                    value="0"
-                    aria-label="Morgan Freeman playback progress"
-                  ></progress>
-                </div>
-                <span class="voice-time">0:00</span>
-              </div>
-              <p class="voice-error" role="status"></p>
-              <audio
-                controls
-                preload="none"
-                aria-label="Synthetic English voice impression based on a Morgan Freeman reference"
-              >
-                <source
-                  src="assets/showcase/morgan-synthetic-en.mp3"
-                  type="audio/mpeg"
-                />
-                <a href="assets/showcase/morgan-synthetic-en.mp3"
-                  >Download synthetic sample</a
-                >
-              </audio>
-              <details>
-                <summary>Sources &amp; credits</summary>
-                <p>
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Morgan_freeman_bbc_radio4_film_programme_12_09_2008_b00dbcdn.flac"
-                    >BBC · Film Programme · 2008</a
-                  >.
-                  <a href="https://creativecommons.org/licenses/by/3.0/"
-                    >CC BY 3.0</a
-                  >; short reference excerpt, converted to mono PCM. The output
-                  is newly generated speech. No subject authorization or
-                  endorsement is implied.
-                </p>
-                <p>
-                  Portrait:
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Morgan_Freeman_hosts_a_private_screening_and_conversation_about_his_documentary_film_on_the_761st_Tank_Battalion_at_The_Pentagon_on_Aug._2,_2023_-_230802-D-PM193-3427_(cropped).jpg"
-                    >U.S. Department of Defense / Petty Officer 1st Class
-                    Alexander Kubitza, 2 August 2023</a
-                  >.
-                  <a href="https://creativecommons.org/publicdomain/mark/1.0/"
-                    >Public domain</a
-                  >. Cropped, resized and converted to WebP; this portrait
-                  retains its source license, independently of the site license.
-                </p>
-                <p>
-                  <a href="assets/showcase/morgan-voice-workspace.webp"
-                    >See the actual result &amp; spoken text in AI Station ↗</a
-                  >
-                </p>
-              </details>
-            </article>
-            <article
-              class="reference-voice"
-              data-audio-sample
-              data-voice="trump"
-            >
-              <div class="reference-voice-person">
-                <img
-                  src="assets/showcase/trump-portrait.webp"
-                  alt="Donald Trump"
-                  width="80"
-                  height="100"
-                  loading="lazy"
-                />
-                <div>
-                  <span class="voice-kind">AI VOICE DEMO</span>
-                  <h4>Donald Trump</h4>
-                  <p>Synthetic imitation · English</p>
-                </div>
-              </div>
-              <div class="voice-transport" hidden>
-                <button
-                  type="button"
-                  class="voice-toggle"
-                  aria-label="Play synthetic Donald Trump sample"
-                  aria-pressed="false"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
-                    <path
-                      class="voice-pause-icon"
-                      d="M7 5h4v14H7z M15 5h4v14h-4z"
-                    />
-                  </svg>
-                </button>
-                <div class="voice-playback">
-                  <span class="voice-action">Listen to the sample</span
-                  ><progress
-                    class="voice-progress"
-                    max="1"
-                    value="0"
-                    aria-label="Donald Trump playback progress"
-                  ></progress>
-                </div>
-                <span class="voice-time">0:00</span>
-              </div>
-              <p class="voice-error" role="status"></p>
-              <audio
-                controls
-                preload="none"
-                aria-label="Synthetic English voice impression based on a Donald Trump reference"
-              >
-                <source
-                  src="assets/showcase/trump-synthetic-en.mp3"
-                  type="audio/mpeg"
-                />
-                <a href="assets/showcase/trump-synthetic-en.mp3"
-                  >Download synthetic sample</a
-                >
-              </audio>
-              <details>
-                <summary>Sources &amp; credits</summary>
-                <p>
-                  <a
-                    href="https://obamawhitehouse.archives.gov/photos-and-video/video/2016/11/10/president-obama-meets-president-elect-trump/"
-                    >White House · 2016</a
-                  >. Public-domain US government recording; short reference
-                  excerpt. The output is newly generated speech. No subject
-                  authorization or endorsement is implied.
-                </p>
-                <p>
-                  Portrait:
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025)_(3x4_close_cropped).jpg"
-                    >The White House / Daniel Torok, 2 June 2025</a
-                  >.
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025)_(3x4_close_cropped).jpg#Licensing"
-                    >Public domain</a
-                  >. Cropped, resized and converted to WebP; this portrait
-                  retains its source license, independently of the site license.
-                </p>
-                <p>
-                  <a href="assets/showcase/trump-voice-workspace.webp"
-                    >See the actual result &amp; spoken text in AI Station ↗</a
-                  >
-                </p>
-              </details>
-            </article>
-            <article
-              class="reference-voice"
-              data-audio-sample
-              data-voice="elon"
-            >
-              <div class="reference-voice-person">
-                <img
-                  src="assets/showcase/elon-portrait.webp"
-                  alt="Elon Musk"
-                  width="80"
-                  height="100"
-                  loading="lazy"
-                />
-                <div>
-                  <span class="voice-kind">AI VOICE DEMO</span>
-                  <h4>Elon Musk</h4>
-                  <p>Synthetic imitation · English</p>
-                </div>
-              </div>
-              <div class="voice-transport" hidden>
-                <button
-                  type="button"
-                  class="voice-toggle"
-                  aria-label="Play synthetic Elon Musk sample"
-                  aria-pressed="false"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
-                    <path
-                      class="voice-pause-icon"
-                      d="M7 5h4v14H7z M15 5h4v14h-4z"
-                    />
-                  </svg>
-                </button>
-                <div class="voice-playback">
-                  <span class="voice-action">Listen to the sample</span
-                  ><progress
-                    class="voice-progress"
-                    max="1"
-                    value="0"
-                    aria-label="Elon Musk playback progress"
-                  ></progress>
-                </div>
-                <span class="voice-time">0:00</span>
-              </div>
-              <p class="voice-error" role="status"></p>
-              <audio
-                controls
-                preload="none"
-                aria-label="Synthetic English voice impression based on a Elon Musk reference"
-              >
-                <source
-                  src="assets/showcase/elon-synthetic-en.mp3"
-                  type="audio/mpeg"
-                />
-                <a href="assets/showcase/elon-synthetic-en.mp3"
-                  >Download synthetic sample</a
-                >
-              </audio>
-              <details>
-                <summary>Sources &amp; credits</summary>
-                <p>
-                  <a
-                    href="https://images.nasa.gov/details/KSC-20210423-VP-CDC01-0001-SpaceX_Crew_2_Post_Launch_News_Conference-3273128"
-                    >NASA / Chris Chamberland · 2021</a
-                  >. NASA source acknowledgment; short reference excerpt. No
-                  NASA endorsement. The output is newly generated speech. No
-                  subject authorization or endorsement is implied.
-                </p>
-                <p>
-                  Portrait:
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Elon_Musk_Royal_Society_(crop2).jpg"
-                    >The Royal Society / Debbie Rowe, 13 July 2018</a
-                  >.
-                  <a href="https://creativecommons.org/licenses/by-sa/3.0/"
-                    >CC BY-SA 3.0</a
-                  >. Cropped, resized and converted to WebP; this portrait
-                  retains its source license, independently of the site license.
-                </p>
-                <p>
-                  <a href="assets/showcase/elon-voice-workspace.webp"
-                    >See the actual result &amp; spoken text in AI Station ↗</a
-                  >
-                </p>
-              </details>
-            </article>
-            <article
-              class="reference-voice"
-              data-audio-sample
-              data-voice="oprah"
-            >
-              <div class="reference-voice-person">
-                <img
-                  src="assets/showcase/oprah-portrait.webp"
-                  alt="Oprah Winfrey"
-                  width="80"
-                  height="100"
-                  loading="lazy"
-                />
-                <div>
-                  <span class="voice-kind">AI VOICE DEMO</span>
-                  <h4>Oprah Winfrey</h4>
-                  <p>Synthetic imitation · English</p>
-                </div>
-              </div>
-              <div class="voice-transport" hidden>
-                <button
-                  type="button"
-                  class="voice-toggle"
-                  aria-label="Play synthetic Oprah Winfrey sample"
-                  aria-pressed="false"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
-                    <path
-                      class="voice-pause-icon"
-                      d="M7 5h4v14H7z M15 5h4v14h-4z"
-                    />
-                  </svg>
-                </button>
-                <div class="voice-playback">
-                  <span class="voice-action">Listen to the sample</span
-                  ><progress
-                    class="voice-progress"
-                    max="1"
-                    value="0"
-                    aria-label="Oprah Winfrey playback progress"
-                  ></progress>
-                </div>
-                <span class="voice-time">0:00</span>
-              </div>
-              <p class="voice-error" role="status"></p>
-              <audio
-                controls
-                preload="none"
-                aria-label="Synthetic English voice impression based on a Oprah Winfrey reference"
-              >
-                <source
-                  src="assets/showcase/oprah-synthetic-en.mp3"
-                  type="audio/mpeg"
-                />
-                <a href="assets/showcase/oprah-synthetic-en.mp3"
-                  >Download synthetic sample</a
-                >
-              </audio>
-              <details>
-                <summary>Sources &amp; credits</summary>
-                <p>
-                  <a
-                    href="https://obamawhitehouse.archives.gov/photos-and-video/video/2016/06/14/first-lady-michelle-obama-and-oprah-winfrey-white-house-summit-uni/index__q_page=367.html"
-                    >White House · United State of Women · 2016</a
-                  >. Public-domain US government recording; short reference
-                  excerpt. The output is newly generated speech. No subject
-                  authorization or endorsement is implied.
-                </p>
-                <p>
-                  Portrait:
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Oprah_Winfrey_October_2014.jpg"
-                    >aphrodite-in-nyc, 25 October 2014</a
-                  >.
-                  <a href="https://creativecommons.org/licenses/by/2.0/"
-                    >CC BY 2.0</a
-                  >. Cropped, resized and converted to WebP; this portrait
-                  retains its source license, independently of the site license.
-                </p>
-                <p>
-                  <a href="assets/showcase/oprah-voice-workspace.webp"
-                    >See the actual result &amp; spoken text in AI Station ↗</a
-                  >
-                </p>
-              </details>
-            </article>
-            <article
-              class="reference-voice"
-              data-audio-sample
-              data-voice="michelle"
-            >
-              <div class="reference-voice-person">
-                <img
-                  src="assets/showcase/michelle-portrait.webp"
-                  alt="Michelle Obama"
-                  width="80"
-                  height="100"
-                  loading="lazy"
-                />
-                <div>
-                  <span class="voice-kind">AI VOICE DEMO</span>
-                  <h4>Michelle Obama</h4>
-                  <p>Synthetic imitation · English</p>
-                </div>
-              </div>
-              <div class="voice-transport" hidden>
-                <button
-                  type="button"
-                  class="voice-toggle"
-                  aria-label="Play synthetic Michelle Obama sample"
-                  aria-pressed="false"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
-                    <path
-                      class="voice-pause-icon"
-                      d="M7 5h4v14H7z M15 5h4v14h-4z"
-                    />
-                  </svg>
-                </button>
-                <div class="voice-playback">
-                  <span class="voice-action">Listen to the sample</span
-                  ><progress
-                    class="voice-progress"
-                    max="1"
-                    value="0"
-                    aria-label="Michelle Obama playback progress"
-                  ></progress>
-                </div>
-                <span class="voice-time">0:00</span>
-              </div>
-              <p class="voice-error" role="status"></p>
-              <audio
-                controls
-                preload="none"
-                aria-label="Synthetic English voice impression based on a Michelle Obama reference"
-              >
-                <source
-                  src="assets/showcase/michelle-synthetic-en.mp3"
-                  type="audio/mpeg"
-                />
-                <a href="assets/showcase/michelle-synthetic-en.mp3"
-                  >Download synthetic sample</a
-                >
-              </audio>
-              <details>
-                <summary>Sources &amp; credits</summary>
-                <p>
-                  <a
-                    href="https://obamawhitehouse.archives.gov/photos-and-video/video/2016/06/14/first-lady-michelle-obama-and-oprah-winfrey-white-house-summit-uni/index__q_page=367.html"
-                    >White House · United State of Women · 2016</a
-                  >. Public-domain US government recording; short reference
-                  excerpt. The output is newly generated speech. No subject
-                  authorization or endorsement is implied.
-                </p>
-                <p>
-                  Portrait:
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Michelle_Obama_official_portrait_headshot.jpg"
-                    >The White House / Joyce N. Boghosian, 18 February 2009</a
-                  >.
-                  <a
-                    href="https://commons.wikimedia.org/wiki/File:Michelle_Obama_official_portrait_headshot.jpg#Licensing"
-                    >Public domain</a
-                  >. Cropped, resized and converted to WebP; this portrait
-                  retains its source license, independently of the site license.
-                </p>
-                <p>
-                  <a href="assets/showcase/michelle-voice-workspace.webp"
-                    >See the actual result &amp; spoken text in AI Station ↗</a
-                  >
-                </p>
-              </details>
-            </article>
-          </div>
-          <details class="voice-script">
-            <summary>Read the shared spoken text</summary>
-            <p lang="en">
-              This is a synthetic voice demonstration, not a real recording. A
-              quiet harbor, warm light, and a story that is only just beginning.
-            </p>
-          </details>
-        </div>
-        <section class="music-showcase" aria-labelledby="music-title">
-          <div class="music-showcase-heading">
-            <div>
-              <p class="eyebrow">FROM AN IDEA TO A SOUNDTRACK</p>
-              <h3 id="music-title">
-                Find your sound.<br /><span>Make it your own.</span>
-              </h3>
-            </div>
-            <p>
-              Write a mood, a genre or your own lyrics. These two original
-              45-second examples were made locally in AI Station — one
-              cinematic, one electronic.
-            </p>
-          </div>
-          <div class="music-grid">
-            <article
-              class="music-card music-card-1"
-              data-audio-sample
-              data-sample-label="original First Light music"
-            >
-              <div class="music-card-heading">
-                <span class="music-number" aria-hidden="true">01</span>
-                <div>
-                  <p class="eyebrow">Cinematic instrumental</p>
-                  <h4>First Light</h4>
-                </div>
-                <svg
-                  class="music-symbol"
-                  viewBox="0 0 40 40"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M16 27V11l16-4v16M16 15l16-4"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                  <ellipse
-                    cx="11"
-                    cy="28"
-                    rx="5"
-                    ry="4"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                  <ellipse
-                    cx="27"
-                    cy="24"
-                    rx="5"
-                    ry="4"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                </svg>
-              </div>
-              <p class="music-description">
-                Felt piano, warm strings and a slow sunrise.
-              </p>
-              <p class="music-facts">
-                <span>ACE-Step 1.5 Turbo</span><span>45 seconds</span
-                ><span>Local generation</span>
-              </p>
-              <div class="voice-transport" hidden>
-                <button
-                  type="button"
-                  class="voice-toggle"
-                  aria-label="Play original First Light music"
-                  aria-pressed="false"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
-                    <path
-                      class="voice-pause-icon"
-                      d="M7 5h4v14H7z M15 5h4v14h-4z"
-                    />
-                  </svg>
-                </button>
-                <div class="voice-playback">
-                  <span class="voice-action">Listen to the sample</span
-                  ><input
-                    type="range"
-                    class="music-seek"
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    value="0"
-                    aria-label="Seek within First Light"
-                    disabled
-                  />
-                </div>
-                <span class="voice-time">0:00</span>
-              </div>
-              <p class="voice-error" role="status"></p>
-              <audio
-                controls
-                preload="none"
-                aria-label="Original locally generated First Light music"
-              >
-                <source
-                  src="assets/showcase/first-light.mp3"
-                  type="audio/mpeg"
-                />
-                <a href="assets/showcase/first-light.mp3"
-                  >Download First Light</a
-                >
-              </audio>
-              <details>
-                <summary>Prompt &amp; settings</summary>
-                <p>
-                  Cinematic ambient instrumental, intimate felt piano melody,
-                  warm swelling strings, delicate analog pads, subtle organic
-                  percussion. Evocative sunrise atmosphere, spacious detailed
-                  stereo production, gentle dynamic build to a beautiful
-                  resolved ending. No vocals, no speech.
-                </p>
-                <p>Instrumental · no supplied lyrics or voice reference.</p>
-                <p>
-                  Seed 732041 · full, uncut stereo output, exported as a 320
-                  kbps MP3. Generated in the separate demo account. No existing
-                  song or artist recording was supplied.
-                </p>
-              </details>
-            </article>
-            <article
-              class="music-card music-card-2"
-              data-audio-sample
-              data-sample-label="original Little Signals music"
-            >
-              <div class="music-card-heading">
-                <span class="music-number" aria-hidden="true">02</span>
-                <div>
-                  <p class="eyebrow">Synthpop · English vocal</p>
-                  <h4>Little Signals</h4>
-                </div>
-                <svg
-                  class="music-symbol"
-                  viewBox="0 0 40 40"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M16 27V11l16-4v16M16 15l16-4"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                  <ellipse
-                    cx="11"
-                    cy="28"
-                    rx="5"
-                    ry="4"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                  <ellipse
-                    cx="27"
-                    cy="24"
-                    rx="5"
-                    ry="4"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  />
-                </svg>
-              </div>
-              <p class="music-description">
-                Bright synths, a driving beat and a synthetic English vocal.
-              </p>
-              <p class="music-facts">
-                <span>ACE-Step 1.5 Turbo</span><span>45 seconds</span
-                ><span>Local generation</span>
-              </p>
-              <div class="voice-transport" hidden>
-                <button
-                  type="button"
-                  class="voice-toggle"
-                  aria-label="Play original Little Signals music"
-                  aria-pressed="false"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
-                    <path
-                      class="voice-pause-icon"
-                      d="M7 5h4v14H7z M15 5h4v14h-4z"
-                    />
-                  </svg>
-                </button>
-                <div class="voice-playback">
-                  <span class="voice-action">Listen to the sample</span
-                  ><input
-                    type="range"
-                    class="music-seek"
-                    min="0"
-                    max="1"
-                    step="0.01"
-                    value="0"
-                    aria-label="Seek within Little Signals"
-                    disabled
-                  />
-                </div>
-                <span class="voice-time">0:00</span>
-              </div>
-              <p class="voice-error" role="status"></p>
-              <audio
-                controls
-                preload="none"
-                aria-label="Original locally generated Little Signals music"
-              >
-                <source
-                  src="assets/showcase/little-signals.mp3"
-                  type="audio/mpeg"
-                />
-                <a href="assets/showcase/little-signals.mp3"
-                  >Download Little Signals</a
-                >
-              </audio>
-              <details>
-                <summary>Prompt &amp; supplied lyrics</summary>
-                <p>
-                  Energetic instrumental synthwave, driving electronic drums,
-                  warm analog synthesizer chords, sparkling melodic arpeggios,
-                  deep rounded bass, retro-futuristic night-drive atmosphere,
-                  polished wide stereo production, 124 BPM. Strong memorable
-                  instrumental hook, rhythmic build, clean resolved ending. No
-                  vocals, no speech.
-                </p>
-                <h5>Supplied lyrics</h5>
-                <p class="music-lyrics" lang="en">
-                  [Verse] Windows open to the light Quiet sparks across the
-                  night Every thought can find a way Turn the dark into the day
-                  [Chorus] We make a little signal Let it travel through the
-                  room A thousand small beginnings And a sky about to bloom
-                </p>
-                <p>
-                  Seed 732042 · full, uncut stereo output, exported as a 320
-                  kbps MP3. Generated in the separate demo account. No existing
-                  song or artist recording was supplied.
-                </p>
-              </details>
-            </article>
-          </div>
-        </section>
-        <section
-          class="market-showcase"
-          id="agents-showcase"
-          aria-labelledby="agents-title"
-        >
-          <div class="market-intro">
-            <div>
-              <p class="eyebrow">AUTONOMOUS AGENTS. ON YOUR TERMS.</p>
-              <h3 id="agents-title">
-                One prompt.<br /><span>Your own agent.</span>
-              </h3>
-            </div>
-            <p>
-              Describe what you want done and how often. AI Station turns your
-              request into an agent draft with instructions, tools and a
-              schedule. Review it, enable it, and let it get to work — on your
-              machine.
-            </p>
-          </div>
-          <div
-            class="agent-ideas"
-            aria-label="Example instructions for different agents"
-          >
-            <article class="agent-idea">
-              <div class="agent-idea-heading">
-                <svg aria-hidden="true"><use href="#icon-image" /></svg>
-                <h4>Create on repeat</h4>
-              </div>
-              <p class="agent-idea-label">Example instruction</p>
-              <blockquote>
-                “Every morning, create a new product photo using these
-                references, with a different setting each time.”
-              </blockquote>
-              <p>Fresh images, campaign concepts and regular creative work.</p>
-            </article>
-            <article class="agent-idea">
-              <div class="agent-idea-heading">
-                <svg aria-hidden="true"><use href="#icon-play" /></svg>
-                <h4>Make social content</h4>
-              </div>
-              <p class="agent-idea-label">Example instruction</p>
-              <blockquote>
-                “Every Monday, generate a short video for my next social post,
-                using this image.”
-              </blockquote>
-              <p>
-                Clips for your content calendar. Direct social publishing
-                integrations are planned.
-              </p>
-            </article>
-            <article class="agent-idea">
-              <div class="agent-idea-heading">
-                <svg aria-hidden="true"><use href="#icon-chat" /></svg>
-                <h4>Follow what matters</h4>
-              </div>
-              <p class="agent-idea-label">Example instruction</p>
-              <blockquote>
-                “Each morning, research my stock watchlist and give me a short
-                report with a chart.”
-              </blockquote>
-              <p>
-                Research, public information and a regular brief you can return
-                to.
-              </p>
-            </article>
-            <article class="agent-idea">
-              <div class="agent-idea-heading">
-                <svg aria-hidden="true"><use href="#icon-agent" /></svg>
-                <h4>Handle the routine</h4>
-              </div>
-              <p class="agent-idea-label">Example instruction</p>
-              <blockquote>
-                “Every Friday, analyze this spreadsheet and summarize the
-                changes in a report.”
-              </blockquote>
-              <p>
-                File analysis and recurring jobs, with local Python when the
-                work needs code.
-              </p>
-            </article>
-          </div>
-          <ol
-            class="market-steps agent-setup-steps"
-            aria-label="From one instruction to a recurring agent"
-          >
-            <li>
-              <span>01</span><strong>Describe the job</strong>
-              <p>
-                Say what you need, in your own words. Add files or references
-                when useful.
-              </p>
-            </li>
-            <li>
-              <span>02</span><strong>Review and enable</strong>
-              <p>
-                Check the proposed tools, access and schedule. You decide when
-                it starts.
-              </p>
-            </li>
-            <li>
-              <span>03</span><strong>Come back to results</strong>
-              <p>
-                Let it work on schedule. Inspect the output, follow its history
-                or pause it.
-              </p>
-            </li>
-          </ol>
-          <div class="market-example-heading">
-            <p class="eyebrow">ONE EXAMPLE. REAL OUTPUT.</p>
-            <h4 id="market-agent-title">
-              An agent that follows your watchlist.
-            </h4>
-            <p>
-              This configured agent reads public Apple, Microsoft and NVIDIA
-              prices, runs local analysis, and leaves a brief, a chart and the
-              numbers behind them. The same agent workspace supports other jobs;
-              this is one recorded example.
-            </p>
-          </div>
-          <div class="market-result">
-            <div class="market-report">
-              <div class="market-report-heading">
-                <span class="market-agent-mark" aria-hidden="true"
-                  ><svg><use href="#icon-agent" /></svg
-                ></span>
-                <div>
-                  <strong>Market Lens</strong
-                  ><span>Daily research brief · local AI + Python</span>
-                </div>
-              </div>
-              <p class="market-snapshot">
-                A recorded example · closing data, 6 November 2026
-              </p>
-              <table class="market-quotes">
-                <caption>
-                  Actual report values · USD close and last-session change
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Company</th>
-                    <th scope="col">Close</th>
-                    <th scope="col">Session</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">Apple <span>AAPL</span></th>
-                    <td>$342.37</td>
-                    <td>−0.52%</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Microsoft <span>MSFT</span></th>
-                    <td>$530.61</td>
-                    <td>−0.99%</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">NVIDIA <span>NVDA</span></th>
-                    <td>$186.64</td>
-                    <td class="market-positive">+2.78%</td>
-                  </tr>
-                </tbody>
-              </table>
-              <blockquote>
-                “Watch for stabilization or further downside.”<cite
-                  >NVIDIA · actual report watch item after a −21.40%
-                  observed-window move</cite
-                >
-              </blockquote>
-              <div class="market-downloads">
-                <a href="assets/showcase/market-report.txt"
-                  >Read the actual brief <span aria-hidden="true">↗</span></a
-                ><a href="assets/showcase/market-prices.csv" download
-                  >Download CSV <span aria-hidden="true">↓</span></a
-                >
-              </div>
-            </div>
-            <figure class="market-chart">
+          <div class="swap-meta">
+            <span>{{swap_limits}}</span
+            ><span
+              >{{source_credit}} ·
               <a
-                href="assets/showcase/market-chart.png"
-                aria-label="Open the original agent-generated price chart at full size"
-                ><img
-                  src="assets/showcase/market-chart.png"
-                  width="1430"
-                  height="890"
-                  loading="lazy"
-                  alt="Actual agent-generated AAPL, MSFT and NVDA closing-price chart, rebased to 100 over 23 common trading dates"
-              /></a>
-              <figcaption>
-                Original agent output. 7 October–6 November 2026 · 23 common
-                trading dates · Yahoo Finance.
-              </figcaption>
-            </figure>
-          </div>
-          <details class="market-method">
-            <summary>Schedule, source and verification</summary>
-            <p>
-              This is one verified execution of a configured persistent agent,
-              with its daily trigger set to 07:00 Europe/Warsaw and paused after
-              the demonstration. It is not a live price feed or a claim of
-              repeated daily execution. Local Qwen via llama.cpp generated the
-              analysis; the exported prices and percentage changes were checked
-              against the same captured Yahoo Finance responses. Earlier
-              unsuccessful experiments remain in the application's history.
-            </p>
-            <p>
-              The brief is a general, price-based research watchlist. Its
-              conditional watch items do not establish why prices changed. No
-              trade was placed and no email was sent.
-            </p>
-            <a
-              class="showcase-proof"
-              href="assets/showcase/market-chart-workspace.webp"
-              >Inspect the original chart in Library
-              <span aria-hidden="true">↗</span></a
+                href="https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm"
+                >Wikitongues</a
+              >
+              · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span
             >
+          </div>
+        </div>
+      </section>
+      <section id="demos" class="reel" aria-labelledby="demo-heading">
+        <p class="kicker">{{cloning}}</p>
+        <h2 id="demo-heading">{{voices_heading}}<span>.</span></h2>
+        <p class="subline">{{voice_how}}</p>
+        <div class="voices">{{VOICES}}</div>
+        <p class="voice-disclosure">{{disclosure}}</p>
+        <div class="credits">
+          <details>
+            <summary>{{read}}</summary>
+            <p lang="en">
+              “This is a synthetic voice demonstration, not a real recording. A quiet harbor, warm
+              light, and a story that is only just beginning.”
+            </p>
           </details>
-        </section>
-        <aside class="showcase-hardware" aria-label="Demonstration hardware">
-          <span class="showcase-hardware-mark" aria-hidden="true">✳</span>
+          <a href="examples/#reference-voices-title"
+            >{{credits}} <svg aria-hidden="true"><use href="#arrow" /></svg
+          ></a>
+        </div>
+      </section>
+      <section class="reel darkroom" id="live" aria-labelledby="live-heading">
+        <p class="kicker"><i></i>{{NAME}} Live</p>
+        <div class="live-head">
           <div>
-            <strong>No cloud GPU. An ordinary, older desktop.</strong>
-            <p>
-              These examples were made on an Intel i7-6900K workstation with 32
-              GB RAM and two RTX 3060 12 GB cards. Faster GPUs can shorten the
-              wait; more VRAM can enable larger models and higher settings. The
-              model and settings shape the result, too.
-            </p>
-            <a class="showcase-proof" href="asset-provenance.json"
-              >Models, recipes &amp; source credits
-              <span aria-hidden="true">↗</span></a
-            >
+            <h2 id="live-heading">{{live_heading}}<span>.</span></h2>
+            <p>{{live_intro}}</p>
           </div>
-        </aside>
-        <div class="showcase-freedom">
-          <div>
-            <p class="eyebrow">YOUR COMPUTER. YOUR CREATIVE CHOICES.</p>
-            <h3>Local models.<br />No extra platform filter.</h3>
-          </div>
-          <p>
-            Use compatible uncensored models for adult/NSFW creation, too. AI
-            Station adds no separate content filter to local generation. Models
-            have their own behavior and licenses; the public examples here stay
-            safe for work.
-          </p>
-        </div>
-      </section>
-
-      <section class="section shell studio-feature" id="studio" aria-labelledby="studio-title">
-        <div class="section-heading">
-          <p class="eyebrow">CREATIVE STUDIO · FROM ONE BRIEF TO A FINISHED FILM</p>
-          <h2 id="studio-title">Your story.<br /><span>Your signature.</span></h2>
-          <p>Make social reels, presentations and educational films with a style that feels like you. Describe the result in the conversation. Studio brings your visuals, narrator, music and optional speaking presenter together.</p>
-        </div>
-        <div class="studio-story">
-          <div class="studio-brief">
-            <span class="studio-small-label">START WITH AN IDEA</span>
-            <blockquote>“Create a short lesson for my course. Use my brand, add a narrator and music, then make a portrait version for social.”</blockquote>
-            <div class="tags"><span>Social reels</span><span>Presentations</span><span>Educational films</span></div>
-          </div>
-          <ol class="studio-workflow" aria-label="Creative Studio workflow">
-            <li><span>01</span><div><h3>A brand that stays yours.</h3><p>Keep a palette, typography, tone and audience for each project — or create a standalone film.</p></div></li>
-            <li><span>02</span><div><h3>More than a slideshow.</h3><p>Combine generated images and real video, purposeful motion, narration and music. Add a speaking presenter when the story calls for one.</p></div></li>
-            <li><span>03</span><div><h3>Fine-tune, without starting over.</h3><p>Edit scenes, timing and words. Change a headline in chat while keeping the original media and soundtrack. Earlier versions stay available.</p></div></li>
-          </ol>
-        </div>
-        <p class="studio-footer">Portrait, landscape or square. A finished MP4, with its sources and history in your private Library. Review it, download it, make it yours.</p>
-      </section>
-
-      <section
-        class="possibilities section shell"
-        id="possibilities"
-        aria-labelledby="possibilities-title"
-      >
-        <div class="section-heading">
-          <p class="eyebrow">LESS SWITCHING. MORE MAKING.</p>
-          <h2 id="possibilities-title">
-            An entire AI workflow.<br /><span>All in one place.</span>
-          </h2>
-          <p>
-            Go from the first question to the final file.<br />Everything has a
-            place. Everything leaves a trail.
-          </p>
-        </div>
-        <div class="capability-grid">
-          <article>
-            <div class="capability-top">
-              <span class="index">01 / THINK</span
-              ><svg aria-hidden="true"><use href="#icon-chat" /></svg>
-            </div>
-            <h3>A conversation<br />with possibilities.</h3>
-            <p>
-              Choose a local model. Bring your files, search the web when you
-              need it, or ask the assistant to turn an idea into a workflow.
-            </p>
-            <div class="tags">
-              <span>Local LLMs</span><span>Documents</span
-              ><span>Web tools</span>
-            </div>
-          </article>
-          <article>
-            <div class="capability-top">
-              <span class="index">02 / CREATE</span
-              ><svg aria-hidden="true"><use href="#icon-image" /></svg>
-            </div>
-            <h3>Give your ideas<br />some dimensions.</h3>
-            <p>
-              Images, edits, short films, talking portraits, speech and music.
-              Find and reuse references from your private Library, with larger
-              image previews and stills from your films.
-            </p>
-            <div class="tags">
-              <span>Images & video</span><span>Voice & music</span>
-            </div>
-          </article>
-          <article>
-            <div class="capability-top">
-              <span class="index">03 / AUTOMATE</span
-              ><svg aria-hidden="true"><use href="#icon-agent" /></svg>
-            </div>
-            <h3>Put an idea<br />on a schedule.</h3>
-            <p>
-              Describe a recurring task in chat. Review its model, tools and
-              schedule, then enable it right there. Pause or remove agents when
-              you no longer need them.
-            </p>
-            <div class="tags">
-              <span>Agents</span><span>Python tools</span><span>Schedules</span>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section
-        class="section shell release-update"
-        id="updates"
-        aria-labelledby="updates-title"
-      >
-        <div class="section-heading">
-          <p class="eyebrow">NEW IN v{{VERSION}} · AVATARS AND PODCASTS</p>
-          <h2 id="updates-title">
-            Tell the story.<br /><span>Choose the voice.</span>
-          </h2>
-          <p>
-            Make a talking portrait with steadier lighting or turn a full
-            podcast into a fresh recording in your chosen voice.
-          </p>
-        </div>
-        <div class="retell-example">
-          <div class="retell-prompt">
-            <p class="eyebrow">TRY THIS IN CHAT</p>
-            <div class="retell-inputs">
-              <span>Podcast link or file</span><span>Voice sample</span>
-            </div>
-            <blockquote>
-              “Retell this whole episode in Polish using my voice sample.
-              Keep the examples and arguments in order. Use your own words
-              and give me one MP3.”
-            </blockquote>
-          </div>
-          <div class="retell-result">
-            <h3>One MP3 for the full episode</h3>
-            <p>
-              Attach an MP3 or MP4, or share a public recording link. Follow
-              transcription, editing and narration in Chat, then download the
-              result. Episodes can be up to four hours and 4 GiB.
-            </p>
-            <p>
-              Want a talking portrait? Choose Quality · Wan 20 for natural
-              gestures and steadier lighting or Fast · Sonic 12 for previews.
-            </p>
+          <div class="compare-mode" role="group" aria-label="{{live_views}}" hidden>
+            <button data-view="all" aria-controls="live-stage" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="M9 4v16m6-16v16" />
+              </svg>
+              {{live_all}}
+            </button>
+            <button data-view="portrait" aria-controls="live-stage" aria-pressed="false">
+              {{live_short}}
+            </button>
+            <button data-view="swap" aria-controls="live-stage" aria-pressed="false">
+              {{swap}}
+            </button>
+            <button data-view="wipe" aria-controls="live-stage" aria-pressed="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M12 3v18M8 8l-4 4 4 4m8-8 4 4-4 4" /></svg
+              >{{compare}}
+            </button>
           </div>
         </div>
-        <p class="release-note">
-          Use recordings and voices you have permission to use. Links need Web
-          enabled. Podcast generation needs a local Chat model, Whisper and
-          Fish S2 Pro. Review the finished audio before sharing.
-        </p>
-        <div class="hero-actions">
-          <a class="button primary" href="{{AVATAR_SETUP_URL}}">Set up avatars <span aria-hidden="true">↗</span></a>
-          <a class="text-link" href="{{RELEASE_NOTES_URL}}">Read the release notes <span aria-hidden="true">↗</span></a>
-        </div>
-      </section>
-
-      <section class="section shell release-update" id="hermes" aria-labelledby="hermes-title">
-        <div class="section-heading">
-          <p class="eyebrow">INTEGRATIONS</p>
-          <h2 id="hermes-title">
-            Hermes Agent.<br /><span>Powered by your computer.</span>
-          </h2>
-          <p>
-            Give Hermes your local models and your AI Station tools. It can
-            reason on your hardware, ask AI Station to generate an image or
-            other media, retrieve the original file, and continue the
-            conversation in the same session.
-          </p>
-        </div>
-        <div class="hermes-connections">
-          <div>
-            <h3>Managed Inference Gateway</h3>
-            <p>Pick an installed model in Settings. AI Station loads it on demand
-              and manages GPU capacity through an OpenAI-compatible endpoint.</p>
-          </div>
-          <div>
-            <h3>AI Station MCP Server</h3>
-            <p>Let Hermes launch local workflows, follow their progress and
-              bring finished Library files back into the conversation.</p>
-          </div>
-        </div>
-        <p class="release-note">
-          Find gateway status and guided Hermes setup in Settings → Integrations.
-          Image requests use models from your installed catalog and follow your
-          station defaults when you leave the choice on Auto.
-        </p>
-        <div class="hero-actions">
-          <a class="button primary" href="{{HERMES_SETUP_URL}}">Set up Hermes <span aria-hidden="true">↗</span></a>
-        </div>
-      </section>
-
-      <section class="section shell release-update" id="live-showcase" aria-labelledby="live-showcase-title">
-        <div class="section-heading">
-          <p class="eyebrow">LIVE · INTRODUCED IN v0.8.0</p>
-          <h2 id="live-showcase-title">A different face.<br /><span>A different voice. Still you.</span></h2>
-          <p>Choose a reference. Start your camera. Transform your live preview, right on your own computer.</p>
-        </div>
-        <figure class="live-showcase">
-          <a href="assets/live.png" aria-label="View the full Live screenshot">
-            <img src="assets/live.png" width="1440" height="1260" loading="lazy"
-              alt="Actual Live Animated portrait preview: Morgan Freeman in the main view, with a different synthetic webcam participant visible in Show local input" />
-          </a>
-          <figcaption>
-            <p>One camera input. A different appearance. Actual local-model output,
-              with <strong>Show local input</strong> enabled.</p>
-            <a class="text-link" href="assets/live.png">View full screenshot ↗</a>
-          </figcaption>
-          <p class="live-showcase-credit">Synthetic demonstration, not authentic
-            footage or an endorsement. The webcam participant is fictional and
-            AI-generated. Morgan Freeman reference: U.S. Department of Defense /
-            Alexander Kubitza, public domain.
-            <a href="asset-provenance.json">Sources and capture details</a>.</p>
-        </figure>
-        <div class="capability-grid">
-          <article>
-            <div class="capability-top">
-              <span class="index">01 / FACE SWAP</span>
-              <svg aria-hidden="true"><use href="#icon-image" /></svg>
-            </div>
-            <h3>A new face.<br />The same scene.</h3>
-            <p>
-              Use a reference portrait to change your face while keeping your
-              camera scene. Choose face transformation, voice transformation,
-              or both, with one consistent reference for the session.
-            </p>
-          </article>
-          <article>
-            <div class="capability-top">
-              <span class="index">02 / ANIMATED PORTRAIT</span>
-              <svg aria-hidden="true"><use href="#icon-image" /></svg>
-            </div>
-            <h3>Your expressions.<br />A whole new appearance.</h3>
-            <p>
-              Animate the reference portrait with your expressions and head
-              motion. Hair, skin and the rendered head come from the portrait;
-              your camera supplies the movement. Start with a relaxed expression.
-            </p>
-          </article>
-          <article>
-            <div class="capability-top">
-              <span class="index">03 / YOUR VOICE</span>
-              <svg aria-hidden="true"><use href="#icon-agent" /></svg>
-            </div>
-            <h3>Speak naturally.<br />Keep it local.</h3>
-            <p>
-              Add a short voice reference to transform your microphone alongside
-              the preview. Start and stop explicitly. Camera and microphone
-              samples are not saved by default; processing stays on your machine.
-            </p>
-          </article>
-        </div>
-        <p class="release-note">
-          Experimental Linux NVIDIA profile, with optional guided setup. One
-          compatible GPU per enabled medium; face or portrait with voice needs
-          two. On two RTX 3060 12 GB cards: about 10 fps for Face swap with voice,
-          or 5 fps for Animated portrait with voice. These real-model measurements
-          use synthetic browser capture. Use localhost or private HTTPS for camera
-          permissions. Virtual camera/microphone export is not included.
-        </p>
-      </section>
-
-      <section class="local-section" id="local" aria-labelledby="local-title">
-        <div class="shell local-layout">
-          <div class="local-intro">
-            <p class="eyebrow">OWN THE WORKSPACE</p>
-            <h2 id="local-title">
-              Your machine.<br />Your models.<br /><span>Your rules.</span>
-            </h2>
-            <p>
-              AI should feel personal.<br />So should the computer it runs on.
-            </p>
-            <a class="text-link" href="{{MODELS_URL}}"
-              >Explore model support <span aria-hidden="true">↗</span></a
-            >
-          </div>
-          <div class="local-principles">
-            <article>
-              <span class="principle-icon" aria-hidden="true">↳</span>
-              <div>
-                <h3>Local is a first-class choice.</h3>
-                <p>
-                  Use your own GPU and compatible model weights, including
-                  uncensored models. Configured local inference needs no cloud
-                  AI account.
-                </p>
-              </div>
-            </article>
-            <article>
-              <span class="principle-icon" aria-hidden="true">◎</span>
-              <div>
-                <h3>Every action has a trail.</h3>
-                <p>
-                  Inspect the model, execution target, permissions, logs and
-                  output files. Cancel owned Runs, pause scheduled agents and
-                  keep a history you can return to.
-                </p>
-              </div>
-            </article>
-            <article>
-              <span class="principle-icon" aria-hidden="true">⌘</span>
-              <div>
-                <h3>Cloud when you choose it.</h3>
-                <p>
-                  Your local workflows stay local. External inference is opt-in;
-                  web search, downloads and private remote access use the
-                  network.
-                </p>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section
-        class="section shell benchmarks"
-        id="benchmarks"
-        aria-labelledby="benchmark-title"
-      >
-        <div class="benchmark-heading">
-          <div>
-            <p class="eyebrow">FROM THE REFERENCE WORKSTATION</p>
-            <h2 id="benchmark-title">
-              Real hardware.<br /><span>Actual results.</span>
-            </h2>
-          </div>
-          <div class="hardware">
-            <span class="hardware-label">THE TEST STATION</span
-            ><strong>2 × RTX 3060 · 12 GB each</strong
-            ><span>Intel i7-6900K · 32 GB RAM</span>
-          </div>
-        </div>
-        <div class="benchmark-grid">
-          <article>
-            <span class="metric-label">IMAGE GENERATION</span>
-            <p class="metric">100<span>s</span></p>
-            <p>LUSTIFY · 768 × 1024<br />Q4_0 · 8 steps</p>
-          </article>
-          <article>
-            <span class="metric-label">4-SECOND FILM</span>
-            <p class="metric">7<span>m</span> 58<span>s</span></p>
-            <p>Wan · 1280 × 704<br />Two shots on separate GPUs</p>
-          </article>
-          <article>
-            <span class="metric-label">LOCAL CHAT</span>
-            <p class="metric">16.9<span> tok/s</span></p>
-            <p>RVN 27B · Q4_K_M<br />One observed completion</p>
-          </article>
-          <article>
-            <span class="metric-label">60-SECOND AVATAR</span>
-            <p class="metric">48<span>m</span> 18<span>s</span></p>
-            <p>EchoMimic · 384 px<br />Includes speech and assembly</p>
-          </article>
-        </div>
-        <div class="benchmark-note">
-          <p>
-            Recorded on one workstation, with specific models and presets.
-            Results vary with hardware, settings and workload; these are not
-            universal speed or quality guarantees.
-          </p>
-          <a class="text-link" href="{{BENCHMARKS_URL}}"
-            >Settings & full methodology <span aria-hidden="true">↗</span></a
-          >
-        </div>
-      </section>
-
-      <section class="under-hood shell" aria-label="Architecture">
-        <details>
-          <summary>
-            <span
-              ><span class="eyebrow">FOR THE CURIOUS</span
-              ><strong>Your workstation, made transparent.</strong></span
-            ><span class="details-plus" aria-hidden="true">+</span>
-          </summary>
-          <div class="architecture-content">
-            <p>
-              The Docker control plane keeps the interface, history and
-              orchestration together. A native user-level Host Runner handles
-              typed host operations over a private Unix socket.
-            </p>
-            <div
-              class="architecture-flow"
-              aria-label="User intent flows through Tasks and Runs to local execution and inspectable artifacts"
-            >
-              <span>Your intent</span><b aria-hidden="true">→</b
-              ><span>Task / Run</span><b aria-hidden="true">→</b
-              ><span>Local execution</span><b aria-hidden="true">→</b
-              ><span>Events / Artifacts</span>
-            </div>
-            <a class="text-link" href="{{ARCHITECTURE_URL}}"
-              >Read the architecture <span aria-hidden="true">↗</span></a
-            >
-          </div>
-        </details>
-      </section>
-
-      <section
-        class="install-section shell"
-        id="install"
-        aria-labelledby="install-title"
-      >
-        <div class="install-card">
-          <div class="install-intro">
-            <span class="install-version"
-              >LINUX &amp; WINDOWS · v{{VERSION}}</span
-            >
-            <h2 id="install-title">Download.<br />Install. Create.</h2>
-            <p>
-              You bring the hardware. We're building a simple path from
-              installing the app to your first conversation, without terminal
-              commands or model-server configuration.
-            </p>
-            <div class="install-downloads">
-              <a class="button dark-button" href="{{WINDOWS_DOWNLOAD_URL}}"
-                >Download for Windows <span aria-hidden="true">↓</span></a
+        <div id="live-stage">
+          <div class="take">
+            <video
+              controls
+              playsinline
+              muted
+              loop
+              preload="none"
+              width="1368"
+              height="456"
+              poster="{{BASE}}assets/showcase/live-take.webp"
+              aria-label="{{live_alt}}"
+              src="{{BASE}}assets/showcase/live-take.mp4"
+            ></video>
+            <div class="take-labels" aria-hidden="true">
+              <span>{{portrait_label}}</span>
+              <span
+                ><svg viewBox="0 0 24 24">
+                  <rect x="2" y="5" width="14" height="14" rx="3" />
+                  <path d="m16 10 6-4v12l-6-4" /></svg
+                >{{camera}}</span
               >
-              <a class="button dark-button" href="{{LINUX_DOWNLOAD_URL}}"
-                >Download for Ubuntu <span aria-hidden="true">↓</span></a
-              >
-              <a href="{{RELEASE_URL}}"
-                >All release files &amp; SHA256 checksums ↗</a
-              >
+              <span>{{swap}}</span>
             </div>
-            <p class="install-requirements">
-              v{{VERSION}} offers desktop packages for Ubuntu 24.04 x86-64 and
-              Windows 10 (21H2/22H2) or 11 x64, with guided account and model
-              setup. Windows 10 installation, login and worker execution were
-              tested without a GPU; local-model replies were tested on Windows
-              11. Physical Windows NVIDIA tests follow release. macOS is not
-              supported yet. Windows 10 needs KB5020030 or newer; setup guides
-              Windows Update and WSL preparation.
-              <a href="{{SETUP_URL}}">Step-by-step installation guide →</a>
-            </p>
-            <p class="install-requirements">
-              <strong>Unsigned Windows installer.</strong> SmartScreen may show
-              an unknown publisher; Smart App Control or managed policies may
-              block it. Verify the official download and SHA256SUMS. Do not
-              disable OS protections. Signing will follow in a later release.
-            </p>
           </div>
-          <div class="simple-start">
-            <p class="eyebrow">THE EXPERIENCE WE'RE BUILDING</p>
-            <ol class="setup-steps">
-              <li>
-                <span aria-hidden="true">01</span>
-                <div>
-                  <h3>Download one app</h3>
-                  <p>A single place for your local AI tools.</p>
-                </div>
-              </li>
-              <li>
-                <span aria-hidden="true">02</span>
-                <div>
-                  <h3>Follow a guided setup</h3>
-                  <p>
-                    Your hardware is checked. Models that fit are suggested. You
-                    choose what you want to create.
-                  </p>
-                </div>
-              </li>
-              <li>
-                <span aria-hidden="true">03</span>
-                <div>
-                  <h3>Start with an idea</h3>
-                  <p>
-                    Ask a question, make something or put an agent to work. No
-                    AI expertise needed.
-                  </p>
-                </div>
-              </li>
-            </ol>
+          <div id="reveal" hidden>
+            <div class="wipe">
+              <canvas aria-hidden="true" width="456" height="456"></canvas>
+              <span>{{before}}</span><span>{{after}}</span>
+              <div class="divider" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4m6-8 4 4-4 4" /></svg>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value="50"
+                aria-label="{{slide_label}}"
+                aria-describedby="slide-tip"
+              />
+            </div>
+            <div class="wipe-copy">
+              <img
+                src="{{BASE}}assets/showcase/swap-miles.webp"
+                loading="lazy"
+                alt=""
+                width="90"
+                height="90"
+              />
+              <h3>{{swap}}</h3>
+              <p id="slide-tip">{{slide_tip}}</p>
+            </div>
+          </div>
+          <div class="take-controls" hidden>
+            <button class="take-play" aria-controls="live-stage">
+              <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              <svg hidden viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-width="4" d="M8 4v16M16 4v16" />
+              </svg>
+              <span>{{live_play}}</span><span hidden>{{flow_pause}}</span>
+            </button>
+            <input
+              class="take-seek"
+              type="range"
+              min="0"
+              max="119"
+              value="0"
+              aria-label="{{live_frame}}"
+            />
+            <span class="timecode" aria-hidden="true"></span>
+            <label>
+              <select aria-label="{{live_speed}}">
+                <option value="23.976">{{speed_source}}</option>
+                <option value="11.988">{{speed_half}}</option>
+                <option value="5.994">{{speed_slow}}</option>
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </label>
           </div>
         </div>
-        <details class="current-setup">
-          <summary>
-            Advanced: manual Linux setup
-            <span>From the release branch</span>
-          </summary>
-          <div class="terminal">
-            <div class="terminal-bar">
-              <span><i aria-hidden="true"></i> GET STARTED</span
-              ><button class="copy-button" hidden>
-                Copy commands
-                <svg width="15" height="15" aria-hidden="true">
-                  <use href="#icon-copy" />
-                </svg>
+        <div class="live-notes">
+          <div>
+            <img
+              src="{{BASE}}assets/showcase/live-explorer.webp"
+              loading="lazy"
+              alt="{{explorer}}"
+              width="64"
+              height="64"
+            />
+            <div>
+              <h3>{{portrait_label}}</h3>
+              <p>{{portrait_note}}</p>
+              <a
+                class="proof"
+                data-title="{{NAME}} Live · {{portrait_label}}"
+                href="{{BASE}}assets/showcase/live-explorer.webp"
+                >{{see_reference}} <svg aria-hidden="true"><use href="#external" /></svg
+              ></a>
+            </div>
+          </div>
+          <div>
+            <img
+              src="{{BASE}}assets/showcase/swap-miles.webp"
+              loading="lazy"
+              alt="{{actor}}"
+              width="64"
+              height="64"
+            />
+            <div>
+              <h3>{{swap}}</h3>
+              <p>{{live_note}}</p>
+              <a
+                class="proof"
+                data-title="{{NAME}} Live · {{swap}}"
+                href="{{BASE}}assets/showcase/swap-miles.webp"
+                >{{see_reference}} <svg aria-hidden="true"><use href="#external" /></svg
+              ></a>
+            </div>
+          </div>
+        </div>
+        <div class="support">
+          <p>{{live_capture}}</p>
+          <p>
+            {{source_credit}} ·
+            <a
+              href="https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm"
+              >Wikitongues</a
+            >
+            · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>
+          </p>
+          <p>{{support}}</p>
+        </div>
+      </section>
+      <section class="reel cinema" id="films" aria-labelledby="films-heading">
+        <p class="kicker">{{movies}}</p>
+        <h2 id="films-heading">{{films_heading}}<span>.</span></h2>
+        <div class="double">
+          <article>
+            <div class="frame film">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="{{BASE}}assets/showcase/text-video-poster.webp"
+                aria-label="{{coast_alt}}"
+                src="{{BASE}}assets/showcase/text-video-with-sound.mp4"
+              ></video>
+              <button hidden class="play" aria-label="{{play_coast}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
               </button>
             </div>
-            <pre><code id="install-code"><span class="terminal-comment"># Get the release branch</span>
-git clone --branch {{BRANCH}} {{REPO}}.git
-cd {{REPO_NAME}}
-cp .env.example .env
-
-<span class="terminal-comment"># Prepare your workstation</span>
-./scripts/bootstrap.sh
-
-<span class="terminal-comment"># Set model/runtime paths in .env, then:</span>
-./scripts/start.sh</code></pre>
-            <div class="terminal-foot">
-              <span class="status-dot" aria-hidden="true"></span> Your workspace
-              → http://127.0.0.1:8765
+            <div class="byline">
+              <h3>{{coast}}</h3>
+              <span>0:08</span>
             </div>
-            <p id="copy-status" role="status" aria-live="polite"></p>
-          </div>
-        </details>
+            <p>{{coast_note}}</p>
+            <a href="examples/#text-video-title"
+              >{{see_prompt}} <svg aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+          </article>
+          <article>
+            <div class="frame film">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="{{BASE}}assets/showcase/avatar-poster.webp"
+                aria-label="{{presenter_alt}}"
+                src="{{BASE}}assets/showcase/studio-avatar.mp4"
+              >
+                <track
+                  kind="captions"
+                  src="{{BASE}}assets/showcase/avatar-en.vtt"
+                  srclang="en"
+                  label="English"
+                  {{DEFAULT_EN}}
+                />
+                <track
+                  kind="subtitles"
+                  src="{{BASE}}assets/showcase/avatar-pl.vtt"
+                  srclang="pl"
+                  label="Polski"
+                  {{DEFAULT_PL}}
+                />
+              </video>
+              <button hidden class="play" aria-label="{{play_presenter}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              </button>
+            </div>
+            <div class="byline">
+              <h3>{{talking}}</h3>
+              <span>0:05</span>
+            </div>
+            <p>{{talking_note}}</p>
+            <a href="examples/#workflow-title"
+              >{{making}} <svg aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+          </article>
+        </div>
       </section>
-
-      <section class="section shell" id="mcp" aria-labelledby="mcp-title">
-        <div class="section-heading">
+      <section id="episode" class="reel episode" aria-labelledby="episode-heading">
+        <div class="sleeve">
+          <img
+            src="{{BASE}}assets/showcase/ferry-cover.webp"
+            width="1024"
+            height="1024"
+            loading="lazy"
+            alt="{{cover_alt}}"
+          />
+          <div class="spoken-line" aria-hidden="true" hidden></div>
+        </div>
+        <div class="episode-copy">
+          <p class="kicker">{{languages}}</p>
+          <h2 id="episode-heading" lang="en">The Last Ferry</h2>
+          <p>{{teaser}}</p>
+          {{EPISODES}}
+          <div class="story-links">
+            <a class="proof" data-title="{{script}}" href="{{BASE}}assets/showcase/ferry-script.png"
+              >{{script}} <svg aria-hidden="true"><use href="#external" /></svg
+            ></a>
+            <a
+              class="proof"
+              data-title="{{adaptation}}"
+              href="{{BASE}}assets/showcase/ferry-audio.png"
+              >{{adaptation}} <svg aria-hidden="true"><use href="#external" /></svg
+            ></a>
+          </div>
+          <details class="transcripts">
+            <summary>{{scripts}}</summary>
+            <p hidden class="cue-hint">{{jump}}</p>
+            <p lang="en" class="transcript">
+              <span data-start="0">At midnight, the empty ferry glides into the harbor.</span>
+              <span data-start="4">No engine hum.</span>
+              <span data-start="5.6">No crew.</span>
+              <span data-start="7">Just the creak of wood on water.</span>
+              <span data-start="9.58">But there, on the deck, is a single cup of coffee.</span>
+              <span data-start="13.9">Still warm.</span>
+              <span data-start="15.45">Still steaming.</span>
+              <span data-start="16.93">You lean in to smell the roast,</span>
+              <span data-start="18.94">and realize the steam isn’t rising from the cup.</span>
+              <span data-start="22.2">It’s rising from you.</span>
+            </p>
+            <p lang="pl" class="transcript">
+              <span data-start="0">Wybija północ.</span>
+              <span data-start="1.45">Do portu wpływa ostatni prom.</span>
+              <span data-start="3.76">Na pokładzie nie ma nikogo.</span>
+              <span data-start="5.66">Pod stopami skrzypią deski.</span>
+              <span data-start="7.63">Na ławce stoi kubek z kawą.</span>
+              <span data-start="9.6">Ktoś tu był.</span>
+              <span data-start="10.63">Jeszcze chwilę temu.</span>
+              <span data-start="11.86">Czujesz zapach kawy. Widzisz parę.</span>
+              <span data-start="14.35">Ale spójrz na swoje dłonie.</span>
+              <span data-start="16.68">To z nich unosi się para.</span>
+            </p>
+          </details>
+        </div>
+      </section>
+      <section id="soundtracks" class="reel soundtracks" aria-labelledby="tracks-heading">
+        <p class="kicker">{{music}}</p>
+        <h2 id="tracks-heading">{{tracks_heading}}<span>.</span></h2>
+        <p class="subline">{{tracks_intro}}</p>
+        <div class="double">
+          <article>
+            <div class="frame film">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="{{BASE}}assets/showcase/porchlight.webp"
+                aria-label="{{ballad_alt}}"
+                src="{{BASE}}assets/showcase/porchlight.mp4"
+              >
+                <track
+                  kind="captions"
+                  src="{{BASE}}assets/showcase/porchlight-en.vtt"
+                  srclang="en"
+                  label="English"
+                />
+                <track
+                  kind="subtitles"
+                  src="{{BASE}}assets/showcase/porchlight-pl.vtt"
+                  srclang="pl"
+                  label="Polski"
+                />
+              </video>
+              <button hidden class="play" aria-label="{{play_ballad}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              </button>
+            </div>
+            <div class="byline">
+              <h3 lang="en">Porch Light</h3>
+              <span>1:18</span>
+            </div>
+            <p>{{ballad}}</p>
+            <div class="track-options">
+              <button hidden data-jump="44">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>{{chorus}} · 0:44
+              </button>
+              <details>
+                <summary>{{music_inputs}}</summary>
+                <p lang="en">{{PORCHLIGHT_CAPTION}}</p>
+                <h4>{{song_lyrics}}</h4>
+                <p lang="en" class="lyrics">{{PORCHLIGHT_LYRICS}}</p>
+              </details>
+            </div>
+          </article>
+          <article>
+            <div class="frame film">
+              <video
+                controls
+                playsinline
+                preload="none"
+                poster="{{BASE}}assets/showcase/blackglass.webp"
+                aria-label="{{synthpop_alt}}"
+                src="{{BASE}}assets/showcase/blackglass.mp4"
+              >
+                <track
+                  kind="captions"
+                  src="{{BASE}}assets/showcase/blackglass-en.vtt"
+                  srclang="en"
+                  label="English"
+                />
+                <track
+                  kind="subtitles"
+                  src="{{BASE}}assets/showcase/blackglass-pl.vtt"
+                  srclang="pl"
+                  label="Polski"
+                />
+              </video>
+              <button hidden class="play" aria-label="{{play_synthpop}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              </button>
+            </div>
+            <div class="byline">
+              <h3 lang="en">Black Glass</h3>
+              <span>1:12</span>
+            </div>
+            <p>{{synthpop}}</p>
+            <div class="track-options">
+              <button hidden data-jump="28">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>{{chorus}} · 0:28
+              </button>
+              <details>
+                <summary>{{music_inputs}}</summary>
+                <p lang="en">{{BLACKGLASS_CAPTION}}</p>
+                <h4>{{song_lyrics}}</h4>
+                <p lang="en" class="lyrics">{{BLACKGLASS_LYRICS}}</p>
+              </details>
+            </div>
+          </article>
+        </div>
+        <p class="visual-credit">{{tracks_credit}}</p>
+      </section>
+      <section id="workflows" aria-labelledby="workflow-heading">
+        <p class="kicker">{{inside_product}}</p>
+        <h2 id="workflow-heading">{{workflow_heading}}<span>.</span></h2>
+        <nav class="tasks" aria-label="{{explore_app}}">
+          <a id="podcasts" href="#sample-podcasts">{{podcasts}}</a>
+          <a id="youtube" href="#sample-youtube">YouTube</a>
+          <a id="portrait" href="#sample-portrait">{{face}}</a>
+          <a id="library" href="#sample-library">{{library}}</a>
+        </nav>
+        <div class="workflow" id="sample-podcasts">
           <div>
-            <h2 id="mcp-title">Your local AI capabilities, available to external agents.</h2>
+            <p class="kicker">{{episode}}</p>
+            <h3>{{translate}}</h3>
+            <p>{{translation}}</p>
+            <blockquote>{{translation_prompt}}</blockquote>
+            <a href="#episode"
+              >{{hear_both}} <svg aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+            <a href="{{REPO}}/blob/{{BRANCH}}/docs/podcasts.md"
+              >{{guide}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
+            ></a>
           </div>
-          <p>
-            The optional MCP server gives external assistants a private,
-            authenticated connection to AI Station. Send a request, follow it
-            while it runs, and retrieve the files from your Library.
-          </p>
+          <a class="screen" href="{{BASE}}assets/showcase/ferry-retold.png"
+            ><img
+              src="{{BASE}}assets/showcase/ferry-retold.png"
+              loading="lazy"
+              width="1280"
+              height="1080"
+              alt="{{podcasts_alt}}"
+          /></a>
         </div>
-        <a class="text-link" href="{{MCP_SETUP_URL}}">MCP setup and verification ↗</a>
-      </section>
-
-      <section
-        class="section shell feedback-section"
-        id="feedback"
-        aria-labelledby="feedback-title"
-      >
-        <div class="feedback-card">
+        <div class="workflow" id="sample-youtube">
           <div>
-            <p class="eyebrow">BUILD THIS WITH US</p>
-            <h2 id="feedback-title">
-              Help make local AI<br /><span>effortless.</span>
-            </h2>
-            <p>
-              We especially need testers and honest feedback. Try it on your
-              hardware. Tell us what worked, what broke and where you got stuck.
-              Confusing setup is worth reporting, too. Tell us what you tried,
-              what you expected and what happened.
-            </p>
-            <p>
-              No technical background needed. Please keep passwords and private
-              files out of public reports.
-            </p>
+            <p class="kicker">{{short}}</p>
+            <h3>{{retell}}</h3>
+            <p>{{retell_note}}</p>
+            <blockquote>{{retell_prompt}}</blockquote>
+            <a href="{{REPO}}/blob/{{BRANCH}}/docs/avatars.md"
+              >{{avatar_guide}}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
+            ></a>
           </div>
-          <div class="feedback-actions">
-            <a class="button primary" href="{{ISSUES_URL}}"
-              >Report a bug <span aria-hidden="true">↗</span></a
-            >
-            <a class="button secondary" href="{{SUGGEST_URL}}"
-              >Share an idea <span aria-hidden="true">↗</span></a
-            >
-            <a class="text-link" href="{{QA_DOWNLOAD_URL}}"
-              >Get the QA workbook &amp; test files ↗</a
-            >
+          <a class="screen" href="{{BASE}}assets/workspaces/youtube.png"
+            ><img
+              src="{{BASE}}assets/workspaces/youtube.png"
+              loading="lazy"
+              width="1440"
+              height="920"
+              alt="{{short_alt}}"
+          /></a>
+        </div>
+        <div class="workflow" id="sample-portrait">
+          <div>
+            <p class="kicker">{{presenter}}</p>
+            <h3>{{give_voice}}</h3>
+            <p>{{clone_voice}}</p>
+            <p>{{permission}}</p>
+            <a href="examples/#workflow-title"
+              >{{watch_avatar}}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
           </div>
+          <a class="screen" href="{{BASE}}assets/workspaces/portrait.png"
+            ><img
+              src="{{BASE}}assets/workspaces/portrait.png"
+              loading="lazy"
+              width="1440"
+              height="1000"
+              alt="{{avatar_alt}}"
+          /></a>
+        </div>
+        <div class="workflow" id="sample-library">
+          <div>
+            <p class="kicker">{{library_project}}</p>
+            <h3>{{continue}}</h3>
+            <p>{{library_note}}</p>
+            <p>{{search}}</p>
+            <a href="#live"
+              >{{watch_live}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+            ></a>
+          </div>
+          <a class="screen" href="{{BASE}}assets/workspaces/library.png"
+            ><img
+              src="{{BASE}}assets/workspaces/library.png"
+              loading="lazy"
+              width="1440"
+              height="920"
+              alt="{{library_alt}}"
+          /></a>
+        </div>
+        <p class="source">{{screenshots}}</p>
+      </section>
+      <section class="benefits" id="local" aria-label="{{why}}">
+        <div>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8m-4-4v4M7 10l3 3 6-6" />
+          </svg>
+          <h2>{{match}}</h2>
+          <p>{{recommend}}</p>
+          <a href="{{SETUP_URL}}"
+            >{{how_setup}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+          ></a>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="10" width="16" height="12" rx="3" />
+            <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
+          </svg>
+          <h2>{{local}}</h2>
+          <p>{{local_note}}</p>
+          <a href="{{REPO}}/blob/{{BRANCH}}/docs/security-model.md"
+            >{{privacy}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+          ></a>
+        </div>
+        <div>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 3v5h-5m5 0a8 8 0 1 0 .4 7M12 7v5l3 2" />
+          </svg>
+          <h2>{{repeat}}</h2>
+          <p>{{repeat_note}}</p>
+          <a href="examples/#agents-showcase"
+            >{{watch_agent}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+          ></a>
         </div>
       </section>
-
-      <section class="section shell faq" aria-labelledby="faq-title">
+      <section class="faq" id="faq" aria-labelledby="questions">
+        <h2 id="questions">{{questions}}</h2>
         <div>
-          <p class="eyebrow">A FEW GOOD QUESTIONS</p>
-          <h2 id="faq-title">Before you<br />plug in.</h2>
-          <p>
-            Still curious?<br /><a class="text-link" href="{{REPO}}/issues"
-              >Join the conversation <span aria-hidden="true">↗</span></a
-            >
-          </p>
-        </div>
-        <div class="faq-list">
           <details>
-            <summary>
-              Does everything run locally?<span aria-hidden="true">+</span>
-            </summary>
+            <summary>{{bundled}}</summary>
+            <p>{{bundled_note}}</p>
+          </details>
+          <details>
+            <summary>{{computer}}</summary>
             <p>
-              Configured local LLM and media workflows run on your workstation.
-              You can choose external providers, and tools such as web search
-              need network access. The website itself has no analytics, account
-              signup or external font requests.
+              {{computer_note}}
+              <a href="{{SETUP_URL}}">{{check}}</a>.
             </p>
           </details>
           <details>
-            <summary>
-              Can I use my own models?<span aria-hidden="true">+</span>
-            </summary>
+            <summary>{{source_question}}</summary>
             <p>
-              Yes. Open Models → Find new models to search public Hugging Face
-              sources or paste a model link. {{NAME}} checks supported model
-              families, hardware and required files before a reviewed download.
-              Compatible runtimes and OpenAI-compatible endpoints remain
-              available. Finding a model does not make every architecture
-              supported; the result explains what fits and what needs a runtime.
-              <a href="{{MODELS_URL}}">Read the model guide.</a>
+              {{source_answer}}
+              <a href="{{SETUP_URL}}#source">{{source_steps}}</a>.
+            </p>
+          </details>
+          <details id="hardware">
+            <summary>{{gpu}}</summary>
+            <p>
+              {{gpu_note}} <strong lang="en">Models → Add model → Help me choose</strong>.
+              <a href="{{BENCHMARKS_URL}}">{{benchmarks}}</a>.
             </p>
           </details>
           <details>
-            <summary>
-              Do I need two GPUs?<span aria-hidden="true">+</span>
-            </summary>
-            <p>
-              No. The architecture discovers devices dynamically; the reference
-              machine has two RTX 3060 cards, but that is not a requirement.
-              Each workload must fit its runtime and hardware. Current exercised
-              media paths use NVIDIA/CUDA; broader GPU compatibility is a
-              roadmap goal.
-            </p>
+            <summary>{{offline}}</summary>
+            <p>{{offline_note}}</p>
           </details>
           <details>
-            <summary>
-              Is it ready for a nontechnical user?<span aria-hidden="true"
-                >+</span
-              >
-            </summary>
+            <summary>{{price}}</summary>
             <p>
-              That's who we're building it for. The goal is simple: download the
-              app, follow the setup and start creating, without learning model
-              servers or technical configuration. v{{VERSION}} packages Python
-              and the app, guides required OS permissions and recommends models
-              for your hardware. Model downloads still need storage and suitable
-              RAM/VRAM. Windows CPU first use is tested; physical Windows NVIDIA
-              testing remains pending. macOS is unsupported.
-              Your feedback will help us make setup better.
-              <a href="{{RELEASE_NOTES_URL}}"
-                >See qualification and known issues.</a
-              >
+              {{free_for}} <a href="{{LICENSE_URL}}">{{noncommercial}}</a>{{tokens}}
+              <a href="{{COMMERCIAL_URL}}">{{commercial}}</a> {{license_note}}
             </p>
           </details>
-          <details>
-            <summary>
-              Is {{NAME}} open source?<span aria-hidden="true">+</span>
-            </summary>
+          <details id="feedback">
+            <summary>{{test}}</summary>
             <p>
-              It is source-available under
-              <a href="{{LICENSE_URL}}">PolyForm Noncommercial 1.0.0</a>.
-              Permitted noncommercial use is free. Other commercial use requires
-              a separate written license. Models and third-party components
-              retain their own terms.
-              <a href="{{COMMERCIAL_URL}}">Commercial licensing details.</a>
-            </p>
-          </details>
-          <details>
-            <summary>
-              Can I contribute?<span aria-hidden="true">+</span>
-            </summary>
-            <p>
-              Yes — and testing is one of the most useful ways to help. Report a
-              bug, tell us what felt confusing, improve the docs or suggest a
-              feature. For code changes, contributors retain copyright and
-              provide a signed agreement permitting commercial relicensing
-              before merge.
-              <a href="{{CONTRIBUTING_URL}}"
-                >Start with the contribution guide.</a
-              >
+              {{test_note}}
+              <a href="{{QA_DOWNLOAD_URL}}">{{qa}}</a>.
+              <a href="{{ISSUES_URL}}">{{report_bug}}</a> {{or}}
+              <a href="{{SUGGEST_URL}}">{{suggest}}</a>{{report_note}}
             </p>
           </details>
         </div>
-      </section>
-
-      <section class="closing shell">
-        <div>
-          <p class="eyebrow">INDEPENDENT INTELLIGENCE.</p>
-          <h2>Make the machine<br /><span>work for you.</span></h2>
-        </div>
-        <a class="button primary" href="#install"
-          >Get {{NAME}} <span aria-hidden="true">↗</span></a
-        >
       </section>
     </main>
-
-    <footer class="shell footer">
-      <a class="brand" href="#top"
-        ><img
-          src="assets/station.svg"
-          width="27"
-          height="27"
-          alt=""
-        />{{NAME}}</a
-      >
-      <p>Local AI, made simple.</p>
-      <nav aria-label="Footer navigation">
-        <a href="{{REPO}}">GitHub</a><a href="{{SETUP_URL}}">Docs</a
-        ><a href="{{LICENSE_URL}}">License</a
-        ><a href="{{COMMERCIAL_URL}}">Commercial use</a>
+    <footer>
+      <div>
+        <a class="brand" href="{{HOME}}"
+          ><img src="{{BASE}}assets/station.svg" width="30" height="30" alt="" />{{NAME}}</a
+        >
+        <a class="creator" href="about/">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="10" r="9" />
+            <path class="solid" d="M8 5.8 14.5 10 8 14.2Z" />
+          </svg>
+          {{creator}}
+        </a>
+      </div>
+      <nav aria-label="{{footer}}">
+        <a href="{{REPO}}/releases">{{releases}}</a><a href="{{MODELS_URL}}">{{models}}</a
+        ><a href="{{MCP_SETUP_URL}}">MCP</a><a href="{{ISSUES_URL}}">{{feedback}}</a
+        ><a href="{{LICENSE_URL}}">{{license}}</a><a href="{{COMMERCIAL_URL}}">{{commercial}}</a>
       </nav>
-      <small>© 2026 Jacek Gralak. Free for permitted noncommercial use.</small>
     </footer>
-
-    <dialog id="tour-dialog" aria-labelledby="tour-title">
-      <div class="dialog-bar">
-        <h2 id="tour-title">A look around {{NAME}}</h2>
-        <form method="dialog">
-          <button aria-label="Close product tour">×</button>
-        </form>
-      </div>
-      <video
-        controls
-        playsinline
-        preload="none"
-        poster="assets/conversation.png"
-        aria-label="Twelve-second tour of the real application using neutral demonstration data"
-      >
-        <source src="assets/station-tour.mp4" type="video/mp4" />
-      </video>
-      <p>
-        Actual interface, separate demo dataset.
-        <a href="{{MEDIA_URL}}">About these previews ↗</a>
-      </p>
+    <dialog aria-labelledby="tour-title">
+      <form method="dialog">
+        <h2 id="tour-title">{{NAME}} <span></span></h2>
+        <a>{{full_size}}</a>
+        <button aria-label="{{close}}">×</button>
+      </form>
+      <img alt="" />
     </dialog>
-    <dialog id="screen-dialog" aria-label="Enlarged workspace screenshot">
-      <div class="dialog-bar">
-        <span>Workspace preview</span>
-        <form method="dialog">
-          <button aria-label="Close screenshot">×</button>
-        </form>
-      </div>
-      <img alt="" width="1600" height="1200" />
-    </dialog>
-
-    <svg
-      class="icon-definitions"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <defs>
-        <symbol id="icon-github" viewBox="0 0 24 24">
-          <path
-            fill="currentColor"
-            d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.08c-3.13.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.62 1.22 3.26.93.1-.73.39-1.23.71-1.51-2.5-.29-5.13-1.25-5.13-5.57 0-1.23.44-2.24 1.15-3.03-.11-.28-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.07-1.15 3.07-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.8 1.15 3.03 0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.21.65.78.54A11.2 11.2 0 0 0 12 .8Z"
-          />
-        </symbol>
-        <symbol id="icon-chat" viewBox="0 0 24 24">
-          <path
-            d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"
-          />
-          <path d="M7 9h9M7 13h6" />
-        </symbol>
-        <symbol id="icon-image" viewBox="0 0 24 24">
-          <rect x="3" y="3" width="18" height="18" rx="4" />
-          <path d="m3 17 5-5 4 4 4-7 5 8" />
-          <circle cx="8" cy="8" r="1" />
-        </symbol>
-        <symbol id="icon-play" viewBox="0 0 24 24">
-          <rect x="3" y="3" width="18" height="18" rx="4" />
-          <path d="m10 8 6 4-6 4Z" />
-        </symbol>
-        <symbol id="icon-agent" viewBox="0 0 24 24">
-          <rect x="4" y="7" width="16" height="13" rx="4" />
-          <path d="M12 3v4M8 12v2m8-2v2m-8 3h8M1 11v5m22-5v5" />
-        </symbol>
-        <symbol id="icon-expand" viewBox="0 0 24 24">
-          <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
-        </symbol>
-        <symbol id="icon-copy" viewBox="0 0 24 24">
-          <rect x="8" y="8" width="12" height="13" rx="2" />
-          <path d="M16 8V3H3v13h5" />
-        </symbol>
-      </defs>
+    <svg viewBox="0 0 24 24" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path
+          d="M6 4.8a1.6 1.6 0 0 1 2.4-1.4l12 7.2a1.6 1.6 0 0 1 0 2.8l-12 7.2A1.6 1.6 0 0 1 6 19Z"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 18 6M7 6h11v11" /></symbol>
+      <symbol id="icon-github" viewBox="0 0 24 24">
+        <path
+          fill="currentColor"
+          d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.08c-3.13.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.62 1.22 3.26.93.1-.73.39-1.23.71-1.51-2.5-.29-5.13-1.25-5.13-5.57 0-1.23.44-2.24 1.15-3.03-.11-.28-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.07-1.15 3.07-1.15.61 1.55.23 2.7.12 2.98.72.79 1.15 1.8 1.15 3.03 0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.21.65.78.54A11.2 11.2 0 0 0 12 .8Z"
+        />
+      </symbol>
     </svg>
   </body>
 </html>

@@ -384,7 +384,11 @@ it("saves a versioned local translator without browsing external models or launc
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Change model" }));
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Change model Choose a model Local server",
+    }),
+  );
   const selected = await screen.findByRole("button", {
     name: /Local translator/,
   });

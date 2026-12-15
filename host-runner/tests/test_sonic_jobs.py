@@ -207,17 +207,20 @@ def test_unsafe_dispatch_does_not_create_work_or_launch_a_process(prepared, monk
     assert not manager.calls and not (manager.data_dir / "runs").exists()
 
 
+@pytest.mark.parametrize("q4", [False, True])
 def test_quality_requires_owned_scoped_offline_launch_and_reuses_only_exact_receipt(
-    prepared, monkeypatch, tmp_path
+    prepared, monkeypatch, tmp_path, q4
 ):
-    from ai_station_runner.sonic_contract import QUALITY_PROFILE
+    from ai_station_runner.sonic_contract import Q4_PROFILE, QUALITY_PROFILE
+
+    profile = Q4_PROFILE if q4 else QUALITY_PROFILE
     from ai_station_runner.wan_avatar_environment import recipe
 
     body, manager, arguments = prepared
-    body.recipe = recipe("a" * 64)
+    body.recipe = recipe("a" * 64, profile)
     body.gpus = [7]
     body.observed_input = inspect_inputs(
-        tmp_path, body.portrait.model_dump(), body.audio.model_dump(), profile=QUALITY_PROFILE
+        tmp_path, body.portrait.model_dump(), body.audio.model_dump(), profile=profile
     )
     arguments["hardware"]["memory"] = {"total_mib": 32768}
     arguments["hardware"]["gpus"][0]["memory_total_mib"] = 12288
@@ -240,7 +243,7 @@ def test_quality_requires_owned_scoped_offline_launch_and_reuses_only_exact_rece
         {"permissions": ["workspace_write"]},
         {"permissions": ["workspace_write", "network_read"]},
         {"gpus": [7, 11]},
-        {"recipe": {"id": QUALITY_PROFILE, "observation": "a" * 64}},
+        {"recipe": {"id": profile, "observation": "a" * 64}},
     ):
         with pytest.raises(ValidationError):
             jobs.WholeAvatarRequest.model_validate({**values, **change})
@@ -250,6 +253,41 @@ def test_quality_requires_owned_scoped_offline_launch_and_reuses_only_exact_rece
     assert call["env"]["CUDA_VISIBLE_DEVICES"] == "GPU-first"
     assert call["env"]["HF_HUB_OFFLINE"] == "1"
     assert "--property=RuntimeMaxSec=28800" in call["argv"]
+    assert f"--property=MemoryMax={11264 if q4 else 18432}M" in call["argv"]
+    assert "--property=MemorySwapMax=0" in call["argv"]
     body.seed += 1
     with pytest.raises(ValueError, match="identity changed"):
         jobs.start_qualification(manager, body, **arguments)
+
+
+def test_flashhead_private_launch_and_recovery(prepared, monkeypatch):
+    from ai_station_runner import flashhead_environment as fe
+    from ai_station_runner.sonic_contract import FLASH_PROFILE
+
+    body, manager, arguments = prepared
+    install = manager.data_dir / "flashhead"
+    python = install / "env/bin/python"
+    python.parent.mkdir(parents=True)
+    python.symlink_to(sys.executable)
+    recipe = dict(id=FLASH_PROFILE, observation="c" * 64, environment_id="d" * 64)
+    monkeypatch.setattr(fe, "installation", lambda *a, **kw: (install, None, recipe))
+    monkeypatch.setattr(fe, "eligible", lambda hw: [7])
+    changes = dict(
+        gpus=[7],
+        recipe=recipe,
+        observed_input=inspect_inputs(
+            manager.data_dir, body.portrait.model_dump(), body.audio.model_dump(), profile=FLASH_PROFILE
+        ),
+    )
+    selected = jobs.WholeAvatarRequest.model_validate({**body.model_dump(), **changes})
+    arguments.update(python=python, runtime=install, models=install / "models")
+    for _ in range(2):
+        jobs.start_qualification(manager, selected, **arguments)
+    assert len(manager.calls) == 1
+    call = manager.calls[0]
+    assert call["env"]["CUDA_VISIBLE_DEVICES"] == "GPU-first"
+    assert call["env"]["TORCH_FORCE_WEIGHTS_ONLY_LOAD"] == "1"
+    assert "--property=MemoryMax=11264M" in call["argv"]
+    assert "--property=MemorySwapMax=0" in call["argv"]
+    with pytest.raises(ValueError):
+        jobs.start_qualification(manager, selected, **{**arguments, "models": manager.data_dir})

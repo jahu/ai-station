@@ -260,3 +260,40 @@ def test_stale_pcm_recovers_without_native_inspection_and_respects_stop(cancel):
             done = finish(client, queued)
             assert done["id"] == rid and done["status"] == "succeeded", done
             assert len(done["metadata"]["parts"]) == 1
+
+
+def test_cutaways_seek_the_exact_closing_samples_and_keep_continuous_master(tmp_path):
+    from app.studio_pcm import timed_storyboard
+    from app.studio_schema import Storyboard
+    from test_studio_materials import board
+
+    scenes = [
+        dict(
+            purpose="Narration",
+            duration_frames=300,
+            visual_kind="graphics",
+            title=word,
+            layout="statement",
+            narration=word,
+        )
+        for word in ("Intro", "First", "Second", "Outro")
+    ]
+    script = Storyboard.model_validate(board("voice", scenes=scenes))
+    voices = {i: {"samples": n * 1600, "sample_rate": 48000} for i, n in enumerate([20, 62, 47, 37])}
+    plan = timed_storyboard(script, voices, policy="speech")
+    assert [s.duration_frames for s in plan.scenes] == [32, 74, 59, 49]
+    raw = [bytes([i]) * s.duration_frames * 1600 * 4 for i, s in enumerate(plan.scenes, 1)]
+    stem = tmp_path / "master.wav"
+    with wave.open(str(stem), "wb") as file:
+        file.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+        file.writeframes(b"".join(raw))
+    parts = split(stem, plan, tmp_path, cutaways=True)
+    assert [p["start_frame"] for p in parts] == [0, 165]
+    for part, expected in zip(parts, [raw[0], raw[3]], strict=True):
+        with wave.open(str(part["path"]), "rb") as file:
+            assert file.readframes(file.getnframes()) == expected
+    with wave.open(str(stem), "rb") as file:
+        assert file.readframes(file.getnframes()) == b"".join(raw)
+    plan.scenes = plan.scenes[:2]
+    with pytest.raises(ValueError, match="insert"):
+        intervals(plan, cutaways=True)

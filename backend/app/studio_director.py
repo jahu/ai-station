@@ -49,6 +49,20 @@ Respect options.format, options.aspect and options.audio. If options.narration_w
 For a revision, prior_visuals identifies the actual completed source for each previous zero-based scene. Select those Library artifact IDs to preserve existing footage/images; image/video means NEW generation. When existing_visuals_only is true, no new image/video generation is authorized. When preserved_audio is supplied, preserve all its audio fields and each scene timing exactly; a caption/identity edit must not rewrite or regenerate the narrator/music. Preserve other unchanged details and actual scene timings unless the feedback changes them; fit_duration=false uses your proposed edit length instead of the old creation target. Each scene needs a narrative purpose, an actual shot brief or Library source, and purposeful image motion when useful. Use full_bleed/split for visual scenes and editorial layouts for intentional graphics. An existing reference preserves its appropriate invariants without freezing every pose, view or composition. Changes in a follow-up must implement the feedback while retaining the desired brand/story continuity. Do not claim any generation/render/publishing or source inspection has happened. This is an editable storyboard only."""
 
 
+CUTAWAY_DIRECTION = """
+Direct a presenter-led film with at least three scenes. The presenter has already been selected.
+Use visual_kind=graphics with layout=title for the opening and layout=closing for the ending.
+These two narrated scenes become full-screen talking portrait shots; their short titles are editor labels.
+Keep each under 60 seconds. In between, use narrated graphics to illustrate specific ideas as they are
+spoken. Include at least one such insert. Use layout=steps with 2–4 short points for a process, split
+for a comparison, statement for a key idea, quote for a line of dialogue. Vary the layouts. Keep each
+title under 50 characters and points under 30. Choose an animated illustration for the idea in each
+middle graphics scene when useful: processor for computing, waveform for sound, conversation for chat,
+layers for a stack, orbit for a system, branch for choices. Omit illustration for text-only inserts. Avoid repeating the spoken script on screen.
+Prefer these animated graphics throughout unless the user also asks for real footage or pictures.
+Keep narration continuous across cuts. Respect the exact script and spoken language if supplied."""
+
+
 def create_plan(session, material_id, body: PlanRequest, *, frozen=None, provider_snapshot=None):
     row = get_material(session, material_id, lock=True, active=True)
     fingerprint = digest(body.model_dump(mode="json", exclude={"client_request_id", "expected_version"}))
@@ -286,7 +300,10 @@ class StudioDirector:
         # execution authority. Source bytes and final native timing remain checked.
         catalog = await database(source_catalog)
         messages = [
-            {"role": "system", "content": INSTRUCTIONS},
+            {
+                "role": "system",
+                "content": INSTRUCTIONS + (CUTAWAY_DIRECTION if params["frozen"].get("cutaways") else ""),
+            },
             {
                 "role": "user",
                 "content": json.dumps(
@@ -361,6 +378,10 @@ class StudioDirector:
                     catalog,
                     fit_duration=params["frozen"].get("fit_duration", True),
                 )
+                if params["frozen"].get("cutaways"):
+                    from app.studio_narration_pcm import presenter_intervals
+
+                    presenter_intervals(fitted)
                 if [s.duration_frames for s in fitted.scenes] != [
                     s.duration_frames for s in storyboard.scenes
                 ]:

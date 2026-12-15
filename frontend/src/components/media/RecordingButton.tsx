@@ -23,11 +23,13 @@ export default function RecordingButton({
   onBusy,
   onRecorded,
   mode = "attachment",
+  maxSeconds = MAX_SECONDS,
 }: {
   disabled: boolean;
   onBusy: (busy: boolean) => void;
   onRecorded: (file: File) => Promise<void>;
   mode?: "attachment" | "dictation";
+  maxSeconds?: number;
 }) {
   const [phase, setPhase] = useState("idle");
   const [seconds, setSeconds] = useState(0);
@@ -169,7 +171,10 @@ export default function RecordingButton({
       capture.timer = setInterval(() => {
         const elapsed = Math.floor((performance.now() - started) / 1000);
         setSeconds(elapsed);
-        if (elapsed >= MAX_SECONDS && recorder.state === "recording")
+        if (
+          elapsed >= Math.min(maxSeconds, MAX_SECONDS) &&
+          recorder.state === "recording"
+        )
           recorder.stop();
       }, 250);
     } catch (cause) {

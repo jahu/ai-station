@@ -27,7 +27,7 @@ export default function AgentWorkspacePolicy({
       <p className="muted">
         {linkedProject
           ? "This agent uses the linked project's saved dependency and validation policy. These preferences only apply when creating a new private workspace."
-          : "AI Station creates the private workspace. Choose what it may do after the agent writes code."}
+          : "Localune creates the private workspace. Choose what it may do after the agent writes code."}
       </p>
       <label className="project-checkbox">
         <input

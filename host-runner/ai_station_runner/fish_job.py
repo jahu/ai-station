@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import signal
 import sys
 import time
@@ -63,6 +64,13 @@ def require_gpu_memory(torch, device, minimum_mib):
         )
 
 
+def single_speaker_text(text):
+    # S2 Pro automatically numbers the reference, but not the words to read.
+    # A recording-based request has exactly one voice. Remove embedded turn
+    # markers before splitting so no fragment gets routed to another speaker.
+    return re.sub(r"<\|speaker:\d+\|>", " ", text).strip()
+
+
 def render(request, *, runtime, models, work, reference):
     """Only the checked entry calls this; model imports remain inside the owned child."""
     import numpy as np
@@ -115,7 +123,14 @@ def render(request, *, runtime, models, work, reference):
     # complete PCM instead. A seed alone cannot preserve speaker identity between
     # independent calls: anchor later chunks to the same complete first take.
     prefix = DIRECTIONS[request.direction]
-    chunks = text_chunks(request.text)
+    recorded = reference is not None
+    # S2 Pro reserves 2048 audio tokens per generation. Resetting context
+    # every 220 characters changes cadence even with the same voice and seed.
+    # Synthesize a recording-based script as one turn, with the original
+    # duration, context and EOS checks. Model voices still need a first anchor.
+    chunks = [single_speaker_text(request.text)] if recorded else text_chunks(request.text)
+    if not chunks[0]:
+        raise ValueError("Voice synthesis needs spoken text")
     for index, chunk in enumerate(chunks):
         if time.time() >= request.deadline_at:
             raise ValueError("Speech execution deadline elapsed")
@@ -130,6 +145,8 @@ def render(request, *, runtime, models, work, reference):
 
         codes = []
         model_text = (prefix + " " + chunk).strip()
+        if recorded:
+            model_text = "<|speaker:0|>" + model_text
         reset_speech_seed()
         with torch.inference_mode():
             for response in generate_long(
@@ -137,14 +154,14 @@ def render(request, *, runtime, models, work, reference):
                 device="cuda:0",
                 decode_one_token=checked_decode,
                 text=model_text,
-                max_new_tokens=1024,
+                max_new_tokens=2048 if recorded else 1024,
                 top_p=0.7,
                 top_k=30,
                 temperature=0.7,
                 compile=False,
                 prompt_text=[reference_text] if reference_tokens is not None else None,
                 prompt_tokens=[reference_tokens] if reference_tokens is not None else None,
-                chunk_length=1000,
+                chunk_length=len(model_text.encode("utf-8")) if recorded else 1000,
             ):
                 if response.action == "sample":
                     if not ended:

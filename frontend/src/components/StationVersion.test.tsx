@@ -24,7 +24,7 @@ it("shows the actual running API version after an update", async () => {
     vi.fn(async () => new Response(JSON.stringify({ version: "0.5.1" }))),
   );
   show();
-  expect(await screen.findByLabelText("AI Station version 0.5.1")).toBeTruthy();
+  expect(await screen.findByLabelText("Localune version 0.5.1")).toBeTruthy();
 });
 it("keeps the installed build version visible while the API reconnects", () => {
   vi.stubGlobal(
@@ -33,7 +33,7 @@ it("keeps the installed build version visible while the API reconnects", () => {
   );
   show();
   expect(
-    screen.getByLabelText(`AI Station version ${buildVersion}`),
+    screen.getByLabelText(`Localune version ${buildVersion}`),
   ).toBeTruthy();
 });
 
@@ -66,7 +66,7 @@ it("offers a subtle update link and checks an installed station without download
   vi.stubGlobal("fetch", fetch);
   show();
   const link = await screen.findByRole("link", {
-    name: "Update available: AI Station 0.5.0",
+    name: "Update available: Localune 0.5.0",
   });
   expect(link.getAttribute("href")).toBe("/settings/updates");
   await vi.waitFor(() => expect(queued).toBe(true));

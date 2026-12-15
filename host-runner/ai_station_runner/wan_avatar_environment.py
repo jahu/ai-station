@@ -5,7 +5,7 @@ import stat
 from pathlib import Path
 
 from ai_station_runner import svi_environment
-from ai_station_runner.sonic_contract import QUALITY_PROFILE, digest
+from ai_station_runner.sonic_contract import Q4_PROFILE, Q4_RAM_MIB, QUALITY_PROFILE, digest
 from ai_station_runner.speech_environment import fingerprint, verified_object
 
 COMPONENTS = {
@@ -18,6 +18,19 @@ COMPONENTS = {
         "sha256": "140e75af5534ac3d91e710d9df756f7032addd64b341ba2c1c70e3e6da9aa216",
     },
 }
+Q4_COMPONENTS = {
+    "wan_audio": COMPONENTS["wan_audio"],
+    "wan_q4": {
+        "size_bytes": 9412520288,
+        "sha256": "d6ec9491e65286ec72c5cd820898c52f55ad82993feaa3f7760a5608f0de8c48",
+    },
+}
+
+
+def components(profile):
+    return {QUALITY_PROFILE: COMPONENTS, Q4_PROFILE: Q4_COMPONENTS}[profile]
+
+
 IMPLEMENTATION = (
     "wan_avatar_environment.py",
     "wan_avatar_inference.py",
@@ -38,16 +51,17 @@ IMPLEMENTATION = (
 )
 
 
-def recipe(identity):
+def recipe(identity, profile=QUALITY_PROFILE):
+    files = IMPLEMENTATION + (("wan_q4.py", "wan_q4_kernel.py") if profile == Q4_PROFILE else ())
     return {
-        "id": QUALITY_PROFILE,
+        "id": profile,
         "environment_id": identity,
         "observation": fingerprint(
             {
-                "id": QUALITY_PROFILE,
-                "components": COMPONENTS,
+                "id": profile,
+                "components": components(profile),
                 "environment": identity,
-                "files": {name: digest(Path(__file__).with_name(name)) for name in IMPLEMENTATION},
+                "files": {name: digest(Path(__file__).with_name(name)) for name in files},
             }
         ),
     }
@@ -56,7 +70,7 @@ def recipe(identity):
 def installation(root, frozen, *, verify=False):
     root = Path(root).resolve(strict=True)
     identity = frozen["environment_id"]
-    if frozen != recipe(identity):
+    if frozen != recipe(identity, frozen["id"]):
         raise ValueError("The Wan avatar implementation changed")
     engine = svi_environment.recipe()
     selected = svi_environment.resolve_public(
@@ -72,7 +86,7 @@ def installation(root, frozen, *, verify=False):
         for item in engine["inputs"]:
             if item.get("role") in models:
                 verified_object(root, item, lambda: None)
-    for role, item in COMPONENTS.items():
+    for role, item in components(frozen["id"]).items():
         path = root / "models/store" / item["sha256"]
         info = path.stat(follow_symlinks=False)
         if (
@@ -105,7 +119,7 @@ def verify_installed(root, frozen, before):
     return frozen["observation"]
 
 
-def capabilities():
+def capabilities(generation=QUALITY_PROFILE):
     from ai_station_runner.config import get_settings
     from ai_station_runner.sonic_runtime import ObservationPending, verified_in_background
     from ai_station_runner.svi_video import capabilities as video_capabilities
@@ -117,7 +131,7 @@ def capabilities():
         "max_audio_seconds": 60,
         "max_side": 768,
         "max_pixels": 512 * 768,
-        "ram_mib": 18432,
+        "ram_mib": Q4_RAM_MIB if generation == Q4_PROFILE else 18432,
         "gpu_counts": [1],
         "offline": True,
         "configuration_source": "managed",
@@ -129,13 +143,13 @@ def capabilities():
             "available": False,
             "reason": "Prepare the SVI Pro video engine on a compatible GPU first.",
         }
-    frozen = recipe(profile["managed_runtime"]["environment_id"])
+    frozen = recipe(profile["managed_runtime"]["environment_id"], generation)
     try:
         root = get_settings().host_data_dir()
         _, models = installation(root, frozen)
         before = signature(models)
         verified_in_background(
-            (QUALITY_PROFILE, frozen["observation"], before), verify_installed, root, frozen, before
+            (generation, frozen["observation"], before), verify_installed, root, frozen, before
         )
     except ObservationPending as exc:
         return {**base, "available": False, "readiness": "checking", "reason": str(exc)}
@@ -143,7 +157,9 @@ def capabilities():
         return {
             **base,
             "available": False,
-            "reason": "Install or repair the Wan 2.2 S2V avatar weights in Models.",
+            "reason": "Install or repair the Wan Q4_K weights in Avatars."
+            if generation == Q4_PROFILE
+            else "Install or repair the Wan 2.2 S2V avatar weights in Models.",
         }
     eligible = profile["eligible_gpu_indices"]
     return {

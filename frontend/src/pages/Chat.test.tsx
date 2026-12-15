@@ -252,7 +252,7 @@ it.each([undefined, 1, 2, 3, 4, 5, 6])(
       </QueryClientProvider>,
     );
     const inspect = await screen.findByRole("link", {
-      name: "Inspect run AI Station asst-two",
+      name: "Inspect run Localune asst-two",
     });
     expect(
       screen.getByText(
@@ -288,7 +288,7 @@ it.each([undefined, 1, 2, 3, 4, 5, 6])(
       expect(screen.queryByAltText("Reference 1: landscape.png")).toBeNull();
     else expect(screen.getByAltText("Reference 1: landscape.png")).toBeTruthy();
     const copy = screen.getByRole("button", {
-      name: "Copy AI Station asst-two",
+      name: "Copy Localune asst-two",
     });
     const articles = screen.getAllByRole("article");
     expect(screen.getByRole("region", { name: "Messages" })).toBeTruthy();

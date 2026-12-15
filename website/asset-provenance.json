@@ -96,9 +96,17 @@
     "upstream_license_sha256": "c683bfbcc7e087f5d37a54ef628f10387c451a83ddc459b151403a164ac46c90",
     "included_license_sha256": "942560b236adfa83745b2c64e5fc09ebaf91cb331751b1157eb92187e5d6e930"
   },
-  "logo": "Existing frontend/public/station.svg",
+  "logo": "Original crescent and star shared by the website and the Localune web interface.",
+  "decoration": {
+    "source": "Original procedural landscape drawn for the website in two compositions. Decorative artwork, separate from the model demonstrations.",
+    "sha256": {
+      "station.svg": "142ef88a25befd5529df5c989b4dbab71f8532fd0e404c44fdc5607da6742527",
+      "dawn.webp": "3560ef88e4d3d6faef91262d54302f1e2283d5d074fe0a52384bee9a6d2e7c8b",
+      "dawn-mobile.webp": "9273f11777934785baf5ac42e430901a78aa6cd88c900e2ddc6a3e0d391d6c17"
+    }
+  },
   "showcase": {
-    "publication_review": "Owner approved existing 30-asset visual/voice/UI bundle in conversation on 2026-11-07 and requested two additional original local music examples. Owner reviewed this candidate on 2026-11-07 and identified the agent-section positioning as the only requested change. That copy now leads with general-purpose agents created from one instruction; the market result is one example.",
+    "publication_review": "The owner approved publication of the gallery captures and the new presenter workflow on December 15, 2026. The previous visual and voice bundle was reviewed on November 7.",
     "account": "Dedicated non-administrator demo account, empty at creation; no operator Library export",
     "hardware": {
       "cpu": "Intel Core i7-6900K",
@@ -295,20 +303,28 @@
         "video_stream_sha256": "723d63eac36c1d2754d13745cc5a9864276886d6adb35099126b6ca50bf4f46f"
       },
       "showcase/coastal-workspace.webp": {
-        "sha256": "120505578a300b81401231f19324d3a65437016b54b2d74526cdd5ae23f78562",
-        "size_bytes": 195254,
+        "sha256": "cefa6d57c002d447c2b6fbed0aa1548cd0d1458857dcb0a58d0d9e94747bfbca",
+        "size_bytes": 219230,
         "artifact_id": "d39e824e-56ed-4e35-ae5d-26135b352613",
-        "viewport": [1600, 1000],
+        "run_id": "237008b7-1e8b-4975-b01e-bb80725749f5",
+        "viewport": [
+          1600,
+          1100
+        ],
         "account": "demo",
-        "capture": "unaltered browser screenshot, WebP encoding"
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/edit-workspace.webp": {
-        "sha256": "0ee649d3c6b1dacfa9a340d8be600da05f773324dcdeb34dcab025fcba2ef2a6",
-        "size_bytes": 119838,
+        "sha256": "da83b47a8cfcd085810ef1cd2be0827956784284ce627ed1afd2f2df1841ef63",
+        "size_bytes": 156300,
         "artifact_id": "9aa23997-0637-4988-a4e9-67e0222771db",
-        "viewport": [1600, 1000],
+        "run_id": "89e435c1-b170-4d3d-9bfe-732b42f9c3b2",
+        "viewport": [
+          1600,
+          1100
+        ],
         "account": "demo",
-        "capture": "unaltered browser screenshot, WebP encoding"
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/maya-edited.webp": {
         "sha256": "05e2a226a593f09dbc900c026c8eb41739cfdb99dda7900e88da9527df78ab44",
@@ -375,123 +391,130 @@
         }
       },
       "showcase/maya-studio.webp": {
-        "sha256": "9d26baa412db00346b14c9baa8d265615ae1cda1d31b3d7d66755178213cbf77",
-        "size_bytes": 98816,
-        "run_id": "8aec93a1-49fd-4c44-8105-a380655db3b6",
-        "artifact_id": "6412b3c7-154e-461b-9518-69a976c13251",
+        "sha256": "8e1a9fd7f0901cf041a5711442b134e80d2ccb66dbda7d788a9951b207f45158",
+        "size_bytes": 155392,
+        "run_id": "e259443e-a000-406d-a631-29f3aa726db9",
+        "artifact_id": "c4b843a7-ca8b-49ec-822f-bd80995e81b9",
         "recipe": {
           "mode": "recompose",
-          "backend": "krea2",
-          "edit_prompt": "",
-          "prompt": "Photorealistic portrait of the same woman from the reference image in a modern television news studio. Cyan accent lighting, small fictional 'AI STATION' sign visible. Face is large and clearly recognizable.",
-          "steps": 8,
-          "cfg": 1.0,
-          "seed": 42,
-          "reference_strength": 2.0,
-          "reference_layout": "aligned",
-          "width": 768,
-          "height": 1024,
-          "parent_artifact_ids": ["be87e04a-67ce-4c1b-9da7-9a41530cfbdf"]
+          "backend": "qwen",
+          "prompt_style": "instruction",
+          "edit_prompt": "A head-and-shoulders portrait of the same woman, now seated at a modern news desk in a professional broadcast studio. She wears a smart navy blue blazer over a cream-colored blouse. Behind her, a large studio window reveals a calm harbor at twilight with soft blue and orange dusk light, distant city lights, and water reflections. Professional studio lighting illuminates her face, maintaining sharp focus on her features in a realistic photographic style.\nKeep these reference features: Woman's dark brown shoulder-length hair; Navy blue blazer over cream-colored blouse; Neutral, pleasant expression with slight smile; Warm skin tone and dark brown eyes; Head-and-shoulders framing; Realistic photographic style with sharp focus.\nApply these changes relative to the references: background: Changed from plain beige-gray studio backdrop to a large studio window view of a calm harbor at twilight with soft blue/orange light, distant city lights, and water reflections.; setting: Changed from generic studio backdrop to a modern news desk in a professional broadcast studio.; lighting: Changed from soft/even studio lighting to professional studio lighting specifically illuminating the face for a broadcast look.; posture: Changed from standing/centered pose to seated at a news desk..\nUse the references for the features to keep, not to copy the properties requested to change. Keeping a feature must not freeze its other attributes that are explicitly requested to change.",
+          "width": 896,
+          "height": 1152,
+          "steps": 30,
+          "cfg": 6.0,
+          "seed": 3738147803,
+          "parent_artifact_ids": [
+            "be87e04a-67ce-4c1b-9da7-9a41530cfbdf"
+          ]
         },
-        "export": "WebP quality 93, no retouching",
+        "export": "Full Qwen Image output encoded as WebP quality 94.",
         "recorded_execution": {
-          "run_id": "8aec93a1-49fd-4c44-8105-a380655db3b6",
+          "run_id": "e259443e-a000-406d-a631-29f3aa726db9",
           "capability": "image.recompose",
           "executor": "photo_pipe",
           "status": "succeeded",
-          "elapsed_seconds": 169.964,
-          "scope": "This Run only, start to finish including setup, excluding queue; not total pipeline or a cross-hardware benchmark"
+          "elapsed_seconds": 193.909,
+          "scope": "Individual run, including setup and excluding queue time."
         }
       },
       "showcase/original-voice.mp3": {
-        "sha256": "2dd4a9d954a77af2249d6afa376a0b5d6cdc1e0a5f8eb848abbcba1b9cf687db",
-        "size_bytes": 155585,
-        "run_id": "e0c18d24-e45e-4d17-8d4f-6a3b3b83c598",
-        "artifact_id": "4307a32d-6519-499a-a6e4-a436d1361567",
-        "backend": "Fish S2 Pro",
-        "voice_source": "model",
+        "sha256": "a9d4018a05bff8870ee9941da26981029d621919efbf47032039df8c4f454785",
+        "size_bytes": 39981,
+        "run_id": "8ed71ece-2fc6-4fc1-b049-005d5521eb64",
+        "artifact_id": "727a65cd-d6b3-45e2-a3c1-3abb3ba6a0b9",
+        "backend": "Chatterbox",
+        "voice_source": "Synthetic reference created locally with Fish Audio S2 Pro.",
+        "reference_artifact_id": "4307a32d-6519-499a-a6e4-a436d1361567",
         "language": "en",
-        "duration_seconds": 12.724535,
-        "attribution": "Built with Fish Audio",
-        "license": "https://github.com/fishaudio/fish-speech/blob/0f8a12e8a651062fdee9c33a894bdccd3a8513f1/LICENSE",
-        "export": "MP3 q2 with transparent linear playback gain +1.204 dB; no cuts, denoising, EQ or watermark-removal processing. Original app artifact unchanged.",
+        "duration_seconds": 4.52,
+        "attribution": "Reference built with Fish Audio",
+        "reference_license": "https://github.com/fishaudio/fish-speech/blob/0f8a12e8a651062fdee9c33a894bdccd3a8513f1/LICENSE",
+        "text": "The last ferry arrived at midnight. Nobody was on board.",
+        "export": "Full Chatterbox audio encoded as MP3 at quality 2.",
         "recorded_execution": {
-          "run_id": "e0c18d24-e45e-4d17-8d4f-6a3b3b83c598",
+          "run_id": "8ed71ece-2fc6-4fc1-b049-005d5521eb64",
           "capability": "audio.speech",
-          "executor": "fish_speech",
+          "executor": "chatterbox",
           "status": "succeeded",
-          "elapsed_seconds": 149.819,
-          "scope": "This Run only, start to finish including setup, excluding queue; not total pipeline or a cross-hardware benchmark"
+          "elapsed_seconds": 34.578,
+          "scope": "Individual run, including setup and excluding queue time."
         }
       },
       "showcase/portrait-workspace.webp": {
-        "sha256": "58c422ebfe0ff2c9c574c74015a05e9529a47a04830fbb709e7789022754ee05",
-        "size_bytes": 132266,
+        "sha256": "1117337d6cb571aa14497f3ed49f4d9b617df9a1c76f610428ba1c0090d4596c",
+        "size_bytes": 165846,
         "artifact_id": "be87e04a-67ce-4c1b-9da7-9a41530cfbdf",
-        "viewport": [1600, 1000],
+        "run_id": "cb16965d-8f66-48e0-861a-bfc949fb8b8e",
+        "viewport": [
+          1600,
+          1100
+        ],
         "account": "demo",
-        "capture": "unaltered browser screenshot, WebP encoding"
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/voice-workspace.webp": {
-        "sha256": "791bdbd5416a11ce0f20385495f80459cfae1dff359926f36eb21008c5eddb3b",
-        "size_bytes": 68092,
-        "artifact_id": "4307a32d-6519-499a-a6e4-a436d1361567",
-        "viewport": [1600, 1000],
+        "sha256": "d903817881cfd5202f9d4e40756cbf6753277aa473e40536d2dfdf251fb59a86",
+        "size_bytes": 71438,
+        "artifact_id": "727a65cd-d6b3-45e2-a3c1-3abb3ba6a0b9",
+        "run_id": "8ed71ece-2fc6-4fc1-b049-005d5521eb64",
+        "viewport": [
+          1600,
+          1100
+        ],
         "account": "demo",
-        "capture": "unaltered browser screenshot, WebP encoding"
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/studio-avatar.mp4": {
-        "sha256": "ce3ab603164e8a6d5c01cfb4c3dc5cb300e9444b3c641c619c8abe14c742387d",
-        "size_bytes": 1369931,
-        "run_id": "3184f863-9498-4c1c-a18e-81bb862e8236",
-        "artifact_id": "35aeafb3-88d9-411e-b28c-636c1ecd7f5a",
-        "source_artifact_sha256": "7e72b078a6e3c33622a3b1e226332815677d9e085d8392605a3e4e72cc7d9aa6",
-        "export": "Application-produced whole-recording Sonic video; stream copy with fast-start MP4 metadata, no retouching or upscale",
+        "sha256": "55ed655b272c9b79897fd8dcdaab379c6473b3bc03e4665c1a8338d69a178b15",
+        "size_bytes": 374883,
+        "run_id": "3fd553ce-f99c-4392-83f0-87bf87824c08",
+        "artifact_id": "ee6fe68c-af8a-4cdf-a481-3a1d397791a0",
+        "source_artifact_sha256": "55ed655b272c9b79897fd8dcdaab379c6473b3bc03e4665c1a8338d69a178b15",
+        "export": "Native Fast Sonic 12 recording with fast-start MP4 metadata. Video and audio streams copied.",
         "native_geometry": {
           "width": 512,
           "height": 640,
-          "fps": 25,
-          "frames": 319
+          "fps": 25
         },
         "parent_artifact_ids": [
-          "6412b3c7-154e-461b-9518-69a976c13251",
-          "4307a32d-6519-499a-a6e4-a436d1361567"
+          "c4b843a7-ca8b-49ec-822f-bd80995e81b9",
+          "727a65cd-d6b3-45e2-a3c1-3abb3ba6a0b9"
         ]
       },
       "showcase/avatar-poster.webp": {
-        "sha256": "0d38e97a38404a112d43b3606980c9f9816851f2a4f0ee8021651c8533a1b872",
-        "size_bytes": 34604,
-        "run_id": "3184f863-9498-4c1c-a18e-81bb862e8236",
-        "artifact_id": "35aeafb3-88d9-411e-b28c-636c1ecd7f5a",
-        "source_artifact_sha256": "7e72b078a6e3c33622a3b1e226332815677d9e085d8392605a3e4e72cc7d9aa6",
-        "export": "Frame at 0.2 seconds from the actual avatar output; WebP quality 93; no retouching",
+        "sha256": "db52821aab3ddd2c798e9f3f99757f1c268039166083c993911f203bc06242bc",
+        "size_bytes": 41932,
+        "run_id": "3fd553ce-f99c-4392-83f0-87bf87824c08",
+        "artifact_id": "ee6fe68c-af8a-4cdf-a481-3a1d397791a0",
+        "source_artifact_sha256": "55ed655b272c9b79897fd8dcdaab379c6473b3bc03e4665c1a8338d69a178b15",
+        "export": "WebP frame at 0.36 seconds from studio-avatar.mp4.",
         "native_geometry": {
           "width": 512,
           "height": 640,
-          "fps": 25,
-          "frames": 319
+          "fps": 25
         },
         "parent_artifact_ids": [
-          "6412b3c7-154e-461b-9518-69a976c13251",
-          "4307a32d-6519-499a-a6e4-a436d1361567"
+          "c4b843a7-ca8b-49ec-822f-bd80995e81b9",
+          "727a65cd-d6b3-45e2-a3c1-3abb3ba6a0b9"
         ]
       },
       "showcase/avatar-en.vtt": {
-        "sha256": "22d69008e388d9fc0c4cdf0c58dbceb6b028d7e08eb1cf91cad166c80f317d68",
-        "size_bytes": 285,
-        "run_id": "3184f863-9498-4c1c-a18e-81bb862e8236",
-        "artifact_id": "35aeafb3-88d9-411e-b28c-636c1ecd7f5a",
-        "source_artifact_sha256": "7e72b078a6e3c33622a3b1e226332815677d9e085d8392605a3e4e72cc7d9aa6",
-        "export": "English captions aligned using offline ASR of the actual supplied recording, which the final audio matches",
+        "sha256": "ef9078fe92f13734b55a101e800480847cd505fe37d1ad86f92dfde2a52fc5dc",
+        "size_bytes": 126,
+        "run_id": "3fd553ce-f99c-4392-83f0-87bf87824c08",
+        "artifact_id": "ee6fe68c-af8a-4cdf-a481-3a1d397791a0",
+        "source_artifact_sha256": "55ed655b272c9b79897fd8dcdaab379c6473b3bc03e4665c1a8338d69a178b15",
+        "export": "English captions timed to the spoken recording. The Polish subtitle track translates these lines.",
         "native_geometry": {
           "width": 512,
           "height": 640,
-          "fps": 25,
-          "frames": 319
+          "fps": 25
         },
         "parent_artifact_ids": [
-          "6412b3c7-154e-461b-9518-69a976c13251",
-          "4307a32d-6519-499a-a6e4-a436d1361567"
+          "c4b843a7-ca8b-49ec-822f-bd80995e81b9",
+          "727a65cd-d6b3-45e2-a3c1-3abb3ba6a0b9"
         ]
       },
       "showcase/morgan-synthetic-en.mp3": {
@@ -675,65 +698,87 @@
         "modification": "Center-cropped/resized to 256\u00d7320 and converted to WebP; retains source license, excluded from site PolyForm Noncommercial license. No endorsement implied."
       },
       "showcase/conversation-request.webp": {
-        "sha256": "8310da76da80c40a66e7041e7db57f577fd7d53630379f555e6dbd94bcab5b99",
-        "size_bytes": 61010,
-        "type": "Actual demo-account browser capture",
-        "conversation_id": "fc86e565-e9f4-459d-80b6-66e5995ef759",
-        "viewport": [1440, 1800],
-        "capture": "Actual browser screenshot, WebP encoded; request clipped to header and complete user message; result scrolls to actual avatar tool output. No DOM edits or fabricated messages. The historical final-wording defect is disclosed in orchestration evidence below."
+        "sha256": "49abd2e897aacfef94ae883ce7a405131ded4aa1ae1262135020c3a1a6534993",
+        "size_bytes": 90684,
+        "account": "demo",
+        "conversation_id": "d8222866-df52-4104-bc09-a098f5ed78fb",
+        "viewport": [
+          1440,
+          985
+        ],
+        "capture": "Localune 0.11.0 Chat during the request. History filtered to The Last Ferry. Full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/conversation-result.webp": {
-        "sha256": "2b4a7ed53ba0c1d12c65994205f04a6873a01b9c11ea88aa30dc124a581d6995",
-        "size_bytes": 80364,
-        "type": "Actual demo-account browser capture",
-        "conversation_id": "fc86e565-e9f4-459d-80b6-66e5995ef759",
-        "viewport": [1440, 1800],
-        "capture": "Actual browser screenshot, WebP encoded; request clipped to header and complete user message; result scrolls to actual avatar tool output. No DOM edits or fabricated messages. The historical final-wording defect is disclosed in orchestration evidence below."
+        "sha256": "f6a3f1f1f87d2dacc3aac23a0acd38ca0f63b84037734b638dc938f8667863cc",
+        "size_bytes": 143610,
+        "account": "demo",
+        "task_id": "b8bd6c8a-738f-4c4e-ae2f-3df2fc9c48e1",
+        "artifact_id": "ee6fe68c-af8a-4cdf-a481-3a1d397791a0",
+        "viewport": [
+          1520,
+          1250
+        ],
+        "capture": "Localune 0.11.0 Avatars with the finished recording. Full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/morgan-voice-workspace.webp": {
-        "sha256": "4388f97fe61c3701e58ad68832aa85511d1e6135be4573acf198ebfb7f286ee7",
-        "size_bytes": 57876,
+        "sha256": "a609d71efe7ba5335839b7a9a1a56e080a8c599679c7b583378cb286afeda816",
+        "size_bytes": 86864,
         "artifact_id": "8fd7b602-8433-4e3b-bd02-1482c41c6eeb",
         "run_id": "66aa8c13-bf08-4986-b96e-352dc7bee493",
-        "capture": "Unaltered browser screenshot, WebP encoding; real Library title saved through normal annotation API, actual spoken text visible",
-        "viewport": [1600, 1000],
-        "account": "Dedicated non-administrator demo account"
+        "viewport": [
+          1600,
+          1100
+        ],
+        "account": "demo",
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/oprah-voice-workspace.webp": {
-        "sha256": "60184f93e5d22b85dd0b1074c0ce7cfd67d660487fa4830afbe1bd0b475fe489",
-        "size_bytes": 58014,
+        "sha256": "bcb35779649309373341527793e14590696629377baa332128f75cf618561be1",
+        "size_bytes": 86624,
         "artifact_id": "afbd5ad5-62c8-47af-a576-93ebeda606e3",
         "run_id": "75fe121b-b006-430b-adc6-b1daba434dae",
-        "capture": "Unaltered browser screenshot, WebP encoding; real Library title saved through normal annotation API, actual spoken text visible",
-        "viewport": [1600, 1000],
-        "account": "Dedicated non-administrator demo account"
+        "viewport": [
+          1600,
+          1100
+        ],
+        "account": "demo",
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/michelle-voice-workspace.webp": {
-        "sha256": "d734deb511e70c0c931e695eaecce85082607f3e1de49c58865f4ebcfad7a893",
-        "size_bytes": 58272,
+        "sha256": "1f234670f81b08c2eb6349b5972310d2fc15b76ec25a1740f61d1ac9cd752273",
+        "size_bytes": 86982,
         "artifact_id": "0e92eb65-7b1e-41d2-bdb1-15f14242d983",
         "run_id": "ff056c62-4ee2-4938-939a-8956758f588a",
-        "capture": "Unaltered browser screenshot, WebP encoding; real Library title saved through normal annotation API, actual spoken text visible",
-        "viewport": [1600, 1000],
-        "account": "Dedicated non-administrator demo account"
+        "viewport": [
+          1600,
+          1100
+        ],
+        "account": "demo",
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/trump-voice-workspace.webp": {
-        "sha256": "08e1b27a55669aabeaa4f56a8a7e926efb73439765f006e23be6423a54c3972c",
-        "size_bytes": 57526,
+        "sha256": "71fc8ecc904063900e84f0417ab216e385e4a24386e5364e7c92720b99b7cdea",
+        "size_bytes": 85982,
         "artifact_id": "a15d7935-9489-4d18-8bda-f7101efd9b83",
         "run_id": "764503cf-deca-4575-951c-a36897ce5b4b",
-        "capture": "Unaltered browser screenshot, WebP encoding; real Library title saved through normal annotation API, actual spoken text visible",
-        "viewport": [1600, 1000],
-        "account": "Dedicated non-administrator demo account"
+        "viewport": [
+          1600,
+          1100
+        ],
+        "account": "demo",
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/elon-voice-workspace.webp": {
-        "sha256": "1332d98c8f6addc7388ec6ad1efd8a7c39fa7eaff429600a066fb426981f5f11",
-        "size_bytes": 56940,
+        "sha256": "256ca9093bcec8d5c7027ba5e2ea466631e59f0ea1ff4b1d5b5d4ac70d04ed67",
+        "size_bytes": 85260,
         "artifact_id": "9a526394-5724-4d63-96fc-2a31d23a4005",
         "run_id": "316f07e3-c480-47b7-a6f0-07376c032021",
-        "capture": "Unaltered browser screenshot, WebP encoding; real Library title saved through normal annotation API, actual spoken text visible",
-        "viewport": [1600, 1000],
-        "account": "Dedicated non-administrator demo account"
+        "viewport": [
+          1600,
+          1100
+        ],
+        "account": "demo",
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/first-light.mp3": {
         "sha256": "6cd283c0f763dffe6d990500ae4d35dbec57921ecce8324cd133f5b712c548d9",
@@ -830,16 +875,16 @@
         "source_artifact_sha256": "a520a7223e7870973fd538c6be9e8bcc1276c41ffb61f713f820143100210301"
       },
       "showcase/market-chart-workspace.webp": {
-        "capture": {
-          "account": "demo",
-          "artifact_id": "22e7bf00-1e05-47b4-91cf-ed2675e8f155",
-          "capture": "Actual Library detail for the original verified agent chart; no DOM rewrites.",
-          "http_errors": [],
-          "js_errors": []
-        },
-        "export": "Actual2x browser screenshot converted to WebPquality92; no DOM rewrites",
-        "sha256": "32a618b6600579f183ac8fcd2dc5946b20d6732cdc339dfc7ff853b7fb20d86d",
-        "size_bytes": 220612
+        "sha256": "97beb61460bb477b619e1adf8717b6a04902fb26205d29a816ff3c1c7e563c1c",
+        "size_bytes": 108106,
+        "artifact_id": "22e7bf00-1e05-47b4-91cf-ed2675e8f155",
+        "run_id": "b91cf59c-73fb-4729-8070-2e8c862d96d5",
+        "viewport": [
+          1600,
+          1100
+        ],
+        "account": "demo",
+        "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/text-video-with-sound.mp4": {
         "sha256": "a4bf076b558e24b2aee4617141e36b21f996124cdf68a02788d617450c8221e8",
@@ -960,32 +1005,31 @@
       }
     },
     "orchestration": {
-      "root_run_id": "987a306c-61ce-44f0-b7f0-06270b69328e",
-      "status": "succeeded",
-      "model": "Qwen3.8-27B-RVN-Uncensored Q4_K_M via llama.cpp",
-      "request": "Take this fictional presenter portrait and this voice recording. Use the installed LUSTIFY image model to create a new photorealistic portrait of the same woman in a modern television news studio, with cyan accent lighting and a small fictional AI STATION sign. Keep her face large and recognizable. Then animate that new studio portrait with the exact supplied recording to produce the complete speaking-avatar video, using the available whole-recording Sonic engine. Keep both the new studio image and finished video in this conversation.",
+      "request": "Take this fictional presenter portrait and this voice recording. Create a new portrait of the same woman in a television news studio overlooking the harbor at dusk. Keep her face large and recognizable. Then animate that new studio portrait with the exact supplied recording to produce a complete talking-avatar video using Fast Sonic 12. Keep both the new studio image and finished video in this conversation.",
+      "root_run_id": "e3ce19cf-307b-4d73-bdb0-bc2d671b0815",
+      "status": "canceled",
+      "scope": "Chat produced the new studio portrait. The chat controller was stopped while waiting for GPU memory for its follow-up review. The actual studio portrait and narration were supplied directly to a separate successful Avatars job.",
       "input_artifact_ids": [
         "be87e04a-67ce-4c1b-9da7-9a41530cfbdf",
-        "4307a32d-6519-499a-a6e4-a436d1361567"
+        "727a65cd-d6b3-45e2-a3c1-3abb3ba6a0b9"
       ],
-      "steps": [
-        {
-          "tool": "image.recompose",
-          "run_id": "5265baaf-51b8-4c72-9c76-1269c9677010",
-          "status": "succeeded",
-          "result_aliases": ["step:1:image:1"]
-        },
-        {
-          "tool": "avatar.animate",
-          "run_id": "eaac928e-c6be-4b89-8093-98861cdc33c7",
-          "status": "succeeded",
-          "result_aliases": ["step:2:video:1"]
-        }
-      ],
-      "scope": "One request, two actual tools. The image and original voice recording were supplied inputs; TTS was generated separately before this request. No manual tool substitutions or fabricated success.",
-      "recorded_controller_outcome": "clarify",
-      "recording_note": "Both media tools completed and returned their real artifacts. The recorded final model reply asked for clarification because avatar output was not counted as video; the generic fulfillment repair is PR #691. Historical text/decisions were not rewritten and no tool was replayed for the showcase.",
-      "accounting_fix": "https://github.com/jahu/ai-station/pull/691"
+      "image_run": {
+        "run_id": "e259443e-a000-406d-a631-29f3aa726db9",
+        "capability": "image.recompose",
+        "executor": "photo_pipe",
+        "status": "succeeded",
+        "elapsed_seconds": 193.909,
+        "scope": "Individual run, including setup and excluding queue time."
+      },
+      "avatar_task_id": "b8bd6c8a-738f-4c4e-ae2f-3df2fc9c48e1",
+      "avatar_run": {
+        "run_id": "3fd553ce-f99c-4392-83f0-87bf87824c08",
+        "capability": "avatar.animate",
+        "executor": "sonic_whole",
+        "status": "succeeded",
+        "elapsed_seconds": 537.339,
+        "scope": "Individual run, including setup and excluding queue time."
+      }
     },
     "market_agent": {
       "agent_id": "bdb8ec8c-6ab0-4d9d-b0b7-bb0bc3af5ece",
@@ -1032,19 +1076,538 @@
       "qualification": "One verified successful execution after an automatic Python repair. Later visual-refinement experiments failed, including a source-key error and a generated syntax error; they are retained privately and not represented as successes. No claim of generic reliability, zero-shot factory generation or daily unattended execution. The carousel Agents image is a separate unexecuted review draft."
     }
   },
+  "workspaces": {
+    "date": "2026-12-13",
+    "build": "Localune frontend development build with 0.11.0 metadata",
+    "device_scale_factor": 1,
+    "method": "Full Chrome viewports. Setup and drafts use an isolated local API with temporary storage. The Library uses a dedicated non-administrator demo account. No DOM changes, retouching or operator data.",
+    "publication": "Owner approved website publication for Localune 0.12.0 on 2026-12-15.",
+    "assets": {
+      "workspaces/chat.png": {
+        "sha256": "9bf8e38c706e4ed9dbf2e9a889b2fb73048b0302dbfe8bc0a4ee055b0837c312",
+        "size_bytes": 446837,
+        "viewport": [
+          1440,
+          920
+        ],
+        "route": "#/chat",
+        "capture": "New local conversation with Featured starters."
+      },
+      "workspaces/podcasts.png": {
+        "sha256": "6f1c9c868a4cfe3ee0e3ff85d513a63c6b59894757afd0d0ffe9643e80c0951d",
+        "size_bytes": 445958,
+        "viewport": [
+          1440,
+          920
+        ],
+        "route": "#/chat",
+        "capture": "Podcasts tab in a new local conversation."
+      },
+      "workspaces/youtube.png": {
+        "sha256": "24b6c5a2671fab921911cff4186c9cef53f189d475f3026b1313c8cc31e7a812",
+        "size_bytes": 400528,
+        "viewport": [
+          1440,
+          920
+        ],
+        "route": "#/chat",
+        "capture": "Unsent YouTube example draft without a URL, voice or personal data."
+      },
+      "workspaces/portrait.png": {
+        "sha256": "2a71b229bb2bd1848c8a0a2ad49249aff238eb1a0bcce304b842ddcde94528a3",
+        "size_bytes": 173807,
+        "viewport": [
+          1440,
+          1000
+        ],
+        "route": "#/avatars",
+        "capture": "Harbor Stories project with the fictional showcase/maya-edited.webp supplied as a PNG. Speech input empty."
+      },
+      "workspaces/library.png": {
+        "sha256": "afd342d64986a3c43b7e0132cb7e2af775340c28715fc5dc0fb8a5f4016502bc",
+        "size_bytes": 260707,
+        "viewport": [
+          1440,
+          920
+        ],
+        "route": "#/library",
+        "capture": "Search for The Last Ferry in the dedicated demo account. Actual generated portraits, news narration and imported episode recording."
+      }
+    }
+  },
   "installation_guide": {
     "first-account.png": {
-      "sha256": "f2be98a61c10fcb618061ee243e435e43a9c11dff65773d39661d65ce852b37e",
-      "size_bytes": 200263,
-      "capture": "Actual first-account page in an isolated packaged Linux QA installation; no DOM rewrites.",
-      "fixture_version": "0.5.0",
+      "sha256": "2ee63a7a6115ab4b781ea06b1c1413f68eb54dfdb8ce495816b6a6a7eea4eeba",
+      "size_bytes": 872220,
       "viewport": [
         1360,
         980
       ],
+      "date": "2026-12-13",
+      "build": "Localune frontend development build with 0.11.0 metadata",
       "device_scale_factor": 1,
-      "privacy": "No personal conversations, user files, passwords or setup tokens visible.",
-      "publication": "Owner explicitly approved publication on 2026-11-09."
+      "capture": "Real first-account screen in a separate empty accounts profile. Default username, empty password fields. No setup tokens, personal data or DOM changes.",
+      "publication": "Owner approved website publication for Localune 0.12.0 on 2026-12-15."
+    }
+  },
+  "homepage_demos": {
+    "date": "2026-12-13",
+    "publication": "Owner approved website publication for Localune 0.12.0 on 2026-12-15.",
+    "capture": "The workspaces use the non-admin demo account. The Live and Video Swap clips use the native engines with licensed recordings and fictional reference portraits.",
+    "live": {
+      "input": "Wikitongues, Louis speaking Louisiana French & English. From 00:03:13.550, crop 1080 px square at x=720, scaled to 512 px. Frames 13 through 132 of 174.",
+      "source": "https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm",
+      "license": "https://creativecommons.org/licenses/by/3.0/",
+      "frames": 120,
+      "playback_fps": 23.976,
+      "export": "The two Live engines ran separately on the same recorded frames, with no microphone. Portrait crop 376 px at (68,70). Each panel scaled to 456 px. Silent H.264 at 24000/1001. Poster at 2.23 s. Timings include file writes for all 174 frames and are not real-time benchmarks.",
+      "animated_portrait": {
+        "reference": "showcase/live-explorer.webp",
+        "origin": "OpenAI ImageGen fictional explorer, original resized to 1024 px for LivePortrait. Calibration uses the first input frame.",
+        "processing_seconds": 29.567
+      },
+      "face_swap": {
+        "reference": "showcase/swap-miles.webp",
+        "origin": "Fictional portrait created with Juggernaut in Localune",
+        "reference_run_id": "7ca847f9-47e8-4061-be8b-53e8cd374ecf",
+        "processing_seconds": 11.55
+      }
+    },
+    "podcast": {
+      "title": "The Last Ferry",
+      "replay": {
+        "task_id": "47566f19-5a97-4f3c-b7ac-3dad465043ce",
+        "duration_seconds": 368,
+        "explanation": "Rounded elapsed times from the Chat controller start. The replay shows twelve recorded milestones for four seconds each. RAM is host memory. The queue event reports 22935.2 MiB available against 24576 MiB requested. The speech allocation and later model reload both use GPU 0 and GPU 1. The episode player uses the later Chatterbox recording.",
+        "milestones": [
+          {
+            "stage": "plan",
+            "elapsed_seconds": 0,
+            "run_id": "f5e5261d-3604-4a7d-9902-3f1da6ef269d",
+            "executor": "assistant_controller",
+            "event": "executor.started"
+          },
+          {
+            "stage": "tools",
+            "elapsed_seconds": 40,
+            "run_id": "f5e5261d-3604-4a7d-9902-3f1da6ef269d",
+            "executor": "assistant_controller",
+            "event": "assistant.tool.requested",
+            "tool": "podcast.adapt",
+            "tool_run_id": "cf0242d6-b718-43eb-9b95-abd18b0c2910"
+          },
+          {
+            "stage": "transcribe",
+            "elapsed_seconds": 42,
+            "run_id": "e4a241c1-b831-4d56-aa83-c9b46fb3377d",
+            "executor": "whisper_transcribe",
+            "event": "executor.started",
+            "cpu_threads": 2,
+            "source_seconds": 23.9
+          },
+          {
+            "stage": "rewrite",
+            "elapsed_seconds": 46,
+            "run_id": "007113c9-2077-400c-bdf4-c7a024051f56",
+            "executor": "podcast_script",
+            "event": "executor.started",
+            "review_attempts": 1
+          },
+          {
+            "stage": "queue",
+            "elapsed_seconds": 86,
+            "run_id": "45cb62fa-1e8f-4b10-8fdd-1b69ddcbf495",
+            "executor": "fish_speech",
+            "event": "run.requeued",
+            "reason": "memory",
+            "available_ram_mib": 22935.2,
+            "required_ram_mib": 24576
+          },
+          {
+            "stage": "handoff",
+            "elapsed_seconds": 90,
+            "run_id": "74cb37bf-80e1-48d5-a04d-6a843dfcab13",
+            "executor": "llama_stop",
+            "event": "run.completed",
+            "evicted_for_run_id": "45cb62fa-1e8f-4b10-8fdd-1b69ddcbf495"
+          },
+          {
+            "stage": "allocate",
+            "elapsed_seconds": 91,
+            "run_id": "45cb62fa-1e8f-4b10-8fdd-1b69ddcbf495",
+            "executor": "fish_speech",
+            "event": "executor.started",
+            "gpu_indices": [
+              0,
+              1
+            ],
+            "reserved_ram_mib": 24576
+          },
+          {
+            "stage": "load",
+            "elapsed_seconds": 142,
+            "run_id": "45cb62fa-1e8f-4b10-8fdd-1b69ddcbf495",
+            "executor": "fish_speech",
+            "event": "stdout",
+            "message": "speech.model.loading"
+          },
+          {
+            "stage": "speak",
+            "elapsed_seconds": 226,
+            "run_id": "45cb62fa-1e8f-4b10-8fdd-1b69ddcbf495",
+            "executor": "fish_speech",
+            "event": "generation.progress",
+            "fragments": 3
+          },
+          {
+            "stage": "mix",
+            "elapsed_seconds": 318,
+            "run_id": "45cb62fa-1e8f-4b10-8fdd-1b69ddcbf495",
+            "executor": "fish_speech",
+            "event": "audio.leveling.completed",
+            "samples": 1261568,
+            "sample_rate": 44100
+          },
+          {
+            "stage": "return",
+            "elapsed_seconds": 321,
+            "run_id": "bd4f7dab-41bc-4599-919d-8c15df0b709a",
+            "executor": "llama_load",
+            "event": "executor.started",
+            "gpu_indices": [
+              0,
+              1
+            ],
+            "ready_at_seconds": 353,
+            "context_size": 46080,
+            "cache_type": "q8_0",
+            "size_bytes": 16547400224
+          },
+          {
+            "stage": "done",
+            "elapsed_seconds": 368,
+            "run_id": "f5e5261d-3604-4a7d-9902-3f1da6ef269d",
+            "executor": "assistant_controller",
+            "event": "run.completed"
+          }
+        ]
+      },
+      "script_run_id": "375f6b84-3212-4be7-9e4b-cbc2b652b1d2",
+      "script": "Original English fiction written in local Chat. Polish adaptation edited and recorded again in Audio. Subtitle cues reflect the two separate narrations.",
+      "voice": "English reference generated by Fish Audio. Polish reference generated locally using Piper Gosia. No public figure references.",
+      "english_run_id": "27274c42-fb68-489f-a9e1-3810a6635275",
+      "english": "Chatterbox narration converted from WAV to MP3 for playback and supplied as the full podcast input.",
+      "adaptation_run_id": "cf0242d6-b718-43eb-9b95-abd18b0c2910",
+      "polish": "ferry-retold.png shows the first Fish Audio adaptation in Chat. The Polish MP3 presented here is a new Chatterbox recording with a revised script and a separate Polish reference. Complete WAV encoded to MP3. ferry-audio.png shows the final recording and script in Audio.",
+      "cover_run_id": "7251bb41-942a-46ce-a17e-a04697595f30",
+      "cover": "Juggernaut image generation at 1024 by 1024 converted to WebP.",
+      "polish_run_id": "21ea37c6-abb1-4bd1-a9d8-17aac16a88e3",
+      "polish_reference": "Local synthetic Polish sample using pl_PL-gosia-medium, Piper 1.9.1. No Piper software, weights or reference WAV included.",
+      "reference_card": "https://huggingface.co/rhasspy/piper-voices/blob/main/pl/pl_PL/gosia/medium/MODEL_CARD"
+    },
+    "reuse": "The five synthetic English voice samples, licensed portraits and both cinema clips reuse the existing gallery assets and credits. The Polish subtitle track translates avatar-en.vtt. The seven SVG seek displays use absolute peaks of the corresponding mono MP3 audio, with square-root scaling.",
+    "assets": {
+      "showcase/ferry-script.png": {
+        "sha256": "9680dc70a006752665e52385f20ddeb3f3325199db077c19bbd67d1681c462df",
+        "size_bytes": 146335,
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      "showcase/ferry-retold.png": {
+        "sha256": "457c141f562c4ac61ec9db30060ea56679d3a1106c3b45c8a0698822457c0b1c",
+        "size_bytes": 134108,
+        "viewport": [
+          1280,
+          1080
+        ]
+      },
+      "showcase/ferry-cover.webp": {
+        "sha256": "2db3061bc812456dca38a63aa649ba4bb4be8d758886a9a35f809b3fd8a9cde0",
+        "size_bytes": 59986
+      },
+      "showcase/ferry-en.mp3": {
+        "sha256": "b2f6dfaab4dfb9eb0055b2bbe0fe5997bd3b53be99f2c4ff70495334918eb24c",
+        "size_bytes": 185493
+      },
+      "showcase/ferry-pl.mp3": {
+        "sha256": "2079dd58681c91c6b1b1f976e364cb1ab17b38fdc99ebdc23c6e9bd617783273",
+        "size_bytes": 177429
+      },
+      "showcase/avatar-pl.vtt": {
+        "sha256": "f8b88b0377983ea4ca66929247c188d278566d95c514e06c6bcdf1be1ad1804b",
+        "size_bytes": 141
+      },
+      "waves/elon-synthetic-en.svg": {
+        "sha256": "a6717746573a4b5c603da1d4ac752bba610404c531065712a9cd5cc09165608f",
+        "size_bytes": 369
+      },
+      "waves/ferry-en.svg": {
+        "sha256": "6dd8af3d7a2ba4f163190839208332c8b7dfa4235d084ebcf41a8e64cfb987f6",
+        "size_bytes": 922
+      },
+      "waves/ferry-pl.svg": {
+        "sha256": "64557bd985e1fefad29cb853194a89948524d241fc990accb17ce332849dac13",
+        "size_bytes": 926
+      },
+      "waves/michelle-synthetic-en.svg": {
+        "sha256": "511cc50445f222ad61ebf626969025384283c79e2acbfb8a2d31a8b5d84c82b9",
+        "size_bytes": 367
+      },
+      "waves/morgan-synthetic-en.svg": {
+        "sha256": "25b42c478606d727bc54925efcad0261766f6cc9426ad0b8da000ec7714090f0",
+        "size_bytes": 367
+      },
+      "waves/oprah-synthetic-en.svg": {
+        "sha256": "7de01e0943e6db770a146aa7cdc59670f16cf85951194f909efd8a6de36deb6a",
+        "size_bytes": 371
+      },
+      "waves/trump-synthetic-en.svg": {
+        "sha256": "9002839ab9d57edcf66b567401f629dbd30f16b134a6e58873b0936920a227fa",
+        "size_bytes": 370
+      },
+      "showcase/ferry-audio.png": {
+        "sha256": "f049e5c6ac5c4ef06610769e81590372b30f685f8ed343cad44f8c1dc7396a89",
+        "size_bytes": 184445,
+        "viewport": [
+          1540,
+          1280
+        ]
+      },
+      "showcase/live-take.mp4": {
+        "sha256": "94494c443164632734c931a22e7a6f92705000171e23a94cf7a566cf18e1db3b",
+        "size_bytes": 3205001
+      },
+      "showcase/live-take.webp": {
+        "sha256": "069fc0dfa19743405e5d30208f340df81499c2645fce04f914bfea9cf006e2cc",
+        "size_bytes": 89252
+      },
+      "showcase/swap-en.vtt": {
+        "sha256": "15403b9984fbba9476edb26072577ebcb16b83562bfe366f43ee5237c28f863c",
+        "size_bytes": 130
+      },
+      "showcase/swap-erik-poster.webp": {
+        "sha256": "eee654e948776b0dfc2a5f3f5bce389edf1a90ccce00d06f69138bafbd9e0c15",
+        "size_bytes": 47556
+      },
+      "showcase/swap-erik.mp4": {
+        "sha256": "39fe6eb3535df0083178dad644cf10558934f45616f0532fd9266783d7af34ba",
+        "size_bytes": 2923186
+      },
+      "showcase/swap-erik.webp": {
+        "sha256": "5ddbe5e0034c2b0d826b7f1a2080d87113dca79c5cca44a69a3aa0a9f34558fb",
+        "size_bytes": 73490
+      },
+      "showcase/swap-miles-poster.webp": {
+        "sha256": "36fa05c9bc4ab0138d0ec7e1eef5bef3515df165ae41db98fee8a7a8001ec073",
+        "size_bytes": 47306
+      },
+      "showcase/swap-miles.mp4": {
+        "sha256": "93c024db533b48fc60a0b689592aaab64d8683fa781d6407fa838b53c5f885ff",
+        "size_bytes": 2948193
+      },
+      "showcase/swap-miles.webp": {
+        "sha256": "b5816d707082e7538650d14e027580ef56236ed3b0a47c6ae7be80d2844a5a4f",
+        "size_bytes": 68030
+      },
+      "showcase/swap-pl.vtt": {
+        "sha256": "e1ac496fdc28a9285828cab576c50d3684788c1ebda642c126d9fe0f6cb1e53f",
+        "size_bytes": 133
+      },
+      "showcase/live-explorer.webp": {
+        "sha256": "ff128a9658662abb53a08afb6699ef64066394fcc430c8c1a44b096c6a1d38a5",
+        "size_bytes": 240326
+      },
+      "showcase/porchlight-en.vtt": {
+        "sha256": "38e7daa98bc4478eec958bbf243c60460fa59c2ddd2c42c19c4271f8d4aa454b",
+        "size_bytes": 653
+      },
+      "showcase/porchlight-pl.vtt": {
+        "sha256": "9d00ed02d22f83d38a4459225bea0304a8e47bf848d9657df615440722b87b01",
+        "size_bytes": 682
+      },
+      "showcase/porchlight.mp4": {
+        "sha256": "ffda1cedea0e57c50cc676d2359bd465a7fff8243c7b00b50fef0b02b750db39",
+        "size_bytes": 11071580
+      },
+      "showcase/porchlight.webp": {
+        "sha256": "17ae724905bc5c12880e3e4485092d9a750a3185af6f3e68d85751599199cf81",
+        "size_bytes": 59126
+      },
+      "showcase/blackglass-en.vtt": {
+        "sha256": "14122277690d9e72ad77df150fd01fdf19d9a86707aeefe20939e14c7b849c5b",
+        "size_bytes": 530
+      },
+      "showcase/blackglass-pl.vtt": {
+        "sha256": "ca0ab28fdf17acc1a4cc92e3e44504ed1e867c831f82512a7bdaf96b2a309dfb",
+        "size_bytes": 530
+      },
+      "showcase/blackglass.mp4": {
+        "sha256": "1dbff2ebe277ffddc2a9ffbc5f77450f99480176cf6b09a54335f4bbf6bfff02",
+        "size_bytes": 12542868
+      },
+      "showcase/blackglass.webp": {
+        "sha256": "c28c575939d6beda8a3e383614339dad478c56ba05bc51f49d96e668152acee4",
+        "size_bytes": 55430
+      }
+    },
+    "video_swap": {
+      "input": "Wikitongues, Louis speaking Louisiana French & English, from 02:13.150.",
+      "source": "https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm",
+      "license": "https://creativecommons.org/licenses/by/3.0/",
+      "frames": 154,
+      "export": "AI face replacement in the native Localune Video Swap worker. Original and result cropped to 1080 px squares at x=744, scaled to 680 px and paired by frame at 24000/1001. Original audio, localized subtitles. Poster at 4.45 s. Both fictional reference portraits were generated in Localune.",
+      "renders": [
+        {
+          "name": "Miles",
+          "run_id": "85fe49da-239b-41bf-b625-c8b7985caf06",
+          "reference_artifact": "ec2d5f71-f96e-43a6-9e86-947bb782d422"
+        },
+        {
+          "name": "Erik",
+          "run_id": "491f8884-69ba-4481-a984-4f76938a0817",
+          "reference_artifact": "87af0d56-298f-4982-831c-f0a415ee93d5"
+        }
+      ]
+    },
+    "soundtracks": {
+      "model": "ACE-Step 1.5 Turbo",
+      "export": "Full stereo audio generated through the local Music workspace API. AAC 224 kbps, H.264 at 24 fps. Original procedural animations rendered separately from three frequency bands of the audio. The requested lyrics are shown as input. Optional English and Polish cues follow the audible phrases approximately.",
+      "tracks": {
+        "porchlight": {
+          "request": {
+            "caption": "Cinematic slow-burning rock power ballad in E minor, 76 BPM, 4/4. Close raspy male lead singing in English, clean electric guitar arpeggios in an intimate verse. Huge soaring melodic chorus with layered distorted guitars, warm bass and thunderous live drums. Soulful sustained electric guitar solo answers the vocal. Analog studio recording with a wide clear mix and an emotional ringing final chord.",
+            "lyrics": "[Intro]\n[Verse]\nThe last bus left at a quarter to three\nYou wrote your number on a paper sleeve\nI held it tight in the pouring rain\nTill the ink ran blue down a windowpane\n[Pre-Chorus]\nI still know the road\nI still know the way\n[Chorus]\nLeave the porch light on\nLet it burn till dawn\nI've been out here chasing thunder\nI've been gone too long\nLeave the porch light on\nI'm coming home\n[Guitar Solo]\n[Outro]\nLeave the porch light on\nI'm coming home",
+            "instrumental": false,
+            "duration_seconds": 78,
+            "seed": 114729
+          },
+          "run_id": "e4ae5b1b-b228-4342-a99e-f2f1e3b59687",
+          "artifact_id": "387329d9-aa2a-4441-a8e7-ca5370762a3b",
+          "wav_sha256": "0f9eccf1d8d92e41638365a4b431cf6211db91f8bfd68cad4b03241a418fa6f4"
+        },
+        "blackglass": {
+          "request": {
+            "caption": "Moody melodic darkwave synth-pop song in F minor, 106 BPM. Seductive low male baritone vocal in English over an infectious syncopated octave synth bass line and crisp punchy drum machine backbeat. A sparse intimate verse opens into a big memorable melancholic chorus with a haunting bright synth motif, sweeping lush pads, and layered male backing vocals. Gritty warm analog production, very clear vocals, gothic atmosphere, final sustained synthesizer chord.",
+            "instrumental": false,
+            "lyrics": "[Intro]\n[Verse]\nI pull the curtains\nYou lock the door\nYou know my number\nWhat are you waiting for\n[Pre-Chorus]\nPut your hand against the light\nI can almost feel it\n[Chorus]\nBlack glass\nYou only love me through black glass\nOne touch\nAnd all the little lights go out\nBlack glass\nYou only love me through black glass\n[Instrumental Break]\n[Outro]\nOne touch\nAnd all the little lights go out",
+            "seed": 799240,
+            "duration_seconds": 72
+          },
+          "run_id": "f75670c8-625f-4f86-a3a1-6829b1d3bf65",
+          "artifact_id": "dfdeb442-167e-4be6-b6ad-1b47708622f4",
+          "wav_sha256": "12946f14338de21507237f7f0fa8f99a11f45dbbf143ef985e0f50c24fdc5e85"
+        }
+      }
+    }
+  },
+  "creator": {
+    "source": "https://images.pb.pl/filtered/f95dd90a-2bdb-496e-b6b4-e3b82bb99ba8/5a67db5c-3b23-55ea-93ed-2dd96db866d5.jpg",
+    "asset": "jacek-gralak.webp",
+    "origin": "Portrait supplied by Jacek Gralak via Puls Biznesu. The navy shirt portrait is a square crop retouched in ImageGen at his request to refine the jawline, neck and shoulders. The page adjusts the colour in the browser.",
+    "original_sha256": "68b6e5f3be6faa64d348a610b927c8b091ebfee3c4f2bf4cf561e1c5bea118fa",
+    "sha256": "6317b5aca7b64b394d81f82e77315db117b9aece4a9d9d7e9c49999f3d5783bc",
+    "size_bytes": 221796,
+    "greetings": {
+      "origin": "Jacek Gralak authorized these two local AI avatar greetings using his blue shirt portrait and a private voice reference.",
+      "voice": "Fish S2 Pro for English, Chatterbox Multilingual for Polish. Both use the creator’s private recording. The Polish narration retains the English pronunciation of Localune. Only the on-camera narration drives the Wan animation. Localune used Wan 2.2 S2V with 20 steps in both languages, FP8 for Polish and Q4_K for the two English shots.",
+      "animation": "Wan 2.2 S2V (wan_s2v_quality_v1), 20 steps, seed 43, 16 fps",
+      "web_export": "720 × 800 H.264 with 48 kHz mono AAC audio. The illustrated interlude uses original motion graphics, the gallery’s ferry-cover.webp and a muted excerpt from text-video-with-sound.mp4. The closing animation features an original synthesized chime.",
+      "en": {
+        "captions_sha256": "1aac679e51496a395ca016d7839b90d1963237fb9fbc168a9084106e4856c7a3",
+        "navy": {
+          "asset": "creator/navy-en.mp4",
+          "duration_seconds": 68.0625,
+          "sha256": "aeee7f73f1c46c83e4b18c1e5d0cc350e4a2af0c826c788eb6deec63fd3d23aa",
+          "size_bytes": 16357301
+        }
+      },
+      "pl": {
+        "captions_sha256": "f67b33542a5cb9f94a2c01892af20c48d7e5cfa116294bb0d2e9b4a56d4a489b",
+        "navy": {
+          "asset": "creator/navy-pl.mp4",
+          "duration_seconds": 69.0,
+          "sha256": "3a543394bd49f48f693c4781d25d07054e8a355797e7ecd37d1110afdc4f4ce3",
+          "size_bytes": 16094002
+        }
+      }
+    }
+  },
+  "launch": {
+    "publication": "Owner approved the trailer, creator film and two silent camera demonstrations for website publication on 2026-12-15.",
+    "date": "2026-12-15",
+    "directory": "assets/launch/",
+    "trailer": "Original 25-second montage with English and Polish graphics. Uses the coastal image-to-video and text-to-video clips, Chat screenshot, creator's Studio film, Black Glass and Porch Light. Audio excerpt from Black Glass at 24–49 seconds. The trailer combines separate demonstrations.",
+    "voice": "Original local Studio export of a single Polish Chat request by the creator with his portrait and a voice sample. Four scenes, two waveform cutaways, 15 seconds, 1080 square, 30 fps. Hyperframes 0.9.26. The original prompt is shown in Polish. English captions translate the speech. Elapsed controller time about 28 minutes.",
+    "microphone": "Current half of the 12-second Video only renderer comparison, 512 square, 25 fps. Test audio drives the authorized portrait. Silent excerpt. No meeting footage.",
+    "listening": "Jacek Gralak’s AI avatar in a local test call. Silent 13.2-second recording of virtual camera output, taken in a second browser tab.",
+    "social": "Localized link previews rendered from the Localune wordmark, dawn landscape and Geist font. 1200 by 630 JPEG.",
+    "assets": {
+      "cover-en.webp": {
+        "size_bytes": 108276,
+        "sha256": "a8073be24a82cd13ea7f53edc636b34c3ce07b24fcf632a953f80b2e39829441"
+      },
+      "cover-pl.webp": {
+        "size_bytes": 109954,
+        "sha256": "1525c994e0b4cd7491a862f182e34b4149639fc46d74974b84d5c8be77414a31"
+      },
+      "listening.mp4": {
+        "size_bytes": 1886440,
+        "sha256": "6301c4b41b9c99887dc7b59790cb6e35044ca1f9d460609098705b9023929566"
+      },
+      "listening.webp": {
+        "size_bytes": 30250,
+        "sha256": "e189010ff5d53d72e5eae987d6a0546139b725d8d9a52f98c464729587cf5cd7"
+      },
+      "localune-en.mp4": {
+        "size_bytes": 4472155,
+        "sha256": "afc15267ee209f6ce485ce983346adcf693463a808391aeb6d63a638076fe6de"
+      },
+      "localune-pl.mp4": {
+        "size_bytes": 4501738,
+        "sha256": "4f26dbb759e99e9334ed05dffeb93dfaa756f2e1aa41e814ca883f7a39825e3e"
+      },
+      "microphone.mp4": {
+        "size_bytes": 2352955,
+        "sha256": "621865038ba4597229518de8ee6a375ebaa9639b90d58518c6288dd96781673f"
+      },
+      "microphone.webp": {
+        "size_bytes": 42102,
+        "sha256": "0eef36c152405c9b6c6c4fc46185e345bc95ae11555753ca6a96639b9fcf73d6"
+      },
+      "reel-en.vtt": {
+        "size_bytes": 245,
+        "sha256": "056e64125afb2487611ce23404c60726f9a4512b4abc5c2fff6db26b16718082"
+      },
+      "reel-pl.vtt": {
+        "size_bytes": 250,
+        "sha256": "4b1d626d5dc8fac8f50b58eca390f400071f7520da3027396c3cfd4545b4dac8"
+      },
+      "share-en.jpg": {
+        "size_bytes": 199995,
+        "sha256": "58c4df00a14bff31b3507a27be9428edc21f48aad2a829448dc5f1138cc7b3ed"
+      },
+      "share-pl.jpg": {
+        "size_bytes": 208332,
+        "sha256": "fddd2b3bdd363dc1fe1f91fbd8b21822096f5d402f9dd89fd2692885bbf3d7db"
+      },
+      "voice-en.vtt": {
+        "size_bytes": 248,
+        "sha256": "be6828e0d4242cb942fcf8ccbde655d79ff5ce6b68f9b5c822e7cbf8aee35e48"
+      },
+      "voice-pl.vtt": {
+        "size_bytes": 230,
+        "sha256": "b1f2b880f07e414965d6881415d69db33a189a1a3bba4757c3ff20d68c718b42"
+      },
+      "voice.mp4": {
+        "size_bytes": 10259262,
+        "sha256": "5a41c72a4fd90ffc78ec76245b7f0b7d4a11729a38000cc4c33956c76136da9b"
+      },
+      "voice.webp": {
+        "size_bytes": 60578,
+        "sha256": "dfacdb0b34d3a6481f898804d6a93f5d2126e69b05a43e4cd70bc1d73e1e17aa"
+      }
     }
   }
 }

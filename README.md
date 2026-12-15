@@ -1,27 +1,33 @@
 <div align="center">
 
-# ✳ AI Station
+# Localune
 
-### Your own AI. Made simple. No platform censorship.
+### All your local AI in one chat.
 
-Chat, images, video, voices, music and agents — on your own computer.
+Describe what you want. Localune chooses the models and runs them on your computer.
 
-**[Download 0.11.0](https://github.com/jahu/ai-station/releases/tag/v0.11.0)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.11.0.md)
+**[Download 0.12.0](https://github.com/jahu/ai-station/releases/tag/v0.12.0)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.12.0.md)
 
 Linux & Windows · Local inference · Cloud optional · [Free for noncommercial use](LICENSE)
 
-![AI Station: conversations, media creation and your Library](docs/media/station-tour.gif)
+![Localune Chat with shortcuts for podcast retelling, YouTube Shorts and voice cloning](website/assets/workspaces/chat.png)
 
 </div>
 
-AI Station brings local AI into one app. Ask a question, drop in an image, make a
-film or describe a recurring job. Start in the conversation; open a dedicated
-workspace when you want more control.
+Localune is the new name for AI Station. The repository, desktop packages and
+existing data directories keep their original names. The screenshots here show
+the Localune interface with a dedicated demo account.
+
+[Retell a podcast](docs/podcasts.md) in another language with a sample of your
+voice, or [turn a YouTube Short into an avatar video](docs/avatars.md). Open
+Chat with a local model and choose a starter. You can edit the prompt and
+attach your own material before sending. Use only material you have permission
+to reuse and label synthetic media when you share it.
 
 You don't need to assemble separate model servers and creative tools. Guided
 setup checks your hardware and helps you install compatible models. Your files,
 conversations and generated work stay on your machine. Local generation has no
-AI Station subscription or per-token fee.
+Localune subscription or per-token fee.
 
 This is an early release. **We need testers and honest feedback**, especially on
 installation and everyday use. [Tell us what worked, what broke or what was confusing.](https://github.com/jahu/ai-station/issues/new)
@@ -30,10 +36,10 @@ installation and everyday use. [Tell us what worked, what broke or what was conf
 
 | Your computer        | Official installer                                                                                                       |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.11.0/AI-Station-0.11.0-windows-x64-Setup.exe) |
-| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.11.0/AI-Station-0.11.0-linux-amd64.deb)            |
+| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.12.0/AI-Station-0.12.0-windows-x64-Setup.exe) |
+| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.12.0/AI-Station-0.12.0-linux-amd64.deb)            |
 
-1. Install and open AI Station.
+1. Install and open the desktop app. Older releases use the AI Station name.
 2. Create your account and follow guided setup. Review model sizes and licenses
    before downloading.
 3. Open the conversation and describe what you want to do.
@@ -51,31 +57,21 @@ on your hardware. [Full installation steps and requirements →](https://ai-stat
 Already using the desktop app? Open **Settings → Updates → Update and restart**.
 Version 0.4 and older need a one-time installation of the newer desktop client.
 
-## New in 0.11.0 · Avatar profiles and full-length podcasts
+## New in 0.12.0 · A photo, a voice and one message
 
-Attach a portrait and a voice sample in Chat, then paste a public video link
-into the same message. For example, try this with one of your own Shorts.
+[Watch the trailer](https://ai-station.dev/#sample-trailer) · [See the original Polish prompt and finished film](https://ai-station.dev/pl/#premiere) · [Release notes](docs/releases/0.12.0.md)
 
-> Take the first 30 seconds of this YouTube Short [link]. Have the person in
-> my photo explain the same idea in their own words, using my voice sample.
-> Keep the original language.
+Attach your portrait and a voice sample in Chat. Ask for a film in your own words.
 
-Chat transcribes the speech, rewrites it, checks the meaning and animates
-the portrait. The finished MP4 appears in the conversation and your Library.
-You can also ask for a different language or attach an MP4, MOV or WebM.
-For links, enable web access. If the platform requires sign-in, attach the file.
+> Start with my talking avatar. Show an animated waveform while I explain how sound
+> travels. Keep my voice going, then cut back to me.
 
-Use a local Chat model with Whisper, Fish S2 Pro and a ready avatar engine.
-Choose **Quality · Wan 20** for expressive motion or **Fast · Sonic 12** for
-quicker previews. Rendering can take hours. Check wording and pronunciation
-before sharing.
+Localune queues the steps, switches models and assembles the film in Studio. You can
+also [talk to a live avatar](docs/avatar-conversations.md), feed it your own notes
+or use a portrait as a virtual camera while you do the talking. The live features
+are experimental and require additional Linux GPU setup.
 
-For audio only, use **Add podcast** for an MP3 or MP4, or paste a public
-recording link with Web enabled. Select a separate voice sample and ask Chat
-to retell the complete episode in fresh words. The [podcast workflow](docs/podcasts.md)
-exports a single MP3 and accepts recordings up to four hours and 4 GiB.
-
-[Avatar setup and limits](docs/avatars.md#retell-a-short-video-in-chat) · [Release notes](docs/releases/0.11.0.md) · [Set up Hermes Agent](docs/managed-inference.md#hermes-agent)
+[Compare avatar profiles](docs/avatars.md#whole-recording-profiles) · [Retell a full podcast](docs/podcasts.md) · [Set up Hermes Agent](docs/managed-inference.md#hermes-agent)
 
 ## What can I do with it?
 
@@ -94,30 +90,51 @@ automatic learning is off until you enable it.
 | **Create agents**            | Describe a job and schedule. Review the proposed tools and permissions, then enable it. Agents can research, create media, analyze files and run scoped local code. |
 | **Keep and reuse your work** | Find results in your private Library, reuse them as inputs, download them, or delete them through Trash or permanent deletion.                                      |
 
-**Why AI Station?** The focus is making local AI usable as one product. Conversation,
+**Why Localune?** The focus is making local AI usable as one product. Conversation,
 creative tools, models and recurring jobs share the same workspace and history.
 You can inspect what ran, stop it and keep its results. Existing compatible local
 services can stay in place. [How it fits alongside other tools →](docs/alternatives.md)
 
 ### Your local AI capabilities, available to external agents
 
-The optional MCP server lets external assistants use your AI Station
+The optional MCP server lets external assistants use your Localune
 conversation, media tools and Library over one authenticated endpoint. Enable it
 under **Settings → Integrations → MCP Server** and issue a scoped credential.
-AI Station queues the work and keeps it visible in its normal history. The guide
+Localune queues the work and keeps it visible in its normal history. The guide
 includes Hermes Agent, Codex, Claude Code and generic client setup, with the
 current qualification status. [Connect an MCP client →](docs/mcp.md)
 
 Through **Managed inference**, OpenAI-compatible clients can use an installed
-model under a stable alias. AI Station loads it as needed and coordinates its
+model under a stable alias. Localune loads it as needed and coordinates its
 resources with image, audio and video work. Use the same station from a private
 Hermes Agent profile for both local inference and MCP tools.
 [Connect through the inference gateway →](docs/managed-inference.md)
 
+## Talk to an avatar
+
+Choose a portrait and a voice sample, give the avatar a personality and start
+a private voice conversation on a prepared Linux workstation. Open **Talk to
+an avatar** or use the link in Chat. Use localhost or the station’s private
+HTTPS address for microphone access. This experimental profile needs two GPUs
+and administrator-installed speech models.
+Choose a role, adjust answer length and add a local FAQ under **Knowledge base**.
+Web requests need a separate opt-in for meetings. [Configure roles and sources](docs/avatar-conversations.md#roles-sources-and-web-access).
+
+[Call setup, privacy and limitations →](docs/avatar-conversations.md)
+
+On Ubuntu, open **Talk to an avatar** on localhost as an administrator and
+choose [Start meeting](docs/avatar-conversations.md#meeting-devices-on-ubuntu).
+The Host Runner creates a camera with an optional AI label and separate audio paths for the
+duration of the call. You join the meeting yourself.
+
+To speak for yourself, choose [Video only](docs/avatar-conversations.md#video-only).
+A portrait follows your microphone without opening your webcam. Select
+**Localune Camera** in Teams or Zoom and keep your own microphone and speakers.
+
 ## Live: a different face, a different voice
 
 Choose a portrait and a short voice recording in **Live**, then start your browser
-camera and microphone. AI Station transforms the preview locally; it keeps the
+camera and microphone. Localune transforms the preview locally; it keeps the
 same references throughout the session and stops capture when you leave the page.
 Live camera frames and microphone samples are not recorded by default.
 
@@ -159,15 +176,15 @@ These examples were created in AI Station on an i7-6900K workstation with
 **Generate, then edit.** Qwen created the portrait; LUSTIFY changed the outfit.
 [Original prompt](website/assets/showcase/portrait-workspace.webp) · [Edit settings](website/assets/showcase/edit-workspace.webp)
 
-[![A locally generated coastal scene, animated with Wan and given its own soundscape](website/assets/showcase/coastal-original.webp)](https://ai-station.dev/#showcase)
+[![A locally generated coastal scene, animated with Wan and given its own soundscape](website/assets/showcase/coastal-original.webp)](https://ai-station.dev/examples/#film)
 
-| Try the examples                                          | What you'll see or hear                                                       |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| [Film with sound](https://ai-station.dev/#showcase)       | A generated photograph animated with Wan, with a local MMAudio soundscape.    |
-| [Text to video](https://ai-station.dev/#text-to-video)    | An eight-second coastal film with sound, made from a written description.     |
-| [Speaking avatar](https://ai-station.dev/#workflow-title) | A fictional studio presenter created and animated in one conversation.        |
-| [Music](https://ai-station.dev/#music-title)              | Two original 45-second tracks: a cinematic instrumental and English synthpop. |
-| [Agents](https://ai-station.dev/#agents-showcase)         | Agent ideas and a recorded market-research example with its report and chart. |
+| Try the examples                                                   | What you'll see or hear                                                       |
+|--------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| [Film with sound](https://ai-station.dev/examples/#film)           | A generated photograph animated with Wan, with a local MMAudio soundscape.    |
+| [Text to video](https://ai-station.dev/examples/#text-to-video)    | An eight-second coastal film with sound, made from a written description.     |
+| [Speaking avatar](https://ai-station.dev/examples/#workflow-title) | A fictional studio presenter created and animated in one conversation.        |
+| [Music](https://ai-station.dev/examples/#music-title)              | Two original 45-second tracks: a cinematic instrumental and English synthpop. |
+| [Agents](https://ai-station.dev/examples/#agents-showcase)         | Agent ideas and a recorded market-research example with its report and chart. |
 
 The website also has English speech samples and clearly labeled synthetic voice
 impressions. These are demonstrations, not endorsements or built-in celebrity
@@ -190,6 +207,30 @@ compatible NVIDIA GPUs; face/portrait and voice together need two cards. Camera
 and microphone use localhost or private HTTPS. No capture is saved by default.
 [Release notes and exact test coverage →](docs/releases/0.8.0.md)
 
+## Video Swap for recorded clips
+
+Open **Video Swap** or follow **Swap a recorded
+video** from Live. Prepare the Live face and voice runtime on Linux first.
+The offline renderer processes one frame at a time on one compatible NVIDIA
+GPU and reserves 12 GiB of host RAM. It needs no webcam or microphone.
+
+1. Upload an MP4, MOV or WebM, or choose one from your Library. Keep one
+   face clearly visible throughout. Use only material and identities you
+   have permission to use.
+2. Select a clear JPG or PNG portrait. The replacement covers the face.
+   Hair, clothes, body movement and surroundings come from the original clip.
+3. Optionally add a clean WAV, MP3 or FLAC voice sample. Use one speaker.
+   Conversion affects the whole soundtrack, including background sounds.
+   Without a sample, existing audio is re-encoded to AAC and silent clips stay silent.
+4. Choose **Render MP4**. You can leave the page, check progress or stop a
+   render. Preview the synthetic result and download it from the workspace
+   or Library. Disclose the edit when sharing.
+
+Limits include 96 MiB for a new video upload, 512 MiB for a Library video,
+20 MiB per reference, one video and at most one audio track, five minutes,
+18,000 frames at 1–60 fps, even dimensions up to 4K and 2 GiB per export.
+The job stops after an hour or if it cannot track exactly one face.
+
 ## Real hardware, real timings
 
 Recorded on the workstation above. Two 12 GB cards are separate devices;
@@ -207,9 +248,38 @@ These are recorded runs, not speed promises. Historical image timings exclude th
 new Edit inspection and review stages. Hardware, model, settings and job length
 change the result. [Full measurements and methodology →](docs/benchmarks.md)
 
+## Install a hardware preset
+
+On a Linux NVIDIA workstation, open **Models → Quick setup → Review hardware presets**
+as an administrator. Choose a detected profile, expand the components to review
+the licenses, accept the applicable terms and select **Install recommended set**.
+A single submission queues the compatible components. Each has a separate Run
+and stays in the queue when you close the browser. Check the last installation
+here or open individual Runs to inspect or cancel work.
+
+The recommended profile shows the capacity of each GPU and the system RAM.
+You can choose smaller sets. Supported cards start at 8 GiB VRAM, and RAM
+tiers range from 16 to 256 GiB. Examples include a single 12 GiB card, two
+12 GiB cards, a 16 + 12 GiB pair and four 24 GiB cards. The picker offers
+only combinations supported by the detected hardware.
+
+The language model estimate includes weights, context cache and GPU headroom.
+For example, 2 × 12 GiB with 32 GiB RAM can fit Qwen 27B Q4 across both GPUs.
+The same set includes a smaller language model for Talk. Run these separately.
+With mixed cards the equal layer split can be limited by the smaller card.
+A task requiring one 24 GiB GPU still needs that much on a single device.
+The preset controls which files to install. The loader checks placement and
+available resources again when you start a model.
+
+Available disk space, driver, runtime and
+model checks still apply. The plan lists exclusions and keeps configured memory
+services. [Live conversations](docs/avatar-conversations.md) require additional
+administrator-installed voice, transcription and rendering environments.
+Model installation leaves existing chats and avatar choices unchanged.
+
 ## Your models, your data
 
-AI Station adds no platform content filter. Compatible uncensored models can
+Localune adds no platform content filter. Compatible uncensored models can
 support adult/NSFW creation; each model still has its own capabilities, behavior
 and license.
 

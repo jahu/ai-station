@@ -238,3 +238,20 @@ def test_source_material_duplicate_is_canonical_but_unrelated_aliases_remain_inv
         outcome = validate_plan(raw, context).outcomes[0]
         assert outcome.source_inputs == []
         assert outcome.studio.source_material == "material:captured"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        dict(presenter_placement="cutaways"),
+        dict(presenter_quality="quality"),
+        dict(voice_language="pl"),
+        dict(voice_reference="input:audio:1", voice_language="shell"),
+        dict(presenter_reference="input:image:1", presenter_quality="arbitrary"),
+        dict(cutaways=["video-id"]),
+        dict(voice_sample={"relative_path": "artifacts/fake.wav"}),
+    ],
+)
+def test_film_options_cannot_grant_resource_or_execution_authority(extra):
+    with pytest.raises(ValidationError):
+        StudioCall(instruction="Explain refraction", **extra)

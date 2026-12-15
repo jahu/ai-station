@@ -80,6 +80,8 @@ def generate(*, source, work, models, portrait, audio, width, height, seed, prog
     sys.argv = [
         "wan-avatar",
         "--lowvram",
+        # Keep file-backed Q4 layers reclaimable inside the smaller host scope.
+        *(["--disable-pinned-memory"] if "wan_q4" in models else []),
         "--disable-dynamic-vram",
         "--cache-none",
         "--disable-all-custom-nodes",
@@ -130,9 +132,14 @@ def generate(*, source, work, models, portrait, audio, width, height, seed, prog
         del encoder
         clear()
         vae = comfy.sd.VAE(sd=load("wan_vae")[0], dtype=torch.float32)
-        state, metadata = load("wan_s2v")
-        model = comfy.sd.load_diffusion_model_state_dict(state, model_options={}, metadata=metadata)
-        del state
+        if "wan_q4" in models:
+            from ai_station_runner.wan_q4 import load_model
+
+            model = load_model(models["wan_q4"])
+        else:
+            state, metadata = load("wan_s2v")
+            model = comfy.sd.load_diffusion_model_state_dict(state, model_options={}, metadata=metadata)
+            del state
         if model is None:
             raise ValueError("Unsupported Wan S2V model")
         model = ModelSamplingSD3().patch(model, 8.0)[0]

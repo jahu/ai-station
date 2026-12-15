@@ -67,6 +67,20 @@ def _file(name, size, sha):
 WAN_REPOSITORY = "Comfy-Org/Wan-2.2"
 WAN_REVISION = "5df3a4a3ed0628002308022198249dbbbd045d09"
 
+Q4_REPOSITORY = "noxalis/Wan2.2-S2V-14B-GGUF"
+Q4_REVISION = "98afe3476b45a74fcba729fe6a726146409b09fb"
+Q4_FILENAME = "wan2.2-s2v-14b-q4_k.gguf"
+WAN_AUDIO = BundleFile(
+    filename="wav2vec2_large_english_fp16.safetensors",
+    file=FileSpec(
+        size_bytes=630997322,
+        sha256="f0017a43ea57ef6b3d4866be607844bbd8cada6d30966f7d70044ed0d63d3f9e",
+        urls=(
+            "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors",
+        ),
+    ),
+)
+
 BUNDLES = (
     Bundle(
         id="chatterbox-multilingual-v3-weights-v1",
@@ -107,16 +121,7 @@ BUNDLES = (
         repository=WAN_REPOSITORY,
         revision=WAN_REVISION,
         files=(
-            BundleFile(
-                filename="wav2vec2_large_english_fp16.safetensors",
-                file=FileSpec(
-                    size_bytes=630997322,
-                    sha256="f0017a43ea57ef6b3d4866be607844bbd8cada6d30966f7d70044ed0d63d3f9e",
-                    urls=(
-                        "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/audio_encoders/wav2vec2_large_english_fp16.safetensors",
-                    ),
-                ),
-            ),
+            WAN_AUDIO,
             BundleFile(
                 filename="wan2.2_s2v_14B_fp8_scaled.safetensors",
                 file=FileSpec(
@@ -125,6 +130,28 @@ BUNDLES = (
                     urls=(
                         "https://huggingface.co/Comfy-Org/Wan-2.2/resolve/5df3a4a3ed0628002308022198249dbbbd045d09/split_files/diffusion_models/wan2.2_s2v_14B_fp8_scaled.safetensors",
                     ),
+                ),
+            ),
+        ),
+    ),
+    Bundle(
+        id="wan22-s2v-q4-k-avatar-v1",
+        name="Wan 2.2 S2V · Q4_K avatar",
+        capability="avatar",
+        family="wan22",
+        license="Apache-2.0",
+        license_url="https://huggingface.co/Wan-AI/Wan2.2-S2V-14B/blob/main/LICENSE.txt",
+        source_url=f"https://huggingface.co/{Q4_REPOSITORY}/tree/{Q4_REVISION}",
+        repository=Q4_REPOSITORY,
+        revision=Q4_REVISION,
+        files=(
+            WAN_AUDIO,
+            BundleFile(
+                filename=Q4_FILENAME,
+                file=FileSpec(
+                    size_bytes=9412520288,
+                    sha256="d6ec9491e65286ec72c5cd820898c52f55ad82993feaa3f7760a5608f0de8c48",
+                    urls=(f"https://huggingface.co/{Q4_REPOSITORY}/resolve/{Q4_REVISION}/{Q4_FILENAME}",),
                 ),
             ),
         ),

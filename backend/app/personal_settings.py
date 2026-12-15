@@ -1,6 +1,7 @@
 """Known personal preferences, separated from machine configuration and secrets."""
 
 from copy import deepcopy
+from uuid import UUID
 
 from sqlalchemy import select
 
@@ -14,6 +15,20 @@ KEYS = {
     "memory_embedding_activity",
     "personal_memory",
 }
+
+
+AVATAR_PREFIX = "conversation.avatar."
+
+
+def allowed_key(key):
+    if key in KEYS:
+        return True
+    if isinstance(key, str) and key.startswith(AVATAR_PREFIX):
+        try:
+            return key == AVATAR_PREFIX + str(UUID(key[len(AVATAR_PREFIX) :]))
+        except ValueError:
+            pass
+    return False
 
 
 def preference_row(session, key: str, *, default: dict | None = None, lock: bool = False):

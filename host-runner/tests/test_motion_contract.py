@@ -229,3 +229,32 @@ def test_nested_video_owns_absolute_timing_without_a_timed_wrapper():
     assert parsed.images[0]["data-start"] == "2.0"
     assert parsed.images[0]["data-media-start"] == "1.0"
     assert 'visibility:"hidden"},2.0' in body
+
+
+@pytest.mark.parametrize("kind", ["layers", "branch", "conversation", "waveform", "processor", "orbit"])
+def test_cutaway_graphics_are_seekable_escaped_and_keep_avatar_audio_muted(kind):
+    first, last = uuid4(), uuid4()
+    intro = dict(layout="full_bleed", media=first, duration_frames=45)
+    middle = dict(
+        illustration=kind,
+        layout="steps",
+        title="</script><script>bad()</script>",
+        points=["<b>Choice</b>", "Wind & sun"],
+        duration_frames=90,
+    )
+    value = composition(cutaways=True, scenes=[intro, middle, {**intro, "media": last}])
+    sources = {str(first): "assets/media-0.mp4", str(last): "assets/media-1.mp4"}
+    html, stats = document(value, sources, audio=True)
+    assert stats["frames"] == 180 and document(value, sources, audio=True)[0] == html
+    assert "<script>bad()" not in html and "&lt;b&gt;Choice" in html
+    assert f"motif-{kind}" in html and "#scene-1 .beat" in html and "repeat:-1" not in html
+    parser = Document()
+    parser.feed(html)
+    videos = [attrs for tag, attrs in parser.tags if tag == "video"]
+    assert [v["data-start"] for v in videos] == ["0.0", "4.5"]
+    assert all(v["data-volume"] == "0" and "muted" in v for v in videos)
+    assert sum(tag == "audio" for tag, _ in parser.tags) == 1
+    with pytest.raises(ValidationError):
+        composition(scenes=[{**middle, "illustration": "<script>"}])
+    with pytest.raises(ValidationError):
+        composition(cutaways=True, scenes=[intro, middle])

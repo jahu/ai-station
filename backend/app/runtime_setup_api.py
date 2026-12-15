@@ -229,26 +229,21 @@ def attempt(session, task, saved, previous=None):
     task.metadata_json = {**task.metadata_json, "runtime_preparation": {**saved, "run_id": run.id}}
 
 
-@router.post("", status_code=202)
-def prepare(body: Prepare, session: DB):
-    administrator(session)
-    if body.profile == SVI_PROFILE and not body.workload_accepted:
-        raise HTTPException(422, "Review and accept the recurrent model CPU-offload and memory workload")
+def enqueue(body, session, observed, *, base=None):
     if not body.license_accepted:
-        raise HTTPException(422, "Review the runtime and bundled component licenses before preparing")
-    existing = session.get(Task, str(body.client_request_id))
-    if existing is not None:
-        saved = existing.metadata_json.get("runtime_preparation") or {}
-        if (
-            existing.intent != INTENT
-            or saved.get("manifest_sha256") != body.manifest_sha256
-            or saved.get("recipe", {}).get("profile") != body.profile
-        ):
-            raise HTTPException(409, "This submission ID belongs to a different request")
-        return view(session, existing)
-    observed = report(body.profile)
+        raise HTTPException(422, "Review the license before downloading")
+    if body.profile == SVI_PROFILE and not body.workload_accepted:
+        raise HTTPException(422, "Review the required CPU offload")
     recipe = observed.get("recipe") or {}
-    if not observed.get("installation_available"):
+    pending_base = (
+        body.profile == PORTRAIT_PROFILE
+        and observed.get("eligible_after_base") is True
+        and observed.get("base_runtime_available") is False
+        and base is not None
+        and base.parameters["profile"] == LIVE_PROFILE
+        and base.parameters["manifest_sha256"] == recipe.get("base_manifest_sha256")
+    )
+    if not observed.get("installation_available") and not pending_base:
         raise HTTPException(
             409, observed.get("installation_notice") or "Runtime preparation is not available"
         )
@@ -271,21 +266,43 @@ def prepare(body: Prepare, session: DB):
         intent=INTENT,
         metadata_json={},
     )
+    session.add(task)
+    session.flush()
+    attempt(
+        session,
+        task,
+        {
+            "recipe": recipe,
+            "manifest_sha256": body.manifest_sha256,
+            "license_accepted": True,
+            **({"workload_accepted": True} if body.profile == SVI_PROFILE else {}),
+            "attempt": 1,
+            "receipts": {},
+        },
+    )
+    return task
+
+
+@router.post("", status_code=202)
+def prepare(body: Prepare, session: DB):
+    administrator(session)
+    if body.profile == SVI_PROFILE and not body.workload_accepted:
+        raise HTTPException(422, "Review and accept the recurrent model CPU-offload and memory workload")
+    if not body.license_accepted:
+        raise HTTPException(422, "Review the runtime and bundled component licenses before preparing")
+    existing = session.get(Task, str(body.client_request_id))
+    if existing is not None:
+        saved = existing.metadata_json.get("runtime_preparation") or {}
+        if (
+            existing.intent != INTENT
+            or saved.get("manifest_sha256") != body.manifest_sha256
+            or saved.get("recipe", {}).get("profile") != body.profile
+        ):
+            raise HTTPException(409, "This submission ID belongs to a different request")
+        return view(session, existing)
+    observed = report(body.profile)
     try:
-        session.add(task)
-        session.flush()
-        attempt(
-            session,
-            task,
-            {
-                "recipe": recipe,
-                "manifest_sha256": body.manifest_sha256,
-                "license_accepted": True,
-                **({"workload_accepted": True} if body.profile == SVI_PROFILE else {}),
-                "attempt": 1,
-                "receipts": {},
-            },
-        )
+        task = enqueue(body, session, observed)
         session.commit()
     except IntegrityError as exc:
         session.rollback()

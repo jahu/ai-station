@@ -457,7 +457,7 @@ export default function HermesSetup({
                   setTestResult(null);
                 }}
               />
-              Connect the AI Station MCP Server using a separate token
+              Connect the Localune MCP Server using a separate token
             </label>
             {main.profile.max_output_tokens < 1024 && (
               <p className="inference-warning" role="status">
@@ -479,8 +479,8 @@ export default function HermesSetup({
                   {mcpSettings.isPending
                     ? "Checking the MCP server…"
                     : mcpSettings.data?.can_set_enabled
-                      ? "Enable the MCP server to include AI Station tools in this profile."
-                      : "The MCP server must be enabled to include AI Station tools in this profile."}
+                      ? "Enable the MCP server to include Localune tools in this profile."
+                      : "The MCP server must be enabled to include Localune tools in this profile."}
                 </p>
                 {mcpSettings.data?.can_set_enabled && (
                   <Button
@@ -537,7 +537,7 @@ export default function HermesSetup({
                   </div>
                 )}
                 <small>
-                  This separate token gives Hermes local AI Station tools
+                  This separate token gives Hermes access to Localune tools
                   through the selected chat endpoint.
                 </small>
               </>
@@ -572,9 +572,9 @@ export default function HermesSetup({
                   </li>
                 </ol>
                 <p>
-                  Use a token that includes every selected alias. AI Station
-                  keeps inference local. Hermes's other tools and services have
-                  their own network access.
+                  Use a token that includes every selected alias. Localune keeps
+                  inference local. Hermes's other tools and services have their
+                  own network access.
                 </p>
                 <details className="inference-advanced">
                   <summary>Preview config.yaml</summary>

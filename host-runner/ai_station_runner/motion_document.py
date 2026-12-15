@@ -7,6 +7,7 @@ not provided by a model. Executable animation code and CSS are fixed here.
 import html
 import json
 
+from ai_station_runner import motion_illustrations
 from ai_station_runner.motion_contract import MAX_PRESENTER_CLIPS, Composition
 
 
@@ -106,8 +107,11 @@ def document(composition: Composition, assets=None, *, audio=False):
     start = 0
     for index, scene in enumerate(composition.scenes):
         sid = f"scene-{index}"
+        insert = bool(scene.illustration or (composition.cutaways and not scene.media))
+        classes = (" insert" if insert else "") + (" with-motif" if scene.illustration else "")
+        progress = '<span class="progress"></span>' if insert and scene.layout == "steps" else ""
         points = "".join(
-            f'<li class="reveal"><span class="point-number">{n + 1:02}</span><span>{text(point)}</span></li>'
+            f'<li class="{"step" if insert else "reveal"}"><span class="point-number">{n + 1:02}</span><span>{text(point)}</span>{progress}</li>'
             for n, point in enumerate(scene.points)
         )
         metrics = "".join(
@@ -115,13 +119,17 @@ def document(composition: Composition, assets=None, *, audio=False):
             for metric in scene.metrics
         )
         media = ""
+        reveal = not (
+            composition.cutaways and scene.media and not (scene.title or scene.body or scene.points)
+        )
         if scene.media:
             path = owned_asset(assets, scene.media)
             if path.endswith(".mp4"):
-                media = f'<video id="media-{index}" class="clip scene-media" src="{path}" data-start="{start / 30}" data-duration="{scene.duration_frames / 30}" data-media-start="{scene.media_start_seconds}" muted playsinline style="object-fit:{scene.media_fit}"></video>'
+                volume = ' data-volume="0"' if composition.cutaways else ""
+                media = f'<video id="media-{index}" class="clip scene-media" src="{path}" data-start="{start / 30}" data-duration="{scene.duration_frames / 30}" data-media-start="{scene.media_start_seconds}"{volume} muted playsinline style="object-fit:{scene.media_fit}"></video>'
             else:
                 media = f'<img class="scene-media" src="{path}" alt="" style="object-fit:{scene.media_fit}">'
-            media = f'<div class="media-frame reveal">{media}</div>'
+            media = f'<div class="media-frame{" reveal" if reveal else ""}">{media}</div>'
         content = (
             element("div", scene.eyebrow, "eyebrow reveal")
             + element("h1", scene.title, "title reveal")
@@ -130,8 +138,11 @@ def document(composition: Composition, assets=None, *, audio=False):
             + (f'<div class="metrics">{metrics}</div>' if metrics else "")
         )
         scenes.append(
-            f'<section id="{sid}" class="scene layout-{scene.layout}{" has-media" if media else ""}{" has-copy" if content else ""}" data-scene-start="{start / 30}" data-scene-duration="{scene.duration_frames / 30}" style="z-index:{index}">'
-            + '<div class="scene-inner"><span class="accent-rule"></span><div class="scene-copy">'
+            f'<section id="{sid}" class="scene layout-{scene.layout}{classes}{" has-media" if media else ""}{" has-copy" if content else ""}" data-scene-start="{start / 30}" data-scene-duration="{scene.duration_frames / 30}" style="z-index:{index}">'
+            + (motion_illustrations.backdrop() if insert else "")
+            + '<div class="scene-inner"><span class="accent-rule"></span>'
+            + motion_illustrations.illustration(scene.illustration)
+            + '<div class="scene-copy">'
             + content
             + "</div>"
             + media
@@ -148,11 +159,22 @@ def document(composition: Composition, assets=None, *, audio=False):
         animation.append(f'tl.set("#{sid}",{{visibility:"visible"}},{time});')
         if index < len(composition.scenes) - 1:
             animation.append(f'tl.set("#{sid}",{{visibility:"hidden"}},{end});')
+        if insert:
+            animation.append(motion_illustrations.animate(sid, scene, time))
         strength = {"gentle": 32, "dynamic": 72, "minimal": 0}[composition.style.motion]
         stagger = min(0.065, scene.duration_frames / 30 / 40)
-        animation.append(
-            f'tl.fromTo("#{sid} .reveal",{{opacity:0,y:{strength}}},{{opacity:1,y:0,duration:0.38,stagger:{stagger},ease:"power3.out",immediateRender:false}},{time});'
-        )
+        if reveal and (
+            scene.title
+            or scene.eyebrow
+            or scene.body
+            or scene.metrics
+            or scene.illustration
+            or scene.media
+            or not insert
+        ):
+            animation.append(
+                f'tl.fromTo("#{sid} .reveal",{{opacity:0,y:{strength}}},{{opacity:1,y:0,duration:0.38,stagger:{stagger},ease:"power3.out",immediateRender:false}},{time});'
+            )
         if scene.media:
             kind = scene.media_motion
             if kind == "auto":
@@ -175,7 +197,7 @@ def document(composition: Composition, assets=None, *, audio=False):
                 animation.append(
                     f'tl.fromTo("#{sid} .scene-media",{json.dumps(first)},{json.dumps(last)},{time});'
                 )
-        if index < len(composition.scenes) - 1:
+        if index < len(composition.scenes) - 1 and not composition.cutaways:
             animation.append(
                 f'tl.to("#{sid} .scene-inner",{{opacity:0,y:-8,duration:0.18,ease:"power2.in"}},{max(time + 0.6, end - 0.18)});'
             )
@@ -247,6 +269,10 @@ for (const node of document.querySelectorAll('.scene')) {
     )
     presenter_css, stage_start, stage_end = presenter_layer(composition, assets)
     css += presenter_css
+    shape = "tall" if portrait else "wide" if composition.width > composition.height else "square"
+    classes = ("film " if composition.cutaways else "") + shape
+    if composition.cutaways or any(s.illustration for s in composition.scenes):
+        css += motion_illustrations.CSS
     js = (
         "const tl=gsap.timeline({paused:true});"
         + "".join(animation)
@@ -262,7 +288,7 @@ for (const node of document.querySelectorAll('.scene')) {
             for name in ("inter", "manrope", "eb-garamond", "jetbrains-mono")
         )
         + f'<style>{css}</style><script src="assets/gsap.min.js"></script></head><body>'
-        f'<div id="main" data-composition-id="main" data-start="0" data-duration="{composition.frames / 30}" data-width="{composition.width}" data-height="{composition.height}">'
+        f'<div id="main" class="{classes}" data-composition-id="main" data-start="0" data-duration="{composition.frames / 30}" data-width="{composition.width}" data-height="{composition.height}">'
         + stage_start
         + "".join(scenes)
         + stage_end

@@ -163,7 +163,7 @@ it.each([true, false])(
         </StrictMode>,
       );
       await screen.findByRole("heading", {
-        name: setup ? "Make this station yours." : "Welcome back.",
+        name: setup ? "Create your Localune account." : "Welcome back.",
       });
       expect(window.location.hash).not.toContain(proof);
       expect(window.location.hash).toContain("keep=present");
@@ -244,7 +244,7 @@ it("first setup requires matching passwords and creates an administrator through
       : response({ ...signedOut, setup_required: true }),
   );
   mount(fetch);
-  await screen.findByRole("heading", { name: "Make this station yours." });
+  await screen.findByRole("heading", { name: "Create your Localune account." });
   fireEvent.change(screen.getByLabelText("Password"), {
     target: { value: "synthetic password" },
   });

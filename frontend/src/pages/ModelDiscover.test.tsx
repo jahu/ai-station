@@ -1,3 +1,4 @@
+import { displayedNumber } from "./test-number";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -328,7 +329,11 @@ it("starts with a fitting variant and lets the user inspect a smaller unsupporte
   );
   mount("/models/discover?run=saved");
   await screen.findByRole("heading", { name: "reviewed-Q4.gguf" });
-  expect(screen.getByText(/32,768 context/)).toBeTruthy();
+  expect(
+    screen.getByText((text) =>
+      text.includes(`${displayedNumber(32768)} context`),
+    ),
+  ).toBeTruthy();
   expect(screen.getByText(/GPU memory is currently in use/)).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Choose a variant"), {
     target: { value: "image.gguf" },
@@ -460,7 +465,11 @@ it("explains short context and low precision instead of presenting them as a rec
   );
   mount("/models/discover?run=saved");
   await screen.findByRole("heading", { name: "image.gguf" });
-  expect(screen.getByText(/does not meet the 32,768-token/)).toBeTruthy();
+  expect(
+    screen.getByText((text) =>
+      text.includes(`does not meet the ${displayedNumber(32768)}-token`),
+    ),
+  ).toBeTruthy();
   expect(screen.getByText(/larger precision tradeoff/)).toBeTruthy();
 });
 

@@ -107,9 +107,9 @@ export default function PersonalMemory({
   const content = (
     <div className="personal-memory-body">
       <p className="muted">
-        Let AI Station remember useful details between conversations — your
-        name, preferences and lasting decisions. Personal memories stay private
-        to your account.
+        Let Localune remember useful details between conversations — your name,
+        preferences and lasting decisions. Personal memories stay private to
+        your account.
       </p>
       <ErrorNotice
         error={
@@ -307,11 +307,11 @@ export default function PersonalMemory({
           variant="ghost"
           className="personal-memory-trigger"
           data-memory-state={!data ? "loading" : state}
-          aria-label={`Personal memory: ${state}`}
+          aria-label={`Personal memory ${state}`}
           title={`Personal memory: ${state} · Open settings`}
         >
           <Brain size={16} aria-hidden="true" />
-          <span className="personal-memory-label">Memory</span>
+          <span className="personal-memory-label">Memory</span>{" "}
           <span className="chip">
             {state === "saved only" ? "saved" : state}
           </span>
@@ -333,7 +333,7 @@ export default function PersonalMemory({
             </Dialog.Close>
           </div>
           <Dialog.Description className="muted">
-            Your context, across conversations. You choose what AI Station
+            Your context, across conversations. You choose what Localune
             remembers.
           </Dialog.Description>
           {content}

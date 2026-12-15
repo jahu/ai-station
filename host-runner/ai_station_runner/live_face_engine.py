@@ -124,17 +124,20 @@ class FaceEngine:
             raise ValueError("The reference identity projection is invalid")
         self.identity = (identity / norm).astype(self.np.float32)
 
+    def swap_crop(self, crop):
+        tensor = self.cv.dnn.blobFromImage(crop, 1 / 255, (128, 128), (0, 0, 0), swapRB=True)
+        output = self.swapper.run(None, {"target": tensor, "source": self.identity})[0]
+        if output.shape != (1, 3, 128, 128) or not self.np.isfinite(output).all():
+            raise RuntimeError("The live face model returned invalid pixels")
+        return self.np.clip(output[0].transpose(1, 2, 0)[:, :, ::-1] * 255, 0, 255)
+
     def transform(self, frame):
         if self.identity is None:
             raise ValueError("Choose a valid face reference first")
         landmarks = self._landmarks(frame)
         matrix = self._align(landmarks, 128)
         crop = self.cv.warpAffine(frame, matrix, (128, 128))
-        tensor = self.cv.dnn.blobFromImage(crop, 1 / 255, (128, 128), (0, 0, 0), swapRB=True)
-        output = self.swapper.run(None, {"target": tensor, "source": self.identity})[0]
-        if output.shape != (1, 3, 128, 128) or not self.np.isfinite(output).all():
-            raise RuntimeError("The live face model returned invalid pixels")
-        pixels = self.np.clip(output[0].transpose(1, 2, 0)[:, :, ::-1] * 255, 0, 255)
+        pixels = self.swap_crop(crop)
         inverse = self.cv.invertAffineTransform(matrix)
         size = (frame.shape[1], frame.shape[0])
         converted = self.cv.warpAffine(pixels, inverse, size)

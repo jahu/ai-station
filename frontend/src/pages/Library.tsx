@@ -69,7 +69,7 @@ export function ArtifactCards({
       <h2 id={headingId} className="sr-only">
         {heading}
       </h2>
-      <p id={labelId} className="dashboard-note">
+      <p id={labelId} className="sr-only">
         Arrow keys choose an artifact while the grid is focused. Enter inspects
         it. Edit details, Trash and Restore stay on the selected artifact.
       </p>

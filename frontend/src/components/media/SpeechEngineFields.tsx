@@ -115,7 +115,7 @@ export default function SpeechEngineFields({
           {voiceSource === "model" &&
             !fish?.voice_sources?.includes("model") && (
               <p className="notice" role="status">
-                Update AI Station to generate voices without a recording, or
+                Update Localune to generate voices without a recording, or
                 choose Use a recording.
               </p>
             )}

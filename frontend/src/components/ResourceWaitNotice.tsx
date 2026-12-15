@@ -30,7 +30,7 @@ export default function ResourceWaitNotice({
         </p>
       )}
       <p className="muted">
-        AI Station will retry automatically. You can leave this page or stop the
+        Localune will retry automatically. You can leave this page or stop the
         task.
       </p>
       <small className="muted">

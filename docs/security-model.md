@@ -535,12 +535,26 @@ The local writer treats source speech as untrusted text and receives no
 tools. An interrupted download or native call cannot be replayed as a local
 planning retry. The podcast tool is unavailable to MCP callers.
 
-The Wan 20 profile requires the exact managed video environment, one eligible
+The Wan 20 Quality profile requires the exact managed video environment, one eligible
 GPU and two additional digest-pinned SafeTensors objects. It uses the same
 18 GiB zero-swap scope as Sonic with an eight-hour maximum. The fixed entry
 checks model hashes before inference and publication. The frame count follows
 the original PCM sample clock at 16 fps. No user-supplied graph, Python
 entry point or filesystem path enters the request.
+
+The Q4_K variant uses the same fixed input contract with an 11 GiB zero-swap
+scope and separate recipe identity. Only the pinned S2V GGUF and shared
+SafeTensors audio encoder are eligible. The Runner verifies both content
+digests and the exact binary tensor directory before interpreting offsets.
+The unpacking kernel belongs to the Runner. No custom nodes or executable
+model metadata are loaded. Each Run uses its own private cache.
+
+The FlashHead Lite movie profile binds the configured Talk installation,
+Live detector and adapter identity to the frozen request. Its offline process
+uses one compatible GPU and a private 11 GiB zero-swap scope with a one-hour
+limit. It takes one portrait and one bounded WAV, without opening a conversation
+channel. The Runner verifies the installation before rendering and again before
+publication, then checks the MP4 against the original sample timeline.
 
 The [whole-recording Sonic adapter](plans/whole-recording-avatars.md) accepts only
 frozen source hashes, a configured recipe, allocated GPUs and an absolute
@@ -719,6 +733,18 @@ linked, writable or injected SDK files and use weights-only state loading. The
 camera contributes motion; all displayed pixels come from the reference-conditioned
 renderer. Tracking failure retains the existing pause/Stop policy. Preparation,
 account revocation and recovery use the existing owned lifecycle.
+
+Video Swap operates on persisted Library artifacts. It grants no browser
+capture access. The API accepts owned artifact IDs and a retry ID. The worker
+and Host Runner verify the frozen descriptors. Input snapshots reject linked,
+changed or unexpected files. The native route accepts a fixed runtime identity,
+device reservation, seed and media descriptors. It provides no shell, arbitrary
+model selection, host output path or network media source. Decoding uses a
+bounded local snapshot with explicit container formats and external data
+references disabled. Failed face tracking aborts the export. An owned process
+Stop fences a late start. Only a complete render can be registered in the
+owner's Library. The MP4 comment indicates synthetic content, but users can
+remove metadata when re-encoding.
 
 The fixed Linux SVI native operations passed their qualification gate. Their
 closed request still accepts only an opaque owned engine and bounded
@@ -2180,6 +2206,16 @@ and the exact adopted artifact in saved production state. A role tag alone,
 partial output, foreign artifact or another unfinished Run grants no access.
 Ordinary Library/story-media completeness checks remain unchanged.
 
+Illustrated presenter films accept the sample voice only from a named
+audio input of this Studio outcome. The assistant checks the owner-scoped
+catalog, WAV observations and frozen bytes before production. An inherited
+sample is restricted to the same user's browser conversation. The public
+render request cannot submit an internal cutaway registry. Cutaway clips
+pass the same complete-part checks as continuous presenters. The compiler
+maps an optional closed illustration enum to packaged SVG and GSAP code.
+It escapes editorial text and takes no markup, file paths or URLs from the
+director. The illustration module participates in the renderer recipe hash.
+
 The Studio CPU soundtrack assembler accepts only private live WAV Artifact IDs,
 finite mix levels and exact saved revision coordinates. Canonical regular files
 have bounded headers, durations and bytes; hashes are rechecked before/after
@@ -2280,3 +2316,49 @@ model processes user text from an external Chat. Explicitly selected external
 Chat models receive enabled recalled context as part of the ordinary request.
 Consent is rechecked before publication, semantic work uses owned bounded CPU
 processes, and a failed optional memory Run cannot invalidate a completed reply.
+
+## Meeting devices in the Host Runner
+
+Meeting mode requires explicit opt-in by an administrator on the localhost
+origin with a private avatar profile. The worker rechecks the owner and
+the browser stream rechecks access throughout the call. Meeting runs reject image tasks. Web access requires both the profile web
+grant and a separate meeting grant, defaulting to off for existing profiles.
+A participant can trigger an outbound search when allowed. A spoken search needs a recognized opening command and the local model’s decision to search. Ordinary questions get no network grant. The model prepares public keywords from the current question. Classification
+can make mistakes. Direct typed search uses the supplied query. Live search
+cannot request page reading or browser execution. The worker checks session
+ownership, profile revision and permissions before retrieval. Selected local
+text is untrusted reference material added after query planning. Anyone who
+can ask the avatar questions may learn data from its profile and documents. Ordinary calls cannot enable meeting output mid-call.
+
+The supervised output worker takes a fixed camera type, parent PID and
+bounded renderer JPEGs over stdin. It opens no listener. The browser can
+acknowledge recent frame numbers and toggle a fixed AI label via the
+authenticated live stream. The camera accepts no user-supplied pixels or text.
+The supervisor owns the device process and both audio routes share its
+lifetime. No device, command, port or path is accepted from a browser.
+
+The peripheral selects a writable virtual V4L2 node by a fixed label under
+sysfs or creates a PipeWire video source. It never loads a kernel module.
+The camera blanks when frames stop arriving. Disconnect, audio helper failure,
+timeout and process termination release the temporary routes. The
+browser fails closed on a missing or ambiguous audio route. The meeting
+service and other permitted device readers can receive the output with or without the optional label.
+Normal Talk transcripts remain in the signed-in user's history. Callers must
+disclose the avatar, agree on transcription and avoid confidential profiles.
+
+
+Speaker diagnostics are limited to the meeting worker. The worker inspects
+PipeWire links locally and sends only connected, disconnected or unknown.
+Host graph data and other applications’ identities stay on the desktop.
+Diagnostics cannot select a device, reroute other applications, start
+listening or enable a fallback to the physical microphone.
+
+Video only uses the same localhost administrator checks, Run authorization,
+single-use stream and camera watchdog. A saved avatar must still be authorized
+at its frozen revision. A separate owned photo requires explicit portrait
+consent. Only its image is bound. The video-only protocol accepts one fixed
+PCM block with a label flag, rate and sequence checks. It returns only rendered
+preview frames. No webcam, uploaded video frames, speech synthesis, meeting
+return audio, transcription, chat history or tools participate. Raw microphone
+samples remain in ephemeral buffers. Pausing lip sync disables the browser
+track and sends silence. It cannot change the meeting application's mute state.

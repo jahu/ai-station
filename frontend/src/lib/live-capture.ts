@@ -61,7 +61,7 @@ export class LiveCapture {
   }) {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
       throw new Error(
-        "Open AI Station over HTTPS or localhost to use camera and microphone.",
+        "Open Localune over HTTPS or localhost to use camera and microphone.",
       );
     // Create/resume synchronously in the Start gesture, before waiting on a Run.
     if (voice) {

@@ -11,13 +11,14 @@ from sqlalchemy import select
 
 from app.avatar_models import profile_for_request
 from app.media_jobs import FullAvatarRequest, publish_avatar
-from app.models import Artifact, Run
+from app.models import Artifact, Run, StudioRevision
 from app.studio_materials import source_snapshot
 from app.studio_narration import NarrationRequest, create_narration
+from app.studio_narration_pcm import MIN_SAMPLES, SAMPLES_PER_FRAME, intervals, presenter_intervals
 from app.studio_presenter_sources import portrait_snapshot
-from app.studio_schema import Fields
+from app.studio_schema import Fields, Storyboard
 from app.studio_soundtrack import audio_source
-from app.whole_avatars import PROFILE, verify_recipe
+from app.whole_avatars import PROFILE, requested_recipe, verify_recipe
 
 
 class GeneratePresenter(Fields):
@@ -25,7 +26,10 @@ class GeneratePresenter(Fields):
     model_id: UUID | None = None
     seed: StrictInt = Field(default=43, ge=0, le=2147483647)
     gpu: str = Field(default="auto", pattern=r"^(auto|[0-9]{1,12})$")
-    placement: Literal["auto", "right", "bottom"] = "auto"
+    placement: Literal["auto", "right", "bottom", "cutaways"] = "auto"
+    generation_profile: Literal[
+        "sonic_whole_768_v1", "sonic_fast_768_v1", "wan_s2v_quality_v1", "wan_s2v_q4_k_v1"
+    ] = Field(default=PROFILE, exclude_if=lambda value: value == PROFILE)
 
 
 def capture(session, settings, plan, ready, previous=None):
@@ -33,6 +37,10 @@ def capture(session, settings, plan, ready, previous=None):
         raise HTTPException(422, "Choose narration or narration with music to generate a speaking presenter")
     if ready.get("max_presenter_clips", 0) < 32:
         raise HTTPException(409, "Prepare the current Studio renderer before generating a presenter")
+    if settings.placement == "cutaways":
+        presenter_intervals(plan)
+    if settings.model_id and settings.generation_profile != PROFILE:
+        raise ValueError("Custom Sonic models require the original 25-step profile")
     portrait = portrait_snapshot(session, settings.image_artifact_id)
     prior = previous.parameters.get("presenter_binding") if previous else None
     if prior:
@@ -40,7 +48,7 @@ def capture(session, settings, plan, ready, previous=None):
             raise ValueError("The original presenter portrait changed; start a new production")
         return prior
     profile = profile_for_request(session, settings)
-    verify_recipe(profile, profile.get("recipe"))
+    verify_recipe(profile, requested_recipe(profile, settings.generation_profile))
     return {"portrait": portrait, "profile": profile}
 
 
@@ -106,17 +114,26 @@ def observe(session, root, state, child, pending):
             raise ValueError("Presenter narration changed its approved portrait")
         portrait_id = child.metadata_json.get("portrait_artifact_id")
         state["presenter_portrait"] = source_snapshot(session, portrait_id, verify=True)
-        result, end = [], 0
-        for part in child.metadata_json["parts"]:
-            if part["start_frame"] != end or not 1 <= part["duration_frames"] <= 1800:
+        revision = session.get(StudioRevision, state["revision_id"])
+        plan = Storyboard.model_validate(revision.storyboard)
+        cutaways = root.parameters["request"]["presenter"]["placement"] == "cutaways"
+        expected = intervals(plan, cutaways=cutaways)
+        parts = child.metadata_json["parts"]
+        if (
+            child.parameters.get("cutaways", False) != cutaways
+            or len(parts) != len(expected)
+            or child.metadata_json["samples"] != plan.frames * SAMPLES_PER_FRAME
+        ):
+            raise ValueError("Presenter speech does not match the saved edit")
+        result = []
+        for part, interval in zip(parts, expected, strict=True):
+            if any(part[key] != value for key, value in interval.items()):
                 raise ValueError("Presenter narration intervals changed")
             source = audio_source(session, part["artifact_id"], verify=True)
-            if source["samples"] != part["samples"] or source["sample_rate"] != 48000:
+            samples = max(MIN_SAMPLES, interval["duration_frames"] * SAMPLES_PER_FRAME)
+            if source["samples"] != samples or part["samples"] != samples or source["sample_rate"] != 48000:
                 raise ValueError("Presenter speech sample coverage changed")
-            result.append({"start_frame": end, "duration_frames": part["duration_frames"], "audio": source})
-            end += part["duration_frames"]
-        if end * 1600 != child.metadata_json["samples"] or not 1 <= len(result) <= 32:
-            raise ValueError("Presenter speech does not cover the complete edit")
+            result.append({**interval, "audio": source})
         state["presenter_parts"] = result
     else:
         index = pending["part"]
@@ -172,6 +189,7 @@ def advance(session, stage, root, state, body, revision):
                 revision_id=revision.id,
                 portrait_artifact_id=body.presenter.image_artifact_id,
             ),
+            cutaways=body.presenter.placement == "cutaways",
         )
         attach(session, stage, root, child)
         follow(session, stage, root, {"kind": "presenter_narration", "run_id": child.id})
@@ -194,7 +212,7 @@ def advance(session, stage, root, state, body, revision):
                 client_request_id=uuid5(UUID(root.id), "presenter:" + str(index)),
                 image_artifact_id=state["presenter_portrait"]["artifact_id"],
                 audio_artifact_id=part["audio"]["artifact_id"],
-                generation_profile=PROFILE,
+                generation_profile=body.presenter.generation_profile,
                 model_id=body.presenter.model_id,
                 level_volume=False,
                 seed=body.presenter.seed,
@@ -218,7 +236,7 @@ def advance(session, stage, root, state, body, revision):
 def render_layer(body, state):
     if state.get("reused_presenter"):
         return Presenter.model_validate(state["reused_presenter"])
-    if body.presenter is None:
+    if body.presenter is None or body.presenter.placement == "cutaways":
         return None
     return Presenter(
         placement=body.presenter.placement,
@@ -227,3 +245,9 @@ def render_layer(body, state):
             for p in state["presenter_parts"]
         ],
     )
+
+
+def cutaway_clips(body, state):
+    if body.presenter and body.presenter.placement == "cutaways":
+        return [part["video"]["artifact_id"] for part in state["presenter_parts"]]
+    return state.get("reused_cutaways")

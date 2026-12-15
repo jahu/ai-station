@@ -18,7 +18,7 @@ from sqlalchemy import select
 
 from app.artifacts import register_file
 from app.audio import MAX_BYTES, create_audio_run
-from app.audio_schema import SpeechRequest
+from app.audio_schema import MAX_REFERENCE_TEXT, SpeechRequest
 from app.config import get_settings
 from app.db import utcnow
 from app.dependencies import depend_on
@@ -88,6 +88,37 @@ class ProduceAudio(Fields):
     timing_policy: TimingPolicy | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
+def voice_sample(session, identity, *, verify=False):
+    reference = audio_source(session, identity, verify=verify)
+    if (
+        not 0.1 <= reference["samples"] / reference["sample_rate"] <= 60
+        or reference["size_bytes"] > MAX_BYTES
+    ):
+        raise ValueError("Choose a narrator recording of 0.1–60 seconds within 20 MiB")
+    return reference
+
+
+def continuous_script(body, plan):
+    """Only free-running graphics can follow one take without trimming pictured media."""
+    voice = body.voice
+    if not (
+        body.timing_policy == "speech"
+        and voice
+        and voice.engine == "fish_s2_pro"
+        and voice.reference_artifact_id
+        and len(plan.scenes) > 1
+        and all(scene.visual_kind == "graphics" and scene.narration for scene in plan.scenes)
+    ):
+        return None
+    text = " ".join(
+        expressive_narration(shot.narration_segments)
+        if voice.direction == "natural" and shot.narration_segments
+        else shot.narration
+        for shot in plan.scenes
+    )
+    return text if len(text) <= MAX_REFERENCE_TEXT else None
+
+
 def create_audio_production(session, material_id, body):
     row = get_material(session, material_id, lock=True, active=True)
     revision = get_revision(session, row, body.revision_id)
@@ -125,20 +156,16 @@ def create_audio_production(session, material_id, body):
     reference = None
     if body.voice.reference_artifact_id:
         try:
-            reference = audio_source(session, body.voice.reference_artifact_id)
-            if (
-                not 0.1 <= reference["samples"] / reference["sample_rate"] <= 60
-                or reference["size_bytes"] > MAX_BYTES
-            ):
-                raise ValueError("Choose a narrator recording of 0.1–60 seconds within 20 MiB")
+            reference = voice_sample(session, body.voice.reference_artifact_id)
         except (ValueError, OSError) as exc:
             raise HTTPException(422, str(exc)) from exc
+    script = continuous_script(body, plan)
     voices, music, reused = reusable_audio(session, body, plan) if body.reuse_from_run_id else ({}, None, {})
     if music:
         measured = timed_storyboard(
             plan,
             {int(i): reused[identity] for i, identity in voices.items()},
-            policy=body.timing_policy,
+            policy="continuous" if script else body.timing_policy,
             sources=revision.sources,
         )
         score_source = reused[music]
@@ -167,6 +194,7 @@ def create_audio_production(session, material_id, body):
             "music_caption": score,
             "mastering_profile": MASTERING_PROFILE,
             "reference_snapshot": reference,
+            **({"continuous_script": script} if script else {}),
             "voice_artifacts": voices,
             "reused_music_artifact_id": music,
             "reused_audio_sources": reused,
@@ -205,6 +233,9 @@ def reusable_audio(session, body, plan):
     excluded = {"client_request_id", "reuse_from_run_id", "timing_policy"}
     if old.model_dump(mode="json", exclude=excluded) != body.model_dump(mode="json", exclude=excluded):
         raise HTTPException(409, "Audio reuse requires the same narrator, score and mix settings")
+    script = continuous_script(body, plan)
+    if script != previous.parameters.get("continuous_script"):
+        raise HTTPException(409, "Separate cues and continuous narration cannot be reused interchangeably")
     stages = list(
         session.scalars(select(Run).where(Run.task_id == previous.task_id).order_by(Run.created_at, Run.id))
     )
@@ -241,7 +272,8 @@ def reusable_audio(session, body, plan):
                 sources[identity] = source
             except (ValueError, OSError):
                 continue
-    if music and set(voices) == {str(i) for i, s in enumerate(plan.scenes) if s.narration}:
+    expected = {"0"} if script else {str(i) for i, s in enumerate(plan.scenes) if s.narration}
+    if music and set(voices) == expected:
         sources[music] = audio_source(session, music)
     else:
         music = None
@@ -417,6 +449,10 @@ class StudioAudioStepExecutor:
             for identity, frozen in root.parameters.get("reused_audio_sources", {}).items():
                 if audio_source(session, identity, verify=True) != frozen:
                     raise ValueError("A reused sound source changed before continuation")
+        script = root.parameters.get("continuous_script")
+        if script is not None and script != continuous_script(body, plan):
+            raise ValueError("The continuous narrator script changed before production")
+        policy = "continuous" if script else body.timing_policy
         voices = dict(run.parameters["voice_artifacts"])
         pending = run.parameters.get("pending")
         music = root.parameters.get("reused_music_artifact_id")
@@ -440,9 +476,8 @@ class StudioAudioStepExecutor:
         if run.status == "cancel_requested":
             transition(session, run, RunStatus.CANCELED, event_type="run.canceled")
             return "done"
-        next_scene = next(
-            (i for i, shot in enumerate(plan.scenes) if shot.narration and str(i) not in voices), None
-        )
+        cues = plan.scenes[:1] if script else plan.scenes
+        next_scene = next((i for i, shot in enumerate(cues) if shot.narration and str(i) not in voices), None)
         if next_scene is not None:
             # A generated first voice becomes the same reference for every later
             # cue, rather than re-rolling the narrator for each shot.
@@ -475,9 +510,9 @@ class StudioAudioStepExecutor:
                 child = create_audio_run(
                     session,
                     body.voice.request(
-                        plan.scenes[next_scene].narration,
+                        script or plan.scenes[next_scene].narration,
                         reference,
-                        segments=plan.scenes[next_scene].narration_segments,
+                        segments=None if script else plan.scenes[next_scene].narration_segments,
                     ),
                     task=run.task,
                     parent_run_id=run.id,
@@ -487,7 +522,7 @@ class StudioAudioStepExecutor:
             measured = timed_storyboard(
                 plan,
                 {int(i): audio_source(session, a) for i, a in voices.items()},
-                policy=body.timing_policy,
+                policy=policy,
                 sources=revision.sources,
             )
             child = create_music_run(
@@ -514,7 +549,7 @@ class StudioAudioStepExecutor:
                     music_artifact_id=music,
                     music_gain=body.music_gain,
                     duck=body.duck,
-                    timing_policy=body.timing_policy,
+                    timing_policy=policy,
                 ),
                 task=run.task,
                 parent_run_id=run.id,

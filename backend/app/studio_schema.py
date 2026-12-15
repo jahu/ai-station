@@ -3,12 +3,13 @@
 from typing import Literal
 from uuid import UUID
 
+from ai_station_runner.motion_contract import Illustration
 from pydantic import Field, StrictInt, model_validator
 
 from app.creative_projects import Defaults
 from app.creative_sessions import Fields
 
-TimingPolicy = Literal["preserve", "fit"]
+TimingPolicy = Literal["preserve", "fit", "speech"]
 
 
 class NarrationWords(Fields):
@@ -84,6 +85,7 @@ def expressive_narration(segments):
 
 
 class Shot(Fields):
+    illustration: Illustration | None = Field(default=None, exclude_if=lambda value: value is None)
     purpose: str = Field(min_length=1, max_length=500)
     duration_frames: StrictInt = Field(ge=30, le=2700)
     visual_kind: Literal["image", "video", "library", "graphics", "reuse"]
@@ -123,6 +125,8 @@ class Shot(Fields):
             raise ValueError("Generated shots cannot masquerade as completed Library media")
         if self.visual_kind in {"image", "video"} and not self.visual_brief:
             raise ValueError("Generated visuals need a concrete shot brief")
+        if self.illustration and self.visual_kind != "graphics":
+            raise ValueError("Illustrations belong on editorial graphics scenes only")
         if self.visual_kind == "graphics" and (
             not (self.title or self.body or self.points) or self.layout == "full_bleed"
         ):

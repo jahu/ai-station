@@ -263,3 +263,29 @@ def test_lost_commit_reply_is_inspected_without_repeating_commit_or_launch(fresh
     assert result["status"] == ("succeeded" if visible else "interrupted")
     assert result["requires_inspection"] is (not visible)
     assert len(manager.starts) == 1
+
+
+def test_published_old_recipe_does_not_block_replacement_after_verified_cleanup(fresh, monkeypatch):
+    a, manager, state = fresh
+    body = start(fresh)
+    finish(fresh, body)
+    path = "/v1/setup/motion/" + body["run_id"]
+    assert a.client.get(path).json()["status"] == "succeeded"
+    selected = a.root / "runtime/motion/selection.json"
+    before = selected.read_bytes()
+    a.state["present"] = False
+    monkeypatch.setattr(native, "renderer_recipe", lambda: "e" * 64)
+
+    def obsolete(*args):
+        raise ValueError("Historical renderer does not match the new recipe")
+
+    monkeypatch.setattr(install.job, "image_observation", obsolete)
+    assert a.client.get(path).json()["requires_inspection"]
+    state["cleanup_uncertain"] = True
+    assert a.client.post("/v1/setup/motion/prepare", json=request()).status_code == 409
+    state["cleanup_uncertain"] = False
+    new = request()
+    response = a.client.post("/v1/setup/motion/prepare", json=new)
+    assert response.status_code == 200 and response.json()["alive"]
+    assert [s["run_id"] for s in manager.starts] == [body["run_id"], new["run_id"]]
+    assert selected.read_bytes() == before

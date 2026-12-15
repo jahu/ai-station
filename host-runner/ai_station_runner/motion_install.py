@@ -44,7 +44,7 @@ def active():
         previous = setup.record(identity)
         if previous is None:
             raise HTTPException(409, "The previous renderer preparation needs inspection")
-        result = snapshot(identity, previous)
+        result = snapshot(identity, previous, checking_active=True)
         if result["alive"] or result["requires_inspection"]:
             raise HTTPException(409, "Another renderer preparation is active or needs inspection")
 
@@ -141,7 +141,7 @@ def committed(identity, saved):
     return image_id
 
 
-def snapshot(identity, saved, *, stdout_offset=0, stderr_offset=0):
+def snapshot(identity, saved, *, stdout_offset=0, stderr_offset=0, checking_active=False):
     from ai_station_runner import motion_setup as setup
 
     result = {
@@ -169,6 +169,18 @@ def snapshot(identity, saved, *, stdout_offset=0, stderr_offset=0):
         if saved.get("cancel_requested"):
             result["status"] = "canceled"
             return result
+        # Once the owned process and its containers are gone, an already
+        # published selection need not pass the *new* image recipe to let a
+        # replacement start. Never activate or attest the historical image here.
+        if checking_active and image_id and saved.get("selection_published") is True:
+            selection = load_json(setup.selection_path() / "selection.json")
+            if selection == {
+                "protocol": 1,
+                "recipe_sha256": saved["recipe"]["renderer_recipe_sha256"],
+                "image_id": image_id,
+                "activation_request_hash": saved["request_hash"],
+            }:
+                return result
         if image_id:
             installed = job.image_observation(str(identity), saved, image_id)
             if saved.get("recipe") != setup.recipe() or get_settings().motion_image:

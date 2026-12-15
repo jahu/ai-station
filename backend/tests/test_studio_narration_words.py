@@ -183,3 +183,24 @@ def test_stop_during_speech_only_edit_keeps_no_partial_publication(local_model, 
         assert browser.get("/api/runs/" + queued["id"]).json()["status"] == "canceled"
         assert browser.get(path + "/revisions").json() == []
         assert browser.get("/api/artifacts?run_id=" + queued["id"]).json() == []
+
+
+def test_word_counts_need_an_explicit_quote_from_the_current_request():
+    from app.assistant_decisions import validate_intent
+
+    studio = {"audio": "voice", "narration_words": {"minimum": 25, "maximum": 25}}
+    item = {"kind": "studio_material", "description": "A film", "studio": studio}
+
+    def validate(instruction):
+        return validate_intent(
+            json.dumps({"reason": "film", "outcomes": [item]}), {"instruction": instruction}
+        )
+
+    with pytest.raises(ValueError, match="Never count"):
+        validate("Say this exactly: Good morning.")
+    studio["narration_words_quote"] = "dwadzieścia pięć słów"
+    with pytest.raises(ValueError, match="Never count"):
+        validate("Powiedz dokładnie ten tekst.")
+    result = validate("Nagraj dokładnie dwadzieścia pięć słów o oceanie.")
+    assert result.outcomes[0].studio.narration_words.minimum == 25
+    assert "narration_words_quote" not in result.model_dump_json()

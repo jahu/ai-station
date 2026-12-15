@@ -290,6 +290,9 @@ function ConversationHistory({
           New conversation
         </Link>
       </Button>
+      <Button variant="secondary" asChild>
+        <Link to="/talk">Talk to an avatar</Link>
+      </Button>
       <label className="chat-history-search">
         <span>Conversation history</span>
         <select
@@ -756,7 +759,7 @@ function speakerName(message: Message, orchestrator: boolean) {
   return message.role === "user"
     ? "You"
     : orchestrator
-      ? "AI Station"
+      ? "Localune"
       : "Local AI";
 }
 function Transcript({
@@ -1855,8 +1858,8 @@ function ConversationView({
                     ? "Describe what your new project should do…"
                     : options.action === "project.create"
                       ? "Name your project — for example Weather Station"
-                      : "Message AI Station…"
-                : "Message AI Station…"
+                      : "Message Localune…"
+                : "Message Localune…"
             }
             tools={
               <>

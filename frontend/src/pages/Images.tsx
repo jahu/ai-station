@@ -232,21 +232,21 @@ function ImageForm({
     staleTime: 30000,
   });
   const selectedModel = automatic ? recommendation.data?.choice : explicitModel;
+  const capabilityParams = new URLSearchParams();
+  if (selectedModel?.managed_checkpoint && selectedModel.definition_id)
+    capabilityParams.set("model_id", selectedModel.definition_id);
+  if (editing) capabilityParams.set("check_edit", "true");
   const capabilities = useQuery({
-    queryKey: [
-      "image-capabilities",
-      selectedModel?.managed_checkpoint
-        ? selectedModel.definition_id
-        : "default",
-    ],
+    queryKey: ["image-capabilities", capabilityParams.toString()],
     queryFn: () =>
       api<{
         available: boolean;
         status?: string;
         notice?: string;
         backends?: string[];
+        edit_vision_available?: boolean;
       }>(
-        `/images/capabilities${selectedModel?.managed_checkpoint ? `?model_id=${selectedModel.definition_id}` : ""}`,
+        `/images/capabilities${capabilityParams.size ? "?" + capabilityParams : ""}`,
       ),
   });
   const backend = selectedModel?.backend ?? "qwen";
@@ -543,6 +543,9 @@ function ImageForm({
     capabilities.data.backends &&
     selectedModel &&
     !capabilities.data.backends.includes(selectedModel.backend);
+  const needsVision =
+    editing && capabilities.data?.edit_vision_available === false;
+  const checkingVision = editing && capabilities.isPending;
   const unavailable =
     !selectedModel?.available ||
     !(editing
@@ -576,7 +579,7 @@ function ImageForm({
           </strong>
           <p>
             {capabilities.data?.notice ??
-              "AI Station can download the image models and prepare them for this workstation."}
+              "Localune can download the image models and prepare them for this workstation."}
           </p>
           <Button asChild variant="secondary">
             <Link to="/setup/models?capability=images">Set up images</Link>
@@ -608,7 +611,14 @@ function ImageForm({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!busy && !upload.isPending && !unavailable && !tooManySources)
+            if (
+              !busy &&
+              !upload.isPending &&
+              !unavailable &&
+              !needsVision &&
+              !checkingVision &&
+              !tooManySources
+            )
               create.mutate();
           }}
         >
@@ -803,12 +813,28 @@ function ImageForm({
                   GPU.
                 </p>
               )}
-              {editing && (
-                <p className="muted">
-                  Add one or more references and describe what should change. AI
-                  Station plans the edit and checks the result against your
-                  request.
-                </p>
+              {needsVision ? (
+                <div className="notice" role="status">
+                  Localune needs a local vision model to check your edits. In{" "}
+                  <Link to="/models">Models</Link>, install or scan a vision
+                  GGUF and its matching mmproj file. Then return here.
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={capabilities.isFetching}
+                    onClick={() => void capabilities.refetch()}
+                  >
+                    Check again
+                  </Button>
+                </div>
+              ) : (
+                editing && (
+                  <p className="muted">
+                    Add one or more references and describe what should change.
+                    Localune plans the edit and checks the result against your
+                    request.
+                  </p>
+                )
               )}
               {mode === "upscale" && (
                 <p className="muted">
@@ -980,6 +1006,8 @@ function ImageForm({
                   missing ||
                   !!oversized ||
                   unavailable ||
+                  needsVision ||
+                  checkingVision ||
                   tooManySources
                 }
               >

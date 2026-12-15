@@ -14,6 +14,8 @@ def final_media_executor(media):
         "sonic_whole_768_v1",
         "sonic_fast_768_v1",
         "wan_s2v_quality_v1",
+        "wan_s2v_q4_k_v1",
+        "flashhead_lite_v1",
     }:
         return "sonic_whole"
     return {

@@ -91,7 +91,9 @@ it("searches unloaded local models and selects without loading or a setup form",
       onSelect={choose}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Change model" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Change model qwen Local server" }),
+  );
   const missing = await screen.findByRole("button", { name: /Missing model/ });
   expect((missing as HTMLButtonElement).disabled).toBe(true);
   fireEvent.change(screen.getByRole("textbox", { name: "Search models" }), {
@@ -142,7 +144,9 @@ it("labels external choices and queries only the provider explicitly browsed", a
       onSelect={choose}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Change model" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Change model qwen Local server" }),
+  );
   await screen.findByRole("region", { name: "External providers" });
   expect(calls.some((url) => url.includes("discover_provider"))).toBe(false);
   fireEvent.click(
@@ -211,7 +215,9 @@ it("first Send carries the exact model and provider version picked without a pri
       onAccepted={accepted}
     />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Change model" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Change model qwen Local server" }),
+  );
   fireEvent.click(await screen.findByRole("button", { name: /Coder 27B/ }));
   fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
     target: { value: "A local question" },

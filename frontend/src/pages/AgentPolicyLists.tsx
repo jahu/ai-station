@@ -389,7 +389,7 @@ export function NoticeChoiceList({
     <>
       <p id={labelId} className="dashboard-note">
         Arrow keys choose a notice policy while the list is focused. Space or
-        Enter selects it. Notices stay in AI Station. There is no inspectable
+        Enter selects it. Notices stay in Localune. There is no inspectable
         notice-policy Run.
       </p>
       <div

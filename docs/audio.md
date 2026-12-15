@@ -32,7 +32,7 @@ support; that requires the separately qualified model described in the
 
 The Audio workspace queues `audio.speech` Tasks and `chatterbox` Runs. It wraps an administrator-configured installation of `clone_pl.py`, using its inspected `--ref`, `--text` and `--out` arguments. The current adapter produces Polish speech; it does not pretend to support music or other languages.
 
-Uploads accept bounded, decoded PCM WAV references (mono/stereo, 8–96 kHz, 0.1–60 seconds, at most 20 MiB). Inputs and outputs are ordinary audio Artifacts with source lineage; Library, Audio results and the assistant inspect those sources and any derived video from the same graph. Text is bounded to 1000 characters. The Library can play and reuse a WAV. A finished Audio result offers the same Use as voice reference action in place; it stages that artifact as the next source, keeps the previous Run in the URL for the still-visible output, and does not queue a Run. Use as speech stages that WAV into Avatars without another Run. Text, parameters, GPU, logs and result remain inspectable in Runs. The GPU target radios reuse the shared list keyboard with unique Target GPU names; Space or Enter selects a row and does not queue a speech Run. There is no inspectable GPU-target Run.
+Uploads accept bounded, decoded PCM WAV references (mono/stereo, 8–96 kHz, 0.1–60 seconds, at most 20 MiB). Inputs and outputs are ordinary audio Artifacts with source lineage; Library, Audio results and the assistant inspect those sources and any derived video from the same graph. Text is bounded to 1200 characters for Fish with a recording and 1000 characters for other voices. The Library can play and reuse a WAV. A finished Audio result offers the same Use as voice reference action in place; it stages that artifact as the next source, keeps the previous Run in the URL for the still-visible output, and does not queue a Run. Use as speech stages that WAV into Avatars without another Run. Text, parameters, GPU, logs and result remain inspectable in Runs. The GPU target radios reuse the shared list keyboard with unique Target GPU names; Space or Enter selects a row and does not queue a speech Run. There is no inspectable GPU-target Run.
 
 Configure `AI_STATION_CHATTERBOX_PYTHON`, `AI_STATION_CHATTERBOX_SCRIPT` and `AI_STATION_CHATTERBOX_CACHE` on the native Runner. The cache is an existing Hugging Face home, not a download destination populated by AI Station. Offline environment flags prohibit automatic model downloads. GPU visibility is restricted to the selected discovered device. Original scripts and models are not rewritten.
 
@@ -58,7 +58,13 @@ first chunk's acoustic codes and matching text as a fixed voice reference.
 All app-owned Fish and Chatterbox entry points reset Python, NumPy and Torch
 to the same seed for every model call, including recording-based speech. This
 applies to speech requested by Chat, Studio, agents and avatar narration.
-Recording-based speech retains the user's verified recording and transcript.
+Fish renders a recording-based speech request in one turn using the verified
+recording and transcript. It reserves up to 2048 semantic tokens and requires
+a complete end marker within the 90-second raw audio bound. S2 Pro identifies
+the reference as speaker 0. The runner selects that speaker before any style
+instruction and removes embedded speaker switches from single-voice input.
+The internal selector stays out of the spoken script and report. Separate
+Studio scenes still have their own speech requests.
 The native report records `voice_continuity` (`single_chunk`,
 `first_generated_chunk`, or `provided_reference`). This preserves the existing
 bounded calls and permissions while avoiding independently sampled speakers at

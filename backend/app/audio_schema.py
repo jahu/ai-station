@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
+MAX_REFERENCE_TEXT = 1200
+
 
 class SpeechDelivery(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -15,7 +17,7 @@ class SpeechDelivery(BaseModel):
 
 class SpeechRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-    text: str = Field(min_length=1, max_length=1000)
+    text: str = Field(min_length=1, max_length=MAX_REFERENCE_TEXT)
     level_volume: bool = Field(default=True, strict=True)
     language: Literal["pl", "en"] | None = Field(
         default=None, description="Explicit Chatterbox language; Fish follows the supplied text."
@@ -39,6 +41,8 @@ class SpeechRequest(BaseModel):
 
     @model_validator(mode="after")
     def supported_delivery(self):
+        if len(self.text) > 1000 and not (self.engine == "fish_s2_pro" and self.voice_source == "reference"):
+            raise ValueError("Only Fish with a voice reference supports over 1000 characters")
         if self.engine is not None and self.language is not None:
             raise ValueError("Fish follows the text language; omit the Chatterbox language setting")
         if self.model_id is not None and self.engine is not None:

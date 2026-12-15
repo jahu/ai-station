@@ -401,10 +401,10 @@ def _check_changes(session: ScopedSession, _context, _instances):
             if owner != scope.user_id and (row in session.new or not scope.inspect_all):
                 raise DataAccessError("Private record is unavailable")
         elif isinstance(row, m.UserSetting):
-            from app.personal_settings import KEYS
+            from app.personal_settings import allowed_key
 
             state = inspect(row)
-            if row.user_id != scope.user_id or row.key not in KEYS:
+            if row.user_id != scope.user_id or not allowed_key(row.key):
                 raise DataAccessError("Personal setting is unavailable")
             if row not in session.new and (
                 state.attrs.user_id.history.has_changes() or state.attrs.key.history.has_changes()

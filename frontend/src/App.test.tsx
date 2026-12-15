@@ -14,7 +14,7 @@ import App from "./App";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  document.title = "AI Station · Your AI workstation";
+  document.title = "Localune · Your AI workspace";
 });
 
 function mount(path = "/home") {
@@ -114,7 +114,7 @@ it("skips to the workspace without opening LAN publish", async () => {
   mount("/home");
   const skip = await screen.findByRole("link", { name: "Skip to workspace" });
   expect(screen.getByRole("main")).toBeTruthy();
-  expect(document.title).toBe("Home · AI Station");
+  expect(document.title).toBe("Home · Localune");
   expect(document.getElementById("route-announcer")?.textContent).toBe("");
   expect(
     screen.queryByRole("button", { name: /bind|publish|lan|sign out/i }),
@@ -263,7 +263,7 @@ it("opens the command palette from Control K and focuses the workspace after goi
     ).toBeTruthy(),
   );
   expect(document.activeElement).toBe(screen.getByRole("main"));
-  expect(document.title).toBe("Home · AI Station");
+  expect(document.title).toBe("Home · Localune");
   expect(document.getElementById("route-announcer")?.textContent).toBe(
     "Home workspace",
   );
@@ -313,7 +313,7 @@ it("opens a preserved coding session from Advanced and focuses its workspace", a
   await waitFor(() =>
     expect(document.activeElement).toBe(screen.getByRole("main")),
   );
-  expect(document.title).toBe("Coding · AI Station");
+  expect(document.title).toBe("Coding · Localune");
 });
 
 it("keeps direct project URLs and command-palette access to advanced workspaces", async () => {

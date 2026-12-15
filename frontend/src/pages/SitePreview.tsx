@@ -476,7 +476,7 @@ function PreviewSession({
         <>
           <p className="muted site-preview-footnote">
             Click the page to focus it. Tab and Enter operate its controls;
-            Shift+Tab returns to AI Station.
+            Shift+Tab returns to Localune.
           </p>
           <div className="site-preview-controls">
             <div>

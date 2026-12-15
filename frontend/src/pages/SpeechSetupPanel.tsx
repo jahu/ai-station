@@ -86,7 +86,7 @@ const content = {
     title: "Expressive voice",
     heading: "Expressive voice & delivery",
     description:
-      "Local speech with delivery directions and pacing. Add a short voice sample; AI Station prepares it for you.",
+      "Local speech with delivery directions and pacing. Add a short voice sample; Localune prepares it for you.",
     ready:
       "Open expressive speech, add your voice recording and choose how the words should sound.",
     model: "Fish S2 Pro",

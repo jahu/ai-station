@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.hub_candidates import HubCandidate, LanguageProfile
+from app.hub_candidates import HubCandidate, LanguageProfile, language_source
 from app.hub_model_parts import annotate, coordinate, for_file
 from app.model_download_files import FileSpec
 from app.model_setup import fingerprint
@@ -63,9 +63,7 @@ def candidate_from_profile(observation, filename, profile, *, context_ceiling=32
         observation["revision"],
     ):
         raise ValueError("The publisher profile belongs to another immutable source")
-    if observation.get("pipeline_hint", "") not in {"", "text-generation"} or re.search(
-        r"mmproj|projector", filename, re.I
-    ):
+    if not language_source(observation) or re.search(r"mmproj|projector", filename, re.I):
         raise ValueError("This complete bundle needs a supported language-model profile")
     selected = next((f for f in observation["files"] if f["filename"] == filename), None)
     group = for_file(observation, selected or {})

@@ -1,5 +1,5 @@
 {
-  "version": 65,
+  "version": 66,
   "status": "Versioned operator QA catalog; release-specific exports distinguish final handoff from drafts and preserve untested answers.",
   "sources": [
     "docs/product-completion.md",
@@ -55,7 +55,10 @@
     "docs/plans/live-identity.md",
     "docs/releases/0.8.0.md",
     "docs/plans/personal-conversation-memory.md",
-    "docs/avatars.md"
+    "docs/avatars.md",
+    "docs/avatar-conversations.md",
+    "docs/studio-materials.md",
+    "docs/releases/0.12.0.md"
   ],
   "cases": [
     {
@@ -7377,9 +7380,118 @@
       "expected": ["Klient nie otrzymuje pliku, treści ani metadanych z pierwszego konta.", "Niedozwolone narzędzie nie tworzy zadania."],
       "resources": "Dwa krótkotrwałe poświadczenia testowe, unieważnione po teście.",
       "minutes": 10
+    },
+    {
+      "id": "TALK-001",
+      "area": "Localune 0.12",
+      "priority": "P1",
+      "requirements": [
+        "docs/avatar-conversations.md"
+      ],
+      "title": "Rozmowa na podstawie prywatnej wiedzy",
+      "prerequisites": [
+        "Linux z przygotowanym profilem Talk, dwie karty NVIDIA, Chrome i własne materiały."
+      ],
+      "steps": [
+        "Dodaj do roli recepcjonisty testowy plik TXT z godzinami otwarcia. Ogranicz fakty do podanych źródeł.",
+        "Zapytaj głosowo o dzień z pliku i o brakujące dane. Przerwij dłuższą wypowiedź."
+      ],
+      "expected": [
+        "Odpowiedź zgadza się z plikiem. Brak danych nie prowadzi do wymyślenia godzin ani wyszukiwania w sieci.",
+        "Przerwanie zatrzymuje odtwarzanie. Można zadać następne pytanie."
+      ],
+      "resources": "docs/avatar-conversations.md",
+      "minutes": 15
+    },
+    {
+      "id": "TALK-002",
+      "area": "Localune 0.12",
+      "priority": "P1",
+      "requirements": [
+        "docs/avatar-conversations.md"
+      ],
+      "title": "Kamera awatara z prawdziwym mikrofonem",
+      "prerequisites": [
+        "Administrator na Linuksie z przygotowanym profilem Video only i wirtualną kamerą. Brak połączenia z innymi osobami."
+      ],
+      "steps": [
+        "Wybierz własny portret i mikrofon. Uruchom kamerę. W drugiej karcie otwórz podgląd Localune Camera.",
+        "Mów, zatrzymaj synchronizację ust i wznów ją. Zamknij podgląd i zatrzymaj kamerę."
+      ],
+      "expected": [
+        "Ruch ust odpowiada mowie, a pauza go zatrzymuje. Localune nie prosi o fizyczną kamerę.",
+        "Po zakończeniu nie ma aktywnego zadania kamery."
+      ],
+      "resources": "docs/avatar-conversations.md",
+      "minutes": 10
+    },
+    {
+      "id": "TALK-003",
+      "area": "Localune 0.12",
+      "priority": "P1",
+      "requirements": [
+        "docs/avatar-conversations.md"
+      ],
+      "title": "Ponowne wykrywanie mikrofonu",
+      "prerequisites": [
+        "Profil Video only i odłączalny mikrofon na stanowisku testowym."
+      ],
+      "steps": [
+        "Wybierz konkretne wejście. Odłącz je przed startem i odczekaj kilka sekund.",
+        "Sprawdź komunikat. Podłącz urządzenie ponownie i rozpocznij sesję."
+      ],
+      "expected": [
+        "Brak surowego błędu przeglądarki. Aplikacja nie przełącza się samodzielnie na inne wejście.",
+        "Po przywróceniu wejścia lub jego ponownym wyborze można rozpocząć sesję."
+      ],
+      "resources": "docs/avatar-conversations.md",
+      "minutes": 8
+    },
+    {
+      "id": "STUDIO-120",
+      "area": "Localune 0.12",
+      "priority": "P1",
+      "requirements": [
+        "docs/studio-materials.md"
+      ],
+      "title": "Film z awatarem i animowaną wstawką z jednego polecenia",
+      "prerequisites": [
+        "Przygotowane Studio, mowa, model czatu i Sonic. Zgoda na wykorzystanie zdjęcia i głosu."
+      ],
+      "steps": [
+        "Do nowej rozmowy dołącz własny portret i próbkę głosu. Poproś o kwadratowy film o dźwięku z animacją fali w środku i bez muzyki.",
+        "Odtwórz wynik w Bibliotece i otwórz materiał w Studio."
+      ],
+      "expected": [
+        "MP4 zawiera narrację oraz przejścia między awatarem a animacją.",
+        "Projekt i gotowy film pozostają dostępne po odświeżeniu."
+      ],
+      "resources": "docs/studio-materials.md",
+      "minutes": 60
+    },
+    {
+      "id": "SWAP-001",
+      "area": "Localune 0.12",
+      "priority": "P1",
+      "requirements": [
+        "README.md#video-swap-for-recorded-clips"
+      ],
+      "title": "Zamiana twarzy w nagranym materiale",
+      "prerequisites": [
+        "Linux z przygotowanym Live, krótki własny klip i portret z prawem do użycia."
+      ],
+      "steps": [
+        "Otwórz Video Swap i wybierz nagranie oraz zdjęcie. Pozostaw próbkę głosu pustą.",
+        "Zleć render, otwórz inną stronę, wróć i porównaj MP4 ze źródłem."
+      ],
+      "expected": [
+        "Podgląd i pobieranie działają bez dostępu do kamery. Dźwięk pozostaje słyszalny, jeśli był w źródle."
+      ],
+      "resources": "README.md#video-swap-for-recorded-clips",
+      "minutes": 15
     }
   ],
-  "scope_notice": "Wydanie 0.11.0: Linux i Windows oraz wspólne funkcje platformy. macOS jest niedostępny i odłożony decyzją właściciela z 2026-11-03. Przypadki SETUP-155–158 zachowano na przyszłość poza aktywnym arkuszem; nie wykonuj testów Maca. Wyniki użytkownika pozostają Nie testowano. Właściciel wykona testy GPU na fizycznym Windowsie (SETUP-164) i ocenę próbek głosu/filmu po release; pozostają Nie testowano, a nie OK. Instalator Windows jest świadomie wydawany bez podpisu; ostrzeżenia lub blokada systemowa nie są automatycznie obchodzone.",
+  "scope_notice": "Wydanie Localune 0.12.0 obejmuje systemy Linux i Windows oraz wspólne funkcje platformy. macOS jest niedostępny i odłożony decyzją właściciela z 2026-11-03. Przypadki SETUP-155–158 zachowano na przyszłość poza aktywnym arkuszem; nie wykonuj testów Maca. Wyniki użytkownika pozostają Nie testowano. Właściciel wykona testy GPU na fizycznym Windowsie (SETUP-164) i ocenę próbek głosu/filmu po release; pozostają Nie testowano, a nie OK. Instalator Windows jest świadomie wydawany bez podpisu; ostrzeżenia lub blokada systemowa nie są automatycznie obchodzone.",
   "deferred_cases": [
     {
       "id": "SETUP-155",

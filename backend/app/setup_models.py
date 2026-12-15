@@ -24,7 +24,7 @@ class Candidate(BaseModel):
     capability: Literal["chat"] = "chat"
     runtime: Literal["llama.cpp"] = "llama.cpp"
     format: Literal["gguf"] = "gguf"
-    quantization: Literal["Q4_K_M", "Q8_0", "IQ2_XS"]
+    quantization: Literal["Q4_K_M", "Q8_0", "IQ2_XS", "Q6_K"]
     filename: str
     file: FileSpec
     repository: str = REPOSITORY
@@ -35,7 +35,7 @@ class Candidate(BaseModel):
     config_url: str = f"https://huggingface.co/{ORIGINAL}/resolve/{ORIGINAL_REVISION}/config.json"
     trained_context: int = 262144
     # Declared architecture hints are not a verified/native GGUF observation.
-    architecture: Literal["qwen3", "qwen35"] = "qwen3"
+    architecture: Literal["qwen3", "qwen35", "gemma4"] = "qwen3"
     attention_layers: int = 36
     kv_heads: int = 8
     key_length: int = 128
@@ -124,6 +124,68 @@ def _rvn_candidate(quantization, size, sha, description):
     )
 
 
+def _gemma4():
+    repository = "unsloth/gemma-4-12b-it-GGUF"
+    revision = "fc034cfff751157913579611efad8462ac1be606"
+    upstream = "43c9d014b231474fa7212dbb48a762566c2b255d"
+    filename = "gemma-4-12b-it-Q4_K_M.gguf"
+    return Candidate(
+        id="gemma4-12b-it-q4km",
+        name="Gemma 4 · 12B Instruct",
+        quantization="Q4_K_M",
+        filename=filename,
+        file=FileSpec(
+            sha256="0a270ec9fe6b34f4a0d33992b6135117b484ebc4766ab76b51d4ae8c457e4c42",
+            size_bytes=7121861440,
+            urls=(f"https://huggingface.co/{repository}/resolve/{revision}/{filename}",),
+        ),
+        repository=repository,
+        revision=revision,
+        source_url=f"https://huggingface.co/{repository}/tree/{revision}",
+        license_url=f"https://huggingface.co/google/gemma-4-12B-it/blob/{upstream}/README.md",
+        config_url=f"https://huggingface.co/google/gemma-4-12B-it/resolve/{upstream}/config.json",
+        architecture="gemma4",
+        attention_layers=8,
+        kv_heads=1,
+        key_length=512,
+        value_length=512,
+        state_reserve_mib=512,
+        description="Multilingual instruction model for text and spoken conversations. Uses the language decoder only.",
+    )
+
+
+def _qwen35():
+    # Same immutable GGUF verified through the hub installer and llama.cpp.
+    repository = "unsloth/Qwen3.5-9B-GGUF"
+    revision = "3885219b6810b007914f3a7950a8d1b469d598a5"
+    source = "Qwen/Qwen3.5-9B"
+    upstream = "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    filename = "Qwen3.5-9B-Q6_K.gguf"
+    return Candidate(
+        id="qwen35-9b-q6k",
+        name="Qwen3.5 · 9B",
+        quantization="Q6_K",
+        filename=filename,
+        file=FileSpec(
+            sha256="91898433cf5ce0a8f45516a4cc3e9343b6e01d052d01f684309098c66a326c59",
+            size_bytes=7458301152,
+            urls=(f"https://huggingface.co/{repository}/resolve/{revision}/{filename}",),
+        ),
+        repository=repository,
+        revision=revision,
+        source_url=f"https://huggingface.co/{repository}/tree/{revision}",
+        license_url=f"https://huggingface.co/{source}/blob/{upstream}/LICENSE",
+        config_url=f"https://huggingface.co/{source}/resolve/{upstream}/config.json",
+        architecture="qwen35",
+        attention_layers=8,
+        kv_heads=4,
+        key_length=256,
+        value_length=256,
+        state_reserve_mib=512,
+        description="Original multilingual instruction model, quantized by Unsloth. Fits the Talk model size limit.",
+    )
+
+
 CANDIDATES = (
     _candidate("Q4_K_M", 2497281312, "b1324e2f1bd2e0610d591f54f93e38d90b187f69d1f215f4cace349eade678d7"),
     _candidate("Q8_0", 4280405792, "f3b6a790d226efadd863152415713d4d177a22e80eb37bc54537dab110062f31"),
@@ -194,6 +256,8 @@ CPU_PROFILE = "llamacpp-cpu-linux-amd64-v1"
 CPU_CANDIDATE_ID = "huihui-qwen3-4b-2507-q4km-cpu"
 CANDIDATES = (
     *CANDIDATES,
+    _qwen35(),
+    _gemma4(),
     CANDIDATES[0].model_copy(
         update={
             "id": CPU_CANDIDATE_ID,

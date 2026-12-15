@@ -56,7 +56,7 @@ export function AgentProjectList({
     <>
       <p id={labelId} className="dashboard-note">
         {automaticWorkspace
-          ? "AI Station creates a private workspace on the first Run. Code stays in isolated worktrees for review. You can optionally choose an existing project instead."
+          ? "Localune creates a private workspace on the first Run. Code stays in isolated worktrees for review. You can optionally choose an existing project instead."
           : "Arrow keys choose a linked project while the list is focused. Space or Enter selects it. That tags this agent’s Runs for filtering. It does not grant coding, Git or repository access. There is no inspectable project-link Run."}
       </p>
       <div

@@ -1,0 +1,1113 @@
+<!doctype html>
+<html lang="{{LANG}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="{{description}}" />
+    <meta name="theme-color" content="#14141e" />
+    {{CANONICAL_META}}
+    <title>{{title}}</title>
+    <link rel="icon" href="{{BASE}}assets/station.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{BASE}}assets/style.css" />
+    <script defer src="{{BASE}}assets/examples.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{{skip}}</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="../"
+          ><img src="{{BASE}}assets/station.svg" alt="" width="32" height="32" />{{NAME}}</a
+        >
+        <a class="back" href="../">{{back}}</a>
+        <nav class="guide-langs" aria-label="{{language}}">
+          <a lang="en" hreflang="en" href="{{EN_PAGE}}" aria-label="EN · English">EN</a>
+          <a lang="pl" hreflang="pl" href="{{PL_PAGE}}" aria-label="PL · Polski">PL</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section
+        class="section shell creation-showcase"
+        id="showcase"
+        aria-labelledby="showcase-title"
+      >
+        <div class="showcase-heading">
+          <div>
+            <p class="eyebrow">{{made}}</p>
+            <h1 id="showcase-title">{{heading}}</h1>
+          </div>
+          <p>{{intro}}</p>
+        </div>
+        <nav class="categories" aria-label="{{categories}}">
+          <a href="#images">{{images}}</a><a href="#film">{{video}}</a
+          ><a href="#workflow-title">{{avatars}}</a> <a href="#voices">{{voice}}</a
+          ><a href="#music-title">{{music}}</a><a href="#agents-showcase">{{agents}}</a>
+        </nav>
+        <div class="creation-grid" id="images">
+          <article class="creation-card creation-portrait">
+            <a class="creation-image" href="{{BASE}}assets/showcase/maya-original.webp">
+              <img
+                src="{{BASE}}assets/showcase/maya-original.webp"
+                width="896"
+                height="1152"
+                loading="lazy"
+                decoding="async"
+                alt="{{portrait_alt}}"
+              />
+              <span class="creation-label">{{portrait_label}}</span>
+            </a>
+            <div class="creation-caption">
+              <h2>{{meet}}</h2>
+              <p>{{presenter}}</p>
+              <div class="creation-meta">
+                <span>Qwen Image</span><span>896 × 1152</span><span>{{portrait_steps}}</span>
+              </div>
+              <details>
+                <summary>{{prompt}}</summary>
+                <p>
+                  <span lang="en"
+                    >Photorealistic editorial studio portrait of a fictional adult woman, age 36,
+                    warm medium-brown skin, dark brown eyes, straight shoulder-length dark brown
+                    hair, wearing a beautifully fitted midnight-blue blazer over an ivory silk
+                    blouse. Waist-up composition, facing the camera directly, relaxed shoulders,
+                    gentle closed-mouth smile, natural understated makeup, individual skin pores and
+                    fine facial detail, clear eyes with soft realistic catchlights. A subtle
+                    warm-gray studio background, soft large-window key light and delicate rim light,
+                    flattering natural contrast. Professional 85mm portrait photography, realistic
+                    proportions, refined color grading, authentic magazine portrait.</span
+                  >
+                </p>
+              </details>
+              <a class="showcase-proof" href="{{BASE}}assets/showcase/portrait-workspace.webp"
+                >{{portrait_link}} <span aria-hidden="true">↗</span></a
+              >
+            </div>
+          </article>
+          <article class="creation-card creation-landscape">
+            <a class="creation-image" href="{{BASE}}assets/showcase/coastal-original.webp">
+              <img
+                src="{{BASE}}assets/showcase/coastal-original.webp"
+                width="1344"
+                height="768"
+                loading="lazy"
+                decoding="async"
+                alt="{{coast_alt}}"
+              />
+              <span class="creation-label">{{coast_label}}</span>
+            </a>
+            <div class="creation-caption">
+              <h2>{{getaway}}</h2>
+              <p>{{coast_note}}</p>
+              <div class="creation-meta">
+                <span>Qwen Image</span><span>1344 × 768</span><span>{{portrait_steps}}</span>
+              </div>
+              <details>
+                <summary>{{prompt}}</summary>
+                <p>
+                  <span lang="en"
+                    >An extraordinary photorealistic cinematic photograph: a beautifully restored
+                    unbranded deep burgundy 1960s grand touring sports coupe parked beside a small
+                    Mediterranean seaside cafe after a gentle rain. Rich wet cobblestone
+                    reflections, a quiet azure harbor, limestone cliffs and distant old terracotta
+                    buildings, golden morning sunlight cutting through the last silver clouds.
+                    Three-quarter front view, elegant authentic coachwork, beautifully rendered
+                    glass and chrome, natural perspective. A tiny terracotta espresso cup on a cafe
+                    table in the foreground, soft shallow depth of field, atmospheric sea mist.
+                    High-end automotive editorial photography, 35mm lens, realistic physically
+                    grounded detail, tasteful cinematic colors.</span
+                  >
+                </p>
+              </details>
+              <a class="showcase-proof" href="{{BASE}}assets/showcase/coastal-workspace.webp"
+                >{{coast_link}} <span aria-hidden="true">↗</span></a
+              >
+            </div>
+          </article>
+        </div>
+        <article class="creation-edit" aria-labelledby="edit-title">
+          <div class="edit-comparison" aria-label="{{comparison}}">
+            <figure>
+              <a href="{{BASE}}assets/showcase/maya-original.webp"
+                ><img
+                  src="{{BASE}}assets/showcase/maya-original.webp"
+                  width="896"
+                  height="1152"
+                  loading="lazy"
+                  alt="{{before}}"
+              /></a>
+              <figcaption>{{original}}</figcaption>
+            </figure>
+            <figure>
+              <a href="{{BASE}}assets/showcase/maya-edited.webp"
+                ><img
+                  src="{{BASE}}assets/showcase/maya-edited.webp"
+                  width="896"
+                  height="1152"
+                  loading="lazy"
+                  alt="{{after}}"
+              /></a>
+              <figcaption>{{edited}}</figcaption>
+            </figure>
+          </div>
+          <div class="creation-caption">
+            <p class="eyebrow">{{detail}}</p>
+            <h2>{{edit_title}}<br />{{edit_subtitle}}</h2>
+            <p>{{edit_note}}</p>
+            <div class="creation-meta">
+              <span>{{edit}}</span><span>LUSTIFY v10 Turbo</span><span>{{edit_steps}}</span>
+            </div>
+            <details>
+              <summary>{{edit_prompt}}</summary>
+              <p>
+                <span lang="en"
+                  >Change the midnight-blue blazer to a deep emerald-green blazer with a small
+                  polished gold leaf brooch on the left lapel. Preserve her natural facial identity
+                  and photographic skin detail, hair, expression, pose, ivory blouse and soft studio
+                  lighting.</span
+                >
+              </p>
+            </details>
+            <a class="showcase-proof" href="{{BASE}}assets/showcase/edit-workspace.webp"
+              >{{edit_link}} <span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </article>
+        <article id="film" class="creation-film" aria-labelledby="film-title">
+          <div class="creation-film-player">
+            <video
+              controls
+              playsinline
+              preload="none"
+              poster="{{BASE}}assets/showcase/coastal-video-poster.webp"
+              aria-label="{{motion_alt}}"
+            >
+              <source src="{{BASE}}assets/showcase/coastal-with-sound.mp4" type="video/mp4" />
+              {{video_error}}
+              <a href="{{BASE}}assets/showcase/coastal-with-sound.mp4">{{film_download}}</a>.
+            </video>
+          </div>
+          <div class="creation-caption">
+            <p class="eyebrow">{{picture}}</p>
+            <h2 id="film-title">{{animate}}<br />{{moment}}</h2>
+            <p>{{animation}}</p>
+            <div class="creation-meta">
+              <span>1280 × 704</span><span>{{duration}}</span><span>{{frame_rate}}</span>
+            </div>
+            <details>
+              <summary>{{motion_prompts}}</summary>
+              <p>
+                <strong>{{motion}}</strong>
+                <span lang="en"
+                  >An elegant continuous automotive cinema shot at a Mediterranean harbor at dawn.
+                  The camera makes a confident smooth forward dolly with a gentle leftward slide,
+                  creating clearly visible parallax across the wet foreground cobblestones and the
+                  parked burgundy classic grand touring car. Keep the exact same car body, wheels,
+                  headlights and paint physically stable and sharply detailed throughout. The car
+                  remains parked. Turquoise water ripples visibly, small reflected highlights
+                  sparkle, a thin veil of sea mist moves gently across the harbor. Rich natural dawn
+                  light, realistic smooth motion, restrained premium cinematography. No sudden
+                  camera changes.</span
+                >
+              </p>
+              <p>
+                <strong>{{sound}}</strong>
+                <span lang="en"
+                  >A peaceful Mediterranean harbor at dawn: quiet gentle water lapping against the
+                  stone quay, a soft sea breeze, one distant gull call. Subtle realistic ambience.
+                  The parked car is silent.</span
+                >
+              </p>
+            </details>
+          </div>
+        </article>
+        <article class="creation-film" id="text-to-video" aria-labelledby="text-video-title">
+          <div class="creation-film-player">
+            <video
+              controls
+              playsinline
+              preload="none"
+              poster="{{BASE}}assets/showcase/text-video-poster.webp"
+              aria-label="{{fictional_alt}}"
+            >
+              <source src="{{BASE}}assets/showcase/text-video-with-sound.mp4" type="video/mp4" />
+              {{video_error}}
+              <a href="{{BASE}}assets/showcase/text-video-with-sound.mp4">{{film_download}}</a>.
+            </video>
+          </div>
+          <div class="creation-caption">
+            <p class="eyebrow">{{text_video}}</p>
+            <h2 id="text-video-title">{{text_scene}}</h2>
+            <p>{{text_note}}</p>
+            <div class="creation-meta">
+              <span>1280 × 704</span><span>{{duration}}</span><span>{{frame_rate}}</span>
+            </div>
+            <details>
+              <summary>{{video_prompt}}</summary>
+              <p>
+                <strong>{{clip}}</strong>
+                <span lang="en"
+                  >Photorealistic live-action cinema. A medium close-up portrait of one fictional
+                  adult woman, about thirty years old, standing on a quiet Atlantic coastal path at
+                  golden hour. She wears a textured charcoal wool coat and a soft cream scarf. Her
+                  auburn hair moves naturally in a light sea breeze. She looks out toward the ocean,
+                  then gently turns her head a little toward the camera with a relaxed, subtle
+                  closed-mouth smile. Clear natural eyes, consistent facial identity and
+                  proportions, realistic skin texture and fine hair detail. Soft warm side light,
+                  delicate highlights in her eyes, ocean waves softly out of focus behind her.
+                  Authentic high-end documentary cinematography, restrained film color, shallow
+                  depth of field, an 85mm portrait lens. The camera is stable, with a very gentle
+                  cinematic push-in. Continuous single shot, believable natural movement, crisp
+                  face, realistic cloth and hair. Fully clothed, tasteful editorial portrait.
+                  Maintain the same person and natural facial proportions throughout the continuous
+                  take. After a small head turn, hold the relaxed gaze rather than restarting the
+                  action. Keep the camera movement restrained and the ocean background
+                  coherent.</span
+                >
+              </p>
+              <p>
+                <strong>{{sound}}</strong>
+                <span lang="en"
+                  >A calm coastal ambience matching the video: a light sea breeze brushing nearby
+                  grass and a wool scarf, gentle ocean surf in the distance, one quiet distant gull.
+                  Subtle realistic location sound. No speech, no music, no crowd.</span
+                >
+              </p>
+              <p class="muted">{{video_meta}}</p>
+            </details>
+          </div>
+        </article>
+        <div role="group" class="creation-workflow" aria-labelledby="workflow-title">
+          <div class="workflow-copy">
+            <p class="eyebrow">{{behind}}</p>
+            <h2 id="workflow-title">{{studio}}<br /><span>{{news}}</span></h2>
+            <p class="workflow-brief-label">{{prompt_short}}</p>
+            <blockquote>{{request}}</blockquote>
+            <p>{{workflow}}</p>
+            <div class="workflow-contact" aria-label="{{compare_inputs}}">
+              <figure>
+                <a href="{{BASE}}assets/showcase/maya-original.webp"
+                  ><img
+                    src="{{BASE}}assets/showcase/maya-original.webp"
+                    width="896"
+                    height="1152"
+                    loading="lazy"
+                    alt="{{supplied_alt}}"
+                /></a>
+                <figcaption>{{supplied}}</figcaption>
+              </figure>
+              <span aria-hidden="true">→</span>
+              <figure>
+                <a href="{{BASE}}assets/showcase/maya-studio.webp"
+                  ><img
+                    src="{{BASE}}assets/showcase/maya-studio.webp"
+                    width="896"
+                    height="1152"
+                    loading="lazy"
+                    alt="{{studio_alt}}"
+                /></a>
+                <figcaption>{{generated}}</figcaption>
+              </figure>
+            </div>
+            <ol class="workflow-steps">
+              <li>
+                <span>01</span>
+                <div>
+                  <strong>{{inputs}}</strong>
+                  <p>{{inputs_note}}</p>
+                </div>
+              </li>
+              <li>
+                <span>02</span>
+                <div>
+                  <strong>{{setting}}</strong>
+                  <p>{{setting_note}}</p>
+                </div>
+              </li>
+              <li>
+                <span>03</span>
+                <div>
+                  <strong>{{speak}}</strong>
+                  <p>{{speak_note}}</p>
+                </div>
+              </li>
+            </ol>
+            <details class="workflow-prompt">
+              <summary>{{full}}</summary>
+              <p>
+                <span lang="en"
+                  >Take this fictional presenter portrait and this voice recording. Create a new
+                  portrait of the same woman in a television news studio overlooking the harbor at
+                  dusk. Keep her face large and recognizable. Then animate that new studio portrait
+                  with the exact supplied recording to produce a complete talking-avatar video using
+                  Fast Sonic 12. Keep both the new studio image and finished video in this
+                  conversation.</span
+                >
+              </p>
+            </details>
+            <a class="showcase-proof" href="{{BASE}}assets/showcase/conversation-request.webp"
+              >{{chat_link}} <span aria-hidden="true">↗</span></a
+            >
+            <a class="showcase-proof" href="{{BASE}}assets/showcase/conversation-result.webp"
+              >{{avatar_link}} <span aria-hidden="true">↗</span></a
+            >
+          </div>
+          <article class="avatar-preview" aria-labelledby="avatar-title">
+            <video
+              controls
+              playsinline
+              preload="none"
+              poster="{{BASE}}assets/showcase/avatar-poster.webp"
+              aria-label="{{avatar_alt}}"
+            >
+              <source src="{{BASE}}assets/showcase/studio-avatar.mp4" type="video/mp4" />
+              <track
+                src="{{BASE}}assets/showcase/avatar-en.vtt"
+                kind="captions"
+                srclang="en"
+                label="English"
+                {{DEFAULT_EN}}
+              />
+              <track
+                src="{{BASE}}assets/showcase/avatar-pl.vtt"
+                kind="subtitles"
+                srclang="pl"
+                label="Polski"
+                {{DEFAULT_PL}}
+              />
+              {{video_error}}
+              <a href="{{BASE}}assets/showcase/studio-avatar.mp4">{{avatar_download}}</a>.
+            </video>
+            <div class="creation-caption">
+              <p class="eyebrow">{{result}}</p>
+              <h2 id="avatar-title">{{anchor}}</h2>
+              <p>{{bulletin}}</p>
+              <p>{{avatar_note}}</p>
+              <div class="creation-meta">
+                <span>Fast · Sonic 12</span><span>{{avatar_duration}}</span
+                ><span>{{resolution}}</span><span>{{avatar_rate}}</span>
+              </div>
+              <p class="avatar-native-note">{{captions}}</p>
+            </div>
+          </article>
+        </div>
+        <article id="voices" class="voice-preview original-voice-feature">
+          <div class="voice-preview-art" aria-hidden="true">
+            <span>✳</span>
+            <div></div>
+          </div>
+          <div class="creation-caption">
+            <p class="eyebrow">{{audio}}</p>
+            <h2>{{narration}}</h2>
+            <p>{{narration_note}}</p>
+            <audio controls preload="none" aria-label="{{narration_alt}}">
+              <source src="{{BASE}}assets/showcase/original-voice.mp3" type="audio/mpeg" />
+              {{audio_error}}
+              <a href="{{BASE}}assets/showcase/original-voice.mp3">{{download}}</a>.
+            </audio>
+            <div class="creation-meta">
+              <span>{{english}}</span><span>Chatterbox</span><span>{{avatar_duration}}</span>
+            </div>
+            <details>
+              <summary>{{transcript}}</summary>
+              <p>
+                <span lang="en">The last ferry arrived at midnight. Nobody was on board.</span>
+              </p>
+            </details>
+            <p class="voice-attribution">{{credit}}</p>
+            <a class="showcase-proof" href="{{BASE}}assets/showcase/voice-workspace.webp"
+              >{{voice_link}} <span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </article>
+
+        <div role="group" class="reference-voices" aria-labelledby="reference-voices-title">
+          <div class="reference-voices-heading">
+            <div>
+              <p class="eyebrow">{{voices_intro}}</p>
+              <h2 id="reference-voices-title">{{voices}}<br /><span>{{words}}</span></h2>
+            </div>
+            <p>{{voice_disclaimer}}</p>
+          </div>
+          <div class="reference-voice-grid">
+            <article class="reference-voice" data-audio-sample data-voice="morgan">
+              <div class="reference-voice-person">
+                <img
+                  src="{{BASE}}assets/showcase/morgan-portrait.webp"
+                  alt="Morgan Freeman"
+                  width="80"
+                  height="100"
+                  loading="lazy"
+                />
+                <div>
+                  <span class="voice-kind">{{demo}}</span>
+                  <h3>Morgan Freeman</h3>
+                  <p>{{synthetic}}</p>
+                </div>
+              </div>
+              <div class="voice-transport" hidden>
+                <button
+                  type="button"
+                  class="voice-toggle"
+                  aria-label="{{morgan_play}}"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
+                    <path class="voice-pause-icon" d="M7 5h4v14H7z M15 5h4v14h-4z" />
+                  </svg>
+                </button>
+                <div class="voice-playback">
+                  <span class="voice-action">{{listen}}</span
+                  ><progress
+                    class="voice-progress"
+                    max="1"
+                    value="0"
+                    aria-label="{{morgan_progress}}"
+                  ></progress>
+                </div>
+                <span class="voice-time">0:00</span>
+              </div>
+              <p class="voice-error" role="status"></p>
+              <audio controls preload="none" aria-label="{{morgan_description}}">
+                <source src="{{BASE}}assets/showcase/morgan-synthetic-en.mp3" type="audio/mpeg" />
+                <a href="{{BASE}}assets/showcase/morgan-synthetic-en.mp3">{{sample}}</a>
+              </audio>
+              <details>
+                <summary>{{credits}}</summary>
+                <p>
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Morgan_freeman_bbc_radio4_film_programme_12_09_2008_b00dbcdn.flac"
+                    >BBC · Film Programme · 2008</a
+                  >. <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>{{bbc}}
+                </p>
+                <p>
+                  {{photo}}
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Morgan_Freeman_hosts_a_private_screening_and_conversation_about_his_documentary_film_on_the_761st_Tank_Battalion_at_The_Pentagon_on_Aug._2,_2023_-_230802-D-PM193-3427_(cropped).jpg"
+                    >U.S. Department of Defense / Petty Officer 1st Class Alexander Kubitza, 2
+                    August 2023</a
+                  >.
+                  <a href="https://creativecommons.org/publicdomain/mark/1.0/">{{public}}</a
+                  >{{license_note}}
+                </p>
+                <p>
+                  <a href="{{BASE}}assets/showcase/morgan-voice-workspace.webp">{{speech}}</a>
+                </p>
+              </details>
+            </article>
+            <article class="reference-voice" data-audio-sample data-voice="trump">
+              <div class="reference-voice-person">
+                <img
+                  src="{{BASE}}assets/showcase/trump-portrait.webp"
+                  alt="Donald Trump"
+                  width="80"
+                  height="100"
+                  loading="lazy"
+                />
+                <div>
+                  <span class="voice-kind">{{demo}}</span>
+                  <h3>Donald Trump</h3>
+                  <p>{{synthetic}}</p>
+                </div>
+              </div>
+              <div class="voice-transport" hidden>
+                <button
+                  type="button"
+                  class="voice-toggle"
+                  aria-label="{{donald_play}}"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
+                    <path class="voice-pause-icon" d="M7 5h4v14H7z M15 5h4v14h-4z" />
+                  </svg>
+                </button>
+                <div class="voice-playback">
+                  <span class="voice-action">{{listen}}</span
+                  ><progress
+                    class="voice-progress"
+                    max="1"
+                    value="0"
+                    aria-label="{{donald_progress}}"
+                  ></progress>
+                </div>
+                <span class="voice-time">0:00</span>
+              </div>
+              <p class="voice-error" role="status"></p>
+              <audio controls preload="none" aria-label="{{donald_description}}">
+                <source src="{{BASE}}assets/showcase/trump-synthetic-en.mp3" type="audio/mpeg" />
+                <a href="{{BASE}}assets/showcase/trump-synthetic-en.mp3">{{sample}}</a>
+              </audio>
+              <details>
+                <summary>{{credits}}</summary>
+                <p>
+                  <a
+                    href="https://obamawhitehouse.archives.gov/photos-and-video/video/2016/11/10/president-obama-meets-president-elect-trump/"
+                    >White House · 2016</a
+                  >{{us}}
+                </p>
+                <p>
+                  {{photo}}
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025)_(3x4_close_cropped).jpg"
+                    >The White House / Daniel Torok, 2 June 2025</a
+                  >.
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025)_(3x4_close_cropped).jpg#Licensing"
+                    >{{public}}</a
+                  >{{license_note}}
+                </p>
+                <p>
+                  <a href="{{BASE}}assets/showcase/trump-voice-workspace.webp">{{speech}}</a>
+                </p>
+              </details>
+            </article>
+            <article class="reference-voice" data-audio-sample data-voice="elon">
+              <div class="reference-voice-person">
+                <img
+                  src="{{BASE}}assets/showcase/elon-portrait.webp"
+                  alt="Elon Musk"
+                  width="80"
+                  height="100"
+                  loading="lazy"
+                />
+                <div>
+                  <span class="voice-kind">{{demo}}</span>
+                  <h3>Elon Musk</h3>
+                  <p>{{synthetic}}</p>
+                </div>
+              </div>
+              <div class="voice-transport" hidden>
+                <button
+                  type="button"
+                  class="voice-toggle"
+                  aria-label="{{elon_play}}"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
+                    <path class="voice-pause-icon" d="M7 5h4v14H7z M15 5h4v14h-4z" />
+                  </svg>
+                </button>
+                <div class="voice-playback">
+                  <span class="voice-action">{{listen}}</span
+                  ><progress
+                    class="voice-progress"
+                    max="1"
+                    value="0"
+                    aria-label="{{elon_progress}}"
+                  ></progress>
+                </div>
+                <span class="voice-time">0:00</span>
+              </div>
+              <p class="voice-error" role="status"></p>
+              <audio controls preload="none" aria-label="{{elon_description}}">
+                <source src="{{BASE}}assets/showcase/elon-synthetic-en.mp3" type="audio/mpeg" />
+                <a href="{{BASE}}assets/showcase/elon-synthetic-en.mp3">{{sample}}</a>
+              </audio>
+              <details>
+                <summary>{{credits}}</summary>
+                <p>
+                  <a
+                    href="https://images.nasa.gov/details/KSC-20210423-VP-CDC01-0001-SpaceX_Crew_2_Post_Launch_News_Conference-3273128"
+                    >NASA / Chris Chamberland · 2021</a
+                  >{{nasa}}
+                </p>
+                <p>
+                  {{photo}}
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Elon_Musk_Royal_Society_(crop2).jpg"
+                    >The Royal Society / Debbie Rowe, 13 July 2018</a
+                  >.
+                  <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a
+                  >{{license_note}}
+                </p>
+                <p>
+                  <a href="{{BASE}}assets/showcase/elon-voice-workspace.webp">{{speech}}</a>
+                </p>
+              </details>
+            </article>
+            <article class="reference-voice" data-audio-sample data-voice="oprah">
+              <div class="reference-voice-person">
+                <img
+                  src="{{BASE}}assets/showcase/oprah-portrait.webp"
+                  alt="Oprah Winfrey"
+                  width="80"
+                  height="100"
+                  loading="lazy"
+                />
+                <div>
+                  <span class="voice-kind">{{demo}}</span>
+                  <h3>Oprah Winfrey</h3>
+                  <p>{{synthetic}}</p>
+                </div>
+              </div>
+              <div class="voice-transport" hidden>
+                <button
+                  type="button"
+                  class="voice-toggle"
+                  aria-label="{{oprah_play}}"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
+                    <path class="voice-pause-icon" d="M7 5h4v14H7z M15 5h4v14h-4z" />
+                  </svg>
+                </button>
+                <div class="voice-playback">
+                  <span class="voice-action">{{listen}}</span
+                  ><progress
+                    class="voice-progress"
+                    max="1"
+                    value="0"
+                    aria-label="{{oprah_progress}}"
+                  ></progress>
+                </div>
+                <span class="voice-time">0:00</span>
+              </div>
+              <p class="voice-error" role="status"></p>
+              <audio controls preload="none" aria-label="{{oprah_description}}">
+                <source src="{{BASE}}assets/showcase/oprah-synthetic-en.mp3" type="audio/mpeg" />
+                <a href="{{BASE}}assets/showcase/oprah-synthetic-en.mp3">{{sample}}</a>
+              </audio>
+              <details>
+                <summary>{{credits}}</summary>
+                <p>
+                  <a
+                    href="https://obamawhitehouse.archives.gov/photos-and-video/video/2016/06/14/first-lady-michelle-obama-and-oprah-winfrey-white-house-summit-uni/index__q_page=367.html"
+                    >White House · United State of Women · 2016</a
+                  >{{us}}
+                </p>
+                <p>
+                  {{photo}}
+                  <a href="https://commons.wikimedia.org/wiki/File:Oprah_Winfrey_October_2014.jpg"
+                    >aphrodite-in-nyc, 25 October 2014</a
+                  >.
+                  <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a
+                  >{{license_note}}
+                </p>
+                <p>
+                  <a href="{{BASE}}assets/showcase/oprah-voice-workspace.webp">{{speech}}</a>
+                </p>
+              </details>
+            </article>
+            <article class="reference-voice" data-audio-sample data-voice="michelle">
+              <div class="reference-voice-person">
+                <img
+                  src="{{BASE}}assets/showcase/michelle-portrait.webp"
+                  alt="Michelle Obama"
+                  width="80"
+                  height="100"
+                  loading="lazy"
+                />
+                <div>
+                  <span class="voice-kind">{{demo}}</span>
+                  <h3>Michelle Obama</h3>
+                  <p>{{synthetic}}</p>
+                </div>
+              </div>
+              <div class="voice-transport" hidden>
+                <button
+                  type="button"
+                  class="voice-toggle"
+                  aria-label="{{michelle_play}}"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
+                    <path class="voice-pause-icon" d="M7 5h4v14H7z M15 5h4v14h-4z" />
+                  </svg>
+                </button>
+                <div class="voice-playback">
+                  <span class="voice-action">{{listen}}</span
+                  ><progress
+                    class="voice-progress"
+                    max="1"
+                    value="0"
+                    aria-label="{{michelle_progress}}"
+                  ></progress>
+                </div>
+                <span class="voice-time">0:00</span>
+              </div>
+              <p class="voice-error" role="status"></p>
+              <audio controls preload="none" aria-label="{{michelle_description}}">
+                <source src="{{BASE}}assets/showcase/michelle-synthetic-en.mp3" type="audio/mpeg" />
+                <a href="{{BASE}}assets/showcase/michelle-synthetic-en.mp3">{{sample}}</a>
+              </audio>
+              <details>
+                <summary>{{credits}}</summary>
+                <p>
+                  <a
+                    href="https://obamawhitehouse.archives.gov/photos-and-video/video/2016/06/14/first-lady-michelle-obama-and-oprah-winfrey-white-house-summit-uni/index__q_page=367.html"
+                    >White House · United State of Women · 2016</a
+                  >{{us}}
+                </p>
+                <p>
+                  {{photo}}
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Michelle_Obama_official_portrait_headshot.jpg"
+                    >The White House / Joyce N. Boghosian, 18 February 2009</a
+                  >.
+                  <a
+                    href="https://commons.wikimedia.org/wiki/File:Michelle_Obama_official_portrait_headshot.jpg#Licensing"
+                    >{{public}}</a
+                  >{{license_note}}
+                </p>
+                <p>
+                  <a href="{{BASE}}assets/showcase/michelle-voice-workspace.webp">{{speech}}</a>
+                </p>
+              </details>
+            </article>
+          </div>
+          <details class="voice-script">
+            <summary>{{shared}}</summary>
+            <p lang="en">
+              This is a synthetic voice demonstration, not a real recording. A quiet harbor, warm
+              light, and a story that is only just beginning.
+            </p>
+          </details>
+        </div>
+        <section class="music-showcase" aria-labelledby="music-title">
+          <div class="music-showcase-heading">
+            <div>
+              <p class="eyebrow">{{soundtrack}}</p>
+              <h2 id="music-title">{{music_title}}<br /><span>{{own}}</span></h2>
+            </div>
+            <p>{{music_note}}</p>
+          </div>
+          <div class="music-grid">
+            <article
+              class="music-card music-card-1"
+              data-audio-sample
+              data-sample-label="First Light"
+            >
+              <div class="music-card-heading">
+                <span class="music-number" aria-hidden="true">01</span>
+                <div>
+                  <p class="eyebrow">{{instrumental}}</p>
+                  <h3>First Light</h3>
+                </div>
+                <svg class="music-symbol" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                  <path d="M16 27V11l16-4v16M16 15l16-4" stroke="currentColor" stroke-width="2" />
+                  <ellipse cx="11" cy="28" rx="5" ry="4" stroke="currentColor" stroke-width="2" />
+                  <ellipse cx="27" cy="24" rx="5" ry="4" stroke="currentColor" stroke-width="2" />
+                </svg>
+              </div>
+              <p class="music-description">{{piano}}</p>
+              <p class="music-facts">
+                <span>ACE-Step 1.5 Turbo</span><span>{{length}}</span><span>{{local}}</span>
+              </p>
+              <div class="voice-transport" hidden>
+                <button
+                  type="button"
+                  class="voice-toggle"
+                  aria-label="{{play_light}}"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
+                    <path class="voice-pause-icon" d="M7 5h4v14H7z M15 5h4v14h-4z" />
+                  </svg>
+                </button>
+                <div class="voice-playback">
+                  <span class="voice-action">{{listen}}</span
+                  ><input
+                    type="range"
+                    class="music-seek"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value="0"
+                    aria-label="{{seek_light}}"
+                    disabled
+                  />
+                </div>
+                <span class="voice-time">0:00</span>
+              </div>
+              <p class="voice-error" role="status"></p>
+              <audio controls preload="none" aria-label="{{light_alt}}">
+                <source src="{{BASE}}assets/showcase/first-light.mp3" type="audio/mpeg" />
+                <a href="{{BASE}}assets/showcase/first-light.mp3">{{save_light}}</a>
+              </audio>
+              <details>
+                <summary>{{settings}}</summary>
+                <p>
+                  <span lang="en"
+                    >Cinematic ambient instrumental, intimate felt piano melody, warm swelling
+                    strings, delicate analog pads, subtle organic percussion. Evocative sunrise
+                    atmosphere, spacious detailed stereo production, gentle dynamic build to a
+                    beautiful resolved ending. No vocals, no speech.</span
+                  >
+                </p>
+                <p>{{lyrics_none}}</p>
+                <p>{{light_meta}}</p>
+              </details>
+            </article>
+            <article
+              class="music-card music-card-2"
+              data-audio-sample
+              data-sample-label="Little Signals"
+            >
+              <div class="music-card-heading">
+                <span class="music-number" aria-hidden="true">02</span>
+                <div>
+                  <p class="eyebrow">{{synth}}</p>
+                  <h3>Little Signals</h3>
+                </div>
+                <svg class="music-symbol" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+                  <path d="M16 27V11l16-4v16M16 15l16-4" stroke="currentColor" stroke-width="2" />
+                  <ellipse cx="11" cy="28" rx="5" ry="4" stroke="currentColor" stroke-width="2" />
+                  <ellipse cx="27" cy="24" rx="5" ry="4" stroke="currentColor" stroke-width="2" />
+                </svg>
+              </div>
+              <p class="music-description">{{synth_note}}</p>
+              <p class="music-facts">
+                <span>ACE-Step 1.5 Turbo</span><span>{{length}}</span><span>{{local}}</span>
+              </p>
+              <div class="voice-transport" hidden>
+                <button
+                  type="button"
+                  class="voice-toggle"
+                  aria-label="{{play_signals}}"
+                  aria-pressed="false"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path class="voice-play-icon" d="M9 5l11 7-11 7z" />
+                    <path class="voice-pause-icon" d="M7 5h4v14H7z M15 5h4v14h-4z" />
+                  </svg>
+                </button>
+                <div class="voice-playback">
+                  <span class="voice-action">{{listen}}</span
+                  ><input
+                    type="range"
+                    class="music-seek"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value="0"
+                    aria-label="{{seek_signals}}"
+                    disabled
+                  />
+                </div>
+                <span class="voice-time">0:00</span>
+              </div>
+              <p class="voice-error" role="status"></p>
+              <audio controls preload="none" aria-label="{{signals_alt}}">
+                <source src="{{BASE}}assets/showcase/little-signals.mp3" type="audio/mpeg" />
+                <a href="{{BASE}}assets/showcase/little-signals.mp3">{{save_signals}}</a>
+              </audio>
+              <details>
+                <summary>{{song_prompt}}</summary>
+                <p>
+                  <span lang="en"
+                    >Energetic instrumental synthwave, driving electronic drums, warm analog
+                    synthesizer chords, sparkling melodic arpeggios, deep rounded bass,
+                    retro-futuristic night-drive atmosphere, polished wide stereo production, 124
+                    BPM. Strong memorable instrumental hook, rhythmic build, clean resolved ending.
+                    No vocals, no speech.</span
+                  >
+                </p>
+                <h4>{{lyrics}}</h4>
+                <p class="music-lyrics" lang="en">
+                  [Verse] Windows open to the light Quiet sparks across the night Every thought can
+                  find a way Turn the dark into the day [Chorus] We make a little signal Let it
+                  travel through the room A thousand small beginnings And a sky about to bloom
+                </p>
+                <p>{{signals_meta}}</p>
+              </details>
+            </article>
+          </div>
+        </section>
+        <section class="market-showcase" id="agents-showcase" aria-labelledby="agents-title">
+          <div class="market-intro">
+            <div>
+              <p class="eyebrow">{{agent_label}}</p>
+              <h2 id="agents-title">{{instruction}}<br /><span>{{your_agent}}</span></h2>
+            </div>
+            <p>{{agent_note}}</p>
+          </div>
+          <div class="agent-ideas" aria-label="{{instructions}}">
+            <article class="agent-idea">
+              <div class="agent-idea-heading">
+                <svg aria-hidden="true"><use href="#icon-image" /></svg>
+                <h3>{{create}}</h3>
+              </div>
+              <p class="agent-idea-label">{{example}}</p>
+              <blockquote>{{product}}</blockquote>
+              <p>{{campaigns}}</p>
+            </article>
+            <article class="agent-idea">
+              <div class="agent-idea-heading">
+                <svg aria-hidden="true"><use href="#icon-play" /></svg>
+                <h3>{{social}}</h3>
+              </div>
+              <p class="agent-idea-label">{{example}}</p>
+              <blockquote>{{post}}</blockquote>
+              <p>{{publish}}</p>
+            </article>
+            <article class="agent-idea">
+              <div class="agent-idea-heading">
+                <svg aria-hidden="true"><use href="#icon-chat" /></svg>
+                <h3>{{follow}}</h3>
+              </div>
+              <p class="agent-idea-label">{{example}}</p>
+              <blockquote>{{watchlist}}</blockquote>
+              <p>{{research}}</p>
+            </article>
+            <article class="agent-idea">
+              <div class="agent-idea-heading">
+                <svg aria-hidden="true"><use href="#icon-agent" /></svg>
+                <h3>{{routine}}</h3>
+              </div>
+              <p class="agent-idea-label">{{example}}</p>
+              <blockquote>{{sheet}}</blockquote>
+              <p>{{files}}</p>
+            </article>
+          </div>
+          <ol class="market-steps agent-setup-steps" aria-label="{{stages}}">
+            <li>
+              <span>01</span><strong>{{describe}}</strong>
+              <p>{{describe_note}}</p>
+            </li>
+            <li>
+              <span>02</span><strong>{{enable}}</strong>
+              <p>{{schedule}}</p>
+            </li>
+            <li>
+              <span>03</span><strong>{{results}}</strong>
+              <p>{{review}}</p>
+            </li>
+          </ol>
+          <div class="market-example-heading">
+            <p class="eyebrow">{{report_label}}</p>
+            <h3 id="market-agent-title">{{market}}</h3>
+            <p>{{market_note}}</p>
+          </div>
+          <div class="market-result">
+            <div class="market-report">
+              <div class="market-report-heading">
+                <span class="market-agent-mark" aria-hidden="true"
+                  ><svg><use href="#icon-agent" /></svg
+                ></span>
+                <div><strong>Market Lens</strong><span>{{daily}}</span></div>
+              </div>
+              <p class="market-snapshot">{{recorded}}</p>
+              <table class="market-quotes">
+                <caption>
+                  {{table}}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{{company}}</th>
+                    <th scope="col">{{close}}</th>
+                    <th scope="col">{{session}}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Apple <span>AAPL</span></th>
+                    <td>$342.37</td>
+                    <td>−0.52%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Microsoft <span>MSFT</span></th>
+                    <td>$530.61</td>
+                    <td>−0.99%</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">NVIDIA <span>NVDA</span></th>
+                    <td>$186.64</td>
+                    <td class="market-positive">+2.78%</td>
+                  </tr>
+                </tbody>
+              </table>
+              <blockquote>
+                <span lang="en">“Watch for stabilization or further downside.”</span
+                ><cite>{{market_quote}}</cite>
+              </blockquote>
+              <div class="market-downloads">
+                <a href="{{BASE}}assets/showcase/market-report.txt"
+                  >{{read}} <span aria-hidden="true">↗</span></a
+                ><a href="{{BASE}}assets/showcase/market-prices.csv" download
+                  >{{csv}} <span aria-hidden="true">↓</span></a
+                >
+              </div>
+            </div>
+            <figure class="market-chart">
+              <a href="{{BASE}}assets/showcase/market-chart.png" aria-label="{{chart_open}}"
+                ><img
+                  src="{{BASE}}assets/showcase/market-chart.png"
+                  width="1430"
+                  height="890"
+                  loading="lazy"
+                  alt="{{chart}}"
+              /></a>
+              <figcaption>{{chart_source}}</figcaption>
+            </figure>
+          </div>
+          <details class="market-method">
+            <summary>{{verification}}</summary>
+            <p>{{verification_note}}</p>
+            <p>{{limits}}</p>
+            <a class="showcase-proof" href="{{BASE}}assets/showcase/market-chart-workspace.webp"
+              >{{inspect}} <span aria-hidden="true">↗</span></a
+            >
+          </details>
+        </section>
+        <aside class="showcase-hardware" aria-label="{{hardware}}">
+          <span class="showcase-hardware-mark" aria-hidden="true">✳</span>
+          <div>
+            <strong>{{workstation}}</strong>
+            <p>{{specs}}</p>
+            <a class="showcase-proof" href="{{BASE}}asset-provenance.json"
+              >{{sources}} <span aria-hidden="true">↗</span></a
+            >
+          </div>
+        </aside>
+        <div class="showcase-freedom">
+          <div>
+            <p class="eyebrow">{{choices}}</p>
+            <h2>{{local_models}}<br />{{filter}}</h2>
+          </div>
+          <p>{{uncensored}}</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="shell footer">
+      <a class="brand" href="../"
+        ><img src="{{BASE}}assets/station.svg" width="27" height="27" alt="" />{{NAME}}</a
+      >
+      <p>{{footer}}</p>
+      <nav aria-label="{{navigation}}">
+        <a href="{{REPO}}">GitHub</a><a href="../install/">{{docs}}</a
+        ><a href="{{LICENSE_URL}}">{{license}}</a><a href="{{COMMERCIAL_URL}}">{{commercial}}</a>
+      </nav>
+      <small>{{copyright}}</small>
+    </footer>
+
+    <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="icon-chat" viewBox="0 0 24 24">
+          <path
+            d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-2 2V11.5A8.5 8.5 0 0 1 10.5 3h2a8.5 8.5 0 0 1 8.5 8.5Z"
+          />
+          <path d="M7 9h9M7 13h6" />
+        </symbol>
+        <symbol id="icon-image" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="m3 17 5-5 4 4 4-7 5 8" />
+          <circle cx="8" cy="8" r="1" />
+        </symbol>
+        <symbol id="icon-play" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="m10 8 6 4-6 4Z" />
+        </symbol>
+        <symbol id="icon-agent" viewBox="0 0 24 24">
+          <rect x="4" y="7" width="16" height="13" rx="4" />
+          <path d="M12 3v4M8 12v2m8-2v2m-8 3h8M1 11v5m22-5v5" />
+        </symbol>
+      </defs>
+    </svg>
+  </body>
+</html>

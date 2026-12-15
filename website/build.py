@@ -6,12 +6,85 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import posixpath
 import re
 import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
+
+
+def landing_page(document: str) -> str:
+    sample = (ROOT / "src/sample.html").read_text()
+    portraits = {
+        "morgan": "Morgan Freeman",
+        "trump": "Donald Trump",
+        "oprah": "Oprah Winfrey",
+        "elon": "Elon Musk",
+        "michelle": "Michelle Obama",
+    }
+    voices = []
+    for key, name in portraits.items():
+        portrait = (
+            '<img src="{{BASE}}assets/showcase/' + key + '-portrait.webp" alt="" '
+            'width="256" height="320" loading="lazy">'
+            '<span class="voice-label">{{imitation}}</span>'
+        )
+        voices.append(
+            sample.replace("{{KIND}}", "impression")
+            .replace("{{AUDIO_LANG}}", "en")
+            .replace("{{PORTRAIT}}", portrait)
+            .replace("{{FILE}}", key + "-synthetic-en")
+            .replace("{{TITLE}}", name)
+            .replace("{{LABEL}}", "{{imitation}} · " + name)
+        )
+    episodes = []
+    for code, title in (("en", "{{english}}"), ("pl", "{{polish}}")):
+        episodes.append(
+            sample.replace("{{KIND}}", "track")
+            .replace("{{AUDIO_LANG}}", code)
+            .replace("{{PORTRAIT}}", "")
+            .replace("{{FILE}}", "ferry-" + code)
+            .replace("{{TITLE}}", title)
+            .replace("{{LABEL}}", "The Last Ferry · " + title)
+        )
+    document = document.replace("{{VOICES}}", "".join(voices))
+    document = document.replace("{{EPISODES}}", "".join(episodes))
+    manifest = json.loads((ROOT / "asset-provenance.json").read_text())
+    demos = manifest["homepage_demos"]
+    milestones = []
+    for item in demos["podcast"]["replay"]["milestones"]:
+        stage = item["stage"]
+        seconds = item["elapsed_seconds"]
+        label = f"{seconds // 60:02}:{seconds % 60:02}"
+        title = "{{flow_" + stage + "}}"
+        note = "{{flow_" + stage + "_note}}"
+        milestones.append(
+            f'<li data-step="{html.escape(stage)}">'
+            f'<span><time datetime="PT{seconds}S">{label}</time>{title}</span>'
+            f"<p>{note}</p></li>"
+        )
+    document = document.replace("{{MILESTONES}}", "".join(milestones))
+    for key, track in demos["soundtracks"]["tracks"].items():
+        request = track["request"]
+        for field in ("caption", "lyrics"):
+            if field in request:
+                token = "{{" + f"{key}_{field}".upper() + "}}"
+                document = document.replace(token, html.escape(request[field]))
+    return document
+
+
+def localized_page(document: str, page: str, language: str) -> str:
+    for code in ("en", "pl"):
+        document = document.replace("{{DEFAULT_" + code.upper() + "}}", "default" if code == language else "")
+    translations = json.loads((ROOT / "src" / f"{page}.json").read_text())
+    document = document.replace(f'hreflang="{language}"', f'hreflang="{language}" aria-current="page"')
+    return re.sub(
+        r"\{\{([a-z_]+)\}\}",
+        lambda match: html.escape(translations[match[1]][language], quote=True),
+        document,
+    )
 
 
 def build(output: Path) -> None:
@@ -42,47 +115,69 @@ def build(output: Path) -> None:
         "NAME": name,
         "VERSION": config["version"],
         "REPO": repository,
-        "REPO_NAME": repository.rsplit("/", 1)[1],
+        "REPO_DIR": repository.rsplit("/", 1)[1],
         "BRANCH": branch,
         "RELEASE_NOTES_URL": f"{docs}/releases/{config['version']}.md",
         "LINUX_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-linux-amd64.deb",
         "WINDOWS_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-windows-x64-Setup.exe",
         "QA_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-QA.zip",
         "RELEASE_URL": f"{repository}/releases/tag/v{config['version']}",
-        "AVATAR_SETUP_URL": f"{docs}/avatars.md#retell-a-short-video-in-chat",
-        "HERMES_SETUP_URL": f"{docs}/managed-inference.md#hermes-agent",
         "MCP_SETUP_URL": f"{docs}/mcp.md",
-        "MEDIA_URL": f"{docs}/media/README.md",
+        "TALK_URL": f"{docs}/avatar-conversations.md",
         "MODELS_URL": f"{docs}/models.md",
-        "SETUP_URL": "install/",
+        "HERMES_URL": f"{docs}/managed-inference.md#hermes-agent",
         "TECHNICAL_SETUP_URL": f"{docs}/getting-started.md",
         "BENCHMARKS_URL": f"{docs}/benchmarks.md",
-        "ARCHITECTURE_URL": f"{docs}/architecture.md",
-        "ROADMAP_URL": f"{docs}/plans/consumer-first-setup.md",
         "LICENSE_URL": f"{repository}/blob/{branch}/LICENSE",
         "COMMERCIAL_URL": f"{repository}/blob/{branch}/COMMERCIAL.md",
-        "CONTRIBUTING_URL": f"{repository}/blob/{branch}/CONTRIBUTING.md",
         "ISSUES_URL": f"{repository}/issues/new",
         "SUGGEST_URL": f"{repository}/issues/new?title=Suggestion%3A%20",
     }
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "assets", output / "assets", dirs_exist_ok=True)
-    for name in ["style.css", "install.css", "app.js"]:
+    for name in ["style.css", "install.css", "home.css", "about.css", "about.js", "app.js", "examples.js"]:
         shutil.copyfile(ROOT / "src" / name, output / "assets" / name)
     for name in ["LICENSE", "NOTICE", "asset-provenance.json"]:
         shutil.copyfile(ROOT / name, output / name)
-    routes = {"": "index.html", "install/": "install.html"}
-    for route, source in routes.items():
-        document = (ROOT / "src" / source).read_text()
+    routes = {}
+    for language, prefix in (("en", ""), ("pl", "pl/")):
+        for section, source in (
+            ("", "index"),
+            ("install/", "install"),
+            ("examples/", "examples"),
+            ("about/", "about"),
+        ):
+            routes[prefix + section] = (language, section, source)
+    for route, (language, section, source) in routes.items():
+        document = (ROOT / "src" / f"{source}.html").read_text()
+        if source == "index":
+            document = landing_page(document)
+        document = localized_page(document, "home" if source == "index" else source, language)
+        document = document.replace("{{LANG}}", language)
+        document = document.replace("{{BASE}}", "../" * route.count("/"))
+        document = document.replace("{{HOME}}", "./").replace("{{SETUP_URL}}", "install/")
+        for code, path in (("EN", section), ("PL", "pl/" + section)):
+            relative = posixpath.relpath(path or ".", route or ".")
+            document = document.replace("{{" + code + "_PAGE}}", relative + "/")
         for key, value in values.items():
             document = document.replace("{{" + key + "}}", html.escape(str(value), quote=True))
         canonical_meta = ""
         if canonical:
             address = html.escape(canonical + "/" + route, quote=True)
-            image = html.escape(canonical + "/assets/conversation.png", quote=True)
+            image = html.escape(canonical + f"/assets/launch/share-{language}.jpg", quote=True)
             canonical_meta = f'<link rel="canonical" href="{address}">\n  <meta property="og:url" content="{address}">\n  <meta property="og:image" content="{image}">'
+            canonical_meta += (
+                '\n  <meta property="og:image:width" content="1200">'
+                '\n  <meta property="og:image:height" content="630">'
+                '\n  <meta property="og:image:type" content="image/jpeg">'
+                '\n  <meta name="twitter:card" content="summary_large_image">'
+                f'\n  <meta name="twitter:image" content="{image}">'
+            )
+            for locale, path in (("en", section), ("pl", "pl/" + section), ("x-default", section)):
+                href = html.escape(canonical + "/" + path, quote=True)
+                canonical_meta += f'\n  <link rel="alternate" hreflang="{locale}" href="{href}">'
         document = document.replace("{{CANONICAL_META}}", canonical_meta)
-        if re.search(r"\{\{[A-Z_]+\}\}", document):
+        if re.search(r"\{\{[a-zA-Z_]+\}\}", document):
             raise ValueError("Unresolved template variable.")
         destination = output / route / "index.html"
         destination.parent.mkdir(parents=True, exist_ok=True)

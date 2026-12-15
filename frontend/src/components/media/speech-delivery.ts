@@ -20,6 +20,7 @@ export type SpeechCapabilities = {
       readiness: string;
       reason?: string;
       license_url?: string;
+      max_recorded_characters?: number;
       voice_sources?: ("reference" | "model")[];
     };
   };

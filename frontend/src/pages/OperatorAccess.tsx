@@ -196,7 +196,7 @@ export default function OperatorAccess() {
           </p>
           {status.data?.access_urls?.length ? (
             <div className="mt">
-              <h3>Open AI Station on another device</h3>
+              <h3>Open Localune on another device</h3>
               <p className="muted">
                 Use the same operator password on your phone or computer.
               </p>

@@ -1,4 +1,4 @@
-"""Exact, contiguous speech parts for the fixed single-recording avatar profile."""
+"""Frame-aligned speech parts for continuous and cutaway presenter edits."""
 
 import wave
 
@@ -8,7 +8,26 @@ MAX_FRAMES = 60 * 30
 MIN_SAMPLES = 21 * SAMPLES_PER_FRAME  # 0.7 s, above Sonic's 0.68-s minimum.
 
 
-def intervals(plan):
+def presenter_intervals(plan):
+    first, last = plan.scenes[0], plan.scenes[-1]
+    if not any(s.visual_kind == "graphics" and s.narration for s in plan.scenes[1:-1]):
+        raise ValueError("Include at least one narrated graphics insert between the two presenter shots")
+    if any(
+        s.visual_kind != "graphics" or not s.narration or s.duration_frames > MAX_FRAMES
+        for s in (first, last)
+    ):
+        raise ValueError(
+            "Open and close with narrated graphics placeholders for the presenter, each up to 60 seconds"
+        )
+    return [
+        {"start_frame": 0, "duration_frames": first.duration_frames},
+        {"start_frame": plan.frames - last.duration_frames, "duration_frames": last.duration_frames},
+    ]
+
+
+def intervals(plan, *, cutaways=False):
+    if cutaways:
+        return presenter_intervals(plan)
     boundaries, end = [], 0
     for scene in plan.scenes:
         end += scene.duration_frames
@@ -28,7 +47,7 @@ def intervals(plan):
     return parts
 
 
-def split(stem, plan, directory, *, check=lambda: None):
+def split(stem, plan, directory, *, check=lambda: None, cutaways=False):
     """No re-encoding, speech trimming, overlap or timeline drift between parts."""
     parts = []
     with wave.open(str(stem), "rb") as source:
@@ -39,8 +58,9 @@ def split(stem, plan, directory, *, check=lambda: None):
             plan.frames * SAMPLES_PER_FRAME,
         ):
             raise ValueError("The narration stem must cover the exact saved edit")
-        for index, interval in enumerate(intervals(plan)):
+        for index, interval in enumerate(intervals(plan, cutaways=cutaways)):
             check()
+            source.setpos(interval["start_frame"] * SAMPLES_PER_FRAME)
             count = interval["duration_frames"] * SAMPLES_PER_FRAME
             padded = max(count, MIN_SAMPLES)
             path = directory / f"narration-{index + 1:02}.wav"

@@ -89,11 +89,14 @@ def main():
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
                     page.goto(url + "/#/projects")
-                    page.get_by_role("link", name="Register project").click()
+                    page.get_by_role("link", name="New project").click()
+                    page.get_by_role("button", name="Connect existing repository").click()
                     page.get_by_label("Project name", exact=True).fill("Example workstation project")
                     page.get_by_label("Repository path on host").fill(str(repo))
                     page.get_by_role("button", name="Validate and register").click()
+                    page.get_by_role("link", name="Inspect project").click()
                     page.get_by_text("Clean", exact=True).wait_for()
+                    page.get_by_text("Validation commands and agent guidance", exact=True).click()
                     page.get_by_label("Test commands", exact=True).fill('["pytest", "-q"]')
                     page.get_by_label("Agent rules", exact=True).fill("Preserve the existing architecture.")
                     page.get_by_role("button", name="Save project settings").click()
@@ -101,7 +104,7 @@ def main():
                     (repo / "README.md").write_text("Changed by the smoke test\n")
                     page.get_by_role("button", name="Refresh", exact=True).click()
                     page.get_by_text("Uncommitted changes", exact=True).wait_for()
-                    page.screenshot(path="/tmp/ai-station-project.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-project.png", full_page=True)
                     api_process.terminate()
                     api_process.wait(timeout=10)
                     start_api()
@@ -133,8 +136,10 @@ def main():
                     page.get_by_role("button", name="Prepare isolated worktree").click()
                     page.get_by_text("succeeded", exact=True).wait_for(timeout=20000)
                     page.get_by_text("worktree.json", exact=True).wait_for()
-                    page.get_by_role("link", name="Open project and worktrees →").click()
-                    page.get_by_text("Prepared and recorded. Preserved for review.", exact=True).wait_for()
+                    page.get_by_role("link", name="Inspect project").click()
+                    page.get_by_text(
+                        "Prepared and recorded. Kept until you remove it.", exact=True
+                    ).wait_for()
                     with httpx.Client(base_url=url, trust_env=False) as client:
                         worktrees = client.get(f"/api/projects/{project['id']}/worktrees").json()
                         assert len(worktrees) == 1 and worktrees[0]["owned"]
@@ -142,8 +147,9 @@ def main():
                             root / "data" / worktrees[0]["relative_path"] / "README.md"
                         ).read_text() == "Original repository\n"
                     assert (repo / "README.md").read_text() == "Changed by the smoke test\n"
-                    page.screenshot(path="/tmp/ai-station-worktree.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-worktree.png", full_page=True)
                     if os.environ.get("AI_STATION_REAL_SANDBOX_TESTS") == "1":
+                        page.get_by_text("Validation commands and agent guidance", exact=True).click()
                         page.get_by_label("Test commands").fill('["/usr/bin/python3", "-c", "print(42)"]')
                         page.get_by_role("button", name="Save project settings").click()
                         page.get_by_text("Project settings saved.", exact=True).wait_for()
@@ -153,13 +159,16 @@ def main():
                         page.get_by_text("validation.json", exact=True).wait_for()
                         page.set_viewport_size({"width": 390, "height": 844})
                         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                        page.screenshot(path="/tmp/ai-station-validation-mobile.png", full_page=True)
-                        page.get_by_role("link", name="Open project and worktrees →").click()
+                        page.screenshot(
+                            path=Path(temporary) / "ai-station-validation-mobile.png", full_page=True
+                        )
+                        page.get_by_role("link", name="Inspect project").click()
                         page.get_by_role("heading", name="Updated in another editor", exact=True).wait_for()
                         print(
                             "PASS: real sandbox validation, command result UI, JSON artifact and mobile layout"
                         )
                     if os.environ.get("AI_STATION_REAL_CURSOR_TESTS") == "1":
+                        page.get_by_text("Validation commands and agent guidance", exact=True).click()
                         page.get_by_label("Test commands").fill('["/usr/bin/python3", "new.py"]')
                         page.get_by_role("button", name="Save project settings").click()
                         page.get_by_text("Project settings saved.", exact=True).wait_for()
@@ -175,10 +184,10 @@ def main():
                         page.get_by_role("link", name="Open Cursor execution →").click()
                         page.get_by_role("heading", name="Changes awaiting review").wait_for(timeout=120000)
                         page.get_by_text("changes.diff", exact=True).wait_for()
-                        page.screenshot(path="/tmp/ai-station-coding-review.png", full_page=True)
+                        page.screenshot(path=Path(temporary) / "ai-station-coding-review.png", full_page=True)
                         page.get_by_role("link", name="Inspect validation results →").click()
                         page.get_by_text("1/1 project commands passed.", exact=True).wait_for(timeout=20000)
-                        page.get_by_role("link", name="Open project and worktrees →").click()
+                        page.get_by_role("link", name="Inspect project").click()
                         page.get_by_role("heading", name="Updated in another editor", exact=True).wait_for()
                         with httpx.Client(base_url=url, trust_env=False) as client:
                             owned = client.get(f"/api/projects/{project['id']}/worktrees").json()
@@ -199,7 +208,7 @@ def main():
                     assert page.get_by_text("Uncommitted changes", exact=True).count() == 0
                     page.set_viewport_size({"width": 390, "height": 844})
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                    page.screenshot(path="/tmp/ai-station-project-mobile.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-project-mobile.png", full_page=True)
                     assert not errors, errors
                     browser.close()
                 assert (repo / ".git/index").read_bytes() == index

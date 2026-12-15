@@ -12,6 +12,27 @@ BLOCK = 16384
 
 
 def timed_storyboard(storyboard, voices, *, policy=None, sources=None):
+    if policy == "continuous":
+        if set(voices) != {0} or not all(
+            shot.visual_kind == "graphics" and shot.narration for shot in storyboard.scenes
+        ):
+            raise ValueError("One complete take requires narrated graphics throughout")
+        # Estimate visual boundaries by spoken length. The audio itself is
+        # never split here. A single lead-in and tail pad the whole edit.
+        source = voices[0]
+        frames = math.ceil(Fraction(source["samples"] * 30, source["sample_rate"])) + 12
+        values = storyboard.model_dump(mode="json")
+        weights = [max(1, sum(c.isalnum() for c in shot.narration)) for shot in storyboard.scenes]
+        frames = max(frames, len(weights) * 30)
+        weight = sum(weights)
+        elapsed = spoken = 0
+        for i, (shot, size) in enumerate(zip(values["scenes"], weights, strict=True)):
+            spoken += size
+            ideal_end = round(Fraction(frames * spoken, weight))
+            end = min(frames - 30 * (len(weights) - i - 1), max(elapsed + 30, ideal_end))
+            shot["duration_frames"] = end - elapsed
+            elapsed = end
+        return type(storyboard).model_validate(values)
     if policy == "fit":
         from app.studio_measured_timing import fit_measured
 
@@ -19,9 +40,9 @@ def timed_storyboard(storyboard, voices, *, policy=None, sources=None):
     values = storyboard.model_dump(mode="json")
     for index, source in voices.items():
         speech_frames = math.ceil(Fraction(source["samples"] * 30, source["sample_rate"]))
-        values["scenes"][index]["duration_frames"] = max(
-            values["scenes"][index]["duration_frames"], speech_frames + 12
-        )
+        shot = values["scenes"][index]
+        minimum = 30 if policy == "speech" and shot["visual_kind"] == "graphics" else shot["duration_frames"]
+        shot["duration_frames"] = max(minimum, speech_frames + 12)
     return type(storyboard).model_validate(values)
 
 
@@ -108,6 +129,7 @@ def mix(
     temporary,
     output,
     *,
+    continuous=False,
     music_gain=0.22,
     duck=0.28,
     check=lambda: None,
@@ -124,8 +146,11 @@ def mix(
     with ExitStack() as stack, temporary.open("xb") as bus:
         bed = Reader(stack, open_source(stack, music), music, check) if music else None
         position = 0
-        for index, scene in enumerate(storyboard.scenes):
-            frames = scene.duration_frames * SAMPLES_PER_FRAME
+        if continuous and set(voices) != {0}:
+            raise ValueError("Continuous narration requires one complete recording")
+        durations = [storyboard.frames] if continuous else [s.duration_frames for s in storyboard.scenes]
+        for index, duration in enumerate(durations):
+            frames = duration * SAMPLES_PER_FRAME
             source = voices.get(index)
             # Close each cue as soon as its scene ends; sixty shots do not retain
             # sixty native demuxers, file descriptors or decode buffers.

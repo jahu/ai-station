@@ -19,7 +19,7 @@ type Props = {
   uploadLabel?: string;
   maxAudioSeconds?: number;
   imageTypes?: ("image/png" | "image/jpeg" | "image/webp")[];
-  audioMode?: "voice" | "transcription" | "voice-recording";
+  audioMode?: "voice" | "transcription" | "voice-recording" | "swap-voice";
   label: string;
   hint: string;
   value: string;
@@ -73,8 +73,13 @@ export default function MediaInput({
     kind === "image" ? ImagePlus : kind === "video" ? Film : AudioLines;
   const headingId = useId();
   const labelId = useId();
+  const videoUpload = kind === "video" && !!uploadEndpoint;
   const audioTypes =
-    audioMode !== "voice" ? TRANSCRIPTION_AUDIO_TYPES : ["audio/wav"];
+    audioMode === "swap-voice"
+      ? ["audio/wav", "audio/x-wav", "audio/mpeg", "audio/flac", "audio/x-flac"]
+      : audioMode !== "voice"
+        ? TRANSCRIPTION_AUDIO_TYPES
+        : ["audio/wav"];
   const available =
     library.data?.pages
       .flat()
@@ -84,9 +89,13 @@ export default function MediaInput({
           (kind !== "image" ||
             (imageTypes as string[]).includes(a.mime_type)) &&
           (kind !== "video" ||
-            (a.mime_type === "video/mp4" &&
-              !!a.metadata?.frames &&
-              [15, 24, 25].includes(Number(a.metadata?.fps)))) &&
+            (videoUpload
+              ? ["video/mp4", "video/quicktime", "video/webm"].includes(
+                  a.mime_type,
+                ) && a.size_bytes <= 512 * 1024 ** 2
+              : a.mime_type === "video/mp4" &&
+                !!a.metadata?.frames &&
+                [15, 24, 25].includes(Number(a.metadata?.fps)))) &&
           (kind !== "audio" ||
             ((audioMode === "transcription" ||
               a.metadata?.capability !== "audio.effects") &&
@@ -161,7 +170,7 @@ export default function MediaInput({
               </small>
             )}
         </div>
-      ) : kind === "video" ? (
+      ) : kind === "video" && !videoUpload ? (
         <div className="media-upload">
           <Film size={27} />
           <strong>Choose your film</strong>
@@ -188,7 +197,9 @@ export default function MediaInput({
               ? "Uploading…"
               : kind === "image"
                 ? "Drop an image here"
-                : "Drop a voice recording here"}
+                : videoUpload
+                  ? "Drop a video here"
+                  : "Drop a voice recording here"}
           </strong>
           <span>{hint}</span>
           <span className="media-browse">
@@ -204,9 +215,13 @@ export default function MediaInput({
             accept={
               kind === "image"
                 ? imageTypes.join(",")
-                : audioMode !== "voice"
-                  ? TRANSCRIPTION_AUDIO_ACCEPT
-                  : "audio/wav,.wav"
+                : videoUpload
+                  ? "video/mp4,video/webm,video/quicktime,.mov,.mp4,.webm"
+                  : audioMode === "swap-voice"
+                    ? audioTypes.join(",") + ",.wav,.mp3,.flac"
+                    : audioMode !== "voice"
+                      ? TRANSCRIPTION_AUDIO_ACCEPT
+                      : "audio/wav,.wav"
             }
             disabled={disabled}
             onChange={(event) => {
@@ -250,12 +265,14 @@ export default function MediaInput({
               {kind === "image"
                 ? "portraits"
                 : kind === "video"
-                  ? "completed films"
+                  ? videoUpload
+                    ? "videos"
+                    : "completed films"
                   : audioMode !== "voice"
                     ? "recordings"
                     : "WAV recordings"}
               .{" "}
-              {kind === "video"
+              {kind === "video" && !videoUpload
                 ? "Create a film in Video, then choose it here."
                 : "Upload one above."}
             </p>

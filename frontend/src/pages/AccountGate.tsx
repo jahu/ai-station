@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { api, ApiError } from "../api";
 import { AccountContext, type AccountStatus } from "../account-context";
 import {
@@ -113,18 +113,16 @@ function Credentials({
   return (
     <main id="main" tabIndex={-1} className="account-entry">
       <div className="account-entry-brand">
-        <span className="brand-symbol">
-          <Sparkles size={21} />
-        </span>
-        <strong>AI Station</strong>
+        <img className="brand-symbol" src="/station.svg" alt="" />
+        <strong>Localune</strong>
       </div>
       <section className="account-entry-card" aria-labelledby="account-heading">
         <div className="account-entry-icon">
           <LockKeyhole size={23} />
         </div>
-        <div className="eyebrow">YOUR PERSONAL AI WORKSTATION</div>
+        <div className="eyebrow">YOUR AI WORKSPACE</div>
         <h1 id="account-heading">
-          {setup ? "Make this station yours." : "Welcome back."}
+          {setup ? "Create your Localune account." : "Welcome back."}
         </h1>
         <p className="account-entry-intro">
           {setup
@@ -134,7 +132,7 @@ function Credentials({
         <ErrorNotice error={validation ?? submit.error ?? error} />
         {needsLocalLink && (
           <p className="notice">
-            Open the private setup link shown when AI Station starts on this
+            Open the private setup link shown when Localune starts on this
             computer. It lets you create the first account securely.
           </p>
         )}

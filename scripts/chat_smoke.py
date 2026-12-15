@@ -38,7 +38,38 @@ def main():
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
-            if body["messages"][-1]["content"] == "Wait silently":
+            first = body["messages"][0]["content"]
+            if first.startswith("Infer the user's requested outcomes"):
+                decision = {
+                    "reason": "Answer the question",
+                    "immediate": [
+                        {
+                            "kind": "text",
+                            "count": 1,
+                            "description": "Reply to the user",
+                            "reference_mode": "independent",
+                        }
+                    ],
+                }
+            elif first.startswith("You operate AI Station"):
+                decision = {
+                    "kind": "tool",
+                    "reason": "Answer the request",
+                    "tool": "chat.reply",
+                    "arguments": {"instruction": "Answer the original question"},
+                }
+            else:
+                decision = None
+            if decision:
+                self.wfile.write(
+                    (
+                        "data: "
+                        + json.dumps({"choices": [{"delta": {"content": json.dumps(decision)}}]})
+                        + "\n\ndata: [DONE]\n\n"
+                    ).encode()
+                )
+                return
+            if not stop.is_set() and "Wait silently" in body["messages"][-1]["content"]:
                 silent_started.set()
                 stop.wait(30)
                 return
@@ -122,7 +153,7 @@ def main():
                     errors = []
                     page.on("pageerror", lambda e: errors.append(str(e)))
                     page.goto(url + "/#/chat")
-                    page.get_by_role("button", name="Create conversation").click()
+                    page.get_by_role("heading", name="What will you create?").wait_for()
                     page.get_by_label("Attach files").set_input_files(
                         {
                             "name": "fixture.py",
@@ -132,27 +163,42 @@ def main():
                     )
                     page.get_by_role("button", name="Remove fixture.py").wait_for()
                     page.get_by_label("Message", exact=True).fill("Hello")
-                    page.get_by_role("button", name="Send", exact=True).click()
+                    page.get_by_role("button", name="Send message", exact=True).click()
                     page.get_by_text("fake local chat", exact=True).wait_for(timeout=20000)
                     page.get_by_text("succeeded", exact=True).wait_for()
-                    page.get_by_role("link", name="fixture.py", exact=True).wait_for()
-                    assert "attachment fixture" in provider_requests[0]["messages"][-1]["content"]
-                    page.screenshot(path="/tmp/ai-station-chat.png", full_page=True)
+                    page.get_by_role("link", name="Saved attachment fixture.py").wait_for()
+                    assert any("attachment fixture" in json.dumps(r["messages"]) for r in provider_requests)
+                    page.screenshot(path=Path(temporary) / "ai-station-chat.png", full_page=True)
                     conversation_url = page.url
                     api_process.terminate()
                     api_process.wait(timeout=10)
                     start_api()
                     page.goto(conversation_url)
-                    page.get_by_role("link", name="fixture.py", exact=True).wait_for()
+                    page.get_by_role("link", name="Saved attachment fixture.py").wait_for()
                     page.get_by_text("fake local chat", exact=True).wait_for()
+                    # A unified assistant turn must never replay its orchestration.
+                    expect(page.get_by_role("button", name="Regenerate last response")).to_have_count(0)
+                    # Direct replies can be regenerated. Use the supported local API
+                    # to create a direct turn, then exercise the browser controls.
+                    with httpx.Client(base_url=url, trust_env=False) as api:
+                        direct = api.post("/api/chat/conversations", json={"model": "fake-local-model"})
+                        direct.raise_for_status()
+                        cid = direct.json()["id"]
+                        api.post(
+                            f"/api/chat/conversations/{cid}/messages", json={"content": "Hello again"}
+                        ).raise_for_status()
+                    conversation_url = f"{url}/#/chat/{cid}"
+                    page.goto(conversation_url)
                     page.get_by_role("button", name="Regenerate last response").click()
-                    page.get_by_text("Local AI · Previous response", exact=True).wait_for()
+                    page.get_by_text("Localune · Previous response", exact=True).wait_for()
                     page.get_by_text("succeeded", exact=True).nth(1).wait_for(timeout=20000)
                     page.get_by_label("Message", exact=True).fill("Wait silently")
                     page.get_by_role("button", name="Send", exact=True).click()
                     assert silent_started.wait(20), "Fake provider was not called"
+                    # Later prompts include the canceled user message in their context.
                     page.get_by_role("button", name="Stop", exact=True).click()
                     page.get_by_text("canceled", exact=True).wait_for(timeout=10000)
+                    stop.set()
                     conversation_id = conversation_url.rsplit("/", 1)[-1]
                     with httpx.Client(base_url=url, trust_env=False) as api:
                         for index in range(5):
@@ -168,6 +214,9 @@ def main():
                                     break
                                 time.sleep(0.2)
                             assert result["status"] == "succeeded", result
+                    page.reload()
+                    page.get_by_role("button", name="Conversation options").click()
+                    page.get_by_text("Memory & context", exact=True).click()
                     page.get_by_text("Conversation memory · Recent messages only", exact=True).click()
                     page.get_by_role("button", name="Update summary", exact=True).click()
                     expect(
@@ -178,10 +227,10 @@ def main():
                         summary = api.get(f"/api/chat/conversations/{conversation_id}").json()["summary"]
                         assert summary["enabled"] and summary["source_message_ids"]
                         assert api.get(f"/api/runs/{summary['run_id']}").json()["status"] == "succeeded"
-                    page.screenshot(path="/tmp/ai-station-summary.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-summary.png", full_page=True)
                     page.set_viewport_size({"width": 390, "height": 844})
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                    page.screenshot(path="/tmp/ai-station-chat-mobile.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-chat-mobile.png", full_page=True)
                     assert not errors, errors
                     browser.close()
                 print(

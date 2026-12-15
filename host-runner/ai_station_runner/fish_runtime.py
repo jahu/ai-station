@@ -12,6 +12,7 @@ from ai_station_runner.config import get_settings
 from ai_station_runner.fish_contract import (
     CODEC_VRAM_MIB,
     DIRECTIONS,
+    MAX_RECORDED_CHARACTERS,
     PRIMARY_VRAM_MIB,
     PROFILE,
     RAM_MIB,
@@ -78,6 +79,7 @@ def capabilities():
         "primary_vram_mib": PRIMARY_VRAM_MIB,
         "codec_vram_mib": CODEC_VRAM_MIB,
         "max_text_characters": 1000,
+        "max_recorded_characters": MAX_RECORDED_CHARACTERS,
         "directions": list(DIRECTIONS),
         "voice_sources": ["reference", "model"],
         "paces": ["natural", "slow", "fast"],

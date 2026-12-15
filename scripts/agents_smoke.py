@@ -30,11 +30,23 @@ def main():
             self.wfile.write(b'{"data":[{"id":"fake-local"}]}')
 
         def do_POST(self):
-            self.rfile.read(int(self.headers["Content-Length"]))
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
-            for part in ["# Agent report\n\n", "A fake local observation for the lifecycle test."]:
+            parts = ["# Agent report\n\n", "A fake local observation for the lifecycle test."]
+            if "proposal_schema" in json.dumps(body["messages"]):
+                parts = [
+                    json.dumps(
+                        {
+                            "name": "Morning report",
+                            "goal": "Summarize remembered observations",
+                            "trigger": "cron",
+                            "cron_expr": "0 8 * * *",
+                        }
+                    )
+                ]
+            for part in parts:
                 self.wfile.write(
                     ("data: " + json.dumps({"choices": [{"delta": {"content": part}}]}) + "\n\n").encode()
                 )
@@ -59,6 +71,7 @@ def main():
             "AI_STATION_DATABASE_URL": "",
             "AI_STATION_LLM_BASE_URL": f"http://127.0.0.1:{provider.server_port}/v1",
             "AI_STATION_LLM_MODEL": "fake-local",
+            "AI_STATION_LLM_TRANSPORT": "direct",
             "AI_STATION_LLM_API_KEY": "",
             "AI_STATION_RUNNER_SOCKET": str(root / "absent.sock"),
             "AI_STATION_FRONTEND_DIST": str(ROOT / "frontend/dist"),
@@ -96,24 +109,27 @@ def main():
                     page.get_by_role("textbox", name="Instruction", exact=True).fill(
                         "Every morning summarize remembered observations"
                     )
-                    page.get_by_role("combobox", name="Local model", exact=True).fill("fake-local")
+                    page.get_by_role("combobox", name="Schedule timezone").select_option("UTC")
                     page.get_by_role("button", name="Create draft").click()
-                    expect(page.get_by_role("heading", name="Definition")).to_be_visible()
+                    expect(page.get_by_role("heading", name="Definition")).to_be_visible(timeout=30000)
                     expect(page.get_by_role("button", name="Run now")).to_be_disabled()
                     agent_url = page.url
-                    agent_id = agent_url.rsplit("/", 1)[1]
-                    expect(page.get_by_role("textbox", name="Cron expression (UTC)")).to_have_value(
-                        "0 8 * * *"
-                    )
+                    agent_id = agent_url.split("?", 1)[0].rsplit("/", 1)[1]
+                    expect(page.get_by_label("Daily time")).to_have_value("08:00")
+                    expect(page.get_by_label("Schedule timezone")).to_have_value("UTC")
                     page.get_by_role("button", name="Enable saved definition").click()
                     expect(page.get_by_role("button", name="Pause agent")).to_be_visible()
                     page.get_by_role("button", name="Run now").click()
                     expect(page.get_by_text("succeeded", exact=True).first).to_be_visible(timeout=20000)
-                    run_id = page.url.rsplit("/", 1)[1]
+                    report = page.get_by_role("link", name="Open report")
+                    expect(report).to_be_visible(timeout=20000)
+                    href = page.get_by_role("link", name="Inspect step report").get_attribute("href")
+                    run_id = href.rsplit("/", 1)[1]
                     artifacts = httpx.get(url + "/api/artifacts", params={"run_id": run_id}).json()
                     assert len(artifacts) == 1 and artifacts[0]["type"] == "markdown"
+                    assert artifacts[0]["id"] in report.get_attribute("href")
                     page.goto(agent_url)
-                    expect(page.get_by_text("succeeded", exact=True)).to_be_visible()
+                    expect(page.get_by_text("succeeded", exact=True).first).to_be_visible()
                     page.get_by_role("button", name="Pause agent").click()
                     expect(page.get_by_role("button", name="Enable saved definition")).to_be_visible()
                     api.terminate()
@@ -121,24 +137,23 @@ def main():
                     start_api()
                     page.goto(agent_url)
                     expect(page.get_by_role("button", name="Run now")).to_be_disabled()
-                    expect(page.get_by_text("succeeded", exact=True)).to_be_visible()
-                    page.screenshot(path="/tmp/ai-station-agent-detail.png", full_page=True)
+                    expect(page.get_by_text("succeeded", exact=True).first).to_be_visible()
+                    page.screenshot(path=Path(temporary) / "ai-station-agent-detail.png", full_page=True)
+                    page.get_by_role("navigation", name="Agent workspace views").get_by_role(
+                        "link", name="Settings"
+                    ).click()
                     page.get_by_role("link", name="Inspect this agent's memory").click()
                     expect(page.get_by_role("combobox", name="Scope", exact=True)).to_have_value("agent")
                     expect(page.get_by_role("textbox", name="Scope ID", exact=True)).to_have_value(agent_id)
                     page.goto(agent_url)
                     page.get_by_role("button", name="Duplicate as draft").click()
-                    expect(
-                        page.get_by_role(
-                            "heading", name="Every morning summarize remembered observations (copy)"
-                        )
-                    ).to_be_visible()
+                    expect(page.get_by_role("heading", name="Morning report (copy)")).to_be_visible()
                     expect(page.get_by_role("button", name="Run now")).to_be_disabled()
                     page.get_by_role("link", name="All agents").click()
-                    page.screenshot(path="/tmp/ai-station-agents.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-agents.png", full_page=True)
                     page.set_viewport_size({"width": 390, "height": 844})
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                    page.screenshot(path="/tmp/ai-station-agents-mobile.png", full_page=True)
+                    page.screenshot(path=Path(temporary) / "ai-station-agents-mobile.png", full_page=True)
                     assert not errors, errors
                     browser.close()
             except Exception:
