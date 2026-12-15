@@ -107,7 +107,9 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   The owner approved these samples on 2026-12-15.
 - `#soundtracks` follows The Last Ferry. Both complete tracks were generated
   locally. The animations were rendered separately to the audio. Check playback
-  from the start and both chorus shortcuts on a cold load. The expanded
+  from the start and both chorus shortcuts on a cold load. With Playwright and
+  Chrome installed, run `python website/check_media.py --channel chrome` to
+  exercise both languages when a host ignores byte ranges. The expanded
   inputs preserve the English prompts and requested lyrics in both languages.
   The sung arrangement differs from the submitted lyrics. See
   `homepage_demos.soundtracks` for the requests, seeds and original WAV hashes.

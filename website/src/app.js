@@ -134,6 +134,43 @@ enableTabs(document.querySelector(".tasks"), false);
 enableTabs(document.querySelector(".demo-modes"), false);
 enableTabs(document.querySelector(".route-tabs"), false);
 
+// Some static hosts ignore Range and Chrome exposes a zero-length seek window
+// even after downloading the whole file. Only fetch a seekable copy when a
+// visitor requests a jump. Reuse it for later jumps and rapid slider changes.
+const seekCopies = new WeakMap();
+let pendingSeek;
+async function seekMedia(media, seconds, resume) {
+  const request = {};
+  pendingSeek = request;
+  const ranges = media.seekable;
+  const canSeek = Array.from({ length: ranges.length }, (_, i) =>
+    ranges.start(i) <= seconds && seconds <= ranges.end(i)
+  ).some(Boolean);
+  if (seconds && !canSeek && !media.src.startsWith("blob:") && location.protocol !== "file:") {
+    if (!seekCopies.has(media)) {
+      const copy = fetch(media.src, { mode: "same-origin" }).then((response) => {
+        if (!response.ok) throw new Error("Media unavailable");
+        return response.blob();
+      });
+      seekCopies.set(media, copy);
+    }
+    try {
+      const blob = await seekCopies.get(media);
+      if (request !== pendingSeek) return;
+      media.src = URL.createObjectURL(blob);
+      seekCopies.delete(media);
+    } catch {
+      seekCopies.delete(media);
+      if (request !== pendingSeek) return;
+      // Preserve the original URL and native controls on a failed download.
+    }
+  }
+  media.preload = "auto";
+  media.currentTime = seconds;
+  resume?.();
+}
+document.addEventListener("play", () => { pendingSeek = null; }, true);
+
 document.querySelectorAll(".film").forEach((frame) => {
   const movie = frame.querySelector("video");
   const play = frame.querySelector(".play");
@@ -145,9 +182,10 @@ document.querySelectorAll(".film").forEach((frame) => {
   play.hidden = false;
   function start(seconds) {
     nativeControls();
-    if (seconds !== undefined) movie.currentTime = seconds;
     movie.focus({ preventScroll: true });
-    movie.play().catch(nativeControls);
+    const resume = () => movie.play().catch(nativeControls);
+    if (seconds === undefined) resume();
+    else seekMedia(movie, seconds, resume);
   }
   play.addEventListener("click", () => start());
   if (frame.closest("#sample-trailer")) {
@@ -235,11 +273,10 @@ function enableSwap(section) {
       active = next;
       next.hidden = false;
       choices.forEach((item) => item.setAttribute("aria-pressed", String(item === choice)));
-      if (position || resume || next.currentTime) {
-        next.preload = "auto";
-        next.currentTime = position;
-      }
-      if (resume) next.play().catch(() => {});
+      pendingSeek = null;
+      const play = () => next.play().catch(() => {});
+      if (position || next.currentTime) seekMedia(next, position, resume ? play : null);
+      else if (resume) play();
     });
   });
 }
@@ -346,10 +383,8 @@ function enableLive(stage) {
   seek.addEventListener("input", () => {
     const frame = seek.valueAsNumber;
     film.pause();
-    // With preload disabled, a seek before first play would leave the poster visible.
-    if (!film.readyState) film.preload = "auto";
     // Seek to the middle of the selected frame.
-    film.currentTime = (frame + 0.5) / fps;
+    seekMedia(film, (frame + 0.5) / fps);
   });
   rate.addEventListener("change", () => {
     film.defaultPlaybackRate = film.playbackRate = Number(rate.value) / fps;
@@ -392,8 +427,9 @@ episode.querySelectorAll(".track").forEach((track) => {
     button.textContent = span.textContent;
     const start = Number(span.dataset.start);
     button.addEventListener("click", () => {
-      audio.currentTime = start;
-      if (audio.paused) track.querySelector(".voice-toggle").click();
+      seekMedia(audio, start, () => {
+        if (audio.paused) toggle.click();
+      });
     });
     span.replaceWith(button);
     return { button, start };
