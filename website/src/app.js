@@ -63,20 +63,18 @@ document.addEventListener("keydown", (event) => {
     summary.focus();
   }
 });
-/** @type {HTMLDetailsElement} */
-const hardware = document.querySelector("#hardware");
-document.querySelector(".easy a").addEventListener("click", () => {
-  hardware.open = true;
-});
-/** @type {HTMLDetailsElement} */
-const uncensored = document.querySelector("#uncensored");
-function showTarget() {
-  if (location.hash === "#hardware") hardware.open = true;
-  if (location.hash === "#uncensored") uncensored.open = true;
-  if (location.hash === "#install") install.open = true;
+// Keep direct links and repeated clicks useful even after a visitor closes a panel.
+function showTarget(hash) {
+  const panel = document.getElementById(hash.slice(1));
+  if (panel instanceof HTMLDetailsElement) panel.open = true;
 }
-showTarget();
-window.addEventListener("hashchange", showTarget);
+showTarget(location.hash);
+window.addEventListener("hashchange", () => showTarget(location.hash));
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const link = event.target.closest('a[href^="#"]');
+  if (link instanceof HTMLAnchorElement) showTarget(link.hash);
+});
 
 function pauseMedia(container) {
   /** @type {NodeListOf<HTMLMediaElement>} */

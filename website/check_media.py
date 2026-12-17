@@ -27,6 +27,14 @@ def verify(site: Path, channel: str | None):
             page = browser.new_page(reduced_motion="reduce")
             page.route("**/*", respond)
             page.goto("https://preview.invalid/" + prefix)
+            page.locator(".offer").click()
+            assert page.locator("#cost").evaluate("panel => panel.open")
+            page.locator(".start-link").click()
+            assert page.locator("#install .downloads").is_visible()
+            page.keyboard.press("Escape")
+            page.locator('#links a[href="#tools"]').click()
+            assert page.locator(".product-row:visible").count() == 7
+            page.locator("#tools summary").click()
             choices = page.locator(".goal-tabs")
             choices.locator("#goal-film").focus()
             for goal in ("reel", "photo", "music", "film"):
@@ -146,9 +154,30 @@ def verify(site: Path, channel: str | None):
             page.wait_for_function(
                 "() => { const v = document.querySelector('#welcome'); return !v.paused && v.currentTime > 0 && v.currentTime < 2; }"
             )
+            page.goto(f"https://preview.invalid/{prefix}business/")
+            page.evaluate(
+                """() => Object.defineProperty(navigator, 'clipboard', {
+                    value: {writeText: async text => {
+                        if (window.denied) throw Error('blocked');
+                        window.copied = text;
+                    }}
+                })"""
+            )
+            page.locator("#topic").select_option(index=1)
+            page.locator("#company").fill("Demo")
+            page.locator("#project").fill("Private test draft")
+            copy = page.locator("#brief button")
+            copy.click()
+            assert "Demo" in page.evaluate("window.copied")
+            page.evaluate("window.denied = true")
+            page.locator("#company").fill("")
+            copy.click()
+            draft = page.locator("#draft")
+            assert draft.is_visible() and "Private test draft" in draft.input_value()
+            assert "Demo" not in draft.input_value()
             page.close()
             print(
-                f"PASS {lang} trailer, avatars, Live layout, cold chorus transcript jumps, gallery and About playback"
+                f"PASS {lang} navigation, trailer, avatars, Live, transcript jumps, gallery, About and business form"
             )
         browser.close()
 

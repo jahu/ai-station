@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import posixpath
 import re
 import shutil
@@ -140,7 +141,7 @@ def localized_page(document: str, page: str, language: str) -> str:
     )
 
 
-def build(output: Path) -> None:
+def build(output: Path, *, pages_branch: str = "") -> None:
     config = json.loads((ROOT / "site.config.json").read_text())
     name = config["name"].strip()
     repository = config["repository"].rstrip("/")
@@ -163,7 +164,11 @@ def build(output: Path) -> None:
             raise ValueError(
                 "canonical_url must be an HTTPS website URL without credentials, query or fragment."
             )
-    docs = f"{repository}/blob/{branch}/docs"
+    # Branch previews can describe an unpublished release. Keep installer
+    # links on the public downloads page until the release is promoted.
+    preview = bool(pages_branch and pages_branch != branch)
+    ref = pages_branch if preview and re.fullmatch(r"[\w./-]+", pages_branch) else branch
+    docs = f"{repository}/blob/{ref}/docs"
     values = {
         "NAME": name,
         "VERSION": config["version"],
@@ -181,11 +186,14 @@ def build(output: Path) -> None:
         "HERMES_URL": f"{docs}/managed-inference.md#hermes-agent",
         "TECHNICAL_SETUP_URL": f"{docs}/getting-started.md",
         "BENCHMARKS_URL": f"{docs}/benchmarks.md",
-        "LICENSE_URL": f"{repository}/blob/{branch}/LICENSE",
-        "COMMERCIAL_URL": f"{repository}/blob/{branch}/COMMERCIAL.md",
+        "LICENSE_URL": f"{repository}/blob/{ref}/LICENSE",
+        "COMMERCIAL_URL": f"{repository}/blob/{ref}/COMMERCIAL.md",
         "ISSUES_URL": f"{repository}/issues/new",
         "SUGGEST_URL": f"{repository}/issues/new?title=Suggestion%3A%20",
     }
+    if preview:
+        for key in ("WINDOWS_DOWNLOAD_URL", "LINUX_DOWNLOAD_URL", "QA_DOWNLOAD_URL", "RELEASE_URL"):
+            values[key] = f"{repository}/releases/latest"
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "assets", output / "assets", dirs_exist_ok=True)
     for name in [
@@ -193,6 +201,8 @@ def build(output: Path) -> None:
         "install.css",
         "home.css",
         "about.css",
+        "business.css",
+        "business.js",
         "gallery.css",
         "about.js",
         "app.js",
@@ -209,10 +219,17 @@ def build(output: Path) -> None:
             ("install/", "install"),
             ("examples/", "examples"),
             ("about/", "about"),
+            ("business/", "business"),
         ):
             routes[prefix + section] = (language, section, source)
     for route, (language, section, source) in routes.items():
         document = (ROOT / "src" / f"{source}.html").read_text()
+        document = re.sub(
+            r"<!-- (preview|release) -->(.*?)<!-- end -->",
+            lambda m: m[2] if preview == (m[1] == "preview") else "",
+            document,
+            flags=re.DOTALL,
+        )
         if source == "index":
             document = landing_page(document)
         elif source == "examples":
@@ -267,4 +284,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     arguments = parser.parse_args()
-    build(arguments.output.resolve())
+    build(arguments.output.resolve(), pages_branch=os.environ.get("CF_PAGES_BRANCH", ""))

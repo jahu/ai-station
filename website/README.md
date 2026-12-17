@@ -53,9 +53,9 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
 
 ## Page structure
 
-- English is the default at `/`, `/install/`, `/examples/` and `/about/`. Polish uses
-  `/pl/`, `/pl/install/`, `/pl/examples/` and `/pl/about/`. Each pair shares one HTML
-  template and a translation file (`home.json`, `install.json`, `about.json` or
+- English is the default at `/`, `/install/`, `/examples/`, `/about/` and `/business/`.
+  Polish uses the same routes under `/pl/`. Each pair shares one HTML
+  template and a translation file (`home.json`, `install.json`, `about.json`, `business.json` or
   `examples.json` in `src/`). The builder escapes translated text and
   generates canonical and alternate links for each page. The home and
   gallery switches preserve fragments with JavaScript enabled. The guide
@@ -65,6 +65,11 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   video with WebVTT captions and a matching transcript. The player has native
   controls with JavaScript disabled. Use the blue shirt portrait in both locales.
   Keep the private voice reference and intermediate audio outside the site.
+- **For business** explains licensing and possible rebranding. The form composes
+  a message locally and copies it on request. If clipboard access fails, it
+  selects a read-only draft for manual copying. Visitors open the creator's
+  LinkedIn profile, paste and send the message themselves. There is no form
+  endpoint, automated delivery or storage. The direct link also works without JS.
 - **Platform** links to the product demos, the orchestrator and integrations.
   Without JavaScript the preview links lead to images or the examples gallery.
 - The hero links to `#hardware` for the in-app recommendation steps. A gaming
@@ -132,6 +137,12 @@ Cloudflare Pages builds the production `master` branch with
 root. Set `SKIP_DEPENDENCY_INSTALL=1`: this static site uses Python’s standard
 library and must not auto-install the monorepo as a Python package. The owner
 approves and merges promotions to `master`; Pages then rebuilds automatically.
+When `CF_PAGES_BRANCH` differs from `release_branch`, the preview links to
+GitHub's latest public release for downloads, with a warning that the installers
+may be older. Release notes and licensing links refer to the preview branch.
+Local builds without that variable and production builds retain the versioned
+installer links. Verify the release assets are public before launch.
+
 Both `ai-station.dev` and `www.ai-station.dev` point to the Pages project.
 
 To use another static host, upload the contents of `dist/`. No application API,

@@ -48,16 +48,16 @@
     "pl": "AI w jednym czacie"
   },
   "lead": {
-    "en": "Tell {{NAME}} what you want to make.",
-    "pl": "Napisz, co chcesz stworzyć."
+    "en": "Why pay for five AI subscriptions?",
+    "pl": "Po co Ci pięć abonamentów?"
   },
   "lead_auto": {
-    "en": "The Orchestrator picks the tools and switches models",
-    "pl": "Orkiestrator {{NAME}} dobiera narzędzia i przełącza modele"
+    "en": "The Orchestrator picks the models for you.",
+    "pl": "Orkiestrator sam dobierze modele."
   },
   "lead_local": {
-    "en": "right on your computer.",
-    "pl": "na Twoim komputerze."
+    "en": "Make films, clone your voice and write music on your own PC.",
+    "pl": "Twórz filmy, klonuj głos i komponuj muzykę na własnym komputerze."
   },
   "easy": {
     "en": "No AI or IT experience needed.",
@@ -80,8 +80,8 @@
     "pl": "v{{VERSION}} · 64-bit · Pakiet .deb"
   },
   "latest": {
-    "en": "Latest published release",
-    "pl": "Najnowsza wersja"
+    "en": "Download the public release",
+    "pl": "Pobierz publiczne wydanie"
   },
   "requirements": {
     "en": "Requirements & setup",
@@ -468,16 +468,16 @@
     "pl": "dozwolonego użytku niekomercyjnego"
   },
   "tokens": {
-    "en": ". Local generation has no per-token charge.",
-    "pl": ". Przy generowaniu lokalnym nie płacisz za tokeny."
+    "en": ". {{NAME}} charges no subscription or per-token fees for local generation.",
+    "pl": ". Za lokalne generowanie {{NAME}} nie pobiera abonamentu ani opłat za tokeny."
   },
   "commercial": {
     "en": "Commercial use",
     "pl": "Użytek komercyjny"
   },
   "license_note": {
-    "en": "requires a separate license. Model licenses and external service fees may also apply.",
-    "pl": "wymaga osobnej licencji. Obowiązują też licencje modeli, a usługi zewnętrzne mogą być płatne."
+    "en": "outside those terms requires a separate agreement. Models and optional cloud services have their own terms and may cost extra.",
+    "pl": "poza zakresem tej licencji wymaga osobnej umowy. Modele i opcjonalne usługi w chmurze mają własne warunki i mogą być płatne."
   },
   "test": {
     "en": "How can I help test {{NAME}}?",
@@ -528,12 +528,12 @@
     "pl": "Otwórz w pełnym rozmiarze"
   },
   "description": {
-    "en": "Create videos, dub podcasts or analyze data on your computer. Describe the task in one chat and {{NAME}} automatically switches between local AI models.",
-    "pl": "Twórz filmy, nagrywaj podcasty i analizuj dane na swoim komputerze. Opisz zadanie w czacie, a {{NAME}} samodzielnie dobierze i przełączy lokalne modele AI."
+    "en": "Make films, music, images and voiceovers in one chat. {{NAME}} runs AI models on your own computer. Free for noncommercial use.",
+    "pl": "Twórz filmy, muzykę, obrazy i narracje w jednym czacie na swoim komputerze. Korzystaj z {{NAME}} za darmo do celów niekomercyjnych."
   },
   "social": {
-    "en": "The car, the woman or the song? Watch a 15-second guessing game made on a home PC with {{NAME}}.",
-    "pl": "Samochód, dziewczyna czy muzyka? Co jest prawdziwe? Zagraj w 15-sekundową zagadkę stworzoną z {{NAME}} na domowym komputerze."
+    "en": "Which part of this film is real? Watch the 51-second reveal and see what you can make with local AI on your own PC.",
+    "pl": "Co w tym filmie jest prawdziwe? W 51 sekund zobacz, co możesz stworzyć z lokalnym AI na własnym komputerze."
   },
   "nav": {
     "en": "Main navigation",
@@ -1092,8 +1092,8 @@
     "pl": "Zobacz, co działo się przez te 6 minut"
   },
   "freedom": {
-    "en": "Ask anything. Create without censorship.",
-    "pl": "Pytaj, o co chcesz. Twórz bez cenzury."
+    "en": "Ask anything. Choose your own models.",
+    "pl": "Pytaj o wszystko. Sam wybieraj modele."
   },
   "filters": {
     "en": "Choose an uncensored model for chat or images and run it on your computer. {{NAME}} adds no content filters, daily message caps or per-token fees to local generation.",
@@ -1448,8 +1448,8 @@
     "pl": "{{NAME}} wie, jak to zrobić."
   },
   "compare_hook": {
-    "pl": "Opisz swój pomysł w jednym czacie. Orkiestrator dobierze modele do zadania i Twojego sprzętu, zaplanuje kolejne kroki i przydzieli karty graficzne. Nie musisz znać się na kwantyzacji, długości kontekstu ani rozmiarze pamięci podręcznej KV.",
-    "en": "Describe your idea in one chat. The Orchestrator picks models for your task and hardware, plans the steps and assigns the GPUs. You don’t need to know about quantization, context length or KV cache size."
+    "en": "Ask for a film with sound. The Orchestrator picks models that fit your hardware, loads them in turn and passes the result from one to the next.",
+    "pl": "Poproś o film z dźwiękiem. Orkiestrator dobierze modele do Twojego sprzętu, załaduje je w odpowiedniej kolejności i połączy obraz z dźwiękiem."
   },
   "goal_tabs": {
     "en": "Choose an example request",
@@ -1476,20 +1476,20 @@
     "pl": "To przykładowe prośby. Oryginalne prompty i opis montażu znajdziesz w galerii."
   },
   "handoff_title": {
-    "en": "Calling a tool is just the first step.",
-    "pl": "Wywołanie narzędzia to dopiero początek."
+    "en": "What if the next model won’t fit?",
+    "pl": "A jeśli zabraknie pamięci na kolejny model?"
   },
   "handoff_note": {
-    "en": "The voice model needed both GPUs. The Orchestrator queued the recording, unloaded Qwen and gave both cards to Fish Audio. It delivered the MP3 to the chat and loaded Qwen again for the next reply.",
-    "pl": "Model głosowy potrzebował obu kart graficznych. Orkiestrator dodał nagranie do kolejki, zwolnił pamięć zajętą przez Qwen i przydzielił obie karty do Fish Audio. Wysłał gotowe MP3 na czat i ponownie załadował Qwen, żeby kontynuować rozmowę."
+    "en": "In this recording, the voice model needed both graphics cards. The Orchestrator unloaded the chat model, freed both cards for speech, then brought the chat model back with the finished MP3.",
+    "pl": "W tym nagraniu model głosowy potrzebował obu kart graficznych. Orkiestrator zwolnił pamięć zajętą przez model czatu, przydzielił obie karty do syntezy mowy i przywrócił czat z gotowym MP3."
   },
   "see_handoff": {
     "en": "See what happened in those six minutes",
     "pl": "Zobacz, co się działo przez te sześć minut"
   },
   "compare_title": {
-    "en": "What’s left for you to set up?",
-    "pl": "Co trzeba ustawić samodzielnie?"
+    "en": "Compare {{NAME}} with 6 local AI tools",
+    "pl": "Porównaj z 6 narzędziami do lokalnego AI"
   },
   "compare_setup": {
     "en": "Tool",
@@ -1662,5 +1662,37 @@
   "comfy_route": {
     "en": "Plans the steps and passes each result to the next model, from the script to the voice to the avatar.",
     "pl": "Planuje kolejne kroki i przekazuje wyniki między modelami. Ze scenariusza powstaje nagranie, a z nagrania i portretu mówiący awatar."
+  },
+  "business": {
+    "en": "For business",
+    "pl": "Dla firm"
+  },
+  "fees": {
+    "en": "No subscription",
+    "pl": "Bez abonamentu"
+  },
+  "filters_title": {
+    "en": "Uncensored AI",
+    "pl": "AI bez cenzury"
+  },
+  "compare_details": {
+    "en": "Which model fits? How much context do you need? {{NAME}} handles quantization, context length, KV cache size and GPU allocation for supported models.",
+    "pl": "Który model się zmieści? Ile kontekstu potrzebujesz? Dla obsługiwanych modeli {{NAME}} dobiera kwantyzację, długość kontekstu, rozmiar pamięci KV i przydział kart graficznych."
+  },
+  "company_title": {
+    "en": "Want {{NAME}} under your own brand?",
+    "pl": "{{NAME}} pod marką Twojej firmy?"
+  },
+  "company_note": {
+    "en": "Talk to Jacek about your workflow, hardware and commercial licensing.",
+    "pl": "Porozmawiaj z Jackiem o wdrożeniu, wymaganiach sprzętowych i licencji komercyjnej."
+  },
+  "company_cta": {
+    "en": "Explore business use",
+    "pl": "Zobacz, jak zacząć"
+  },
+  "preview_note": {
+    "en": "Preview of v{{VERSION}}. Get the latest public Windows or Ubuntu installer on GitHub. Some features may arrive in a later release.",
+    "pl": "Podgląd v{{VERSION}}. Publiczne instalatory Windows i Ubuntu znajdziesz na GitHubie. Mogą jeszcze nie zawierać wszystkich pokazanych funkcji."
   }
 }

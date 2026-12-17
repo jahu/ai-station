@@ -594,5 +594,13 @@
   "repo": {
     "en": "Source & releases ↗",
     "pl": "Kod źródłowy i wydania ↗"
+  },
+  "preview_note": {
+    "en": "Preview of v{{VERSION}}. Download links open the latest public release, which may be older.",
+    "pl": "Podgląd v{{VERSION}}. Linki do pobrania prowadzą do ostatniej opublikowanej wersji, która może być starsza."
+  },
+  "replace_version": {
+    "en": "Replace the example version with the one in your downloaded filename.",
+    "pl": "Podstaw w poleceniu numer wersji z nazwy pobranego pliku."
   }
 }

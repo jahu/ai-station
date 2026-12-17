@@ -112,13 +112,11 @@
           </div>
         </details>
         <a class="engine-link" href="#orchestrator">{{engine}}</a>
-        <a href="#compare">{{compare_link}}</a>
+        <a href="#tools">{{compare_link}}</a>
         <a href="examples/">{{examples}}</a>
         <a href="{{SETUP_URL}}">{{setup}}</a>
+        <a href="business/">{{business}}</a>
         <a href="#faq">FAQ</a>
-        <a href="{{REPO}}/tree/{{BRANCH}}/docs"
-          >{{docs}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
-        ></a>
       </nav>
       <div class="langs" aria-label="{{language}}" role="group">
         <a lang="en" hreflang="en" href="{{EN_PAGE}}" aria-label="EN · English">EN</a>
@@ -133,15 +131,14 @@
     </header>
     <main id="main" data-demos>
       <section class="intro" aria-labelledby="title">
-        <details class="freedom" id="uncensored">
-          <summary class="release">
-            <strong>Uncensored AI</strong><span>{{freedom}}</span
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          </summary>
-          <p>{{filters}}</p>
-        </details>
+        <a class="offer" href="#cost">
+          <strong>{{fees}}</strong> {{free}}
+        </a>
         <h1 id="title">{{headline}} <em>{{local_word}}</em> {{studio}}<span>.</span></h1>
-        <p class="lead">{{lead}} <a class="lead-engine" href="#orchestrator">{{lead_auto}}</a> {{lead_local}}</p>
+        <p class="lead">
+          <strong>{{lead}}</strong> {{lead_local}}
+          <a class="lead-engine" href="#orchestrator">{{lead_auto}}</a>
+        </p>
         <p class="easy">
           {{easy}}
           <a href="#hardware"
@@ -158,6 +155,10 @@
               </svg>
             </summary>
             <div class="downloads">
+              <!-- preview -->
+              <p>{{preview_note}}</p>
+              <!-- end -->
+              <!-- release -->
               <a href="{{WINDOWS_DOWNLOAD_URL}}"
                 ><svg viewBox="0 0 24 24" aria-hidden="true" class="solid">
                   <path
@@ -177,16 +178,17 @@
                 ><span>Ubuntu 24.04<small>{{linux}}</small></span
                 ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#download" /></svg
               ></a>
+              <!-- end -->
+              <a href="{{REPO}}/releases/latest"
+                >{{latest}}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg>
+              </a>
               <a href="{{SETUP_URL}}#source"
                 ><svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" /></svg
                 ><span>{{from_source}}<small>{{source_tools}}</small></span
                 ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
               ></a>
-              <a href="{{REPO}}/releases/latest"
-                >{{latest}}
-                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg>
-              </a>
               <a href="{{SETUP_URL}}"
                 >{{requirements}}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
@@ -201,7 +203,7 @@
           <a id="updates" href="{{RELEASE_NOTES_URL}}" aria-label="{{release}} v{{VERSION}}"
             >{{release}} · v{{VERSION}}</a
           >
-          <span>·</span> Windows &amp; Ubuntu <span>·</span> {{free}}
+          <span>·</span> Windows &amp; Ubuntu
         </p>
       </section>
 
@@ -236,7 +238,7 @@
                 <video
                   controls
                   playsinline
-                  preload="none"
+                  preload="none" loading="lazy"
                   poster="{{BASE}}assets/showcase/coastal-video-poster.webp"
                   aria-label="{{harbor_alt}}"
                 >
@@ -251,6 +253,7 @@
               </div>
               <div class="caption">
                 <img
+                  loading="lazy"
                   width="58"
                   height="44"
                   src="{{BASE}}assets/showcase/coastal-original.webp"
@@ -383,6 +386,13 @@
       <a class="browse all" href="examples/"
         >{{explore}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
       ></a>
+      <details class="freedom" id="uncensored">
+        <summary class="release">
+          <strong>{{filters_title}}</strong><span>{{freedom}}</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <p>{{filters}}</p>
+      </details>
       <section id="compare" class="reel difference" aria-labelledby="difference-heading">
         <p class="kicker">{{difference}}</p>
         <h2 id="difference-heading">{{goal_title}} <span>{{goal_emphasis}}</span></h2>
@@ -395,7 +405,7 @@
             <a id="goal-music" href="examples/#lanterns">{{goal_music}}</a>
           </nav>
           <div class="goal-panel" id="sample-goal-film">
-            <img src="{{BASE}}assets/showcase/text-video-poster.webp" loading="lazy" alt="" />
+            <img loading="lazy" src="{{BASE}}assets/showcase/text-video-poster.webp" loading="lazy" alt="" />
             <div class="goal-copy">
               <p class="goal-label">{{goal_example}}</p>
               <p class="goal-request">{{goal_film_request}}</p>
@@ -434,7 +444,7 @@
             </div>
           </div>
           <div class="goal-panel" id="sample-goal-photo" hidden>
-            <img src="{{BASE}}assets/showcase/citron.webp" loading="lazy" alt="" />
+            <img loading="lazy" src="{{BASE}}assets/showcase/citron.webp" loading="lazy" alt="" />
             <div class="goal-copy">
               <p class="goal-label">{{goal_example}}</p>
               <p class="goal-request">{{goal_photo_request}}</p>
@@ -453,7 +463,7 @@
             </div>
           </div>
           <div class="goal-panel" id="sample-goal-music" hidden>
-            <img src="{{BASE}}assets/showcase/lanterns.webp" loading="lazy" alt="" />
+            <img loading="lazy" src="{{BASE}}assets/showcase/lanterns.webp" loading="lazy" alt="" />
             <div class="goal-copy">
               <p class="goal-label">{{goal_example}}</p>
               <p class="goal-request">{{goal_music_request}}</p>
@@ -488,44 +498,50 @@
             <figcaption>{{flow_restore}} · 32 s · {{flow_cache}}</figcaption>
           </figure>
         </div>
-        <h3 class="product-heading">{{compare_title}}</h3>
-        <div class="product-list">
-          <div class="product-row product-labels">
-            <span>{{compare_setup}}</span><span>{{compare_run}}</span>
-            <span><img src="{{BASE}}assets/station.svg" width="24" height="24" alt="" />{{compare_ours}}</span>
+        <details id="tools" class="tools">
+          <summary>
+            {{compare_title}}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p class="tool-intro">{{compare_details}}</p>
+          <div class="product-list">
+            <div class="product-row product-labels">
+              <span>{{compare_setup}}</span><span>{{compare_run}}</span>
+              <span><img src="{{BASE}}assets/station.svg" width="24" height="24" alt="" />{{compare_ours}}</span>
+            </div>
+            <article class="product-row">
+              <h4><a href="https://localai.io/docs/models/">LocalAI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{localai_question}}</strong>{{localai_setup}}</p>
+              <p><span>{{NAME}}</span>{{localai_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://lmstudio.ai/docs/app/advanced/per-model">LM Studio <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{lm_question}}</strong>{{lm_setup}}</p>
+              <p><span>{{NAME}}</span>{{lm_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://docs.ollama.com/faq">Ollama <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{ollama_question}}</strong>{{ollama_setup}}</p>
+              <p><span>{{NAME}}</span>{{ollama_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/multi-gpu.md">llama.cpp <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{llama_question}}</strong>{{llama_setup}}</p>
+              <p><span>{{NAME}}</span>{{llama_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://docs.openwebui.com/features/images/comfyui/">Open WebUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{ow_question}}</strong>{{ow_setup}}</p>
+              <p><span>{{NAME}}</span>{{ow_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://docs.comfy.org/interface/features/template">ComfyUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{comfy_question}}</strong>{{comfy_setup}}</p>
+              <p><span>{{NAME}}</span>{{comfy_route}}</p>
+            </article>
           </div>
-          <article class="product-row">
-            <h4><a href="https://localai.io/docs/models/">LocalAI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
-            <p><strong>{{localai_question}}</strong>{{localai_setup}}</p>
-            <p><span>{{NAME}}</span>{{localai_route}}</p>
-          </article>
-          <article class="product-row">
-            <h4><a href="https://lmstudio.ai/docs/app/advanced/per-model">LM Studio <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
-            <p><strong>{{lm_question}}</strong>{{lm_setup}}</p>
-            <p><span>{{NAME}}</span>{{lm_route}}</p>
-          </article>
-          <article class="product-row">
-            <h4><a href="https://docs.ollama.com/faq">Ollama <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
-            <p><strong>{{ollama_question}}</strong>{{ollama_setup}}</p>
-            <p><span>{{NAME}}</span>{{ollama_route}}</p>
-          </article>
-          <article class="product-row">
-            <h4><a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/multi-gpu.md">llama.cpp <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
-            <p><strong>{{llama_question}}</strong>{{llama_setup}}</p>
-            <p><span>{{NAME}}</span>{{llama_route}}</p>
-          </article>
-          <article class="product-row">
-            <h4><a href="https://docs.openwebui.com/features/images/comfyui/">Open WebUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
-            <p><strong>{{ow_question}}</strong>{{ow_setup}}</p>
-            <p><span>{{NAME}}</span>{{ow_route}}</p>
-          </article>
-          <article class="product-row">
-            <h4><a href="https://docs.comfy.org/interface/features/template">ComfyUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
-            <p><strong>{{comfy_question}}</strong>{{comfy_setup}}</p>
-            <p><span>{{NAME}}</span>{{comfy_route}}</p>
-          </article>
-        </div>
-        <p class="comparison-foot">{{compare_scope}}</p>
+          <p class="comparison-foot">{{compare_scope}}</p>
+        </details>
       </section>
       <section id="premiere" aria-labelledby="premiere-heading">
         <div class="premiere-head">
@@ -548,7 +564,7 @@
             </details>
           </div>
           <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/host.webp" aria-label="{{film_play}}">
+                <video controls playsinline preload="none" loading="lazy" poster="{{BASE}}assets/launch/host.webp" aria-label="{{film_play}}">
                   <source src="{{BASE}}assets/launch/host.mp4" type="video/mp4" />
                   <track kind="captions" label="English" src="{{BASE}}assets/launch/host-en.vtt" srclang="en" />
                   <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/host-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
@@ -565,7 +581,7 @@
             <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
           </div>
           <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/microphone.webp" aria-label="{{mic_play}}">
+                <video controls playsinline preload="none" loading="lazy" poster="{{BASE}}assets/launch/microphone.webp" aria-label="{{mic_play}}">
                   <source src="{{BASE}}assets/launch/microphone.mp4" type="video/mp4" />
                   <track kind="captions" label="English" src="{{BASE}}assets/launch/microphone-en.vtt" srclang="en" />
                   <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/microphone-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
@@ -582,7 +598,7 @@
             <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
           </div>
           <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/listening.webp" aria-label="{{talk_play}}">
+                <video controls playsinline preload="none" loading="lazy" poster="{{BASE}}assets/launch/listening.webp" aria-label="{{talk_play}}">
                   <source src="{{BASE}}assets/launch/listening.mp4" type="video/mp4" />
                   <track kind="captions" label="English" src="{{BASE}}assets/launch/listening-en.vtt" srclang="en" {{DEFAULT_EN}} />
                   <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/listening-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
@@ -610,7 +626,7 @@
               <div><small>MMAudio</small>{{sound_step}}</div>
               <div><small>{{mix}}</small>{{mix_step}}</div>
               <a data-preview="video" href="examples/#film"
-                ><img src="{{BASE}}assets/showcase/coastal-video-poster.webp" alt="" />{{open_film}}
+                ><img loading="lazy" src="{{BASE}}assets/showcase/coastal-video-poster.webp" alt="" />{{open_film}}
                 ↗</a
               >
             </div>
@@ -622,7 +638,7 @@
               <div><small>{{flow_model}}</small>{{adapt_step}}</div>
               <div><small>Fish Audio</small>{{voice_step}}</div>
               <a href="#episode"
-                ><img src="{{BASE}}assets/showcase/ferry-cover.webp" alt="" />{{final_take}} ↗</a
+                ><img loading="lazy" src="{{BASE}}assets/showcase/ferry-cover.webp" alt="" />{{final_take}} ↗</a
               >
             </div>
           </div>
@@ -633,7 +649,7 @@
               <div><small>Yahoo Finance</small>{{fetch_step}}</div>
               <div><small>Python</small>{{chart_step}}</div>
               <a data-preview="agents" href="examples/#market-agent-title"
-                ><img src="{{BASE}}assets/showcase/market-chart.png" alt="" />{{see_chart}} ↗</a
+                ><img loading="lazy" src="{{BASE}}assets/showcase/market-chart.png" alt="" />{{see_chart}} ↗</a
               >
             </div>
           </div>
@@ -892,7 +908,7 @@
             <video
               controls
               playsinline
-              preload="none"
+              preload="none" loading="lazy"
               width="1360"
               height="680"
               poster="{{BASE}}assets/showcase/swap-miles-poster.webp"
@@ -918,7 +934,7 @@
               hidden
               controls
               playsinline
-              preload="none"
+              preload="none" loading="lazy"
               width="1360"
               height="680"
               poster="{{BASE}}assets/showcase/swap-erik-poster.webp"
@@ -1008,7 +1024,7 @@
               playsinline
               muted
               loop
-              preload="none"
+              preload="none" loading="lazy"
               width="1368"
               height="456"
               poster="{{BASE}}assets/showcase/live-take.webp"
@@ -1143,7 +1159,7 @@
               <video
                 controls
                 playsinline
-                preload="none"
+                preload="none" loading="lazy"
                 poster="{{BASE}}assets/showcase/text-video-poster.webp"
                 aria-label="{{coast_alt}}"
                 src="{{BASE}}assets/showcase/text-video-with-sound.mp4"
@@ -1166,7 +1182,7 @@
               <video
                 controls
                 playsinline
-                preload="none"
+                preload="none" loading="lazy"
                 poster="{{BASE}}assets/showcase/optimus.webp"
                 aria-label="{{presenter_alt}}"
                 src="{{BASE}}assets/showcase/optimus.mp4"
@@ -1250,7 +1266,7 @@
               <video
                 controls
                 playsinline
-                preload="none"
+                preload="none" loading="lazy"
                 poster="{{BASE}}assets/showcase/porchlight.webp"
                 aria-label="{{ballad_alt}}"
                 src="{{BASE}}assets/showcase/porchlight.mp4"
@@ -1294,7 +1310,7 @@
               <video
                 controls
                 playsinline
-                preload="none"
+                preload="none" loading="lazy"
                 poster="{{BASE}}assets/showcase/blackglass.webp"
                 aria-label="{{synthpop_alt}}"
                 src="{{BASE}}assets/showcase/blackglass.mp4"
@@ -1463,8 +1479,20 @@
         </div>
       </section>
       <section class="faq" id="faq" aria-labelledby="questions">
-        <h2 id="questions">{{questions}}</h2>
         <div>
+          <h2 id="questions">{{questions}}</h2>
+          <a class="start-link" href="#install">
+            {{download}} {{NAME}} <svg aria-hidden="true"><use href="#arrow" /></svg>
+          </a>
+        </div>
+        <div>
+          <details id="cost">
+            <summary>{{price}}</summary>
+            <p>
+              {{free_for}} <a href="{{LICENSE_URL}}">{{noncommercial}}</a>{{tokens}}
+              <a href="business/">{{commercial}}</a> {{license_note}}
+            </p>
+          </details>
           <details>
             <summary>{{bundled}}</summary>
             <p>{{bundled_note}}</p>
@@ -1480,6 +1508,7 @@
             <summary>{{source_question}}</summary>
             <p>
               {{source_answer}}
+              <!-- end -->
               <a href="{{SETUP_URL}}#source">{{source_steps}}</a>.
             </p>
           </details>
@@ -1494,13 +1523,6 @@
             <summary>{{offline}}</summary>
             <p>{{offline_note}}</p>
           </details>
-          <details>
-            <summary>{{price}}</summary>
-            <p>
-              {{free_for}} <a href="{{LICENSE_URL}}">{{noncommercial}}</a>{{tokens}}
-              <a href="{{COMMERCIAL_URL}}">{{commercial}}</a> {{license_note}}
-            </p>
-          </details>
           <details id="feedback">
             <summary>{{test}}</summary>
             <p>
@@ -1512,6 +1534,15 @@
           </details>
         </div>
       </section>
+      <aside class="enterprise">
+        <div>
+          <h2>{{company_title}}</h2>
+          <p>{{company_note}}</p>
+        </div>
+        <a class="button" href="business/">
+          {{company_cta}} <svg aria-hidden="true"><use href="#arrow" /></svg>
+        </a>
+      </aside>
     </main>
     <footer>
       <div>
@@ -1527,9 +1558,13 @@
         </a>
       </div>
       <nav aria-label="{{footer}}">
+        <a href="{{REPO}}">GitHub</a>
+        <a href="{{REPO}}/tree/{{BRANCH}}/docs"
+          >{{docs}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
+        ></a>
         <a href="{{REPO}}/releases">{{releases}}</a><a href="{{MODELS_URL}}">{{models}}</a
         ><a href="{{MCP_SETUP_URL}}">MCP</a><a href="{{ISSUES_URL}}">{{feedback}}</a
-        ><a href="{{LICENSE_URL}}">{{license}}</a><a href="{{COMMERCIAL_URL}}">{{commercial}}</a>
+        ><a href="{{LICENSE_URL}}">{{license}}</a><a href="business/">{{commercial}}</a>
       </nav>
     </footer>
     <dialog aria-labelledby="tour-title">

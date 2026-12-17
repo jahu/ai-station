@@ -76,6 +76,45 @@ class WebsiteTest(unittest.TestCase):
                 for asset in re.findall(r'url\(["\']?([^)"\']+)', sheet.read_text()):
                     self.assertTrue((sheet.parent / asset).is_file(), asset)
 
+    def test_business_inquiry_is_local_and_offers_direct_contact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            build.build(output)
+            for lang, prefix, switch in (("en", "", "../pl/business/"), ("pl", "pl/", "../../business/")):
+                business = (output / prefix / "business/index.html").read_text()
+                self.assertIn(f'<html lang="{lang}">', business)
+                self.assertIn(f'href="{switch}"', business)
+                self.assertIn("PolyForm Noncommercial", business)
+                self.assertIn("/COMMERCIAL.md", business)
+                self.assertIn('href="https://www.linkedin.com/in/jacekgralak/"', business)
+                self.assertIn('href="../about/"', business)
+                self.assertIn("Copy message" if lang == "en" else "Skopiuj wiadomość", business)
+                self.assertIn("our brand" if lang == "en" else "naszą marką", business)
+                form = business.split("<form", 1)[1].split("</form>", 1)[0]
+                self.assertNotIn("action=", form)
+                self.assertNotIn("name=", form)
+                self.assertIn('id="project"', form)
+                self.assertIn('id="draft"', form)
+                self.assertIn('role="status"', form)
+
+    def test_preview_does_not_send_visitors_to_draft_installers(self):
+        config = json.loads((build.ROOT / "site.config.json").read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            build.build(output, pages_branch="review")
+            for prefix in ("", "pl"):
+                for page in ("index.html", "install/index.html"):
+                    markup = (output / prefix / page).read_text()
+                    self.assertIn("/releases/latest", markup)
+                    self.assertIn("/blob/review/docs/releases/", markup)
+                    self.assertNotIn("/releases/download/", markup)
+                    self.assertNotIn("/releases/tag/", markup)
+                    self.assertIn("Podgląd v" if prefix else "Preview of v", markup)
+            build.build(output, pages_branch=config["release_branch"])
+            published = (output / "index.html").read_text()
+            self.assertIn(f"/releases/download/v{config['version']}/", published)
+            self.assertNotIn("Preview of v", published)
+
     def test_demo_captures_match_the_recorded_files_and_viewports(self):
         manifest = json.loads((build.ROOT / "asset-provenance.json").read_text())
         captures = dict(manifest["workspaces"]["assets"])
@@ -401,7 +440,14 @@ class WebsiteTest(unittest.TestCase):
                 header = document.split("</header>")[0]
                 self.assertNotIn('href="#video-swap"', header)
                 self.assertIn('href="#orchestrator"', header)
-                self.assertIn('href="#compare"', header)
+                self.assertIn('href="#tools"', header)
+                self.assertIn('href="business/"', header)
+                self.assertIn('href="#cost"', hero)
+                self.assertIn("five AI subscriptions" if lang == "en" else "pięć abonamentów", hero)
+                self.assertIn("noncommercial" if lang == "en" else "niekomercyjnych", hero)
+                self.assertIn('id="cost"', document)
+                self.assertNotIn("15-second", document)
+                self.assertNotIn("15-sekundową", document)
                 platforms = document.split('id="compare"', 1)[1].split("</section>", 1)[0]
                 for label in (
                     "LM Studio",
@@ -417,6 +463,7 @@ class WebsiteTest(unittest.TestCase):
                     'href="#replay"',
                 ):
                     self.assertIn(label, platforms)
+                self.assertIn('<details id="tools"', platforms)
                 self.assertEqual(platforms.count('<article class="product-row">'), 6)
                 for goal in ("film", "reel", "photo", "music"):
                     self.assertIn(f'id="goal-{goal}"', platforms)
@@ -476,6 +523,8 @@ class WebsiteTest(unittest.TestCase):
                 "pl/examples/",
                 "about/",
                 "pl/about/",
+                "business/",
+                "pl/business/",
             ):
                 page = (output / route / "index.html").read_text()
                 self.assertIn("Moon &amp; Sky", page)
