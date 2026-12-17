@@ -48,15 +48,15 @@
     "pl": "AI w jednym czacie"
   },
   "lead": {
-    "en": "Describe your task.",
-    "pl": "Napisz, czego potrzebujesz."
+    "en": "Tell {{NAME}} what you want to make.",
+    "pl": "Napisz, co chcesz stworzyć."
   },
   "lead_auto": {
-    "en": "{{NAME}} automatically switches between AI models",
-    "pl": "{{NAME}} automatycznie dobiera i przełącza modele AI"
+    "en": "The Orchestrator picks the tools and switches models",
+    "pl": "Orkiestrator {{NAME}} dobiera narzędzia i przełącza modele"
   },
   "lead_local": {
-    "en": "on your computer.",
+    "en": "right on your computer.",
     "pl": "na Twoim komputerze."
   },
   "easy": {
@@ -1111,10 +1111,6 @@
     "en": "Upload a video and a portrait. {{NAME}} replaces the face frame by frame, keeping the performance and the setting. Add a voice sample to change the voice, too.",
     "pl": "Dodaj film i portret. {{NAME}} zmieni twarz klatka po klatce, zachowując ruch, mimikę i otoczenie. Jeśli chcesz też zmienić głos, dołącz próbkę."
   },
-  "swap_hint": {
-    "en": "Replace a face in a video",
-    "pl": "Zmień twarz w nagraniu"
-  },
   "swap_original": {
     "en": "Original footage",
     "pl": "Oryginał"
@@ -1434,5 +1430,57 @@
   "talk_edit": {
     "en": "Scripted example with two synthetic voices. FlashHead Lite animates the assistant.",
     "pl": "Przykładowa rozmowa według scenariusza. Oba głosy są syntetyczne. Asystentkę animuje FlashHead Lite."
+  },
+  "compare_link": {
+    "en": "Compare",
+    "pl": "Porównaj"
+  },
+  "difference": {
+    "en": "What makes {{NAME}} different?",
+    "pl": "Co wyróżnia {{NAME}}?"
+  },
+  "compare_hook": {
+    "en": "Ask for a film, a podcast or a report. The Orchestrator picks the tools, hands each result to the next model and frees GPU memory along the way. You get the finished file back in the same chat.",
+    "pl": "Poproś o film, podcast albo raport. Orkiestrator dobiera narzędzia, przekazuje wyniki kolejnym modelom i zwalnia pamięć karty graficznej. Gotowy plik dostajesz w tym samym czacie."
+  },
+  "compare_setup": {
+    "en": "What you choose",
+    "pl": "Co wybierasz"
+  },
+  "compare_run": {
+    "en": "What happens next",
+    "pl": "Co dzieje się dalej"
+  },
+  "local_setup": {
+    "en": "The result you want. For example, a podcast in Polish using a voice you provide.",
+    "pl": "Co ma powstać. Na przykład podcast po polsku, nagrany głosem z Twojej próbki."
+  },
+  "local_route": {
+    "en": "In our run, {{NAME}} queued speech, unloaded the chat model, gave both GPUs to Fish Audio and returned an MP3 to the chat.",
+    "pl": "W naszym przykładzie {{NAME}} ustawił syntezę w kolejce, zwolnił pamięć zajętą przez model czatu, przydzielił obie karty do Fish Audio i odesłał MP3 na czat."
+  },
+  "lm_setup": {
+    "en": "A local model for chat or for an app that uses the LM Studio API.",
+    "pl": "Lokalny model do rozmowy lub aplikacji korzystającej z API LM Studio."
+  },
+  "lm_route": {
+    "en": "Its server can load the requested model on demand and unload idle models. You can connect tools through MCP.",
+    "pl": "Serwer może załadować wskazany model na żądanie i zwolnić pamięć po okresie bezczynności. Narzędzia możesz podłączyć przez MCP."
+  },
+  "ow_setup": {
+    "en": "A chat model and the tools you want it to use.",
+    "pl": "Model do rozmowy i narzędzia, z których ma korzystać."
+  },
+  "ow_route": {
+    "en": "The model can call tools over several rounds. You can run custom tools in Open WebUI or connect external services via MCP or OpenAPI.",
+    "pl": "Model może wywoływać narzędzia w kilku etapach. Własne narzędzia uruchomisz w Open WebUI, a zewnętrzne usługi podłączysz przez MCP lub OpenAPI."
+  },
+  "compare_scope": {
+    "en": "One recorded {{NAME}} workflow alongside documented features. Follow each product link for details.",
+    "pl": "Zestawiamy zapis zadania w {{NAME}} z funkcjami opisanymi w dokumentacji. Kliknij nazwę, żeby poznać szczegóły."
+  },
+  "see_handoff": {
+    "en": "See how the models shared two GPUs",
+    "pl": "Zobacz, jak modele korzystały z dwóch kart"
   }
 }

@@ -264,10 +264,11 @@ h1 span {
   margin: auto;
   text-wrap: balance;
 }
-.lead strong {
+.lead-engine {
   font-weight: 620;
-  color: var(--ink);
+  color: var(--accent);
 }
+.lead-engine:hover { text-decoration: underline; }
 .easy {
   margin: 12px auto 0;
   color: #3e3a58;
@@ -3591,4 +3592,75 @@ dialog a:hover {
 .take .play svg { width: 20px; height: 20px; }
 @media (max-width: 550px) {
   .premiere-head em { display: block; }
+}
+
+/* Comparison linked from the hero and the main navigation. */
+header nav .engine-link {
+  color: var(--accent);
+  font-weight: 670;
+}
+.difference-intro {
+  max-width: 720px;
+  margin: 0 auto 34px;
+  font-size: clamp(17px, 1.5vw, 21px);
+  color: var(--muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.product-list {
+  border: 1px solid #dedde9;
+  border-radius: 24px;
+  text-align: left;
+  overflow: hidden;
+  color: #46455c;
+}
+.product-row {
+  display: grid;
+  grid-template-columns: 19% 28% minmax(0, 1fr);
+  gap: 3%;
+  align-items: center;
+  padding: 24px 3%;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.product-row + .product-row { border-top: 1px solid #e6e5f0; }
+.product-row h3 a {
+  font-size: clamp(17px, 1.4vw, 21px);
+  letter-spacing: -.035em;
+  color: var(--ink);
+  font-weight: 630;
+  white-space: nowrap;
+}
+.product-row svg { width: 15px; height: 15px; }
+.product-labels {
+  font-size: 13px;
+  font-weight: 620;
+  padding-block: 15px;
+}
+.featured-product {
+  color: #332660;
+  background: linear-gradient(110deg, #eee9ff, #f3f2ff 60%, #edfbf8);
+}
+.featured-product h3 a { color: #5034bb; }
+.comparison-foot {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 1.5% 0;
+  color: var(--muted);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.comparison-foot a { flex-shrink: 0; }
+@media (max-width: 940px) {
+  .product-row { grid-template-columns: 160px 1fr; gap: 7px 20px; align-items: start; }
+  .product-row p + p { grid-column: 2; }
+  .product-labels { display: none; }
+}
+@media (max-width: 670px) {
+  .product-row { display: flex; flex-direction: column; padding: 20px; font-size: 15px; }
+  .product-labels { display: none; }
+  .comparison-foot { flex-direction: column; align-items: start; }
 }

@@ -364,7 +364,13 @@ class WebsiteTest(unittest.TestCase):
                     if not metadata["request"]["instrumental"]:
                         self.assertIn(metadata["request"]["lyrics"], unescape(songs))
                         self.assertIn(f"{name}-{lang}.vtt", songs)
-                self.assertIn('href="#video-swap"', document.split("</header>")[0])
+                header = document.split("</header>")[0]
+                self.assertNotIn('href="#video-swap"', header)
+                self.assertIn('href="#orchestrator"', header)
+                self.assertIn('href="#compare"', header)
+                platforms = document.split('id="compare"', 1)[1].split("</section>", 1)[0]
+                for label in ("LM Studio", "Open WebUI", "Fish Audio", 'href="#replay"'):
+                    self.assertIn(label, platforms)
                 swap = document.split('id="video-swap"', 1)[1].split("</section>", 1)[0]
                 demo = manifest["homepage_demos"]["video_swap"]
                 self.assertIn(demo["source"], swap)
