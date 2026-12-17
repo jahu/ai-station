@@ -12,16 +12,21 @@ const galleryLinks = [
   "agents-showcase",
   "market-agent-title",
 ];
+/** @type {HTMLAnchorElement} */
+const gallery = document.querySelector(".all");
 function followExample() {
   if (galleryLinks.includes(location.hash.slice(1)))
-    location.replace(document.querySelector(".all").href + location.hash);
+    location.replace(gallery.href + location.hash);
 }
 followExample();
 window.addEventListener("hashchange", followExample);
 
+/** @type {HTMLButtonElement} */
 const menu = document.querySelector(".menu");
 const links = document.querySelector("#links");
+/** @type {HTMLDetailsElement} */
 const platform = links.querySelector(".platform");
+/** @type {HTMLDetailsElement} */
 const install = document.querySelector("#install");
 const summary = install.querySelector("summary");
 function menuOpen(open) {
@@ -58,17 +63,26 @@ document.addEventListener("keydown", (event) => {
     summary.focus();
   }
 });
+/** @type {HTMLDetailsElement} */
 const hardware = document.querySelector("#hardware");
 document.querySelector(".easy a").addEventListener("click", () => {
   hardware.open = true;
 });
+/** @type {HTMLDetailsElement} */
+const uncensored = document.querySelector("#uncensored");
 function showTarget() {
   if (location.hash === "#hardware") hardware.open = true;
-  if (location.hash === "#uncensored") document.querySelector("#uncensored").open = true;
+  if (location.hash === "#uncensored") uncensored.open = true;
   if (location.hash === "#install") install.open = true;
 }
 showTarget();
 window.addEventListener("hashchange", showTarget);
+
+function pauseMedia(container) {
+  /** @type {NodeListOf<HTMLMediaElement>} */
+  const players = container.querySelectorAll("audio,video");
+  players.forEach((player) => player.pause());
+}
 
 function enableTabs(list, preview) {
   const tabs = [...list.querySelectorAll("a")];
@@ -80,7 +94,7 @@ function enableTabs(list, preview) {
       tab.tabIndex = selected ? 0 : -1;
       tab.setAttribute("aria-selected", String(selected));
       panels[i].hidden = !selected;
-      if (!selected) panels[i].querySelectorAll("audio,video").forEach((player) => player.pause());
+      if (!selected) pauseMedia(panels[i]);
     });
   }
   tabs.forEach((tab, i) => {
@@ -118,7 +132,9 @@ function enableTabs(list, preview) {
   followTab();
   window.addEventListener("hashchange", followTab);
   if (preview) {
-    document.querySelectorAll("[data-preview]").forEach((link) => {
+    /** @type {NodeListOf<HTMLAnchorElement>} */
+    const previews = document.querySelectorAll("[data-preview]");
+    previews.forEach((link) => {
       link.href = "#sample-" + link.dataset.preview;
       link.addEventListener("click", (event) => {
         if (!event.metaKey && !event.ctrlKey && link.hash === location.hash) {
@@ -131,6 +147,7 @@ function enableTabs(list, preview) {
 }
 enableTabs(document.querySelector(".tabs"), true);
 enableTabs(document.querySelector(".tasks"), false);
+enableTabs(document.querySelector(".goal-tabs"), false);
 enableTabs(document.querySelector(".demo-modes"), false);
 enableTabs(document.querySelector(".route-tabs"), false);
 
@@ -171,8 +188,11 @@ async function seekMedia(media, seconds, resume) {
 }
 document.addEventListener("play", () => { pendingSeek = null; }, true);
 
+/** @type {HTMLAnchorElement} */
+const watch = document.querySelector(".watch");
 document.querySelectorAll(".film").forEach((frame) => {
   const movie = frame.querySelector("video");
+  /** @type {HTMLButtonElement} */
   const play = frame.querySelector(".play");
   function nativeControls() {
     movie.controls = true;
@@ -189,14 +209,15 @@ document.querySelectorAll(".film").forEach((frame) => {
   }
   play.addEventListener("click", () => start());
   if (frame.closest("#sample-trailer")) {
-    document.querySelector(".watch").addEventListener("click", (event) => {
+    watch.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      document.querySelector("#trailer").click();
+      document.getElementById("trailer").click();
       frame.scrollIntoView({ block: "center" });
       start();
     });
   }
+  /** @type {HTMLButtonElement} */
   const jump = frame.parentElement.querySelector("[data-jump]");
   if (jump) {
     jump.hidden = false;
@@ -207,19 +228,23 @@ document.querySelectorAll(".film").forEach((frame) => {
     play.hidden = false;
   });
 });
-document.querySelector(".open-host").addEventListener("click", (event) => {
+/** @type {HTMLAnchorElement} */
+const hostLink = document.querySelector(".open-host");
+hostLink.addEventListener("click", (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  document.querySelector("#sample-trailer video").pause();
-  document.querySelector("#avatar-film").click();
-  document.querySelector("#sample-avatar-film details").open = false;
+  document.getElementById("sample-trailer").querySelector("video").pause();
+  document.getElementById("avatar-film").click();
+  document.getElementById("sample-avatar-film").querySelector("details").open = false;
 });
 const tour = document.querySelector("dialog");
 if (typeof tour.showModal === "function") {
-  document.querySelectorAll(".screen, .capture, .proof").forEach((link) => {
+  /** @type {NodeListOf<HTMLAnchorElement>} */
+  const screens = document.querySelectorAll(".screen, .capture, .proof");
+  screens.forEach((link) => {
     link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      document.querySelectorAll("audio,video").forEach((player) => player.pause());
+      pauseMedia(document);
       const image = tour.querySelector("img");
       image.src = link.href;
       image.alt = link.querySelector("img")?.alt || link.dataset.title;
@@ -287,6 +312,7 @@ enableSwap(document.querySelector("#video-swap"));
 function enableLive(stage) {
   const film = stage.querySelector("video");
   const controls = stage.querySelector(".take-controls");
+  /** @type {HTMLButtonElement} */
   const play = controls.querySelector("button");
   const seek = controls.querySelector(".take-seek");
   const rate = controls.querySelector("select");
@@ -397,9 +423,10 @@ function enableLive(stage) {
 enableLive(document.querySelector("#live"));
 
 // Both narrations have their own timing. The printed transcript remains available offline.
+/** @type {HTMLElement} */
 const subtitle = document.querySelector(".spoken-line");
 const episode = document.querySelector("#episode");
-episode.querySelector(".cue-hint").hidden = false;
+episode.querySelector(".cue-hint").removeAttribute("hidden");
 episode.querySelectorAll(".track").forEach((track) => {
   const audio = track.querySelector("audio");
   const link = document.querySelector(`.comparison-play[data-listen="${audio.dataset.language}"]`);
@@ -408,7 +435,9 @@ episode.querySelectorAll(".track").forEach((track) => {
   control.className = link.className;
   control.append(...link.cloneNode(true).childNodes);
   link.replaceWith(control);
+  /** @type {HTMLElement} */
   const line = document.querySelector(".heard-line");
+  /** @type {HTMLButtonElement} */
   const toggle = track.querySelector(".voice-toggle");
   function refreshPlayer() {
     control.setAttribute("aria-pressed", String(!audio.paused));
@@ -426,7 +455,7 @@ episode.querySelectorAll(".track").forEach((track) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = span.textContent;
-    const start = Number(span.dataset.start);
+    const start = Number(span.getAttribute("data-start"));
     button.addEventListener("click", () => {
       seekMedia(audio, start, () => {
         if (audio.paused) toggle.click();
@@ -459,6 +488,7 @@ episode.querySelectorAll(".track").forEach((track) => {
 // Let visitors inspect the recorded steps even if the script never loads.
 function enableReplay(replay) {
   const controls = replay.querySelector(".playback");
+  /** @type {HTMLButtonElement} */
   const play = controls.querySelector("button");
   const caption = controls.querySelector("p");
   const devices = replay.querySelectorAll("[data-phase]");

@@ -1439,48 +1439,228 @@
     "en": "What makes {{NAME}} different?",
     "pl": "Co wyróżnia {{NAME}}?"
   },
+  "goal_title": {
+    "en": "You decide what to create.",
+    "pl": "Ty decydujesz, co stworzyć."
+  },
+  "goal_emphasis": {
+    "en": "{{NAME}} figures out how.",
+    "pl": "{{NAME}} wie, jak to zrobić."
+  },
   "compare_hook": {
-    "en": "Ask for a film, a podcast or a report. The Orchestrator picks the tools, hands each result to the next model and frees GPU memory along the way. You get the finished file back in the same chat.",
-    "pl": "Poproś o film, podcast albo raport. Orkiestrator dobiera narzędzia, przekazuje wyniki kolejnym modelom i zwalnia pamięć karty graficznej. Gotowy plik dostajesz w tym samym czacie."
+    "pl": "Opisz swój pomysł w jednym czacie. Orkiestrator dobierze modele do zadania i Twojego sprzętu, zaplanuje kolejne kroki i przydzieli karty graficzne. Nie musisz znać się na kwantyzacji, długości kontekstu ani rozmiarze pamięci podręcznej KV.",
+    "en": "Describe your idea in one chat. The Orchestrator picks models for your task and hardware, plans the steps and assigns the GPUs. You don’t need to know about quantization, context length or KV cache size."
   },
-  "compare_setup": {
-    "en": "What you choose",
-    "pl": "Co wybierasz"
+  "goal_tabs": {
+    "en": "Choose an example request",
+    "pl": "Wybierz przykładową prośbę"
   },
-  "compare_run": {
-    "en": "What happens next",
-    "pl": "Co dzieje się dalej"
+  "goal_example": {
+    "en": "Example request",
+    "pl": "Przykładowa prośba"
   },
-  "local_setup": {
-    "en": "The result you want. For example, a podcast in Polish using a voice you provide.",
-    "pl": "Co ma powstać. Na przykład podcast po polsku, nagrany głosem z Twojej próbki."
+  "goal_steps": {
+    "en": "How the Orchestrator handles it",
+    "pl": "Jak działa Orkiestrator"
   },
-  "local_route": {
-    "en": "In our run, {{NAME}} queued speech, unloaded the chat model, gave both GPUs to Fish Audio and returned an MP3 to the chat.",
-    "pl": "W naszym przykładzie {{NAME}} ustawił syntezę w kolejce, zwolnił pamięć zajętą przez model czatu, przydzielił obie karty do Fish Audio i odesłał MP3 na czat."
+  "goal_demo": {
+    "en": "Explore the example",
+    "pl": "Zobacz przykład"
   },
-  "lm_setup": {
-    "en": "A local model for chat or for an app that uses the LM Studio API.",
-    "pl": "Lokalny model do rozmowy lub aplikacji korzystającej z API LM Studio."
+  "goal_docs": {
+    "en": "See how to do it",
+    "pl": "Zobacz, jak to zrobić"
   },
-  "lm_route": {
-    "en": "Its server can load the requested model on demand and unload idle models. You can connect tools through MCP.",
-    "pl": "Serwer może załadować wskazany model na żądanie i zwolnić pamięć po okresie bezczynności. Narzędzia możesz podłączyć przez MCP."
+  "goal_note": {
+    "en": "Illustrative requests. The gallery includes original prompts and editing notes.",
+    "pl": "To przykładowe prośby. Oryginalne prompty i opis montażu znajdziesz w galerii."
   },
-  "ow_setup": {
-    "en": "A chat model and the tools you want it to use.",
-    "pl": "Model do rozmowy i narzędzia, z których ma korzystać."
+  "handoff_title": {
+    "en": "Calling a tool is just the first step.",
+    "pl": "Wywołanie narzędzia to dopiero początek."
   },
-  "ow_route": {
-    "en": "The model can call tools over several rounds. You can run custom tools in Open WebUI or connect external services via MCP or OpenAPI.",
-    "pl": "Model może wywoływać narzędzia w kilku etapach. Własne narzędzia uruchomisz w Open WebUI, a zewnętrzne usługi podłączysz przez MCP lub OpenAPI."
-  },
-  "compare_scope": {
-    "en": "One recorded {{NAME}} workflow alongside documented features. Follow each product link for details.",
-    "pl": "Zestawiamy zapis zadania w {{NAME}} z funkcjami opisanymi w dokumentacji. Kliknij nazwę, żeby poznać szczegóły."
+  "handoff_note": {
+    "en": "The voice model needed both GPUs. The Orchestrator queued the recording, unloaded Qwen and gave both cards to Fish Audio. It delivered the MP3 to the chat and loaded Qwen again for the next reply.",
+    "pl": "Model głosowy potrzebował obu kart graficznych. Orkiestrator dodał nagranie do kolejki, zwolnił pamięć zajętą przez Qwen i przydzielił obie karty do Fish Audio. Wysłał gotowe MP3 na czat i ponownie załadował Qwen, żeby kontynuować rozmowę."
   },
   "see_handoff": {
-    "en": "See how the models shared two GPUs",
-    "pl": "Zobacz, jak modele korzystały z dwóch kart"
+    "en": "See what happened in those six minutes",
+    "pl": "Zobacz, co się działo przez te sześć minut"
+  },
+  "compare_title": {
+    "en": "What’s left for you to set up?",
+    "pl": "Co trzeba ustawić samodzielnie?"
+  },
+  "compare_setup": {
+    "en": "Tool",
+    "pl": "Narzędzie"
+  },
+  "compare_run": {
+    "en": "What’s still up to you",
+    "pl": "Co zostaje po Twojej stronie"
+  },
+  "compare_ours": {
+    "en": "What {{NAME}} handles",
+    "pl": "Czym zajmuje się {{NAME}}"
+  },
+  "compare_scope": {
+    "en": "Each row covers one documented workflow. Follow a tool’s name to check its setup. {{NAME}} uses supported models and features you’ve enabled.",
+    "pl": "Każdy wiersz opisuje konkretny sposób pracy. Kliknij nazwę narzędzia, żeby zobaczyć jego dokumentację. {{NAME}} korzysta z obsługiwanych modeli i włączonych funkcji."
+  },
+  "goal_film": {
+    "en": "Film",
+    "pl": "Film"
+  },
+  "goal_film_request": {
+    "en": "Turn this photo into a film. Let me hear the wave break.",
+    "pl": "Ożyw to zdjęcie. Chcę usłyszeć, jak fala rozbija się o brzeg."
+  },
+  "goal_film_start": {
+    "en": "Animate the photo",
+    "pl": "Animacja zdjęcia"
+  },
+  "goal_film_next": {
+    "en": "Generate surf sounds",
+    "pl": "Generowanie szumu fal"
+  },
+  "goal_film_finish": {
+    "en": "Mix the film",
+    "pl": "Montaż filmu"
+  },
+  "goal_reel": {
+    "en": "Instagram Reel",
+    "pl": "Rolka na Instagram"
+  },
+  "goal_reel_request": {
+    "en": "Have my avatar sum up this video in Polish for an Instagram Reel.",
+    "pl": "Zrób rolkę na Instagram. Niech mój awatar streści ten film po polsku."
+  },
+  "goal_reel_start": {
+    "en": "Transcribe the clip",
+    "pl": "Transkrypcja filmu"
+  },
+  "goal_reel_next": {
+    "en": "Rewrite in Polish",
+    "pl": "Polski scenariusz"
+  },
+  "goal_reel_finish": {
+    "en": "Generate speech",
+    "pl": "Synteza mowy"
+  },
+  "goal_reel_last": {
+    "en": "Animate the avatar",
+    "pl": "Animacja awatara"
+  },
+  "goal_photo": {
+    "en": "Photo",
+    "pl": "Zdjęcie"
+  },
+  "goal_photo_request": {
+    "en": "Photograph a perfume bottle and a blood orange in afternoon sunlight.",
+    "pl": "Zrób zdjęcie perfum z czerwoną pomarańczą w popołudniowym słońcu."
+  },
+  "goal_photo_start": {
+    "en": "Choose an image model",
+    "pl": "Wybór modelu obrazu"
+  },
+  "goal_photo_next": {
+    "en": "Reserve GPU memory",
+    "pl": "Rezerwacja pamięci GPU"
+  },
+  "goal_photo_finish": {
+    "en": "Render the image",
+    "pl": "Generowanie zdjęcia"
+  },
+  "goal_music": {
+    "en": "Music",
+    "pl": "Muzyka"
+  },
+  "goal_music_request": {
+    "en": "Write a late-night jazz track for a walk through Tokyo. No vocals.",
+    "pl": "Skomponuj jazz na nocny spacer po Tokio. Bez wokalu."
+  },
+  "goal_music_start": {
+    "en": "Select a music model",
+    "pl": "Wybór modelu muzycznego"
+  },
+  "goal_music_next": {
+    "en": "Load it on demand",
+    "pl": "Załadowanie modelu"
+  },
+  "goal_music_finish": {
+    "en": "Return the recording",
+    "pl": "Gotowe nagranie"
+  },
+  "localai_question": {
+    "en": "Which version will fit?",
+    "pl": "Która wersja się zmieści?"
+  },
+  "localai_setup": {
+    "en": "The gallery estimates memory use. You still pick a model variant and the context to estimate it for.",
+    "pl": "Katalog szacuje zużycie pamięci. Wybierasz wariant modelu i długość kontekstu do obliczeń."
+  },
+  "localai_route": {
+    "en": "Compares quantized versions of a supported model and recommends one that fits your hardware.",
+    "pl": "Porównuje warianty kwantyzacji obsługiwanego modelu i poleca wersję dopasowaną do Twojego sprzętu."
+  },
+  "lm_question": {
+    "en": "Will a longer chat fit in memory?",
+    "pl": "Ile rozmowy zmieści się w pamięci?"
+  },
+  "lm_setup": {
+    "en": "LM Studio saves settings per model. For a custom setup, you balance context length against how much of the model runs on the GPU.",
+    "pl": "LM Studio zapisuje ustawienia dla każdego modelu. Przy własnej konfiguracji dobierasz długość kontekstu i decydujesz, jak dużą część modelu umieścić na GPU."
+  },
+  "lm_route": {
+    "en": "Estimates the KV cache and fits the chat context to available video memory, with room for the model.",
+    "pl": "Szacuje rozmiar pamięci podręcznej KV i dobiera długość kontekstu tak, żeby na karcie zmieścił się też model."
+  },
+  "ollama_question": {
+    "en": "Can the next model use my GPU?",
+    "pl": "Jak zwolnić GPU dla innego modelu?"
+  },
+  "ollama_setup": {
+    "en": "Ollama places models across GPUs automatically. When a separate video app needs that memory, you coordinate the switch.",
+    "pl": "Ollama sama rozkłada modele na kartach. Gdy pamięci potrzebuje osobny program do wideo, to Ty koordynujesz zmianę."
+  },
+  "ollama_route": {
+    "en": "Queues the next job, unloads idle chat models and assigns the available GPUs to the next step.",
+    "pl": "Kolejkuje zadania, zwalnia pamięć nieużywanego modelu czatu i przydziela dostępne karty do kolejnego etapu."
+  },
+  "llama_question": {
+    "en": "How do I split a large model?",
+    "pl": "Jak podzielić duży model?"
+  },
+  "llama_setup": {
+    "en": "Layer splitting can be automatic. In tensor mode you set the context size yourself if the model runs out of memory.",
+    "pl": "Podział warstw może być automatyczny. W trybie tensorowym przy braku pamięci trzeba samemu skrócić kontekst."
+  },
+  "llama_route": {
+    "en": "Checks which cards can run the model together and accounts for memory on each GPU.",
+    "pl": "Sprawdza, które karty mogą wspólnie uruchomić model, i uwzględnia pamięć każdej z osobna."
+  },
+  "ow_question": {
+    "en": "How does my chat create images?",
+    "pl": "Jak generować obrazy w czacie?"
+  },
+  "ow_setup": {
+    "en": "For a custom ComfyUI setup, connect the server, export the workflow as JSON and map its nodes.",
+    "pl": "Przy własnej konfiguracji ComfyUI podłączasz serwer, eksportujesz schemat do JSON i przypisujesz węzły."
+  },
+  "ow_route": {
+    "en": "Routes your request to the image generator and brings the image back to the same conversation.",
+    "pl": "Kieruje prośbę do generatora obrazów i zwraca gotowe zdjęcie w tej samej rozmowie."
+  },
+  "comfy_question": {
+    "en": "How do the steps fit together?",
+    "pl": "Jak połączyć etapy?"
+  },
+  "comfy_setup": {
+    "en": "Templates give you a starting point. You choose the workflow, resolve missing model files and adapt the graph to your project.",
+    "pl": "Szablony ułatwiają start. Wybierasz schemat, uzupełniasz brakujące modele i dopasowujesz połączenia do projektu."
+  },
+  "comfy_route": {
+    "en": "Plans the steps and passes each result to the next model, from the script to the voice to the avatar.",
+    "pl": "Planuje kolejne kroki i przekazuje wyniki między modelami. Ze scenariusza powstaje nagranie, a z nagrania i portretu mówiący awatar."
   }
 }

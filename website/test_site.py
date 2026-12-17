@@ -403,8 +403,25 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn('href="#orchestrator"', header)
                 self.assertIn('href="#compare"', header)
                 platforms = document.split('id="compare"', 1)[1].split("</section>", 1)[0]
-                for label in ("LM Studio", "Open WebUI", "Fish Audio", 'href="#replay"'):
+                for label in (
+                    "LM Studio",
+                    "Open WebUI",
+                    "LocalAI",
+                    "Ollama",
+                    "llama.cpp",
+                    "ComfyUI",
+                    "Fish Audio",
+                    "GPU 0",
+                    "GPU 1",
+                    "KV",
+                    'href="#replay"',
+                ):
                     self.assertIn(label, platforms)
+                self.assertEqual(platforms.count('<article class="product-row">'), 6)
+                for goal in ("film", "reel", "photo", "music"):
+                    self.assertIn(f'id="goal-{goal}"', platforms)
+                    self.assertIn(f'id="sample-goal-{goal}"', platforms)
+                self.assertEqual(platforms.count('class="goal-flow"'), 4)
                 swap = document.split('id="video-swap"', 1)[1].split("</section>", 1)[0]
                 demo = manifest["homepage_demos"]["video_swap"]
                 self.assertIn(demo["source"], swap)

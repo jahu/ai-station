@@ -27,6 +27,14 @@ def verify(site: Path, channel: str | None):
             page = browser.new_page(reduced_motion="reduce")
             page.route("**/*", respond)
             page.goto("https://preview.invalid/" + prefix)
+            choices = page.locator(".goal-tabs")
+            choices.locator("#goal-film").focus()
+            for goal in ("reel", "photo", "music", "film"):
+                page.keyboard.press("ArrowRight")
+                assert choices.locator(f"#goal-{goal}").get_attribute("aria-selected") == "true"
+                panel = page.locator(".goal-panel:visible")
+                assert panel.get_attribute("id") == f"sample-goal-{goal}"
+                assert panel.locator("li").count() >= 3
             page.locator(".watch").click()
             page.wait_for_function(
                 """lang => {

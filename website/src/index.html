@@ -384,33 +384,148 @@
         >{{explore}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
       ></a>
       <section id="compare" class="reel difference" aria-labelledby="difference-heading">
-        <p class="kicker">{{NAME}} {{engine}}</p>
-        <h2 id="difference-heading">{{difference}}</h2>
+        <p class="kicker">{{difference}}</p>
+        <h2 id="difference-heading">{{goal_title}} <span>{{goal_emphasis}}</span></h2>
         <p class="difference-intro">{{compare_hook}}</p>
-        <div class="product-list">
-          <div class="product-row product-labels" aria-hidden="true">
-            <span>{{platform}}</span><span>{{compare_setup}}</span><span>{{compare_run}}</span>
+        <div class="goal-stage">
+          <nav class="goal-tabs" aria-label="{{goal_tabs}}">
+            <a id="goal-film" href="examples/#text-video-title">{{goal_film}}</a>
+            <a id="goal-reel" href="{{REPO}}/blob/{{BRANCH}}/docs/avatars.md#retell-a-short-video-in-chat">{{goal_reel}}</a>
+            <a id="goal-photo" href="examples/#citron">{{goal_photo}}</a>
+            <a id="goal-music" href="examples/#lanterns">{{goal_music}}</a>
+          </nav>
+          <div class="goal-panel" id="sample-goal-film">
+            <img src="{{BASE}}assets/showcase/text-video-poster.webp" loading="lazy" alt="" />
+            <div class="goal-copy">
+              <p class="goal-label">{{goal_example}}</p>
+              <p class="goal-request">{{goal_film_request}}</p>
+              <a href="examples/#text-video-title">{{goal_demo}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            </div>
+            <div class="goal-flow">
+              <img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />
+              <div>
+                <h3>{{NAME}} {{engine}}</h3>
+                <ol aria-label="{{goal_steps}}">
+                  <li>{{goal_film_start}}</li>
+                  <li>{{goal_film_next}}</li>
+                  <li>{{goal_film_finish}}</li>
+                </ol>
+              </div>
+            </div>
           </div>
-          <article class="product-row featured-product">
-            <h3><a href="#orchestrator"><img src="{{BASE}}assets/station.svg" width="30" height="30" alt=""/>{{NAME}}</a></h3>
-            <p>{{local_setup}}</p>
-            <p>{{local_route}}</p>
+          <div class="goal-panel" id="sample-goal-reel" hidden>
+            <img src="{{BASE}}assets/launch/host.webp" loading="lazy" alt="" />
+            <div class="goal-copy">
+              <p class="goal-label">{{goal_example}}</p>
+              <p class="goal-request">{{goal_reel_request}}</p>
+              <a href="{{REPO}}/blob/{{BRANCH}}/docs/avatars.md#retell-a-short-video-in-chat">{{goal_docs}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            </div>
+            <div class="goal-flow">
+              <img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />
+              <div>
+                <h3>{{NAME}} {{engine}}</h3>
+                <ol aria-label="{{goal_steps}}">
+                  <li>{{goal_reel_start}}</li>
+                  <li>{{goal_reel_next}}</li>
+                  <li>{{goal_reel_finish}}</li>
+                  <li>{{goal_reel_last}}</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+          <div class="goal-panel" id="sample-goal-photo" hidden>
+            <img src="{{BASE}}assets/showcase/citron.webp" loading="lazy" alt="" />
+            <div class="goal-copy">
+              <p class="goal-label">{{goal_example}}</p>
+              <p class="goal-request">{{goal_photo_request}}</p>
+              <a href="examples/#citron">{{goal_demo}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            </div>
+            <div class="goal-flow">
+              <img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />
+              <div>
+                <h3>{{NAME}} {{engine}}</h3>
+                <ol aria-label="{{goal_steps}}">
+                  <li>{{goal_photo_start}}</li>
+                  <li>{{goal_photo_next}}</li>
+                  <li>{{goal_photo_finish}}</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+          <div class="goal-panel" id="sample-goal-music" hidden>
+            <img src="{{BASE}}assets/showcase/lanterns.webp" loading="lazy" alt="" />
+            <div class="goal-copy">
+              <p class="goal-label">{{goal_example}}</p>
+              <p class="goal-request">{{goal_music_request}}</p>
+              <a href="examples/#lanterns">{{goal_demo}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            </div>
+            <div class="goal-flow">
+              <img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />
+              <div>
+                <h3>{{NAME}} {{engine}}</h3>
+                <ol aria-label="{{goal_steps}}">
+                  <li>{{goal_music_start}}</li>
+                  <li>{{goal_music_next}}</li>
+                  <li>{{goal_music_finish}}</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="goal-note">{{goal_note}}</p>
+        <div class="handoff">
+          <div>
+            <h3>{{handoff_title}}</h3>
+            <p>{{handoff_note}}</p>
+            <a href="#replay">{{see_handoff}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+          </div>
+          <figure class="gpu-proof">
+            <div class="gpu-track" aria-hidden="true">
+              <span>Qwen</span><span>Fish Audio</span><span>Qwen</span>
+              <b>GPU 0</b><i></i><i></i><i></i>
+              <b>GPU 1</b><i></i><i></i><i></i>
+            </div>
+            <figcaption>{{flow_restore}} · 32 s · {{flow_cache}}</figcaption>
+          </figure>
+        </div>
+        <h3 class="product-heading">{{compare_title}}</h3>
+        <div class="product-list">
+          <div class="product-row product-labels">
+            <span>{{compare_setup}}</span><span>{{compare_run}}</span>
+            <span><img src="{{BASE}}assets/station.svg" width="24" height="24" alt="" />{{compare_ours}}</span>
+          </div>
+          <article class="product-row">
+            <h4><a href="https://localai.io/docs/models/">LocalAI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+            <p><strong>{{localai_question}}</strong>{{localai_setup}}</p>
+            <p><span>{{NAME}}</span>{{localai_route}}</p>
           </article>
           <article class="product-row">
-            <h3><a href="https://lmstudio.ai/docs/developer/core/server/settings">LM Studio <svg aria-hidden="true"><use href="#external" /></svg></a></h3>
-            <p>{{lm_setup}}</p>
-            <p>{{lm_route}}</p>
+            <h4><a href="https://lmstudio.ai/docs/app/advanced/per-model">LM Studio <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+            <p><strong>{{lm_question}}</strong>{{lm_setup}}</p>
+            <p><span>{{NAME}}</span>{{lm_route}}</p>
           </article>
           <article class="product-row">
-            <h3><a href="https://docs.openwebui.com/features/tools/">Open WebUI <svg aria-hidden="true"><use href="#external" /></svg></a></h3>
-            <p>{{ow_setup}}</p>
-            <p>{{ow_route}}</p>
+            <h4><a href="https://docs.ollama.com/faq">Ollama <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+            <p><strong>{{ollama_question}}</strong>{{ollama_setup}}</p>
+            <p><span>{{NAME}}</span>{{ollama_route}}</p>
+          </article>
+          <article class="product-row">
+            <h4><a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/multi-gpu.md">llama.cpp <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+            <p><strong>{{llama_question}}</strong>{{llama_setup}}</p>
+            <p><span>{{NAME}}</span>{{llama_route}}</p>
+          </article>
+          <article class="product-row">
+            <h4><a href="https://docs.openwebui.com/features/images/comfyui/">Open WebUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+            <p><strong>{{ow_question}}</strong>{{ow_setup}}</p>
+            <p><span>{{NAME}}</span>{{ow_route}}</p>
+          </article>
+          <article class="product-row">
+            <h4><a href="https://docs.comfy.org/interface/features/template">ComfyUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+            <p><strong>{{comfy_question}}</strong>{{comfy_setup}}</p>
+            <p><span>{{NAME}}</span>{{comfy_route}}</p>
           </article>
         </div>
-        <div class="comparison-foot">
-          <p>{{compare_scope}}</p>
-          <a href="#replay">{{see_handoff}} ↓</a>
-        </div>
+        <p class="comparison-foot">{{compare_scope}}</p>
       </section>
       <section id="premiere" aria-labelledby="premiere-heading">
         <div class="premiere-head">
