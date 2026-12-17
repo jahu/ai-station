@@ -88,21 +88,6 @@
               <span class="duration">{{duration}}</span>
             </span>
           </button>
-          <span class="avatar-tag">
-            <svg
-              width="20"
-              height="18"
-              viewBox="0 0 20 18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M2 7v4M6 4v10M10 1v16M14 5v8M18 7v4" />
-            </svg>
-            {{avatar}}
-          </span>
         </div>
         <div class="bio">
           <p class="kicker">{{creator}}</p>
@@ -119,6 +104,21 @@
               >{{try_avatar}} <span aria-hidden="true">→</span></a
             >
           </div>
+          <span class="avatar-tag">
+            <svg
+              width="20"
+              height="18"
+              viewBox="0 0 20 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 7v4M6 4v10M10 1v16M14 5v8M18 7v4" />
+            </svg>
+            {{avatar}}
+          </span>
           <details class="transcript">
             <summary>{{transcript}}</summary>
             <p>{{greeting}}</p>
@@ -136,6 +136,7 @@
         <p>{{privacy}}</p>
         <div class="closing">
           <a href="../"><span aria-hidden="true">←</span> {{back}}</a>
+          <a href="../business/">{{business}} <span aria-hidden="true">→</span></a>
           <a href="{{SUGGEST_URL}}">{{idea}} <span aria-hidden="true">↗</span></a>
         </div>
       </article>

@@ -1845,31 +1845,31 @@
   "creator": {
     "source": "https://images.pb.pl/filtered/f95dd90a-2bdb-496e-b6b4-e3b82bb99ba8/5a67db5c-3b23-55ea-93ed-2dd96db866d5.jpg",
     "asset": "jacek-gralak.webp",
-    "origin": "Portrait supplied by Jacek Gralak via Puls Biznesu. The navy shirt portrait is a square crop retouched in ImageGen at his request to refine the jawline, neck and shoulders. The page adjusts the colour in the browser.",
+    "origin": "Portrait supplied by Jacek Gralak via Puls Biznesu. OpenAI ImageGen refined the silhouette and extended the blue shirt portrait to show an open-handed pose at his request. The page adjusts the colour in the browser.",
     "original_sha256": "68b6e5f3be6faa64d348a610b927c8b091ebfee3c4f2bf4cf561e1c5bea118fa",
-    "sha256": "6317b5aca7b64b394d81f82e77315db117b9aece4a9d9d7e9c49999f3d5783bc",
-    "size_bytes": 221796,
+    "sha256": "5d19b61261424b9c53fff5eb65a9b2c15b5d817c4db88c63d2d9356fdfebdcba",
+    "size_bytes": 161160,
     "greetings": {
       "origin": "Jacek Gralak authorized these two local AI avatar greetings using his blue shirt portrait and a private voice reference.",
       "voice": "Localune generated the Polish narration with Chatterbox Multilingual and the English narration with Fish S2 Pro. Both use a new private Polish recording by Jacek. The English take also uses local S3Gen voice conversion for timbre matching. No original audio is distributed.",
       "animation": "Localune animated the opening and closing shots from the blue shirt portrait using Wan 2.2 S2V (wan_s2v_q4_k_v1), 20 steps, seed 43, 576 × 576 at 16 fps. RIFE interpolation and a blend of Real-ESRGAN x4plus and bicubic scaling were applied locally.",
-      "web_export": "1080 × 1200, 32 fps H.264 with 48 kHz stereo AAC. The illustrated interlude was rendered again for each language, timed to the new narration. It includes a wave from text-video-with-sound.mp4, the Chat screen and original gallery art. The instrumental is First Light.",
+      "web_export": "1080 × 1200, 32 fps H.264 with 48 kHz stereo AAC. The animated PC, illustrated interlude and logo end card were rendered separately for each language and timed to the narration. It includes a wave from text-video-with-sound.mp4, the Chat screen and original gallery art. The instrumental is First Light.",
       "en": {
-        "captions_sha256": "41676837c49f1620feaf913f4f2516146ea22257c9f43468218a41e70010f544",
+        "captions_sha256": "62a3f31f89af6276555cb0be95c0219c875fa40938eda9b39d176d1b60841c1c",
         "navy": {
           "asset": "creator/navy-en.mp4",
-          "duration_seconds": 34.625,
-          "sha256": "b2e6d2ba1efdd4b66119c2962f0548ead2dc22d41218f5a2f8df753193b15def",
-          "size_bytes": 21133031
+          "duration_seconds": 43.1875,
+          "sha256": "00e25b51e61b0ae921ff2093281c38dd4376d045bc5c93ca8e85c61eb6441a2a",
+          "size_bytes": 21642587
         }
       },
       "pl": {
-        "captions_sha256": "afaf6cecfe467449b8702fc5af94668c2662d54af9233668cee769355f3d5fe3",
+        "captions_sha256": "8def7560f8b015521132bd506fd4ce50a5829f2c0548fdfefadbc58da9beefc6",
         "navy": {
           "asset": "creator/navy-pl.mp4",
-          "duration_seconds": 35.8125,
-          "sha256": "5d0255dc15533a0e32109789ee8faa46abbe4ec302bd498552b3de2e7fa7e3f1",
-          "size_bytes": 21851761
+          "duration_seconds": 45.34375,
+          "sha256": "a5d0c060daaa980af5438af6f1a1bf013edc912c1faa0f6ae1b4c079548032e7",
+          "size_bytes": 22932115
         }
       }
     }

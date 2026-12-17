@@ -76,8 +76,8 @@
     "pl": "Odtwórz ponownie"
   },
   "duration": {
-    "en": "0:35",
-    "pl": "0:36"
+    "en": "0:43",
+    "pl": "0:45"
   },
   "welcome": {
     "en": "A welcome from Jacek’s AI avatar in English",
@@ -92,12 +92,12 @@
     "pl": "Przeczytaj tekst filmu"
   },
   "greeting": {
-    "en": "Hey, I'm Jack. One day, I looked at my computer and thought… I've got all this computing power sitting right here at home. So why am I paying for multiple AI subscriptions every month when I could be running my own AI on hardware I already own? One tool for images, another for music, and something else entirely for video. What I really wanted was a single application that I could simply tell what to do, and it would figure out how to make it happen using the hardware I already owned. That's why I built {{NAME}}. On your own computer. On your own terms.",
-    "pl": "Cześć, jestem Jacek. Pewnego dnia spojrzałem na swój komputer i pomyślałem… mam przecież w domu taką moc obliczeniową. To dlaczego co miesiąc płacę za dostęp do kilku różnych usług AI, skoro mógłbym uruchomić własną sztuczną inteligencję na sprzęcie, który już mam? Do generowania obrazów jedno narzędzie, do muzyki kolejne, a do tworzenia filmów jeszcze inne. Brakowało mi jednej aplikacji, której mógłbym po prostu powiedzieć, co chcę zrobić, a ona sama wiedziałaby, jak to zrobić, wykorzystując sprzęt, który już mam. Dlatego stworzyłem {{NAME}}. Na własnym komputerze. Na własnych zasadach."
+    "en": "Hey, I'm Jack! I'm a software developer and an AI expert. I've been working in this field since long before the AI boom. One day, I looked at my computer and thought… I've got all this computing power sitting right here at home. So why am I paying for multiple AI subscriptions every month when I could be running my own AI on hardware I already own? One tool for images, another for music, and something else entirely for video. What I really wanted was a single application that I could simply tell what to do, and it would figure out how to make it happen using the hardware I already owned. That's why I built {{NAME}}. On your own computer. On your own terms.",
+    "pl": "Cześć, jestem Jacek! Jako programista i ekspert od sztucznej inteligencji pracowałem z nią na długo przed tym, zanim stała się modna. Pewnego dnia spojrzałem na swój komputer i pomyślałem… mam przecież w domu taką moc obliczeniową. To dlaczego co miesiąc płacę za dostęp do kilku różnych usług AI, skoro mógłbym uruchomić własną sztuczną inteligencję na sprzęcie, który już mam? Do generowania obrazów jedno narzędzie, do muzyki kolejne, a do tworzenia filmów jeszcze inne. Brakowało mi jednej aplikacji, której mógłbym po prostu powiedzieć, co chcę zrobić, a ona sama wiedziałaby, jak to zrobić, wykorzystując sprzęt, który już mam. Dlatego stworzyłem {{NAME}}. Na własnym komputerze. Na własnych zasadach."
   },
   "try_avatar": {
-    "en": "How I made it",
-    "pl": "Jak zrobić taki film"
+    "en": "Explore AI avatars",
+    "pl": "Zobacz awatary AI"
   },
   "request": {
     "en": "“Here’s my photo and a voice sample. Can you make a short video where I tell my story in Polish and English?”",
@@ -106,5 +106,9 @@
   "loading": {
     "en": "Loading video…",
     "pl": "Wczytuję film…"
+  },
+  "business": {
+    "en": "For business",
+    "pl": "Dla firm"
   }
 }

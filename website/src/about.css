@@ -45,6 +45,12 @@ main::before {
   height: 100%;
   object-fit: cover;
 }
+#welcome::cue {
+  color: white;
+  background: #0f0d23d4;
+  font-family: Arial, sans-serif;
+  font-weight: 550;
+}
 .headshot {
   position: absolute;
   inset: 0;
@@ -52,7 +58,6 @@ main::before {
   height: 100%;
   object-fit: cover;
 }
-.avatar-tag,
 .listen {
   position: absolute;
   display: flex;
@@ -65,16 +70,16 @@ main::before {
   font-weight: 580;
 }
 .avatar-tag {
-  pointer-events: none;
-  top: 5%;
-  left: 5%;
-  background: #181328ba;
-  padding: 6px 12px;
-  font-size: 12px;
-  gap: 7px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 21px;
+  font-size: 14px;
+  font-weight: 560;
+  color: #393451;
 }
 .avatar-tag svg {
-  color: #d5c6ff;
+  color: #5636be;
 }
 .listen {
   bottom: 5%;
@@ -102,7 +107,7 @@ main::before {
   .bring-to-life:is(:hover, :focus-visible) .listen {
     transform: translateY(-4px);
   }
-  .portrait-frame:has(video:playing) .avatar-tag path {
+  .signature:has(video:playing) .avatar-tag path {
     transform-origin: center;
     animation: speak 0.5s ease-in-out infinite alternate;
   }

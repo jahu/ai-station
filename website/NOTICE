@@ -99,7 +99,8 @@ with ACE-Step 1.5 Turbo. The supplied song lyrics, English and Polish cues
 and sound-reactive visualizations were created for this showcase.
 
 Jacek Gralak supplied the portrait and authorized these AI avatar greetings.
-The navy shirt image is a retouched crop of his photo from Puls Biznesu.
+OpenAI ImageGen edited his Puls Biznesu photograph to refine his silhouette,
+extend the frame and show an open-handed pose.
 https://images.pb.pl/filtered/f95dd90a-2bdb-496e-b6b4-e3b82bb99ba8/5a67db5c-3b23-55ea-93ed-2dd96db866d5.jpg
 Localune synthesized Jacek’s Polish narration with Chatterbox Multilingual
 and English narration with Fish S2 Pro using a new Polish recording. Local
@@ -107,7 +108,7 @@ S3Gen voice conversion matched the English timbre to the same speaker.
 Localune animated the blue shirt portrait with Wan 2.2 S2V Q4_K at 20 steps.
 Both editions use RIFE frame interpolation and Real-ESRGAN x4plus with bicubic
 scaling. The illustrated sequence was rendered again at 1080 × 1200 using
-original graphics, the Localune Chat screen and a wave sequence from the
+original graphics, the Localune logo, the Chat screen and a wave sequence from the
 Text to Video demo. The soundtrack includes the instrumental First Light.
 The private voice recording is not included.
 

@@ -310,11 +310,24 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn(f"<p>{transcript}</p>", unescape(about))
                 self.assertIn("I'm Jack" if lang == "en" else "jestem Jacek", transcript)
                 self.assertIn("subscriptions" if lang == "en" else "co miesiąc płacę", transcript)
-                previous = "00:00:00.000"
-                for cue in captions[1:]:
-                    start, end = cue.splitlines()[0].split(" --> ")
+                self.assertIn(
+                    "AI expert" if lang == "en" else "ekspert od sztucznej inteligencji", transcript
+                )
+                previous = 0.0
+                for index, cue in enumerate(captions[1:], 1):
+                    timing = re.fullmatch(
+                        r"00:00:(\d{2}\.\d{3}) --> 00:00:(\d{2}\.\d{3})(?: line:(\d+)%)?", cue.splitlines()[0]
+                    )
+                    self.assertIsNotNone(timing)
+                    start, end = map(float, timing.group(1, 2))
                     self.assertLessEqual(previous, start)
                     self.assertLess(start, end)
+                    self.assertLessEqual(end, clip["duration_seconds"])
+                    if timing[3] is not None:
+                        self.assertTrue(0 <= int(timing[3]) <= 100)
+                    if index == len(captions) - 2:
+                        # Keep a visible beat between the last portrait and the closing line.
+                        self.assertGreaterEqual(start - previous, 0.5)
                     previous = end
 
     def test_live_comparison_matches_the_recording(self):
