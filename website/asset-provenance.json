@@ -1851,25 +1851,25 @@
     "size_bytes": 221796,
     "greetings": {
       "origin": "Jacek Gralak authorized these two local AI avatar greetings using his blue shirt portrait and a private voice reference.",
-      "voice": "Fish S2 Pro for English, Chatterbox Multilingual for Polish. Both use the creator’s private recording. The Polish narration retains the English pronunciation of Localune. Only the on-camera narration drives the Wan animation. Localune used Wan 2.2 S2V with 20 steps in both languages, FP8 for Polish and Q4_K for the two English shots.",
-      "animation": "Wan 2.2 S2V (wan_s2v_quality_v1), 20 steps, seed 43, 16 fps",
-      "web_export": "Short editorial cuts at 720 × 800, 30 fps H.264 and 48 kHz stereo AAC. Pitch-preserving pacing, illustrated interlude, gallery art, an excerpt from text-video-with-sound.mp4 and a quiet instrumental bed from First Light.",
+      "voice": "Localune generated the Polish narration with Chatterbox Multilingual and the English narration with Fish S2 Pro. Both use a new private Polish recording by Jacek. The English take also uses local S3Gen voice conversion for timbre matching. No original audio is distributed.",
+      "animation": "Localune animated the opening and closing shots from the blue shirt portrait using Wan 2.2 S2V (wan_s2v_q4_k_v1), 20 steps, seed 43, 576 × 576 at 16 fps. RIFE interpolation and a blend of Real-ESRGAN x4plus and bicubic scaling were applied locally.",
+      "web_export": "1080 × 1200, 32 fps H.264 with 48 kHz stereo AAC. The illustrated interlude was rendered again for each language, timed to the new narration. It includes a wave from text-video-with-sound.mp4, the Chat screen and original gallery art. The instrumental is First Light.",
       "en": {
-        "captions_sha256": "4096c5f78b4ef2b334dab3d3a6ebc2224b92b7885159f1778c926eadb54fb7c0",
+        "captions_sha256": "41676837c49f1620feaf913f4f2516146ea22257c9f43468218a41e70010f544",
         "navy": {
           "asset": "creator/navy-en.mp4",
-          "duration_seconds": 34.066667,
-          "sha256": "4f0bb4cc7a7e1a8ced8183a39cae62bf75d41cec241279fe17225d51064bc4f9",
-          "size_bytes": 11209828
+          "duration_seconds": 34.625,
+          "sha256": "b2e6d2ba1efdd4b66119c2962f0548ead2dc22d41218f5a2f8df753193b15def",
+          "size_bytes": 21133031
         }
       },
       "pl": {
-        "captions_sha256": "23028cbdf755da1e58be20a08f4a13c995d1d88063934eeffd7b179f68765fe5",
+        "captions_sha256": "afaf6cecfe467449b8702fc5af94668c2662d54af9233668cee769355f3d5fe3",
         "navy": {
           "asset": "creator/navy-pl.mp4",
-          "duration_seconds": 34.5,
-          "sha256": "dc388f34ee7982d22537f9c7b842bb151c742e8c0541bf929654029adcfb6a19",
-          "size_bytes": 11458160
+          "duration_seconds": 35.8125,
+          "sha256": "5d0255dc15533a0e32109789ee8faa46abbe4ec302bd498552b3de2e7fa7e3f1",
+          "size_bytes": 21851761
         }
       }
     }

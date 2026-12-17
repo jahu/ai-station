@@ -101,13 +101,15 @@ and sound-reactive visualizations were created for this showcase.
 Jacek Gralak supplied the portrait and authorized these AI avatar greetings.
 The navy shirt image is a retouched crop of his photo from Puls Biznesu.
 https://images.pb.pl/filtered/f95dd90a-2bdb-496e-b6b4-e3b82bb99ba8/5a67db5c-3b23-55ea-93ed-2dd96db866d5.jpg
-Localune synthesized Jacek’s English narration with Fish S2 Pro and his
-Polish narration with Chatterbox Multilingual. It animated the portrait
-with Wan 2.2 S2V at 20 steps, FP8 for Polish and Q4_K for English.
-The middle sequence illustrates the
-workflow with original graphics and an excerpt of the coastal walk from the
-earlier Text to Video demo. The shortened edits include the instrumental
-First Light. The voice sample is not included.
+Localune synthesized Jacek’s Polish narration with Chatterbox Multilingual
+and English narration with Fish S2 Pro using a new Polish recording. Local
+S3Gen voice conversion matched the English timbre to the same speaker.
+Localune animated the blue shirt portrait with Wan 2.2 S2V Q4_K at 20 steps.
+Both editions use RIFE frame interpolation and Real-ESRGAN x4plus with bicubic
+scaling. The illustrated sequence was rendered again at 1080 × 1200 using
+original graphics, the Localune Chat screen and a wave sequence from the
+Text to Video demo. The soundtrack includes the instrumental First Light.
+The private voice recording is not included.
 
 Localune 0.12 trailer and avatar demonstrations
 The trailer combines Krea 2 and Wan clips, the Black Glass soundtrack,

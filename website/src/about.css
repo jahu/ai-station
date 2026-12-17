@@ -254,3 +254,16 @@ h2:not(:first-child),
 .closing a:first-child {
   color: var(--muted);
 }
+article blockquote {
+  margin: 24px 0 24px auto;
+  width: min(94%, 29em);
+  padding: 18px 22px;
+  border-radius: 24px 24px 6px;
+  background: linear-gradient(112deg, #f3f0ff, #eae4ff);
+  color: #381b8c;
+  font-size: clamp(17px, 1.5vw, 21px);
+  letter-spacing: -0.02em;
+  font-weight: 520;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
