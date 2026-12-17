@@ -256,12 +256,12 @@
     "pl": "Zobacz, jak powstał"
   },
   "languages": {
-    "en": "One podcast · Two languages",
-    "pl": "Jeden podcast · Dwa języki"
+    "en": "Audio fiction · English",
+    "pl": "Słuchowisko po angielsku"
   },
   "teaser": {
-    "en": "An empty ferry arrives at midnight. Someone’s coffee is still warm. Hear the original and a new Polish narration recorded in {{NAME}}.",
-    "pl": "O północy do portu wpływa pusty prom. Ktoś zostawił na pokładzie ciepłą kawę. Posłuchaj oryginału i nowej polskiej wersji nagranej w {{NAME}}."
+    "en": "At midnight, an empty ferry slips into port. On deck, a cup of coffee is still steaming. Put on your headphones.",
+    "pl": "O północy do portu wpływa pusty prom. Na pokładzie stoi filiżanka gorącej kawy. Załóż słuchawki."
   },
   "scripts": {
     "en": "Follow the story",
@@ -296,8 +296,8 @@
     "pl": "Twój podcast w drugim języku."
   },
   "translation": {
-    "en": "Attach your episode and a voice sample in Chat to get a first narration. For The Last Ferry, we then edited the Polish script and recorded it again in Audio with a Polish voice.",
-    "pl": "Dodaj na czacie odcinek i próbkę głosu, żeby uzyskać pierwszą wersję. W przypadku The Last Ferry dopracowaliśmy polski tekst i nagraliśmy go ponownie w module Audio z polskim wzorcem głosu."
+    "en": "Attach an episode and a voice sample. Ask {{NAME}} to retell the story in another language. You can edit the script before recording the final take.",
+    "pl": "Dodaj odcinek i próbkę głosu. Poproś {{NAME}} o adaptację w innym języku. Przed nagraniem ostatecznej wersji możesz poprawić scenariusz."
   },
   "translation_prompt": {
     "en": "“Retell my entire short fiction podcast The Last Ferry in natural Polish. Keep the suspense and the twist about the steam. Use the separate voice sample to narrate it. Return one MP3.”",
@@ -647,21 +647,13 @@
     "en": "See the original script",
     "pl": "Zobacz oryginalny scenariusz"
   },
-  "adaptation": {
-    "en": "See the Polish recording",
-    "pl": "Zobacz polskie nagranie"
-  },
   "english": {
     "en": "English · Original",
     "pl": "Angielski · Oryginał"
   },
-  "polish": {
-    "en": "Polish · Chatterbox",
-    "pl": "Polski · Chatterbox"
-  },
   "hear_both": {
-    "en": "Hear the final edit",
-    "pl": "Posłuchaj gotowej wersji"
+    "en": "Hear the English original",
+    "pl": "Posłuchaj angielskiego oryginału"
   },
   "platform": {
     "en": "Platform",
@@ -692,8 +684,8 @@
     "pl": "Sklonuj głos z próbki"
   },
   "podcast_hint": {
-    "en": "Retell in another language",
-    "pl": "Nagraj w innym języku"
+    "en": "Listen to a short story",
+    "pl": "Posłuchaj krótkiej historii"
   },
   "live_tools": {
     "en": "Live video",
@@ -820,8 +812,8 @@
     "pl": "Nagrywa pierwszą wersję"
   },
   "final_take": {
-    "en": "Hear the final cut",
-    "pl": "Posłuchaj po redakcji"
+    "en": "Hear the English original",
+    "pl": "Posłuchaj angielskiego oryginału"
   },
   "market_request": {
     "en": "“Compare Apple, Microsoft and NVIDIA on one chart.”",
@@ -888,12 +880,12 @@
     "pl": "Zobacz rozmowę"
   },
   "flow_original": {
-    "en": "This replay shows the first Polish draft. We later revised the script and recorded it again.",
-    "pl": "Pokaz przedstawia pierwszą polską wersję. Później poprawiliśmy tekst i nagraliśmy go ponownie."
+    "en": "This replay follows the first Polish adaptation. The player features the English source.",
+    "pl": "Zapis pokazuje pracę nad pierwszą polską adaptacją. W odtwarzaczu usłyszysz angielski oryginał."
   },
   "flow_final": {
-    "en": "Hear the final cut",
-    "pl": "Posłuchaj gotowego odcinka"
+    "en": "Hear the English original",
+    "pl": "Posłuchaj angielskiego oryginału"
   },
   "flow_model": {
     "en": "Chat model",
@@ -1091,13 +1083,9 @@
     "en": "English original",
     "pl": "Oryginał EN"
   },
-  "listen_pl": {
-    "en": "Polish edition",
-    "pl": "Po polsku"
-  },
   "edit_note": {
-    "en": "Listen to the English original and the final Polish take, recorded again after a script edit. Both voices are synthetic.",
-    "pl": "Porównaj oryginał z polską wersją nagraną ponownie po redakcji tekstu. Oba głosy są syntetyczne."
+    "en": "This is the original episode we gave {{NAME}}. The timeline below shows how it made the Polish adaptation.",
+    "pl": "To oryginalny odcinek, który trafił do {{NAME}}. Poniżej zobaczysz, jak powstała polska adaptacja."
   },
   "inside_run": {
     "en": "See what happened in those 6 minutes",
@@ -1344,24 +1332,24 @@
     "pl": "Odtwórz film „Co tu jest prawdziwe?” z polskimi napisami"
   },
   "trailer_credit": {
-    "en": "Made on a home PC with two RTX 3060s.",
-    "pl": "Dźwięk po angielsku · Polskie napisy"
+    "en": "Made on a home PC. Morgan Freeman’s likeness and voice are simulated. He did not participate.",
+    "pl": "Film powstał na domowym komputerze. Wizerunek i głos Morgana Freemana to symulacja AI. Aktor nie brał udziału w produkcji."
   },
   "trailer_more": {
-    "en": "Meet the host",
-    "pl": "Poznaj prowadzącego"
+    "en": "Explore the avatars",
+    "pl": "Zobacz awatary"
   },
   "premiere": {
     "en": "New in",
     "pl": "Nowości w"
   },
   "avatar_express": {
-    "en": "Give a photo",
-    "pl": "Daj zdjęciu"
+    "en": "One photo.",
+    "pl": "Jedno zdjęcie."
   },
   "avatar_vocal": {
-    "en": "your voice.",
-    "pl": "swój głos."
+    "en": "Three ways to speak.",
+    "pl": "Trzy możliwości."
   },
   "mode_film": {
     "en": "Animate a photo",
@@ -1380,64 +1368,60 @@
     "pl": "Trzy zastosowania awatara"
   },
   "film_intro": {
-    "en": "This is the portrait behind our host. Press play and watch his eyes, his smile and the way he moves as he speaks.",
-    "pl": "Od tego zdjęcia zaczął się nasz film. Włącz nagranie i zwróć uwagę na spojrzenie, uśmiech i gesty prowadzącego."
-  },
-  "film_byline": {
-    "en": "Meet Jacek, the creator of {{NAME}}",
-    "pl": "Poznaj Jacka, twórcę {{NAME}}"
+    "en": "Give a character a voice and a story. All it takes is a portrait and a few lines. Listen to what the lighthouse keeper saw last night.",
+    "pl": "Daj swojej bohaterce głos i historię. Wystarczy portret i kilka zdań. Posłuchaj, co latarniczka zobaczyła ostatniej nocy."
   },
   "film_reveal": {
-    "en": "Behind the film",
-    "pl": "Jak powstał film"
+    "en": "Read the script and see how it was made",
+    "pl": "Scenariusz i kulisy nagrania"
   },
   "film_quote": {
-    "en": "“Make a guessing game where even the host is AI.”",
-    "pl": "„Stwórz zagadkę, w której nawet prowadzącego generuje AI.”"
+    "en": "“I keep the lighthouse. Every night, I flash a signal out to sea. Last night, something flashed back.”",
+    "pl": "„Pilnuję latarni. Co noc wysyłam w morze sygnał świetlny. Wczoraj w nocy coś odpowiedziało mi błyskiem.”"
   },
   "film_play": {
-    "en": "Animate the host’s portrait with English narration",
-    "pl": "Ożyw portret prowadzącego z polskimi napisami"
+    "en": "Play the lighthouse keeper’s story",
+    "pl": "Posłuchaj historii latarniczki"
   },
   "film_stats": {
-    "en": "From portrait to presenter · 4s",
-    "pl": "Od portretu do prowadzącego · 4 s"
+    "en": "The lighthouse keeper · Short fiction",
+    "pl": "Latarniczka · Krótka historia"
   },
   "film_production": {
-    "en": "That’s the idea in one sentence. We created the portrait with Krea 2, the voice with Qwen3-TTS and the performance with Wan 2.2. We edited the shots and music together on a home PC. The brief appearance and voice of Morgan Freeman are AI simulations. He did not take part in the film.",
-    "pl": "Tak brzmi pomysł na film w jednym zdaniu. Portret stworzyliśmy w Krea 2, głos w Qwen3-TTS, a ruch postaci w Wan 2.2. Ujęcia i muzykę zmontowaliśmy na domowym komputerze. Krótki występ Morgana Freemana to symulacja obrazu i głosu wygenerowana przez AI. Aktor nie brał udziału w produkcji."
+    "en": "Krea 2 created her portrait. Qwen3-TTS designed her voice. {{NAME}} animated the photo with FlashHead Lite on a home PC.",
+    "pl": "Portret powstał w Krea 2, a głos w Qwen3-TTS. Na domowym komputerze {{NAME}} ożywił zdjęcie za pomocą FlashHead Lite."
   },
   "mic_intro": {
-    "en": "Want to do the talking yourself? Pick a portrait and speak. {{NAME}} animates it from your microphone in real time. Select {{NAME}} Camera in your meeting app and keep your own voice.",
-    "pl": "Wolisz mówić osobiście? Wybierz portret i zacznij mówić. {{NAME}} porusza ustami awatara w rytm Twojej wypowiedzi. W aplikacji do spotkań wybierz {{NAME}} Camera i zostaw własny mikrofon."
+    "en": "Show up in Teams or Zoom without switching on your webcam. Select {{NAME}} Camera and speak. Your avatar follows your voice in real time.",
+    "pl": "Dołącz do spotkania w Teams lub Zoom bez włączania kamerki. Wybierz {{NAME}} Camera i mów do mikrofonu. Rozmówcy zobaczą awatara, który mówi Twoim głosem w czasie rzeczywistym."
   },
   "mic_play": {
-    "en": "Play the silent microphone animation test",
-    "pl": "Odtwórz niemy test animacji sterowanej mikrofonem"
+    "en": "Play the virtual camera demo with sound",
+    "pl": "Odtwórz demonstrację wirtualnej kamery z dźwiękiem"
   },
   "mic_caption": {
-    "en": "6 s · Still to motion · Silent test with synthetic speech",
-    "pl": "6 s · Od zdjęcia do ruchu · Niema próba z syntetyczną mową"
+    "en": "Your voice, your avatar · Virtual camera",
+    "pl": "Twój głos, Twój awatar · Wirtualna kamera"
   },
   "talk_intro": {
-    "en": "Give the avatar a role, a voice and a set of notes. Ask a question out loud, then interrupt or follow up. A receptionist can use your opening hours. A tutor can work from your course notes.",
-    "pl": "Wybierz głos, opisz rolę i dodaj materiały. Zadaj pytanie na głos, dopytaj albo przerwij odpowiedź. Recepcjonista może korzystać z godzin otwarcia, a korepetytor z Twoich notatek."
+    "en": "Put a virtual avatar to work answering customer questions from your handbook. Or give it your client notes and talk through your next pitch with a personal assistant who knows the brief.",
+    "pl": "Niech wirtualny awatar odpowiada klientom na podstawie firmowych materiałów. A jeśli potrzebujesz osobistego asystenta, daj mu notatki ze spotkania i porozmawiaj z nim o tym, jak przekonać klienta."
   },
   "talk_clip": {
-    "en": "Where would you fly tomorrow? · 10 s · Polish audio, English captions",
-    "pl": "Gdzie poleciałbyś jutro? · 10 s · Dźwięk po polsku"
+    "en": "“How should I start my pitch?”",
+    "pl": "„Od czego zacząć prezentację?”"
   },
   "talk_play": {
-    "en": "Listen to the avatar’s answer about Machu Picchu",
-    "pl": "Posłuchaj odpowiedzi awatara o Machu Picchu"
+    "en": "Listen to a personal assistant prepare you for a pitch",
+    "pl": "Posłuchaj, jak asystentka pomaga przygotować prezentację"
   },
   "avatar_setup": {
     "en": "Experimental on Linux · Setup guide",
     "pl": "Eksperymentalnie na Linuksie · Konfiguracja"
   },
   "avatar_safety": {
-    "en": "Tell everyone on the call you’re using an avatar.",
-    "pl": "Uprzedź uczestników spotkania, że używasz awatara."
+    "en": "We used synthetic speech for this demo. On a call, tell people you’re using an avatar.",
+    "pl": "W demie słychać głos syntetyczny. Na spotkaniu uprzedź rozmówców, że korzystasz z awatara."
   },
   "avatar_how": {
     "en": "See how {{NAME}} switches models",
@@ -1448,7 +1432,7 @@
     "pl": "Zobacz demo kamery"
   },
   "talk_edit": {
-    "en": "FlashHead Lite animates the reply. We paired it with a camera test and added the question as a caption.",
-    "pl": "Odpowiedź animuje FlashHead Lite. Dodaliśmy ujęcie z testu kamery i pytanie w napisach."
+    "en": "Scripted example with two synthetic voices. FlashHead Lite animates the assistant.",
+    "pl": "Przykładowa rozmowa według scenariusza. Oba głosy są syntetyczne. Asystentkę animuje FlashHead Lite."
   }
 }

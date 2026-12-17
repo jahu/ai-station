@@ -98,13 +98,10 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   as a still. The page never opens a camera or microphone.
   See `homepage_demos.live`, `homepage_demos.video_swap` and NOTICE for
   Wikitongues credits, synthetic portraits, edits and capture details.
-- The podcast player uses the final Chatterbox narration in both languages.
-  The earlier Chat adaptation is shown in the workflow. The Polish audio was
-  re-recorded from an edited script using a Polish synthetic reference.
-  Each transcript line has an independent start time in seconds. When replacing
-  audio, update the transcript, timing, waveform SVG, capture and asset hashes.
-  Check the actual playback and the transcript buttons in both languages.
-  The owner approved these samples on 2026-12-15.
+- Both locales play the English original of The Last Ferry with the same
+  timed English transcript. The Chat screenshot and timeline document a
+  separate adaptation workflow. When replacing the episode, check the
+  waveform, transcript seek points, MP3 hash and both playback buttons.
 - `#soundtracks` follows The Last Ferry. Both complete tracks were generated
   locally. The animations were rendered separately to the audio. Check playback
   from the start and both chorus shortcuts on a cold load. With Playwright and
@@ -223,8 +220,9 @@ in the native player. Keep `guess.mp4`, the localized posters and the WebVTT
 tracks together. The prompt at the end summarizes the idea behind the edit.
 
 The Video tab plays the harbor film. The three portrait examples at
-`#premiere` show the fictional host, a silent microphone test and a Polish
-answer with translated captions. The source portrait doubles as the host's
-poster. All three work without JavaScript. Social previews use a 1200 × 630
-JPEG per language. The earlier approval applies to the earlier cut. Review
-the new edit and the supplied guest photograph before public distribution.
+`#premiere` use fictional characters with synthetic English voices.
+The lighthouse keeper and pitch rehearsal use FlashHead Lite. The virtual
+camera example uses the microphone renderer with synthetic speech as input,
+rendered offline. The speech in the pitch rehearsal is scripted. Both pages
+offer English captions and Polish subtitles. All three examples work without
+JavaScript. Social previews use a 1200 × 630 JPEG per language.

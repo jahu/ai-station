@@ -39,18 +39,16 @@ def landing_page(document: str) -> str:
             .replace("{{TITLE}}", name)
             .replace("{{LABEL}}", "{{imitation}} · " + name)
         )
-    episodes = []
-    for code, title in (("en", "{{english}}"), ("pl", "{{polish}}")):
-        episodes.append(
-            sample.replace("{{KIND}}", "track")
-            .replace("{{AUDIO_LANG}}", code)
-            .replace("{{PORTRAIT}}", "")
-            .replace("{{FILE}}", "ferry-" + code)
-            .replace("{{TITLE}}", title)
-            .replace("{{LABEL}}", "The Last Ferry · " + title)
-        )
+    episode = (
+        sample.replace("{{KIND}}", "track")
+        .replace("{{AUDIO_LANG}}", "en")
+        .replace("{{PORTRAIT}}", "")
+        .replace("{{FILE}}", "ferry-en")
+        .replace("{{TITLE}}", "{{english}}")
+        .replace("{{LABEL}}", "The Last Ferry · {{english}}")
+    )
     document = document.replace("{{VOICES}}", "".join(voices))
-    document = document.replace("{{EPISODES}}", "".join(episodes))
+    document = document.replace("{{EPISODE}}", episode)
     manifest = json.loads((ROOT / "asset-provenance.json").read_text())
     demos = manifest["homepage_demos"]
     milestones = []

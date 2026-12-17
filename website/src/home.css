@@ -1709,16 +1709,16 @@ dialog a:hover {
   overflow: hidden;
   position: relative;
 }
-.take {
+.live-strip {
   position: relative;
   overflow: hidden;
 }
-.take video {
+.live-strip video {
   display: block;
   width: 100%;
   height: auto;
 }
-[data-view] .take video {
+[data-view] .live-strip video {
   cursor: pointer;
 }
 .take-labels {
@@ -1856,7 +1856,7 @@ dialog a:hover {
   color: #c5c3de;
   font-size: 13px;
 }
-[data-view="wipe"] .take {
+[data-view="wipe"] .live-strip {
   position: absolute;
   width: 100%;
   opacity: 0;
@@ -2011,11 +2011,11 @@ dialog a:hover {
     margin-inline: -8px;
     border-radius: 14px;
   }
-  [data-view] .take video {
+  [data-view] .live-strip video {
     width: 150%;
     max-width: none;
   }
-  [data-view="swap"] .take video {
+  [data-view="swap"] .live-strip video {
     transform: translateX(-33.333333%);
   }
   [data-view] .take-labels {
@@ -2479,10 +2479,6 @@ dialog a:hover {
 .transcript button[aria-current] {
   color: #4122ab;
   background: #e1dbff;
-}
-.transcript + .transcript {
-  border-top: 1px solid #d5d0ef;
-  padding-top: 12px;
 }
 .episode:has(details[open]) .sleeve {
   align-self: start;
@@ -3440,7 +3436,7 @@ dialog a:hover {
 #sample-trailer .frame { aspect-ratio: 1; }
 #sample-trailer .play { left: 13%; translate: -50% 0; background: #151526cd; }
 #sample-trailer .play:hover { background: #5443bf; }
-#sample-trailer video::cue, #sample-avatar-film video::cue {
+#sample-trailer video::cue, #premiere video::cue {
   background: #080713e8;
   color: white;
   font-family: system-ui, sans-serif;

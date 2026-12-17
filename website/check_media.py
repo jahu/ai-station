@@ -41,13 +41,33 @@ def verify(site: Path, channel: str | None):
                 timeout=15000,
             )
             page.locator(".open-host").click()
-            page.locator("#sample-avatar-film .play").click()
-            page.wait_for_function(
-                """() => document.querySelector('#sample-trailer video').paused &&
-                    document.querySelector('#sample-avatar-film video').currentTime > 0""",
-                timeout=10000,
-            )
-            page.locator("#avatar-talk").click()
+            for mode, duration in (("film", 8), ("mic", 5), ("talk", 9.92)):
+                page.locator(f"#avatar-{mode}").click()
+                page.locator(f"#sample-avatar-{mode} .play").click()
+                page.wait_for_function(
+                    """([mode, duration, lang]) => {
+                        const v = document.querySelector('#sample-avatar-' + mode + ' video');
+                        const pl = Array.from(v.textTracks).find(t => t.language === 'pl');
+                        return document.querySelector('#sample-trailer video').paused &&
+                            v.currentTime > 0 && Math.abs(v.duration - duration) < 0.05 &&
+                            (lang === 'pl' ? pl.mode === 'showing' && pl.cues?.length > 1 :
+                                pl.mode === 'disabled');
+                    }""",
+                    arg=[mode, duration, lang],
+                    timeout=10000,
+                )
+            for width, ratio in ((1440, 1), (700, 1.5), (701, 1)):
+                page.set_viewport_size({"width": width, "height": 900})
+                page.wait_for_function(
+                    """ratio => {
+                        const stage = document.querySelector('#live-stage');
+                        const frame = stage.querySelector('video').getBoundingClientRect();
+                        return Math.abs(frame.width - stage.clientWidth * ratio) < 1 &&
+                            Math.abs(frame.width - 3 * frame.height) < 1;
+                    }""",
+                    arg=ratio,
+                    timeout=5000,
+                )
             for i, seconds in enumerate([44, 28]):
                 page.locator(f'[data-jump="{seconds}"]').click()
                 page.wait_for_function(
@@ -59,17 +79,16 @@ def verify(site: Path, channel: str | None):
                     timeout=10000,
                 )
             page.locator(".transcripts summary").click()
-            page.locator(f'.transcript[lang="{lang}"] button').last.click()
+            page.locator('.transcript[lang="en"] button').last.click()
             page.wait_for_function(
-                """lang => {
-                    const a = document.querySelector('#episode audio[data-language="' + lang + '"]');
-                    return !a.paused && a.currentTime > 16;
+                """() => {
+                    const a = document.querySelector('#episode audio[data-language="en"]');
+                    return !a.paused && a.currentTime >= 22.2;
                 }""",
-                arg=lang,
                 timeout=10000,
             )
             page.close()
-            print(f"PASS {lang} trailer, host, cold chorus and transcript jumps with HTTP 200")
+            print(f"PASS {lang} trailer, avatars, Live layout, cold chorus and transcript jumps with HTTP 200")
         browser.close()
 
 

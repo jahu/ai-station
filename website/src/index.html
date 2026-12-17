@@ -402,7 +402,6 @@
           <div class="take-copy">
             <p class="take-meta">{{film_stats}}</p>
             <p>{{film_intro}}</p>
-            <a class="byline" href="about/">{{film_byline}} ↗</a>
             <details>
               <summary>{{film_reveal}}</summary>
               <blockquote>{{film_quote}}</blockquote>
@@ -416,7 +415,7 @@
                   <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/host-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
                   <a href="{{BASE}}assets/launch/host.mp4">{{open_film}}</a>
                 </video>
-                <button hidden class="play" aria-label="{{film_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:04</button>
+                <button hidden class="play" aria-label="{{film_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:08</button>
               </div>
         </div>
         <div class="take" id="sample-avatar-mic">
@@ -429,10 +428,11 @@
           <div class="frame film">
                 <video controls playsinline preload="none" poster="{{BASE}}assets/launch/microphone.webp" aria-label="{{mic_play}}">
                   <source src="{{BASE}}assets/launch/microphone.mp4" type="video/mp4" />
-
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/microphone-en.vtt" srclang="en" />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/microphone-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
                   <a href="{{BASE}}assets/launch/microphone.mp4">{{open_film}}</a>
                 </video>
-                <button hidden class="play" aria-label="{{mic_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:06</button>
+                <button hidden class="play" aria-label="{{mic_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:05</button>
               </div>
         </div>
         <div class="take" id="sample-avatar-talk">
@@ -446,7 +446,7 @@
                 <video controls playsinline preload="none" poster="{{BASE}}assets/launch/listening.webp" aria-label="{{talk_play}}">
                   <source src="{{BASE}}assets/launch/listening.mp4" type="video/mp4" />
                   <track kind="captions" label="English" src="{{BASE}}assets/launch/listening-en.vtt" srclang="en" {{DEFAULT_EN}} />
-                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/listening-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/listening-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
                   <a href="{{BASE}}assets/launch/listening.mp4">{{open_film}}</a>
                 </video>
                 <button hidden class="play" aria-label="{{talk_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:10</button>
@@ -556,13 +556,7 @@
                   ><svg hidden viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-width="4" d="M8 4v16M16 4v16" /></svg
                   ><span>{{listen_en}}</span
-                  ><img alt="" src="{{BASE}}assets/waves/ferry-en.svg" /></a
-                ><a class="comparison-play" data-listen="pl" href="#episode"
-                  ><svg class="solid" aria-hidden="true"><use href="#play" /></svg
-                  ><svg hidden viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-width="4" d="M8 4v16M16 4v16" /></svg
-                  ><span>{{listen_pl}}</span><img alt="" src="{{BASE}}assets/waves/ferry-pl.svg"
-                /></a>
+                  ><img alt="" src="{{BASE}}assets/waves/ferry-en.svg" /></a>
               </div>
             </div>
             <p class="heard-line" hidden></p>
@@ -869,7 +863,7 @@
           </div>
         </div>
         <div id="live-stage">
-          <div class="take">
+          <div class="live-strip">
             <video
               controls
               playsinline
@@ -1083,16 +1077,10 @@
           <p class="kicker">{{languages}}</p>
           <h2 id="episode-heading" lang="en">The Last Ferry</h2>
           <p>{{teaser}}</p>
-          {{EPISODES}}
+          {{EPISODE}}
           <div class="story-links">
             <a class="proof" data-title="{{script}}" href="{{BASE}}assets/showcase/ferry-script.png"
               >{{script}} <svg aria-hidden="true"><use href="#external" /></svg
-            ></a>
-            <a
-              class="proof"
-              data-title="{{adaptation}}"
-              href="{{BASE}}assets/showcase/ferry-audio.png"
-              >{{adaptation}} <svg aria-hidden="true"><use href="#external" /></svg
             ></a>
           </div>
           <details class="transcripts">
@@ -1109,18 +1097,6 @@
               <span data-start="16.93">You lean in to smell the roast,</span>
               <span data-start="18.94">and realize the steam isn’t rising from the cup.</span>
               <span data-start="22.2">It’s rising from you.</span>
-            </p>
-            <p lang="pl" class="transcript">
-              <span data-start="0">Wybija północ.</span>
-              <span data-start="1.45">Do portu wpływa ostatni prom.</span>
-              <span data-start="3.76">Na pokładzie nie ma nikogo.</span>
-              <span data-start="5.66">Pod stopami skrzypią deski.</span>
-              <span data-start="7.63">Na ławce stoi kubek z kawą.</span>
-              <span data-start="9.6">Ktoś tu był.</span>
-              <span data-start="10.63">Jeszcze chwilę temu.</span>
-              <span data-start="11.86">Czujesz zapach kawy. Widzisz parę.</span>
-              <span data-start="14.35">Ale spójrz na swoje dłonie.</span>
-              <span data-start="16.68">To z nich unosi się para.</span>
             </p>
           </details>
         </div>

@@ -75,11 +75,8 @@ Homepage demos, December 2026
 The Last Ferry is fictional. The episode and news bulletin use Chatterbox
 narration. Qwen Image created the studio portrait for the Sonic avatar.
 Juggernaut created the episode cover. The English voice reference and first
-Chat adaptation were built with Fish Audio. The final Polish narration uses
-a revised script and
-a synthetic reference made with Piper pl_PL-gosia-medium (CC0 dataset).
-https://huggingface.co/rhasspy/piper-voices/blob/main/pl/pl_PL/gosia/medium/MODEL_CARD
-No Piper software, voice model or original reference WAV is distributed.
+Chat adaptation were built with Fish Audio. Only the English episode is
+included. The timeline documents the Polish adaptation made in Chat.
 Live and Video Swap use excerpts from Louis speaking Louisiana French & English
 by Wikitongues, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
 https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm
@@ -126,9 +123,11 @@ https://commons.wikimedia.org/wiki/File:Morgan_freeman_bbc_radio4_film_programme
 The comparison shows the same shot before and after a prerecorded Localune
 face swap with a fictional character. The prompt sums up the idea for the
 film. Scenes, titles, sound and editing were produced separately.
-The short host example pairs the original portrait with two lines from
-the trailer. The microphone and conversation examples feature Jacek Gralak.
-The silent microphone test shows the portrait followed by a test render
-driven by synthetic speech. The conversation combines a virtual camera test
-and a separate synthetic answer about Machu Picchu with an editorial question.
+The lighthouse keeper, virtual camera speaker and personal assistant
+are fictional. Localune generated the portraits with Krea 2. Qwen3-TTS
+VoiceDesign produced four synthetic voices locally without reference samples.
+FlashHead Lite animated the story and scripted pitch rehearsal. The
+question was mixed into the listening interval. The virtual camera sample
+uses Localune’s LivePortrait and Wav2ARKit renderer with synthetic audio
+in place of microphone input. Each frame was rendered offline.
 No meeting participant audio or private voice reference is included.

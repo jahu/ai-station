@@ -265,7 +265,7 @@ class WebsiteTest(unittest.TestCase):
                 rates = [fps, fps / 2, fps / 4]
                 self.assertEqual(re.findall(r'<option value="([.0-9]+)"', section), list(map(str, rates)))
 
-    def test_launch_reel_and_creator_demos(self):
+    def test_launch_reel_and_avatar_demos(self):
         manifest = json.loads((build.ROOT / "asset-provenance.json").read_text())["launch"]
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
@@ -287,30 +287,32 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn(f'id="trailer" href="{base}assets/launch/guess.mp4"', doc)
                 premiere = doc.split('id="premiere"', 1)[1].split("</section>", 1)[0]
                 guest = "Morgan Freeman" if lang == "en" else "Morgana Freemana"
-                for label in ("FlashHead Lite", "Wan 2.2", "Qwen3-TTS", guest):
+                self.assertIn(guest, doc.split('id="sample-video"', 1)[0])
+                for label in ("FlashHead Lite", "Qwen3-TTS", "Teams", "Zoom"):
                     self.assertIn(label, premiere)
-                self.assertNotIn("launch/voice-", doc)
+                for label in ("launch/voice-", "Jacek", "Jacka", "Gralak", "Machu Picchu"):
+                    self.assertNotIn(label, premiere)
+                players = [("guess", trailer, "50.812", lang == "pl")]
                 for mode, name, duration in (
-                    ("film", "host", "04"),
-                    ("mic", "microphone", "06"),
-                    ("talk", "listening", "10"),
+                    ("film", "host", "08.000"),
+                    ("mic", "microphone", "05.000"),
+                    ("talk", "listening", "09.920"),
                 ):
                     self.assertIn(f'href="#sample-avatar-{mode}"', premiere)
                     panel = premiere.split(f'id="sample-avatar-{mode}"', 1)[1].split("</button>", 1)[0]
                     self.assertIn(f'{base}assets/launch/{name}.mp4', panel)
                     self.assertIn(f'{base}assets/launch/{name}.webp', panel)
-                    self.assertTrue(panel.endswith(f"0:{duration}"))
-                self.assertIn(f'launch/listening-{lang}.vtt" srclang="{lang}" default', premiere)
-                for name, player in (("guess", trailer), ("host", premiere.split("</video>", 1)[0])):
-                    self.assertIn(f'launch/{name}-en.vtt" srclang="en"', player)
-                    self.assertIn(f'launch/{name}-pl.vtt" srclang="pl"', player)
-                    self.assertEqual(player.count(" default"), int(lang == "pl"))
-                    if lang == "pl":
-                        self.assertIn(f'launch/{name}-pl.vtt" srclang="pl" default', player)
+                    self.assertTrue(panel.endswith(f"0:{round(float(duration)):02d}"))
+                    players.append((name, panel, duration, lang == "pl" or mode == "talk"))
+                for name, player, end, default in players:
+                    self.assertEqual(player.count(" default"), int(default))
+                    if default:
+                        self.assertIn(f'launch/{name}-{lang}.vtt" srclang="{lang}" default', player)
                     for code in ("en", "pl"):
+                        self.assertIn(f'launch/{name}-{code}.vtt" srclang="{code}"', player)
                         track = (output / "assets" / "launch" / f"{name}-{code}.vtt").read_text()
                         self.assertTrue(track.startswith("WEBVTT\n"))
-                        self.assertIn("00:00:50.812" if name == "guess" else "00:00:03.562", track)
+                        self.assertIn(f"00:00:{end}", track)
                 self.assertEqual(premiere.count('preload="none"'), 3)
                 self.assertEqual(premiere.count('controls playsinline'), 3)
 
@@ -339,14 +341,14 @@ class WebsiteTest(unittest.TestCase):
                     self.assertIn(f'id="route-{task}" href="#sample-route-{task}"', comparison)
                     self.assertIn(f'id="sample-route-{task}"', comparison)
                 self.assertEqual(comparison.count("<li>"), 4)
-                self.assertEqual(re.findall(r'data-listen="(\w+)"', comparison), ["en", "pl"])
+                self.assertEqual(re.findall(r'data-listen="(\w+)"', comparison), ["en"])
                 self.assertIn("queues each step" if lang == "en" else "w kolejce", comparison)
                 self.assertIn('class="replay"', detail)
                 self.assertIn(f'hreflang="{lang}" aria-current="page"', document)
                 self.assertIn(f'href="{switch}"', document)
                 self.assertNotIn("{{", document)
                 self.assertNotIn("autoplay", document)
-                self.assertEqual(document.count("data-audio-sample"), 7)
+                self.assertEqual(document.count("data-audio-sample"), 6)
                 self.assertEqual(document.count("-synthetic-en.mp3"), 10)
                 self.assertEqual(document.count("<video"), 12)
                 self.assertIn('href="#soundtracks"', document.split("</header>")[0])
@@ -376,12 +378,14 @@ class WebsiteTest(unittest.TestCase):
                 page = Page(path)
                 self.assertTrue(page.previews)
                 self.assertTrue(set(page.previews + page.controls) <= page.ids)
-                self.assertEqual(page.cues.count(0), 2)
-                second = page.cues.index(0, 1)
-                for cues in (page.cues[:second], page.cues[second:]):
-                    self.assertGreater(len(cues), 1)
-                    self.assertEqual(cues[0], 0)
-                    self.assertEqual(cues, sorted(set(cues)))
+                episode = document.split('id="episode"', 1)[1].split("</section>", 1)[0]
+                self.assertEqual(episode.count("<audio"), 1)
+                self.assertIn('data-language="en"', episode)
+                self.assertIn('lang="en" class="transcript"', episode)
+                self.assertNotIn("ferry-pl", document)
+                self.assertEqual(page.cues[0], 0)
+                self.assertEqual(page.cues[-1], 22.2)
+                self.assertEqual(page.cues, sorted(set(page.cues)))
                 links = page.links
                 for name, item in manifest["homepage_demos"]["assets"].items():
                     with self.subTest(asset=name, language=lang):
