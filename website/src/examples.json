@@ -28,8 +28,8 @@
     "pl": "Lokalne AI w akcji"
   },
   "intro": {
-    "en": "Explore the prompts and settings behind each result. Open the screenshots to see the work in {{NAME}}.",
-    "pl": "Zobacz, z jakich promptów i ustawień powstały te materiały. Otwórz zrzuty ekranu, żeby sprawdzić, jak wyglądała praca w {{NAME}}."
+    "en": "Pick a scene. Hear its score, see how it moves or copy the exact prompts and try them on your own machine.",
+    "pl": "Wybierz scenę. Posłuchaj muzyki, odtwórz film albo skopiuj oryginalne prompty i wypróbuj je na swoim komputerze."
   },
   "categories": {
     "en": "Example categories",
@@ -208,32 +208,12 @@
     "pl": "Dźwięk"
   },
   "fictional_alt": {
-    "en": "Fictional coastal portrait generated locally from text, with AI-generated ocean ambience",
-    "pl": "Fikcyjna postać na wybrzeżu w wygenerowanym lokalnie filmie z dźwiękiem"
-  },
-  "text_video": {
-    "en": "TEXT → VIDEO → SOUND",
-    "pl": "TEKST → WIDEO → DŹWIĘK"
+    "en": "Black sand, a breaking wave and a lighthouse above the Atlantic",
+    "pl": "Czarna plaża, załamująca się fala i latarnia nad Atlantykiem"
   },
   "text_scene": {
-    "en": "A scene, from words.",
-    "pl": "Scena ze słów."
-  },
-  "text_note": {
-    "en": "No reference image. A written description becomes a short coastal portrait with Wan 2.2, then MMAudio creates the sound of the sea and breeze from the finished video. The person and scene are synthetic. Press play with sound.",
-    "pl": "Wan 2.2 stworzył ujęcie na wybrzeżu z samego opisu. MMAudio dodał do gotowego filmu szum morza i powiewy wiatru. Postać i scena są fikcyjne. Włącz dźwięk."
-  },
-  "video_prompt": {
-    "en": "Read the video and sound prompts",
-    "pl": "Prompty wideo i dźwięku po angielsku"
-  },
-  "clip": {
-    "en": "Video:",
-    "pl": "Wideo"
-  },
-  "video_meta": {
-    "en": "Native resolution · 192 frames · 3 generated segments · 40 video steps per segment · CFG 5 · Seed 317749. No input photograph: the first segment is generated from text, then later segments use the preceding generated video for continuity. No looping, frame interpolation, upscale or face retouching. MMAudio creates sound from the full finished film, then {{NAME}} combines them. The three video Runs took 45 min 37 s in total; the sound Run took 77 s on the showcase workstation, including model setup and excluding queue. Composition/mixing are recorded separately in the provenance.",
-    "pl": "Natywna rozdzielczość · 192 klatki · 3 segmenty po 40 kroków · CFG 5 · ziarno 317749. Pierwszy fragment powstał wyłącznie z tekstu. W kolejnych model korzystał z poprzedniego ujęcia, żeby zachować ciągłość. Bez zapętlania, interpolacji klatek, zwiększania rozdzielczości i retuszu twarzy. MMAudio wygenerował dźwięk na podstawie pełnego filmu. {{NAME}} połączył obraz z dźwiękiem. Na komputerze demonstracyjnym trzy etapy generowania wideo zajęły łącznie 45 min 37 s, a generowanie dźwięku 77 s. Czasy obejmują przygotowanie modeli i pomijają kolejkę. Montaż i miks opisaliśmy osobno w danych o pochodzeniu materiałów."
+    "en": "At the water’s edge",
+    "pl": "Nad brzegiem morza"
   },
   "behind": {
     "en": "THE LAST FERRY · BEHIND THE SCENES",
@@ -850,5 +830,125 @@
   "listen": {
     "en": "Listen to the sample",
     "pl": "Posłuchaj próbki"
+  },
+  "all_projects": {
+    "en": "All work",
+    "pl": "Wszystko"
+  },
+  "show_prompts": {
+    "en": "View prompts",
+    "pl": "Zobacz prompty"
+  },
+  "close_project": {
+    "en": "Close project",
+    "pl": "Zamknij projekt"
+  },
+  "copy_prompt": {
+    "en": "Copy prompt",
+    "pl": "Kopiuj prompt"
+  },
+  "older_projects": {
+    "en": "More examples and workflows",
+    "pl": "Więcej przykładów i procesów"
+  },
+  "lanterns": {
+    "en": "Tokyo after midnight",
+    "pl": "Tokio po północy"
+  },
+  "lanterns_alt": {
+    "en": "Light spills from a small ramen shop into a rainy Tokyo street",
+    "pl": "Światło z małego baru z ramenem pada na mokrą ulicę Tokio"
+  },
+  "lanterns_note": {
+    "en": "A cook, three stools and the last bowls of the night. Press play for the electric piano and muted trumpet we scored for this street.",
+    "pl": "Kucharz, trzy stołki i ostatnie miski ramenu tej nocy. Włącz muzykę i posłuchaj, jak do elektrycznego pianina dołącza trąbka z tłumikiem."
+  },
+  "orbit": {
+    "en": "The view home",
+    "pl": "Widok na dom"
+  },
+  "orbit_alt": {
+    "en": "An astronaut looks at Earth through a curved visor",
+    "pl": "Astronautka patrzy na Ziemię przez wizjer hełmu"
+  },
+  "orbit_note": {
+    "en": "Listen to the score while you look at the reflection in her visor. The portrait and music came from separate prompts.",
+    "pl": "Włącz muzykę i spójrz na odbicie w wizjerze. Portret i ścieżka dźwiękowa powstały z osobnych promptów."
+  },
+  "citron": {
+    "en": "Bitter orange",
+    "pl": "Gorzka pomarańcza"
+  },
+  "citron_alt": {
+    "en": "Perfume bottle with a fresh blood orange on sunlit stone",
+    "pl": "Flakon perfum i czerwona pomarańcza na kamieniu w słońcu"
+  },
+  "citron_note": {
+    "en": "A studio product shot for an imaginary fragrance. Try changing just the direction of the sun and watch the shadow move.",
+    "pl": "Zdjęcie studyjne fikcyjnych perfum. Zmień w prompcie sam kierunek światła i zobacz, gdzie padnie cień."
+  },
+  "snow": {
+    "en": "The pounce",
+    "pl": "Skok"
+  },
+  "snow_alt": {
+    "en": "A red fox springs from fresh snow",
+    "pl": "Rudy lis odbija się do skoku na śniegu"
+  },
+  "snow_note": {
+    "en": "A wildlife shot with the lens almost in the snow. The fast shutter in the prompt catches the instant the fox springs forward.",
+    "pl": "Ujęcie z wysokości śniegu. Krótki czas naświetlania podany w prompcie pozwala uchwycić moment, w którym lis odbija się do skoku."
+  },
+  "coast_story": {
+    "en": "Three stills, three camera moves and the sound of the Atlantic. We cut 64 frames from each shot into an eight-second film in {{NAME}}.",
+    "pl": "Trzy obrazy, trzy ruchy kamery i szum Atlantyku. Z każdego ujęcia wybraliśmy 64 klatki i zmontowaliśmy ośmiosekundowy film w {{NAME}}."
+  },
+  "prime": {
+    "en": "Optimus Prime",
+    "pl": "Optimus Prime"
+  },
+  "prime_alt": {
+    "en": "Close-up of Optimus Prime with glowing blue eyes",
+    "pl": "Zbliżenie na niebieskie oczy Optimusa Prime’a"
+  },
+  "prime_story": {
+    "en": "A fan animation from a single still. Fish S2 Pro synthesized new dialogue from seven seconds of the film voice. Wan animated the portrait. We rendered the orbital sunrise in code and added the eye glow and sound effects in the edit. Peter Cullen didn’t record this message and doesn’t endorse {{NAME}}.",
+    "pl": "Fanowska animacja z jednego kadru. Fish S2 Pro wygenerował nową kwestię z siedmiu sekund głosu z filmu. Wan ożywił portret. Wschód słońca nad planetą wyrenderowaliśmy w kodzie. Blask oczu i efekty dźwiękowe dodaliśmy przy montażu. Peter Cullen nie nagrał tej wypowiedzi ani nie promuje {{NAME}}."
+  },
+  "still_prompt": {
+    "en": "Image prompt",
+    "pl": "Prompt obrazu"
+  },
+  "score_prompt": {
+    "en": "Music prompt",
+    "pl": "Prompt muzyczny"
+  },
+  "black_sand": {
+    "en": "01 / Black sand",
+    "pl": "01 / Czarna plaża"
+  },
+  "wave_shot": {
+    "en": "02 / The breaker",
+    "pl": "02 / Fala"
+  },
+  "light_shot": {
+    "en": "03 / The lighthouse",
+    "pl": "03 / Latarnia"
+  },
+  "camera_prompt": {
+    "en": "Motion prompt",
+    "pl": "Prompt ruchu"
+  },
+  "negative_prompt": {
+    "en": "Negative prompt",
+    "pl": "Prompt negatywny"
+  },
+  "sound_prompt": {
+    "en": "Sound design",
+    "pl": "Efekty dźwiękowe"
+  },
+  "dialogue": {
+    "en": "Dialogue",
+    "pl": "Tekst wypowiedzi"
   }
 }

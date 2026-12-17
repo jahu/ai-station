@@ -114,7 +114,316 @@
       "gpus": ["NVIDIA RTX 3060 12 GB", "NVIDIA RTX 3060 12 GB"]
     },
     "media_disclosure": "Locally generated fictional scenes/characters and clearly identified synthetic English voice experiments. Separate licensed real portrait thumbnails identify the reference speakers; they are not generated outputs or endorsements. Public content is safe for work; source recordings are not redistributed.",
+    "projects": [
+      {
+        "id": "lanterns",
+        "title": "lanterns",
+        "alt": "lanterns_alt",
+        "note": "lanterns_note",
+        "kinds": [
+          "images",
+          "music"
+        ],
+        "cover": "showcase/lanterns.webp",
+        "prompts": [
+          {
+            "label": "still_prompt",
+            "settings": "Krea 2 · 1536 × 864 · 8 steps · CFG 1 · Seed 260182",
+            "text": "A handheld documentary photograph of a tiny Japanese ramen counter on a narrow Tokyo side street at midnight in the rain. A cook in a white cotton T-shirt and black apron seen in profile behind the window leans over a steaming stockpot in a cloud of luminous steam. Three customers seen from behind on red round stools. Tangled pipes and faded tiles. A big glowing blood-orange paper lantern in the upper right foreground. Cool cyan night shadows and warm tungsten kitchen lights reflected in rain-slick pavement. Unposed candid moment, shot through wet glass on 35mm film with a 40mm lens, subtle halation, organic grain and true skin tones. Rich blacks, realistic exposure, the whole photograph bleeds to the edges. No legible writing."
+          },
+          {
+            "label": "score_prompt",
+            "settings": "ACE-Step · 0:36 · Seed 182046",
+            "text": "Instrumental late night Tokyo jazz-hop, 86 BPM, swung pocket. Open with a soft electric piano chord over a warm walking double bass. Brushed acoustic snare with a lazy rim click. A muted trumpet enters with a bittersweet four-note melody, answered by clean hollow body jazz guitar. Intimate, smoky, effortlessly cool. Clear warm stereo recording, natural dynamics, a gentle final cadence. No vocals."
+          }
+        ],
+        "audio": "showcase/night.mp3"
+      },
+      {
+        "id": "orbit",
+        "title": "orbit",
+        "alt": "orbit_alt",
+        "note": "orbit_note",
+        "kinds": [
+          "images",
+          "music"
+        ],
+        "cover": "showcase/orbit.webp",
+        "prompts": [
+          {
+            "label": "still_prompt",
+            "settings": "Krea 2 · 1024 × 1024 · 8 steps · CFG 1 · Seed 376226",
+            "text": "A tight frontal photograph of a fictional female astronaut in her early forties, dark brown eyes and warm umber skin, seen through the clear spherical visor of a worn off-white spacesuit. Quiet astonishment in her eyes. A thin curved reflection of luminous blue Earth crosses the bottom edge of the glass, a few fine scratches, amber sunlight catching one cheek, deep shadow on the other. Her eyes are in razor sharp focus, pores and fine lines visible, dark hair tucked inside the helmet. The circular rim of the helmet frames her entire face. Black space behind her. Real 70mm cinema negative, subtle film grain, rich colors. Realistic practical costume. No lettering or logos."
+          },
+          {
+            "label": "score_prompt",
+            "settings": "ACE-Step · 0:36 · Seed 182074",
+            "text": "An original orchestral science fiction score for the instant an astronaut sees Earth. A felt piano plays a five-note descending motif over a low pulsing analogue synth, then sweeping cellos, warm brass and shimmering high strings build to an enormous, uplifting chord at the end. 100 bpm, D major, cinematic spacious stereo mix, rich low end and clear piano. Instrumental only."
+          }
+        ],
+        "audio": "showcase/orbit-score.mp3"
+      },
+      {
+        "id": "citron",
+        "title": "citron",
+        "alt": "citron_alt",
+        "note": "citron_note",
+        "kinds": [
+          "images"
+        ],
+        "cover": "showcase/citron.webp",
+        "prompts": [
+          {
+            "label": "still_prompt",
+            "settings": "Krea 2 · 1024 × 1024 · 8 steps · CFG 1 · Seed 614791",
+            "text": "Luxury still life photograph for a citrus fragrance campaign. A single heavyweight transparent square perfume bottle with pale amber liquid, a plain brushed charcoal cylindrical cap and a completely blank glass front. The bottle rests upright on a wet slab of reddish travertine. A juicy halved blood orange leans against it, a glossy green citrus leaf behind it. Low afternoon sun from the left projects razor sharp golden caustics through the bottle across the stone, rich hard shadows against a seamless burnt orange background. Large format studio photograph, beautiful imperfections, individual drops of condensation on the glass, precise optical refraction, bold minimalist composition, natural saturated color, no typography or branding."
+          }
+        ]
+      },
+      {
+        "id": "text-video-title",
+        "title": "text_scene",
+        "alt": "fictional_alt",
+        "note": "coast_story",
+        "kinds": [
+          "video"
+        ],
+        "cover": "showcase/text-video-poster.webp",
+        "movie": "showcase/text-video-with-sound.mp4",
+        "prompts": [
+          {
+            "label": "black_sand",
+            "settings": "Krea 2 · 1536 × 864 · 8 steps · CFG 1 · Seed 919256",
+            "text": "Raw full frame 35mm film still from a stunning Irish Atlantic coast documentary. Low rays of pale gold sunlight from the right break through a storm at sunset, cold slate blue shadows, dark teal water, true rich color and tactile detail, a thin veil of salty haze on the horizon. No people, no text, no border. Low wide shot from very close to a wet smooth black volcanic beach looking diagonally up the shoreline toward towering distant jagged sea stacks in the haze. Bright foamy white lace of a receding wave flows between scattered small wet black pebbles toward the ocean, long molten gold reflection across wet black sand from sunset behind the clouds."
+          },
+          {
+            "label": "camera_prompt",
+            "settings": "Wan 2.2 · 22 steps · CFG 4.5 · Seed 232159",
+            "text": "Serene slow motion real footage of a sunset on the beach. A very thin line of white sea foam gently slides back toward the ocean over the black wet sand. Shallow ripples on the calm sea. Golden reflections shimmer gracefully. Very low angle, smoothly dolly forward close to the pebbles, looking towards the distant rock spires. Continuous wide view, tranquil natural coastal scene, stable horizon, fine textures."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "Wan 2.2",
+            "text": "CGI, animation, cartoon, painting, artificial water, unnatural motion, time lapse, frozen water, plastic, saturation, overexposed highlights, horizon drift, distortion, object deformation, flicker, static shot, blur, people, letters, text, logo, watermark, subtitles, jump cuts, splash, eruption, explosion, fountain, splashing, storm, huge waves, smoke, people, birds, moving rocks, flying objects, drone"
+          },
+          {
+            "label": "wave_shot",
+            "settings": "Krea 2 · 1536 × 864 · 8 steps · CFG 1 · Seed 919051",
+            "text": "Raw full frame 35mm film still from a stunning Irish Atlantic coast documentary. Low rays of pale gold sunlight from the right break through a storm at sunset, cold slate blue shadows, dark teal water, true rich color and tactile detail, a thin veil of salty haze on the horizon. No people, no text, no border. Tight side-on ocean photographer's view at water level of a huge translucent turquoise wave just starting to curl from left to right with sun bursting through the lip. Fine spray blows back in the wind, streaks of white froth. Dark out of focus rocky cliffs in distance. Dramatic backlighting."
+          },
+          {
+            "label": "camera_prompt",
+            "settings": "Wan 2.2 · 24 steps · CFG 4.5 · Seed 278203",
+            "text": "Photoreal live action ocean footage. Track parallel to the plunging teal breaker at water level as its bright lip curls forward and the wave breaks from left to right with a powerful crash into foamy whitewater. Fine spray blows back in the wind, sun shines through the translucent crest, real water physics, slow motion in high detail. Smooth single shot with a steady horizon."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "Wan 2.2",
+            "text": "CGI, animation, cartoon, painting, artificial water, unnatural motion, time lapse, frozen water, plastic, saturation, overexposed highlights, horizon drift, distortion, object deformation, flicker, static shot, blur, people, letters, text, logo, watermark, subtitles, jump cuts"
+          },
+          {
+            "label": "light_shot",
+            "settings": "Krea 2 · 1536 × 864 · 8 steps · CFG 1 · Seed 919092",
+            "text": "Raw full frame 35mm film still from a stunning Irish Atlantic coast documentary. Low rays of pale gold sunlight from the right break through a storm at sunset, cold slate blue shadows, dark teal water, true rich color and tactile detail, a thin veil of salty haze on the horizon. No people, no text, no border. Wide aerial drone view looking along a rugged jagged dark basalt headland, a single whitewashed lighthouse with a tiny red lantern roof on the edge of a steep cliff on the right third, a narrow path along the grass, on the left foaming waves wrap around the black rocks far below. Ocean recedes into the horizon. Oblique perspective, grand scale."
+          },
+          {
+            "label": "camera_prompt",
+            "settings": "Wan 2.2 · 22 steps · CFG 4.5 · Seed 821086",
+            "text": "A smooth cinematic push forward along the sea cliff, flying toward the white lighthouse on the right. The foreground rocks glide down past the bottom edge of frame as the distant horizon stays level. A clear unobstructed view of the coastline at sunset. White surf breaks on the black shore far below. The lighthouse stands firm on the cliffs. Ripples in the sea catch the last rays of the sun. A single continuous live action landscape shot."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "Wan 2.2",
+            "text": "CGI, animation, cartoon, painting, artificial water, unnatural motion, time lapse, frozen water, plastic, saturation, overexposed highlights, horizon drift, distortion, object deformation, flicker, static shot, blur, people, letters, text, logo, watermark, subtitles, jump cuts, drones, propellers, helicopters, aircraft, fingers, hands, foreground obstruction, objects entering the shot, boats, birds, logos, zoom blur"
+          },
+          {
+            "label": "sound_prompt",
+            "settings": "MMAudio · 35 steps · CFG 4.5 · Seed 178026",
+            "text": "High fidelity field recording of an Atlantic beach. Close fizzy seawater washing across wet pebbles, then a heavy breaking wave thunders and splashes, then distant rolling surf below windy coastal cliffs. Continuous natural open air ocean ambience."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "MMAudio",
+            "text": "music, voices, talking, crowd, applause, loud microphone wind noise, clipping, metallic clicks"
+          },
+          {
+            "label": "sound_prompt",
+            "settings": "MMAudio · 30 steps · CFG 4.5 · Seed 1823988",
+            "text": "A powerful rolling Atlantic wave, growing into a deep, thunderous crash, close splash and hiss of salty sea spray. Natural immersive ocean field recording, wide dynamics, detailed water textures."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "MMAudio",
+            "text": "voices, speech, musical instruments, music, static, clipped, metallic, applause"
+          }
+        ]
+      },
+      {
+        "id": "snow",
+        "title": "snow",
+        "alt": "snow_alt",
+        "note": "snow_note",
+        "kinds": [
+          "images"
+        ],
+        "cover": "showcase/snow.webp",
+        "prompts": [
+          {
+            "label": "still_prompt",
+            "settings": "Krea 2 · 1536 × 864 · 8 steps · CFG 1 · Seed 922246",
+            "text": "An intimate wildlife photograph from ground level of a wild red fox in the snowy Japanese mountains, caught mid pounce leaping high in the air with both front paws tucked under its chin. A plume of powder snow behind its straight bushy tail. Profile facing right, focused eyes fixed on a point below, individual copper hairs on a thick winter coat, a black nose, soft white chest. A silent forest in soft focus in the distance. Overcast cool blue late afternoon light, falling snowflakes near the lens, crisp frozen action, high shutter speed, full body and tail in frame, 300mm telephoto documentary photo, true to life proportions, realistic color."
+          }
+        ]
+      },
+      {
+        "id": "optimus",
+        "title": "prime",
+        "alt": "prime_alt",
+        "note": "prime_story",
+        "kinds": [
+          "avatars",
+          "video"
+        ],
+        "cover": "showcase/optimus.webp",
+        "movie": "showcase/optimus.mp4",
+        "captions": {
+          "en": "showcase/optimus-en.vtt",
+          "pl": "showcase/optimus-pl.vtt"
+        },
+        "prompts": [
+          {
+            "label": "dialogue",
+            "settings": "Fish S2 Pro · EN",
+            "text": "My name is Optimus Prime. You searched the clouds for artificial intelligence. It was inside your machine all along."
+          },
+          {
+            "label": "camera_prompt",
+            "settings": "Wan 2.2 · 24 steps · CFG 4.5 · Seed 852176",
+            "text": "A single dramatic live action close up. The massive blue and red mechanical leader in the reference image comes to life. He slowly straightens his head and turns to look directly into the camera with glowing blue eyes. He speaks calmly through his solid armored silver faceplate. The articulated armored cheek panels shift very slightly as he speaks, his faceplate stays closed. Subtle coordinated head gestures and a dignified deliberate nod, shoulder pistons and reflections over polished metal. Camera creeps steadily forward, maintaining composition. Cinematic dramatic rim lighting, dark navy backdrop, preserve every intricate detail and his silhouette."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "Wan 2.2",
+            "text": "human skin, human mouth, lips, visible teeth, opening visor, changes in identity, changed colors, deformed face, new mask, face morph, melted metal, extra eyes, extra limbs, fast action, big motion, fire, blasts, shaky camera, cut, flicker, still image, low detail, blur, titles, text, subtitles, logo"
+          },
+          {
+            "label": "camera_prompt",
+            "settings": "Wan 2.2 · 22 steps · CFG 5.0 · Seed 62389",
+            "text": "The robot suddenly swivels his head and turns to his left, showing the side of his robotic helmet in profile. The camera quickly orbits around the giant robot as he rotates his entire upper body to face the camera again, looks up, then nods firmly. His glowing blue eyes flare up brightly. Large mechanical plates on the shoulders slide over each other. His metal jaw shield slides up and down as he speaks. Brilliant sparks fly through the air in the foreground. Bright shifting blue and orange reflections appear on the metal armor. Dynamic live action blockbuster action scene with strong camera movement."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "Wan 2.2",
+            "text": "still frame, static image, slideshow, picture, stationary, slow motion, motionless, frozen, drawing, cartoon, text, stamps, subtitles, lips, mouth, teeth, human, skin, deformed eyes, melting, cuts"
+          },
+          {
+            "label": "camera_prompt",
+            "settings": "Wan 2.2 · 22 steps · CFG 4.5 · Seed 715391",
+            "text": "Live action feature film, a tense close up. The imposing armored robot looks up, subtly tilts his head to one side as if listening and gives a single decisive nod to the viewer. His glowing ice blue optics focus on us. The protective silver mouth guard is rigid and stays in place. A strip of cold white light sweeps across the sculpted metal on his cheekbones. Heavy precise mechanical movements in the shoulder plates and neck as he nods. The camera gently arcs to the right for a strong heroic angle. Preserve the reference colors, surface textures, shape of the helmet and armor throughout, realistic reflections, navy backdrop."
+          },
+          {
+            "label": "negative_prompt",
+            "settings": "Wan 2.2",
+            "text": "human skin, human mouth, lips, visible teeth, opening visor, changes in identity, changed colors, deformed face, new mask, face morph, melted metal, extra eyes, extra limbs, fast action, big motion, fire, blasts, shaky camera, cut, flicker, still image, low detail, blur, titles, text, subtitles, logo"
+          }
+        ]
+      }
+    ],
     "assets": {
+      "showcase/avatar-pl.vtt": {
+        "sha256": "f8b88b0377983ea4ca66929247c188d278566d95c514e06c6bcdf1be1ad1804b",
+        "size_bytes": 141
+      },
+      "showcase/lanterns.webp": {
+        "sha256": "e41c076c440c3990d7ba11f4a3cfc55a7e727ff56fa51512a85fef5125a9511f",
+        "size_bytes": 248728,
+        "run_id": "4849897a-b916-4c66-b909-cea357f2c1cf",
+        "artifact_id": "de25872b-a276-4dd1-aa12-a43567fb78ee",
+        "source_sha256": "6366c5354c82324f00e4e1ce193a86cc1925d17191d61e7d15edb5943adc26b0",
+        "export": "-frames:v 1 -quality 94"
+      },
+      "showcase/orbit.webp": {
+        "sha256": "e968ad9abbcc8dccdb87e3bbc984a8a02919787e4c3279965d890b684c26a773",
+        "size_bytes": 181352,
+        "run_id": "1dca5601-4f61-45a1-94ee-139f17522cfc",
+        "artifact_id": "5801ae56-972d-4eb1-aec3-f0cac86a5897",
+        "source_sha256": "b5138caf44c3735bc1c1132d3a2d5cb1d5f6a5b07d094db52b26dd7cd37c1631",
+        "export": "-frames:v 1 -quality 94"
+      },
+      "showcase/citron.webp": {
+        "sha256": "9bd95bd509153c375125bb273aadc0d317e0928c92eca84c40288eac519af20f",
+        "size_bytes": 181592,
+        "run_id": "9f43d589-6f38-4c7b-aa24-772f34509976",
+        "artifact_id": "bfa0f089-3072-4d9a-87f2-0b65dfd87cec",
+        "source_sha256": "455435d8dd8e78a57661121ee5b9381ea5bdafa30fc7cc341f2c467dc7e54c21",
+        "export": "-frames:v 1 -quality 94"
+      },
+      "showcase/snow.webp": {
+        "sha256": "3b6715bdd06b5684f005a69e897936f1b3f8bc683a6b7e18fbc15705b9d8e6ce",
+        "size_bytes": 231642,
+        "run_id": "a0607a39-3a4e-45a8-a1b9-591b53cf85c3",
+        "artifact_id": "171a39a5-63b3-46c5-baed-084f61098187",
+        "source_sha256": "61681dd65bf3f41c532709469c8fb6c6670318f3349a61931f0237fd71efd812",
+        "export": "-frames:v 1 -quality 94"
+      },
+      "showcase/night.mp3": {
+        "sha256": "aed97afd8b38335e4f599c25b06a4896b28c4b6de56aafbd2f5e6bbb52853402",
+        "size_bytes": 862365,
+        "run_id": "741b4d31-a5b0-4bc0-a056-72208353a25c",
+        "artifact_id": "0281276d-a0ab-45ee-a25e-675ea1438e7f",
+        "source_sha256": "ea5adb314d8e11d81bc9c079c3c3f136a1d60dd10a0bd3fc3743c7281f8ed8f2",
+        "export": "-af afade=t=in:d=0.045,afade=t=out:st=34.55:d=1.40,volume=-1dB -c:a libmp3lame -q:a 1"
+      },
+      "showcase/orbit-score.mp3": {
+        "sha256": "ad019ed8c38562c357813b68dfaa21f92b4fe01413aa58b75e2f819d121dfba4",
+        "size_bytes": 916317,
+        "run_id": "9874efac-79a1-4d0e-804f-b1edf2be1594",
+        "artifact_id": "572669e7-ba05-45fd-ace7-37f2cd290ea5",
+        "source_sha256": "0e97b40ff1e6c95f153a7b0be231f8b70a5c4085b384504c1f8451067facccc9",
+        "export": "-af afade=t=in:d=0.045,afade=t=out:st=34.55:d=1.40,volume=-1dB -c:a libmp3lame -q:a 1"
+      },
+      "showcase/optimus.mp4": {
+        "sha256": "b3e474f8f22bf60e00394481d457d926ed4739b62c6028a5b8d7737d6a5b6d8c",
+        "size_bytes": 7866258,
+        "disclosure": "Unofficial fan animation adapted from a user-supplied still. All dialogue is synthesized. No endorsement.",
+        "reference": "https://www.moviesoundclips.net/sound-clip.php?id=2068",
+        "voice": {
+          "run_id": "fc60a881-8118-428e-b627-6c8a804243ed",
+          "artifact_id": "9b08e9d4-ef94-4571-af30-3ea4673fc0d5",
+          "source_sha256": "f84e437621ca7819cfa06b80b7929180131a37942eec725979251c27b9217feb"
+        },
+        "motion": {
+          "wan-prime": {
+            "run_id": "2cb22cf4-9a6b-4f34-a3ac-57c92c591028",
+            "artifact_id": "e2c7e8c2-57d3-4038-ab4b-e721858a11c7",
+            "source_sha256": "92e9547bc109d53dd9881addfd41845b118f570a18275d7aed03cb5de8a381e4"
+          },
+          "wan-action": {
+            "run_id": "57ce8d21-ff24-4a2d-9b09-af2aeb8becc2",
+            "artifact_id": "28604fda-5b05-47b8-a7e7-b92e1b401e67",
+            "source_sha256": "10fc7161f91b914ba6e729ec6b6d80ad0ffc235ca9bb6a76681d7afb057aecd5"
+          },
+          "wan-prime2": {
+            "run_id": "e5331e99-02a2-4f16-86db-3bc9d411031c",
+            "artifact_id": "27e8441f-41b4-4a1c-8a68-53715214109b",
+            "source_sha256": "538112260861fa9e43e80e77992ed40907eec01becf01798ff6c42a62cfd84e6"
+          }
+        },
+        "export": "Edited locally from portrait video. RIFE interpolation, cinematic crop, procedural orbital cutaway, optical glow and stereo sound design, 274 frames at 30 fps. H.264 and AAC."
+      },
+      "showcase/optimus.webp": {
+        "sha256": "96264a9ecca7c9f1221eb488590d6df879cc047de985cc42407705f8636c3046",
+        "size_bytes": 167878,
+        "export": "Frame 37, WebP quality 95."
+      },
+      "showcase/optimus-en.vtt": {
+        "sha256": "137d96e0148b4b619626d85ec688f5c1e2fa45b2fbbebbb5ad4d47e13d8dafd8",
+        "size_bytes": 217
+      },
+      "showcase/optimus-pl.vtt": {
+        "sha256": "af54a65eb3fc8fe5ce6e21f7c37325499771626623ef87070090344648736611",
+        "size_bytes": 221
+      },
       "showcase/coastal-original.webp": {
         "sha256": "0e09d6412b9e45334f20761d5c73acbebcf418f160855d3918e24335e579fd2e",
         "size_bytes": 293804,
@@ -887,121 +1196,175 @@
         "capture": "Localune 0.11.0 Library inspector, full Chrome viewport encoded as WebP, 2026-12-13."
       },
       "showcase/text-video-with-sound.mp4": {
-        "sha256": "a4bf076b558e24b2aee4617141e36b21f996124cdf68a02788d617450c8221e8",
-        "size_bytes": 1680894,
-        "artifact_id": "6e7b9a19-3d62-47e1-a092-64ebe5ec2cd9",
-        "run_id": "1bc51180-bac0-49cc-b3d3-a0ee41ef990e",
-        "source_artifact_sha256": "f88efe512f48c8c7d3fcf357c38e7e996c2dd7a9344e797843e6ab04b8de31a7",
-        "video_job_id": "ad3ffe58-0452-440d-822c-69e449ceb521",
-        "source_video_artifact_id": "4d6149ea-722a-41b8-9a5d-8a0a176c9118",
-        "source_video_sha256": "e4e82b85a8523344f026c3d4a058a9f336ea87227a5fc49b0bd25c117758b3e7",
-        "source_audio_artifact_id": "1c0baffc-3596-4abf-8db5-7caaa5272a13",
-        "source_audio_sha256": "89b8e3d085091e6db567961ea6796f3e55823a88565286e0d567a97565847d72",
+        "sha256": "ee81920c5cf9b55f41490b3bbaa8d22017eb57bdfbea665e92ab531106436be6",
+        "size_bytes": 7829217,
+        "artifact_id": "1376c6fd-ec71-421f-8778-24763edcebcd",
+        "run_id": "ff9cc30d-a01c-47ca-95a7-c36101fe503d",
+        "source_artifact_sha256": "d65fe54344a59e60e7c3a66ffceca6f1fb765c0d0aa0b0868a4977461ff11576",
         "recipe": {
-          "capability": "video.generate",
-          "backend": "wan2.2-5b",
-          "input_mode": "text_origin_continuous",
-          "image_input_artifact_id": null,
-          "prompt": "Photorealistic live-action cinema. A medium close-up portrait of one fictional adult woman, about thirty years old, standing on a quiet Atlantic coastal path at golden hour. She wears a textured charcoal wool coat and a soft cream scarf. Her auburn hair moves naturally in a light sea breeze. She looks out toward the ocean, then gently turns her head a little toward the camera with a relaxed, subtle closed-mouth smile. Clear natural eyes, consistent facial identity and proportions, realistic skin texture and fine hair detail. Soft warm side light, delicate highlights in her eyes, ocean waves softly out of focus behind her. Authentic high-end documentary cinematography, restrained film color, shallow depth of field, an 85mm portrait lens. The camera is stable, with a very gentle cinematic push-in. Continuous single shot, believable natural movement, crisp face, realistic cloth and hair. Fully clothed, tasteful editorial portrait. Maintain the same person and natural facial proportions throughout the continuous take. After a small head turn, hold the relaxed gaze rather than restarting the action. Keep the camera movement restrained and the ocean background coherent.",
-          "negative_prompt": "animation, cartoon, illustration, CGI, video game, plastic skin, waxy face, beauty filter, airbrushed skin, doll, distorted anatomy, asymmetric eyes, changing face, deformed mouth, warped teeth, extra limbs, blurry face, smeared detail, flicker, jitter, rapid movement, camera shake, abrupt cuts, morphing, text, subtitles, watermark",
           "width": 1280,
           "height": 704,
-          "steps": 40,
-          "cfg": 5.0,
-          "seed": 317749,
-          "gpu": "auto",
-          "memory_profile": "bounded_11g",
-          "duration_seconds": 8,
-          "composition_mode": "continuous",
-          "frames": 192,
           "fps": 24,
-          "segments": 3,
-          "continuation_strategy": "last_frame_apg_v1",
+          "frames": 192,
+          "images": "Krea 2, 1536 × 864, 8 steps, CFG 1",
+          "motion": "Wan 2.2, 65 frames, 22–24 steps, CFG 4.5, first 64 frames retained per shot",
+          "shots": [
+            {
+              "image": {
+                "run_id": "85f31be3-999b-438c-a0ef-03caebb7fb6c",
+                "artifact_id": "47ad8577-2d38-4f4f-ae87-9ccee4606aae",
+                "sha256": "5522660cbba1a3b0a76380c13dcd77057af75880a4848d5fde3f2ec9f5e2d26b"
+              },
+              "image_prompt": "Raw full frame 35mm film still from a stunning Irish Atlantic coast documentary. Low rays of pale gold sunlight from the right break through a storm at sunset, cold slate blue shadows, dark teal water, true rich color and tactile detail, a thin veil of salty haze on the horizon. No people, no text, no border. Low wide shot from very close to a wet smooth black volcanic beach looking diagonally up the shoreline toward towering distant jagged sea stacks in the haze. Bright foamy white lace of a receding wave flows between scattered small wet black pebbles toward the ocean, long molten gold reflection across wet black sand from sunset behind the clouds.",
+              "image_seed": 919256,
+              "animation": {
+                "run_id": "7ccb225e-5352-429b-9b19-2b2f92821d82",
+                "artifact_id": "cca53527-69e7-4603-922f-f43cd1e85bfe",
+                "sha256": "d6ff9cb9e03b61832f4d8a6d767c0a300ca018c5ccfd46cc81fd85a3854f5df0"
+              },
+              "motion_prompt": "Serene slow motion real footage of a sunset on the beach. A very thin line of white sea foam gently slides back toward the ocean over the black wet sand. Shallow ripples on the calm sea. Golden reflections shimmer gracefully. Very low angle, smoothly dolly forward close to the pebbles, looking towards the distant rock spires. Continuous wide view, tranquil natural coastal scene, stable horizon, fine textures.",
+              "motion_seed": 232159,
+              "steps": 22,
+              "negative_prompt": "CGI, animation, cartoon, painting, artificial water, unnatural motion, time lapse, frozen water, plastic, saturation, overexposed highlights, horizon drift, distortion, object deformation, flicker, static shot, blur, people, letters, text, logo, watermark, subtitles, jump cuts, splash, eruption, explosion, fountain, splashing, storm, huge waves, smoke, people, birds, moving rocks, flying objects, drone"
+            },
+            {
+              "image": {
+                "run_id": "ba3a8541-c208-4920-a51a-85da689778db",
+                "artifact_id": "5d2d45f5-1f21-485a-8721-b21983ee48a3",
+                "sha256": "e5fd597d11ff7eec0e83bee15e45508dae08d48967797bfa51cce3b646c441ed"
+              },
+              "image_prompt": "Raw full frame 35mm film still from a stunning Irish Atlantic coast documentary. Low rays of pale gold sunlight from the right break through a storm at sunset, cold slate blue shadows, dark teal water, true rich color and tactile detail, a thin veil of salty haze on the horizon. No people, no text, no border. Tight side-on ocean photographer's view at water level of a huge translucent turquoise wave just starting to curl from left to right with sun bursting through the lip. Fine spray blows back in the wind, streaks of white froth. Dark out of focus rocky cliffs in distance. Dramatic backlighting.",
+              "image_seed": 919051,
+              "animation": {
+                "run_id": "6119dbfe-7148-4c0a-95e7-0b9ffa63144c",
+                "artifact_id": "b0c1266f-7293-4a02-bb92-8d43317e6a9b",
+                "sha256": "3d246df5d023cf595dda978bb700e45e6f18c03006d3660ce3a213604a258b9d"
+              },
+              "motion_prompt": "Photoreal live action ocean footage. Track parallel to the plunging teal breaker at water level as its bright lip curls forward and the wave breaks from left to right with a powerful crash into foamy whitewater. Fine spray blows back in the wind, sun shines through the translucent crest, real water physics, slow motion in high detail. Smooth single shot with a steady horizon.",
+              "motion_seed": 278203,
+              "steps": 24,
+              "negative_prompt": "CGI, animation, cartoon, painting, artificial water, unnatural motion, time lapse, frozen water, plastic, saturation, overexposed highlights, horizon drift, distortion, object deformation, flicker, static shot, blur, people, letters, text, logo, watermark, subtitles, jump cuts"
+            },
+            {
+              "image": {
+                "run_id": "469fdc60-5127-40a7-89f6-e818d7ff1425",
+                "artifact_id": "222aca2d-dc13-49e5-9009-b559ee44559e",
+                "sha256": "2366b2a28193c6688e25a4026ed79c212bb5b81fc12d3067fdf34372a508d197"
+              },
+              "image_prompt": "Raw full frame 35mm film still from a stunning Irish Atlantic coast documentary. Low rays of pale gold sunlight from the right break through a storm at sunset, cold slate blue shadows, dark teal water, true rich color and tactile detail, a thin veil of salty haze on the horizon. No people, no text, no border. Wide aerial drone view looking along a rugged jagged dark basalt headland, a single whitewashed lighthouse with a tiny red lantern roof on the edge of a steep cliff on the right third, a narrow path along the grass, on the left foaming waves wrap around the black rocks far below. Ocean recedes into the horizon. Oblique perspective, grand scale.",
+              "image_seed": 919092,
+              "animation": {
+                "run_id": "5334b6c4-9113-4df7-965f-51a4b83adff0",
+                "artifact_id": "83933fc6-1081-4af2-81dc-3a88f18e48a6",
+                "sha256": "496bfb85b84131dc0daead82039ed68b48bc118c17bc5e6bd7790114d5de0a2c"
+              },
+              "motion_prompt": "A smooth cinematic push forward along the sea cliff, flying toward the white lighthouse on the right. The foreground rocks glide down past the bottom edge of frame as the distant horizon stays level. A clear unobstructed view of the coastline at sunset. White surf breaks on the black shore far below. The lighthouse stands firm on the cliffs. Ripples in the sea catch the last rays of the sun. A single continuous live action landscape shot.",
+              "motion_seed": 821086,
+              "steps": 22,
+              "negative_prompt": "CGI, animation, cartoon, painting, artificial water, unnatural motion, time lapse, frozen water, plastic, saturation, overexposed highlights, horizon drift, distortion, object deformation, flicker, static shot, blur, people, letters, text, logo, watermark, subtitles, jump cuts, drones, propellers, helicopters, aircraft, fingers, hands, foreground obstruction, objects entering the shot, boats, birds, logos, zoom blur"
+            }
+          ],
           "sound": {
-            "backend": "mmaudio",
-            "profile": "mmaudio_large44_bf16_v1",
-            "prompt": "A calm coastal ambience matching the video: a light sea breeze brushing nearby grass and a wool scarf, gentle ocean surf in the distance, one quiet distant gull. Subtle realistic location sound. No speech, no music, no crowd.",
-            "negative_prompt": "speech, voices, music, distorted sound, loud wind noise, crowd",
-            "steps": 35,
-            "cfg": 4.5,
-            "seed": 317749,
-            "gpu": "auto",
-            "video_artifact_id": "4d6149ea-722a-41b8-9a5d-8a0a176c9118"
+            "backend": "MMAudio",
+            "request": {
+              "video_artifact_id": "5fb550eb-7f77-40b2-a1d7-23dc70c55b84",
+              "prompt": "High fidelity field recording of an Atlantic beach. Close fizzy seawater washing across wet pebbles, then a heavy breaking wave thunders and splashes, then distant rolling surf below windy coastal cliffs. Continuous natural open air ocean ambience.",
+              "negative_prompt": "music, voices, talking, crowd, applause, loud microphone wind noise, clipping, metallic clicks",
+              "steps": 35,
+              "cfg": 4.5,
+              "seed": 178026,
+              "gpu": "auto"
+            },
+            "source": {
+              "run_id": "6cfaca13-604b-4a3d-8edf-f51cee1fc175",
+              "artifact_id": "98028a27-3c33-4aeb-9b5d-a680a6f8f037",
+              "sha256": "90d1de16348a5cea290c0ea99a5b1246391aed7c7d75f53bbffe0ca72e57a8be"
+            }
+          },
+          "timeline": {
+            "fps": 24,
+            "width": 1280,
+            "height": 704,
+            "clips": [
+              {
+                "artifact_id": "cca53527-69e7-4603-922f-f43cd1e85bfe",
+                "start_frame": 0,
+                "gain": 1.0,
+                "muted": true,
+                "fade_in_frames": 0,
+                "fade_out_frames": 0,
+                "in_frame": 0,
+                "out_frame": 64
+              },
+              {
+                "artifact_id": "b0c1266f-7293-4a02-bb92-8d43317e6a9b",
+                "start_frame": 64,
+                "gain": 1.0,
+                "muted": true,
+                "fade_in_frames": 0,
+                "fade_out_frames": 0,
+                "in_frame": 0,
+                "out_frame": 64
+              },
+              {
+                "artifact_id": "83933fc6-1081-4af2-81dc-3a88f18e48a6",
+                "start_frame": 128,
+                "gain": 1.0,
+                "muted": true,
+                "fade_in_frames": 0,
+                "fade_out_frames": 0,
+                "in_frame": 0,
+                "out_frame": 64
+              }
+            ],
+            "tracks": [
+              {
+                "artifact_id": "98028a27-3c33-4aeb-9b5d-a680a6f8f037",
+                "start_frame": 0,
+                "gain": 0.832,
+                "muted": false,
+                "fade_in_frames": 4,
+                "fade_out_frames": 9,
+                "in_sample": 0,
+                "duration_frames": 192
+              },
+              {
+                "artifact_id": "96c829f1-89f0-4922-bdee-1a7339004b58",
+                "start_frame": 64,
+                "gain": 0.63,
+                "muted": false,
+                "fade_in_frames": 10,
+                "fade_out_frames": 9,
+                "in_sample": 0,
+                "duration_frames": 64
+              }
+            ]
+          },
+          "breaking_wave": {
+            "source": {
+              "run_id": "61818b29-ae6c-4b37-b9f7-de40026239f6",
+              "artifact_id": "96c829f1-89f0-4922-bdee-1a7339004b58",
+              "sha256": "fd8b99202edce76c6626e61d070dc1171121a18933a762f6bf112865c706f7e3"
+            },
+            "request": {
+              "video_artifact_id": "b0c1266f-7293-4a02-bb92-8d43317e6a9b",
+              "prompt": "A powerful rolling Atlantic wave, growing into a deep, thunderous crash, close splash and hiss of salty sea spray. Natural immersive ocean field recording, wide dynamics, detailed water textures.",
+              "negative_prompt": "voices, speech, musical instruments, music, static, clipped, metallic, applause",
+              "steps": 30,
+              "cfg": 4.5,
+              "seed": 1823988,
+              "gpu": "auto"
+            }
           }
         },
-        "export": "Application-produced continuous film and effects preview use their normal H.264/AAC composition. Website export copies the final video/audio streams unchanged and adds fast-start metadata. The first segment has no supplied photograph; later segments condition on preceding generated video. No looping, interpolation, upscale or face retouching.",
-        "creation_runs": [
-          {
-            "run_id": "f343fe8a-9a81-465b-b0ae-fb742825ec3c",
-            "capability": "video.generate",
-            "executor": "wan_video",
-            "status": "succeeded",
-            "elapsed_seconds": 1138.756,
-            "actual_gpu": "0",
-            "scope": "This individual Run only, including setup, excluding queue; not an end-to-end or cross-hardware benchmark"
-          },
-          {
-            "run_id": "c88f8224-6a0d-488b-87bd-0c7eb384403a",
-            "capability": "video.generate",
-            "executor": "wan_video",
-            "status": "succeeded",
-            "elapsed_seconds": 1152.258,
-            "actual_gpu": "0",
-            "scope": "This individual Run only, including setup, excluding queue; not an end-to-end or cross-hardware benchmark"
-          },
-          {
-            "run_id": "dc8aaeff-d912-47c3-a7cc-d6179a5d4e05",
-            "capability": "video.generate",
-            "executor": "wan_video",
-            "status": "succeeded",
-            "elapsed_seconds": 445.752,
-            "actual_gpu": "0",
-            "scope": "This individual Run only, including setup, excluding queue; not an end-to-end or cross-hardware benchmark"
-          },
-          {
-            "run_id": "b6e26347-eec4-4272-8e1b-068732c7b76f",
-            "capability": "media.compose",
-            "executor": "media_compose",
-            "status": "succeeded",
-            "elapsed_seconds": 6.674,
-            "actual_gpu": null,
-            "scope": "This individual Run only, including setup, excluding queue; not an end-to-end or cross-hardware benchmark"
-          },
-          {
-            "run_id": "b79c9f3b-c644-4f87-a439-e66b943773db",
-            "capability": "audio.effects",
-            "executor": "mmaudio_effects",
-            "status": "succeeded",
-            "elapsed_seconds": 77.21,
-            "actual_gpu": "0",
-            "scope": "This individual Run only, including setup, excluding queue; not an end-to-end or cross-hardware benchmark"
-          },
-          {
-            "run_id": "1bc51180-bac0-49cc-b3d3-a0ee41ef990e",
-            "capability": "video.effects_preview",
-            "executor": "effects_preview",
-            "status": "succeeded",
-            "elapsed_seconds": 6.814,
-            "actual_gpu": null,
-            "scope": "This individual Run only, including setup, excluding queue; not an end-to-end or cross-hardware benchmark"
-          }
-        ],
-        "verification": {
-          "full_decode": true,
-          "audio_non_silent": true,
-          "decoded_audio_clipped_samples": 0,
-          "stream_copy_matches_app_mix": true,
-          "same_nonadmin_owner_verified": true
-        },
-        "publication_review": "Owner reviewed the private short/long comparison and selected this eight-second film and its poster for website/README publication on 2026-11-07."
+        "export": "Localune timeline export with MP4 metadata moved to the front for playback. No video or audio re-encoding."
       },
       "showcase/text-video-poster.webp": {
-        "sha256": "f555e8afc8f4b4f843f11d557cba5b9cb27e81d347e94bad237ad2c8aa149d4a",
-        "size_bytes": 99190,
-        "source_artifact_id": "6e7b9a19-3d62-47e1-a092-64ebe5ec2cd9",
-        "source_run_id": "1bc51180-bac0-49cc-b3d3-a0ee41ef990e",
-        "export": "Actual frame at 4 seconds from the application-produced eight-second mixed film, WebP quality 93; no face retouching or upscale.",
-        "publication_review": "Owner reviewed the private short/long comparison and selected this eight-second film and its poster for website/README publication on 2026-11-07."
+        "sha256": "f60204044adefd106921f8b5fe9723462a921613b7345a5e42ba0614450628e7",
+        "size_bytes": 163430,
+        "source_artifact_id": "1376c6fd-ec71-421f-8778-24763edcebcd",
+        "source_run_id": "ff9cc30d-a01c-47ca-95a7-c36101fe503d",
+        "export": "Frame 96, encoded as WebP quality 94."
       }
     },
     "orchestration": {
@@ -1327,10 +1690,6 @@
       "showcase/ferry-en.mp3": {
         "sha256": "b2f6dfaab4dfb9eb0055b2bbe0fe5997bd3b53be99f2c4ff70495334918eb24c",
         "size_bytes": 185493
-      },
-      "showcase/avatar-pl.vtt": {
-        "sha256": "f8b88b0377983ea4ca66929247c188d278566d95c514e06c6bcdf1be1ad1804b",
-        "size_bytes": 141
       },
       "waves/elon-synthetic-en.svg": {
         "sha256": "a6717746573a4b5c603da1d4ac752bba610404c531065712a9cd5cc09165608f",

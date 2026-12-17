@@ -106,7 +106,7 @@ Polish narration with Chatterbox Multilingual. It animated the portrait
 with Wan 2.2 S2V at 20 steps, FP8 for Polish and Q4_K for English.
 The middle sequence illustrates the
 workflow with original graphics and an excerpt of the coastal walk from the
-existing Text to Video demo. The shortened edits include the instrumental
+earlier Text to Video demo. The shortened edits include the instrumental
 First Light. The voice sample is not included.
 
 Localune 0.12 trailer and avatar demonstrations
@@ -131,3 +131,17 @@ question was mixed into the listening interval. The virtual camera sample
 uses Localune’s LivePortrait and Wav2ARKit renderer with synthetic audio
 in place of microphone input. Each frame was rendered offline.
 No meeting participant audio or private voice reference is included.
+
+At the water’s edge is an original, fictional Atlantic coastline.
+Localune generated the three stills with Krea 2 and animated each with Wan.
+The sound design uses locally generated MMAudio surf and wind.
+The four photographs in the new collection use Krea 2. ACE-Step generated
+the two original instrumental tracks for the Tokyo and astronaut portraits.
+
+Optimus Prime is an unofficial fan demonstration using a supplied still
+and a voice synthesized with Fish S2 Pro. The reference is a short excerpt of the 2007 film
+Transformers featuring Peter Cullen, via Movie Sound Clips.
+https://www.moviesoundclips.net/sound-clip.php?id=2068
+The actor did not perform this dialogue. No affiliation or endorsement by
+the actor or the owners of Transformers is implied. The source recording
+and the input still are not included in the website distribution.

@@ -156,7 +156,7 @@ models, secrets or private workstation endpoints belong in the public output.
   dedicated demo account. No operator data belongs on the public site.
   Voice impressions are labeled synthetic, with source attribution;
   they are not authentic speech, endorsements or official built-in presets.
-  Playback MP3s use documented linear volume matching only; original application
+  The five voice impression MP3s use linear volume matching only; original application
   artifacts stay unchanged. No denoising, EQ or watermark-removal processing.
 - Original public examples stay safe for work. Compatible adult/NSFW models are
   described in text, without generating nudity or implying that blurred clothed
@@ -187,10 +187,23 @@ Both are complete 45-second tracks, exported from real demo-owned
 ACE-Step Runs as 320 kbps stereo MP3s. Prompts and settings are visible; the
 owner-selected synthpop recording includes a synthetic vocal and its supplied lyrics.
 
-The coastal film candidate is 8 seconds at 1280×704/24 fps, generated as three real
-Wan continuation segments, then given fresh MMAudio sound and an app-produced
-preview mix. Its poster comes from the actual final film. The original short
-version remains in private evidence as historical evidence. The market example
+The featured projects are defined in the showcase section of
+`asset-provenance.json`. The builder renders the same original English
+prompts in both languages. The interface and captions are localized.
+`gallery.js` adds filters, clipboard controls and a project dialog to
+native disclosure elements. Older project links open the archive.
+
+At the water’s edge is a three-shot edit at 1280 × 704 and 24 fps. Krea 2
+generated the stills, Wan animated them, and MMAudio provided the sea sounds.
+The Examples page and homepage share the same video and poster.
+
+The Optimus Prime fan example uses a supplied still and a seven-second
+reference clip. Localune generated the motion and new dialogue. The orbital
+sunrise, eye glow, final cut, frame interpolation and stereo sound design
+were done separately.
+Do not add raw references to the public site.
+
+The market example
 publishes the original agent chart and report/CSV contents with source dates;
 text exports normalize line endings/trailing padding and retain source hashes. It is a
 recorded research result, not a live quote feed or proof of unattended daily runs.

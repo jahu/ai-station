@@ -87,8 +87,37 @@ def verify(site: Path, channel: str | None):
                 }""",
                 timeout=10000,
             )
+            assert page.evaluate(
+                """() => [...document.querySelectorAll('.double .byline')].every(
+                    node => getComputedStyle(node).color === getComputedStyle(node.parentNode).color
+                )"""
+            )
+            page.goto(f"https://preview.invalid/{prefix}examples/#optimus")
+            page.locator("dialog[open] video").evaluate("v => v.play()")
+            page.wait_for_function(
+                """lang => {
+                    const v = document.querySelector('dialog video');
+                    const track = Array.from(v.textTracks).find(t => t.language === lang);
+                    return v.currentTime > 0 && track.mode === 'showing' && track.cues?.length >= 3;
+                }""",
+                arg=lang,
+                timeout=10000,
+            )
+            page.keyboard.press("Escape")
+            page.wait_for_function("document.querySelector('#optimus video')?.paused")
+            page.locator('[data-kind="music"]').click()
+            assert page.locator(".project:visible").count() == 2
+            page.locator("#orbit summary").click()
+            page.locator("dialog audio").evaluate("a => a.play()")
+            page.wait_for_function("document.querySelector('dialog audio').currentTime > 0")
+            page.locator("dialog form button").click()
+            page.wait_for_function("document.querySelector('#orbit audio')?.paused")
+            page.goto(f"https://preview.invalid/{prefix}examples/#workflow-title")
+            page.locator("#workflow-title").wait_for(state="visible")
             page.close()
-            print(f"PASS {lang} trailer, avatars, Live layout, cold chorus and transcript jumps with HTTP 200")
+            print(
+                f"PASS {lang} trailer, avatars, Live layout, cold chorus transcript jumps and gallery playback"
+            )
         browser.close()
 
 

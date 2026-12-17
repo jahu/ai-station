@@ -2106,6 +2106,10 @@ dialog a:hover {
   text-align: left;
   margin-top: 40px;
 }
+.cinema .play {
+  left: 5%;
+  bottom: 8%;
+}
 .double .frame {
   border-radius: 19px;
 }
@@ -3542,7 +3546,7 @@ dialog a:hover {
   text-wrap: pretty;
 }
 .take-meta { font-size: 15px; color: #cbbaff; font-weight: 560; }
-.byline { color: #d0cde3; font-size: 15px; }
+.take-copy .byline { color: #d0cde3; font-size: 15px; }
 .take details, .take-guide {
   display: block;
   border-top: 1px solid #eeeaff38;

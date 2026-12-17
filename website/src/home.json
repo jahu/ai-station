@@ -236,20 +236,20 @@
     "pl": "Nad brzegiem morza"
   },
   "coast_note": {
-    "en": "A text prompt set the scene. MMAudio added the sound.",
-    "pl": "Scena powstała z opisu. Model MMAudio dodał dźwięk."
+    "en": "From black sand to the lighthouse in three shots. Turn up the sound for the breaking wave.",
+    "pl": "Od czarnej plaży po latarnię na klifie w trzech ujęciach. Włącz dźwięk i posłuchaj, jak załamuje się fala."
   },
   "see_prompt": {
-    "en": "See the prompt",
-    "pl": "Zobacz opis"
+    "en": "See all three shots and prompts",
+    "pl": "Zobacz trzy ujęcia i ich prompty"
   },
   "talking": {
-    "en": "A portrait finds its voice",
-    "pl": "Portret zabiera głos"
+    "en": "A message from Optimus Prime",
+    "pl": "Wiadomość od Optimusa Prime’a"
   },
   "talking_note": {
-    "en": "The ferry arrives at midnight. A fictional newsreader delivers the first report with a synthetic voice.",
-    "pl": "Prom przypływa o północy. Fikcyjna prezenterka czyta komunikat z portu. Jej głos wygenerowaliśmy w {{NAME}}."
+    "en": "A single still. Seven seconds of voice. Hear the new line in this fan-made AI animation with synthetic speech.",
+    "pl": "Jeden kadr i siedem sekund głosu. Posłuchaj nowej kwestii w fanowskiej animacji z głosem wygenerowanym przez AI."
   },
   "making": {
     "en": "See how it was made",
@@ -576,20 +576,20 @@
     "pl": "Otwórz wykres cen zamknięcia z października i listopada 2026 przygotowany przez agenta"
   },
   "coast_alt": {
-    "en": "A woman on a cliff at sunset with coastal sounds",
-    "pl": "Kobieta na klifie o zachodzie słońca i odgłosy wybrzeża"
+    "en": "Atlantic surf and a lighthouse at sunset",
+    "pl": "Fale Atlantyku i latarnia o zachodzie słońca"
   },
   "play_coast": {
     "en": "Play coastal film with sound",
     "pl": "Odtwórz film na wybrzeżu z dźwiękiem"
   },
   "presenter_alt": {
-    "en": "Fictional presenter speaking English with an AI voice",
-    "pl": "Fikcyjna prezenterka mówi po angielsku syntetycznym głosem"
+    "en": "Optimus Prime delivers a message about local AI",
+    "pl": "Optimus Prime mówi o lokalnej AI"
   },
   "play_presenter": {
-    "en": "Play talking avatar",
-    "pl": "Odtwórz nagranie awatara"
+    "en": "Play the Optimus Prime fan animation",
+    "pl": "Odtwórz animację z Optimusem"
   },
   "cover_alt": {
     "en": "Ferry on the water at night",

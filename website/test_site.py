@@ -108,6 +108,40 @@ class WebsiteTest(unittest.TestCase):
                         self.assertEqual(len(data), record["size_bytes"])
                         self.assertEqual(hashlib.sha256(data).hexdigest(), record["sha256"])
 
+    def test_featured_projects_have_copyable_inputs_and_shared_films(self):
+        showcase = json.loads((build.ROOT / "asset-provenance.json").read_text())["showcase"]
+        projects = {p["id"]: p for p in showcase["projects"]}
+        self.assertEqual(len(projects), len(showcase["projects"]))
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            build.build(output)
+            for route in ("", "pl"):
+                home = (output / route / "index.html").read_text()
+                gallery = (output / route / "examples/index.html").read_text()
+                for key, project in projects.items():
+                    sheet = gallery.split(f'<details id="{key}"', 1)[1].split("</details>", 1)[0]
+                    self.assertTrue(project["prompts"])
+                    self.assertEqual(sheet.count('class="prompt-block"'), len(project["prompts"]))
+                    for entry in project["prompts"]:
+                        self.assertTrue(entry["text"].strip())
+                        self.assertIn(entry["text"], unescape(sheet))
+                        self.assertIn(entry["settings"], unescape(sheet))
+                    for field in ("cover", "audio", "movie"):
+                        if field in project:
+                            self.assertIn(project[field], showcase["assets"])
+                            self.assertIn(f'assets/{project[field]}"', sheet)
+                for key in ("text-video-title", "optimus"):
+                    self.assertIn(f'href="examples/#{key}"', home)
+                    self.assertIn(projects[key]["movie"], home)
+                    self.assertIn(projects[key]["cover"], home)
+                for lang, name in projects["optimus"]["captions"].items():
+                    self.assertIn(name, home)
+                    self.assertIn(name, gallery)
+                    self.assertIn(name, showcase["assets"])
+                    self.assertIn(f'srclang="{lang}"', gallery)
+                self.assertIn("My name is Optimus Prime.", gallery)
+                self.assertNotIn("optimus-voice-reference", gallery)
+
     def test_replay_matches_the_recorded_podcast_run(self):
         manifest = json.loads((build.ROOT / "asset-provenance.json").read_text())
         replay = manifest["homepage_demos"]["podcast"]["replay"]
@@ -300,8 +334,8 @@ class WebsiteTest(unittest.TestCase):
                 ):
                     self.assertIn(f'href="#sample-avatar-{mode}"', premiere)
                     panel = premiere.split(f'id="sample-avatar-{mode}"', 1)[1].split("</button>", 1)[0]
-                    self.assertIn(f'{base}assets/launch/{name}.mp4', panel)
-                    self.assertIn(f'{base}assets/launch/{name}.webp', panel)
+                    self.assertIn(f"{base}assets/launch/{name}.mp4", panel)
+                    self.assertIn(f"{base}assets/launch/{name}.webp", panel)
                     self.assertTrue(panel.endswith(f"0:{round(float(duration)):02d}"))
                     players.append((name, panel, duration, lang == "pl" or mode == "talk"))
                 for name, player, end, default in players:
@@ -314,7 +348,7 @@ class WebsiteTest(unittest.TestCase):
                         self.assertTrue(track.startswith("WEBVTT\n"))
                         self.assertIn(f"00:00:{end}", track)
                 self.assertEqual(premiere.count('preload="none"'), 3)
-                self.assertEqual(premiere.count('controls playsinline'), 3)
+                self.assertEqual(premiere.count("controls playsinline"), 3)
 
     def test_homepage_media_and_languages(self):
         manifest = json.loads((build.ROOT / "asset-provenance.json").read_text())

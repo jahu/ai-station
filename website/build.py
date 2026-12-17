@@ -15,6 +15,61 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent
 
 
+def collection(document: str) -> str:
+    """Render the project sheets from the same prompts used to audit the exports."""
+    gallery = json.loads((ROOT / "asset-provenance.json").read_text())["showcase"]
+    cards = []
+    for project in gallery["projects"]:
+        key = project["id"]
+        title = "{{" + project["title"] + "}}"
+        kinds = project["kinds"]
+        category = " · ".join("{{" + kind + "}}" for kind in kinds)
+        path = "{{BASE}}assets/"
+        cover = path + project["cover"]
+        description = "{{" + project["alt"] + "}}"
+        image = f'<img src="{cover}" alt="{description}" loading="lazy" />'
+        if "movie" in project:
+            tracks = ""
+            if "captions" in project:
+                for code, label in [("en", "English"), ("pl", "Polski")]:
+                    src = path + project["captions"][code]
+                    kind = "captions" if code == "en" else "subtitles"
+                    tracks += (
+                        f'<track src="{src}" kind="{kind}" srclang="{code}" label="{label}" '
+                        "{{DEFAULT_" + code.upper() + "}} />"
+                    )
+            media = (
+                f'<video controls playsinline preload="none" poster="{cover}" '
+                f'aria-label="{description}" src="{path}{project["movie"]}">{tracks}</video>'
+            )
+        else:
+            media = f'<a href="{cover}">{image}</a>'
+        if "audio" in project:
+            media += (
+                f'<audio controls preload="none" aria-label="{title}" src="{path}{project["audio"]}"></audio>'
+            )
+        prompts = []
+        for prompt in project["prompts"]:
+            label = "{{" + prompt["label"] + "}}"
+            prompts.append(
+                '<div class="prompt-block">'
+                f"<h3>{label}</h3><span>{html.escape(prompt['settings'])}</span>"
+                f'<p lang="en" dir="ltr">{html.escape(prompt["text"])}</p>'
+                '<button type="button" hidden>{{copy_prompt}}</button></div>'
+            )
+        cards.append(
+            f'<details id="{key}" class="project" data-kinds="{" ".join(kinds)}">'
+            f'<summary>{image}<span class="project-type">{category}</span>'
+            f'<span class="project-name">{title}</span>'
+            '<span class="project-open">{{show_prompts}} <span aria-hidden="true">↗</span></span></summary>'
+            f'<div class="sheet"><div class="project-media">{media}</div>'
+            f'<div class="project-info"><h2>{title}</h2><p>'
+            "{{" + project["note"] + "}}</p>"
+            f"{''.join(prompts)}</div></div></details>"
+        )
+    return document.replace("{{PROJECTS}}", "\n".join(cards))
+
+
 def landing_page(document: str) -> str:
     sample = (ROOT / "src/sample.html").read_text()
     portraits = {
@@ -133,7 +188,17 @@ def build(output: Path) -> None:
     }
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "assets", output / "assets", dirs_exist_ok=True)
-    for name in ["style.css", "install.css", "home.css", "about.css", "about.js", "app.js", "examples.js"]:
+    for name in [
+        "style.css",
+        "install.css",
+        "home.css",
+        "about.css",
+        "gallery.css",
+        "about.js",
+        "app.js",
+        "examples.js",
+        "gallery.js",
+    ]:
         shutil.copyfile(ROOT / "src" / name, output / "assets" / name)
     for name in ["LICENSE", "NOTICE", "asset-provenance.json"]:
         shutil.copyfile(ROOT / name, output / name)
@@ -150,6 +215,8 @@ def build(output: Path) -> None:
         document = (ROOT / "src" / f"{source}.html").read_text()
         if source == "index":
             document = landing_page(document)
+        elif source == "examples":
+            document = collection(document)
         document = localized_page(document, "home" if source == "index" else source, language)
         document = document.replace("{{LANG}}", language)
         document = document.replace("{{BASE}}", "../" * route.count("/"))
