@@ -8,6 +8,9 @@ const company = brief.querySelector("#company");
 const project = brief.querySelector("#project");
 /** @type {HTMLTextAreaElement} */
 const draft = brief.querySelector("#draft");
+/** @type {HTMLAnchorElement} */
+const address = document.querySelector(".address");
+const copy = brief.querySelector(".copy");
 const feedback = brief.querySelector(".status");
 
 function compose() {
@@ -27,6 +30,16 @@ brief.addEventListener("submit", async (event) => {
   project.value = project.value.trim();
   if (!brief.reportValidity()) return;
   const message = compose();
+  draft.hidden = true;
+  if (event.submitter !== copy) {
+    const subject = encodeURIComponent(brief.dataset.subject + " · " + topic.value);
+    const body = encodeURIComponent(message.replaceAll("\n", "\r\n"));
+    const mail = document.createElement("a");
+    mail.href = address.href + "?subject=" + subject + "&body=" + body;
+    mail.click();
+    feedback.textContent = brief.dataset.fallback;
+    return;
+  }
   try {
     await navigator.clipboard.writeText(message);
     if (compose() === message) feedback.textContent = brief.dataset.success;

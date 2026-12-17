@@ -141,7 +141,7 @@ form button {
   margin: 20px auto 0;
   cursor: pointer;
 }
-form button:hover {
+form .button:hover {
   background: #4f34b4;
 }
 .status:not(:empty) {
@@ -150,6 +150,28 @@ form button:hover {
   border-radius: 12px;
   margin: 14px 0 10px;
   padding: 12px;
+}
+.address {
+  display: inline-block;
+  margin-top: 8px;
+  color: #4e2eb4;
+  font-weight: 560;
+}
+.address:hover,
+.copy:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 8px auto 0;
+  padding: 6px;
+  font-size: 15px;
+  font-weight: 540;
+  color: var(--muted);
 }
 .send {
   display: block;

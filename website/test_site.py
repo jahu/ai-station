@@ -84,6 +84,8 @@ class WebsiteTest(unittest.TestCase):
                 business = (output / prefix / "business/index.html").read_text()
                 self.assertIn(f'<html lang="{lang}">', business)
                 self.assertIn(f'href="{switch}"', business)
+                email = json.loads((build.ROOT / "site.config.json").read_text())["business_email"]
+                self.assertIn(f'href="mailto:{email}"', business)
                 self.assertIn("PolyForm Noncommercial", business)
                 self.assertIn("/COMMERCIAL.md", business)
                 self.assertIn('href="https://www.linkedin.com/in/jacekgralak/"', business)
@@ -506,6 +508,7 @@ class WebsiteTest(unittest.TestCase):
             previous_name = config["name"]
             config.update(
                 name="Moon & Sky",
+                business_email="contact@example.test",
                 canonical_url="https://example.test/preview",
                 repository="https://github.com/example/moon-app",
                 release_branch="stable",
@@ -532,6 +535,8 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn(
                     f"<loc>{config['canonical_url']}/{route}</loc>", (output / "sitemap.xml").read_text()
                 )
+                if route.endswith("business/"):
+                    self.assertIn('href="mailto:contact@example.test"', page)
                 if route.endswith("install/"):
                     self.assertIn('id="source"', page)
                     self.assertIn('href="https://github.com/example/moon-app/tree/stable"', page)

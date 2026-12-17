@@ -66,10 +66,12 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   controls with JavaScript disabled. Use the blue shirt portrait in both locales.
   Keep the private voice reference and intermediate audio outside the site.
 - **For business** explains licensing and possible rebranding. The form composes
-  a message locally and copies it on request. If clipboard access fails, it
-  selects a read-only draft for manual copying. Visitors open the creator's
-  LinkedIn profile, paste and send the message themselves. There is no form
-  endpoint, automated delivery or storage. The direct link also works without JS.
+  a message locally and opens a draft addressed to `business_email` from
+  `site.config.json`. Delivery depends on the visitor sending it in their email
+  client and a working mailbox at that domain. Verify delivery before launch.
+  The form can also copy the draft for webmail or LinkedIn. If clipboard access
+  fails, it selects a read-only draft for manual copying. There is no submission
+  endpoint or storage. Direct email and LinkedIn links work without JavaScript.
 - **Platform** links to the product demos, the orchestrator and integrations.
   Without JavaScript the preview links lead to images or the examples gallery.
 - The hero links to `#hardware` for the in-app recommendation steps. A gaming

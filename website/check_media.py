@@ -3,7 +3,7 @@
 import argparse
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from build import build
 from playwright.sync_api import sync_playwright
@@ -166,7 +166,23 @@ def verify(site: Path, channel: str | None):
             page.locator("#topic").select_option(index=1)
             page.locator("#company").fill("Demo")
             page.locator("#project").fill("Private test draft")
-            copy = page.locator("#brief button")
+            # Inspect the draft without launching an external mail client.
+            page.evaluate(
+                """() => {
+                    const click = HTMLAnchorElement.prototype.click;
+                    HTMLAnchorElement.prototype.click = function () {
+                        if (this.protocol === 'mailto:') window.draftURL = this.href;
+                        else click.call(this);
+                    };
+                }"""
+            )
+            page.locator("#brief .button").click()
+            mail = urlsplit(page.evaluate("window.draftURL"))
+            assert mail.scheme == "mailto" and mail.path == page.locator(".address").inner_text()
+            fields = parse_qs(mail.query)
+            assert set(fields) == {"subject", "body"}
+            assert "Private test draft" in fields["body"][0]
+            copy = page.locator("#brief .copy")
             copy.click()
             assert "Demo" in page.evaluate("window.copied")
             page.evaluate("window.denied = true")

@@ -48,8 +48,8 @@
     "pl": "Opowiedz mi o projekcie"
   },
   "how": {
-    "en": "Copy your brief, then paste it into a LinkedIn message to me. You decide when to send it.",
-    "pl": "Skopiuj opis i wklej go do wiadomości do mnie na LinkedIn. Ty decydujesz, kiedy ją wysłać."
+    "en": "Your email app will open with a draft. Review it and send it when you’re ready.",
+    "pl": "W programie pocztowym otworzy się szkic. Sprawdź treść i wyślij wiadomość, kiedy zechcesz."
   },
   "topic": {
     "en": "What would you like to discuss?",
@@ -100,20 +100,20 @@
     "pl": "Cześć Jacku, chcę porozmawiać o {{NAME}} w naszej firmie."
   },
   "success": {
-    "en": "Copied. Open LinkedIn and paste the message into the chat.",
-    "pl": "Skopiowano. Otwórz LinkedIn i wklej wiadomość w rozmowie."
+    "en": "Copied. Paste your message into an email or LinkedIn chat.",
+    "pl": "Skopiowano. Wklej wiadomość do e-maila lub rozmowy na LinkedIn."
   },
   "manual": {
-    "en": "Select and copy the text below, then paste it on LinkedIn.",
-    "pl": "Skopiuj tekst poniżej i wklej go w wiadomości na LinkedIn."
+    "en": "Select and copy the text below, then paste it into your email or LinkedIn chat.",
+    "pl": "Skopiuj tekst poniżej i wklej go do e-maila lub rozmowy na LinkedIn."
   },
   "draft": {
     "en": "Your message to Jacek",
     "pl": "Twoja wiadomość do Jacka"
   },
   "send": {
-    "en": "Open Jacek’s LinkedIn profile",
-    "pl": "Otwórz profil Jacka na LinkedIn"
+    "en": "Message Jacek on LinkedIn",
+    "pl": "Napisz do Jacka na LinkedIn"
   },
   "ideas": {
     "en": "Where could you start?",
@@ -158,5 +158,13 @@
   "read": {
     "en": "Read the licensing guide",
     "pl": "Zobacz zasady licencjonowania"
+  },
+  "new_mail": {
+    "en": "Open email draft",
+    "pl": "Otwórz szkic e-maila"
+  },
+  "fallback": {
+    "en": "If your email app didn’t open, copy the message and use the address above or LinkedIn.",
+    "pl": "Jeśli poczta się nie otworzyła, skopiuj wiadomość i użyj adresu powyżej albo LinkedIn."
   }
 }

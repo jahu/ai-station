@@ -38,9 +38,12 @@
         </div>
         <div class="inquiry">
           <h2>{{contact}}</h2>
+          <a class="address" href="mailto:{{BUSINESS_EMAIL}}">{{BUSINESS_EMAIL}}</a>
           <form
             id="brief"
             hidden
+            data-subject="{{commercial}}"
+            data-fallback="{{fallback}}"
             data-greeting="{{greeting}}"
             data-success="{{success}}"
             data-manual="{{manual}}"
@@ -66,6 +69,13 @@
             ></textarea>
             <small id="hint">{{hint}}</small>
             <button type="submit" class="button">
+              {{new_mail}}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+            </button>
+            <button type="submit" class="copy">
               {{copy}}
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="8" y="8" width="13" height="13" rx="3" />

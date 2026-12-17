@@ -22,7 +22,8 @@ written commercial license** from the copyright holder. Examples include a
 company's internal AI assistant, a paid hosted service, commercial client work,
 or selling Localune as a local AI appliance.
 
-To discuss a project, [contact Jacek Gralak on LinkedIn](https://www.linkedin.com/in/jacekgralak/).
+To discuss a project, [email Jacek Gralak](mailto:business@localune.dev) or
+[contact him on LinkedIn](https://www.linkedin.com/in/jacekgralak/).
 Describe who will use the software, where it will run and whether customers
 will receive a copy. Please omit confidential information.
 

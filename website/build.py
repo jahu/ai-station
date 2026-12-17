@@ -151,6 +151,9 @@ def build(output: Path, *, pages_branch: str = "") -> None:
         raise ValueError("Set a nonempty name and an HTTPS GitHub repository URL.")
     if not re.fullmatch(r"[\w./-]+", branch):
         raise ValueError("Invalid release branch.")
+    email = config["business_email"]
+    if not re.fullmatch(r"[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", email):
+        raise ValueError("Set business_email to a single email address.")
     if canonical:
         url = urlsplit(canonical)
         if (
@@ -171,6 +174,7 @@ def build(output: Path, *, pages_branch: str = "") -> None:
     docs = f"{repository}/blob/{ref}/docs"
     values = {
         "NAME": name,
+        "BUSINESS_EMAIL": email,
         "VERSION": config["version"],
         "REPO": repository,
         "REPO_DIR": repository.rsplit("/", 1)[1],
