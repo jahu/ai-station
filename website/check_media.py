@@ -122,9 +122,33 @@ def verify(site: Path, channel: str | None):
             page.wait_for_function("document.querySelector('#orbit audio')?.paused")
             page.goto(f"https://preview.invalid/{prefix}examples/#workflow-title")
             page.locator("#workflow-title").wait_for(state="visible")
+            page.goto(f"https://preview.invalid/{prefix}about/")
+            cover = page.locator(".bring-to-life")
+            video = page.locator("#welcome")
+            assert video.evaluate("v => v.paused && v.preload === 'none'")
+            cover.click()
+            page.wait_for_function(
+                """() => {
+                    const v = document.querySelector('#welcome');
+                    return v.currentTime > 0 && v.seekable.length && v.seekable.end(0) >= v.duration - 0.1;
+                }"""
+            )
+            video.evaluate("v => { v.pause(); v.currentTime = v.duration - 0.4; }")
+            page.wait_for_function(
+                """() => {
+                    const v = document.querySelector('#welcome');
+                    return !v.seeking && Math.abs(v.currentTime - (v.duration - 0.4)) < 0.1;
+                }"""
+            )
+            video.evaluate("v => v.play()")
+            cover.wait_for(state="visible", timeout=5000)
+            cover.click()
+            page.wait_for_function(
+                "() => { const v = document.querySelector('#welcome'); return !v.paused && v.currentTime > 0 && v.currentTime < 2; }"
+            )
             page.close()
             print(
-                f"PASS {lang} trailer, avatars, Live layout, cold chorus transcript jumps and gallery playback"
+                f"PASS {lang} trailer, avatars, Live layout, cold chorus transcript jumps, gallery and About playback"
             )
         browser.close()
 

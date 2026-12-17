@@ -102,5 +102,9 @@
   "request": {
     "en": "“Here’s my photo and a voice sample. Can you make a short video where I tell my story in Polish and English?”",
     "pl": "„Tu masz moje zdjęcie i próbkę głosu. Zrobisz mi krótki film, w którym opowiadam swoją historię po polsku i po angielsku?”"
+  },
+  "loading": {
+    "en": "Loading video…",
+    "pl": "Wczytuję film…"
   }
 }
