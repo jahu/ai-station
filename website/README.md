@@ -217,9 +217,14 @@ endorsement or an official celebrity preset.
 
 ## Localune 0.12 launch
 
-The first player at `#sample-trailer` uses the 25-second English or Polish cut.
-The Video tab still plays the harbor film. The three portrait examples at
-`#premiere` show the unmodified Polish Studio export, the microphone test and
-a listening capture. The last two videos are silent. All three are reachable
-without JavaScript. Keep the translated captions, original prompt, notice and
-launch checksums aligned. Social previews use a 1200 × 630 JPEG per language.
+Both home pages serve the same 51-second English film at `#sample-trailer`.
+Polish subtitles are on by default at `/pl/`. English captions are selectable
+in the native player. Keep `guess.mp4`, the localized posters and the WebVTT
+tracks together. The prompt at the end summarizes the idea behind the edit.
+
+The Video tab plays the harbor film. The three portrait examples at
+`#premiere` show the fictional host, a silent microphone test and a Polish
+answer with translated captions. The source portrait doubles as the host's
+poster. All three work without JavaScript. Social previews use a 1200 × 630
+JPEG per language. The earlier approval applies to the earlier cut. Review
+the new edit and the supplied guest photograph before public distribution.

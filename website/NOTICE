@@ -6,8 +6,8 @@ Commercial licensing: https://github.com/jahu/ai-station/blob/master/COMMERCIAL.
 Geist font: copyright and SIL Open Font License in assets/fonts/OFL.txt.
 Media provenance: asset-provenance.json. Model weights are not distributed here.
 
-Owner-approved local showcase: synthetic images, video,
-speech and screenshots are generated/captured in the dedicated demo account.
+Local showcase media includes synthetic images, video and speech,
+project-supplied portraits and screenshots from the demo account.
 Models retain their own terms; model weights and complete source recordings
 are not redistributed with this website.
 
@@ -88,7 +88,10 @@ and a synthetic face replacement. The explorer is a fictional OpenAI ImageGen
 portrait. The second reference was made in Localune with Juggernaut.
 The Video Swap excerpt is cropped and subtitled, with the original speech.
 The right half of each comparison uses an AI face replacement based on a
-fictional portrait generated in Localune. Neither speaker nor Wikitongues
+fictional portrait generated in Localune. Offline finishing used GFPGAN v1.4
+(https://github.com/TencentARC/GFPGAN) and tracked source detail around the
+eyes and mouth. The live comparison retains the original renderer output.
+Neither speaker nor Wikitongues
 endorses the product or the edits.
 The five synthetic voice impressions and portraits reuse the examples gallery
 assets under the source terms and credits above. The Polish subtitle track
@@ -106,15 +109,26 @@ Polish narration with Chatterbox Multilingual. It animated the portrait
 with Wan 2.2 S2V at 20 steps, FP8 for Polish and Q4_K for English.
 The middle sequence illustrates the
 workflow with original graphics and an excerpt of the coastal walk from the
-existing Text to Video demo. The voice sample is not included.
+existing Text to Video demo. The shortened edits include the instrumental
+First Light. The voice sample is not included.
 
 Localune 0.12 trailer and avatar demonstrations
-The trailer is an editorial montage of local generation results, a Localune
-Chat capture and the original visuals for Black Glass and Porch Light.
-The soundtrack is a 25-second excerpt of Black Glass. The titles, editing and
-social layouts were prepared for the launch. The trailer is separate from the
-unaltered 15-second Studio film about sound, generated from one message.
-The AI presenter uses Jacek Gralak’s portrait and synthetic speech. The muted
-microphone demonstration shows a test render driven by synthetic speech.
-The listening example is a silent capture from the virtual camera during
-a test call. No meeting participant audio or private voice reference is included.
+The trailer combines Krea 2 and Wan clips, the Black Glass soundtrack,
+a fictional presenter, an avatar example and an illustrated research workflow.
+The main narration was generated locally using Qwen3-TTS 12Hz 1.7B VoiceDesign.
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+Localune animated the speakers using Wan 2.2 S2V. The performance of Morgan
+Freeman is simulated using a project-supplied photograph and a Chatterbox
+voice impression based on the BBC reference credited above. The actor did
+not take part in or endorse this film. The supplied photo is separate from
+the Department of Defense portrait used in the gallery.
+https://commons.wikimedia.org/wiki/File:Morgan_freeman_bbc_radio4_film_programme_12_09_2008_b00dbcdn.flac
+The comparison shows the same shot before and after a prerecorded Localune
+face swap with a fictional character. The prompt sums up the idea for the
+film. Scenes, titles, sound and editing were produced separately.
+The short host example pairs the original portrait with two lines from
+the trailer. The microphone and conversation examples feature Jacek Gralak.
+The silent microphone test shows the portrait followed by a test render
+driven by synthetic speech. The conversation combines a virtual camera test
+and a separate synthetic answer about Machu Picchu with an editorial question.
+No meeting participant audio or private voice reference is included.

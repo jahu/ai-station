@@ -3437,7 +3437,22 @@ dialog a:hover {
 }
 
 /* The launch reel and the three portrait workflows. */
-#sample-trailer .frame { aspect-ratio: 16/9; }
+#sample-trailer .frame { aspect-ratio: 1; }
+#sample-trailer .play { left: 13%; translate: -50% 0; background: #151526cd; }
+#sample-trailer .play:hover { background: #5443bf; }
+#sample-trailer video::cue, #sample-avatar-film video::cue {
+  background: #080713e8;
+  color: white;
+  font-family: system-ui, sans-serif;
+}
+@media (min-width: 841px) {
+  .stage:has(#sample-trailer:not([hidden])) {
+    width: clamp(51%, 73svh, 61%);
+  }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  #sample-trailer .frame { max-height: 92svh; margin: auto; }
+}
 #sample-trailer .caption { padding-inline: 5%; }
 #trailer svg { fill: currentColor; stroke: none; }
 #premiere {

@@ -279,18 +279,38 @@ class WebsiteTest(unittest.TestCase):
                 doc = page.read_text()
                 self.assertIn(f'/assets/launch/share-{lang}.jpg"', doc)
                 self.assertIn('name="twitter:card" content="summary_large_image"', doc)
-                self.assertIn(f'{base}assets/launch/localune-{lang}.mp4', doc)
-                self.assertIn(f'{base}assets/launch/cover-{lang}.webp', doc)
+                trailer = doc.split('id="sample-trailer"', 1)[1].split("</video>", 1)[0]
+                self.assertIn(f'<source src="{base}assets/launch/guess.mp4"', trailer)
+                self.assertIn(f'poster="{base}assets/launch/guess-{lang}.webp"', trailer)
+                self.assertIn('preload="none"', trailer)
                 self.assertIn('href="#sample-trailer"', doc)
+                self.assertIn(f'id="trailer" href="{base}assets/launch/guess.mp4"', doc)
                 premiere = doc.split('id="premiere"', 1)[1].split("</section>", 1)[0]
-                self.assertIn('<blockquote lang="pl">Z załączonego portretu', premiere)
-                for mode, name in (("film", "voice"), ("mic", "microphone"), ("talk", "listening")):
+                guest = "Morgan Freeman" if lang == "en" else "Morgana Freemana"
+                for label in ("FlashHead Lite", "Wan 2.2", "Qwen3-TTS", guest):
+                    self.assertIn(label, premiere)
+                self.assertNotIn("launch/voice-", doc)
+                for mode, name, duration in (
+                    ("film", "host", "04"),
+                    ("mic", "microphone", "06"),
+                    ("talk", "listening", "10"),
+                ):
                     self.assertIn(f'href="#sample-avatar-{mode}"', premiere)
-                    self.assertIn(f'id="sample-avatar-{mode}"', premiere)
-                    self.assertIn(f'{base}assets/launch/{name}.mp4', premiere)
-                    self.assertIn(f'{base}assets/launch/{name}.webp', premiere)
-                for track in ("voice", "reel"):
-                    self.assertIn(f'launch/{track}-{lang}.vtt" srclang="{lang}" default', doc)
+                    panel = premiere.split(f'id="sample-avatar-{mode}"', 1)[1].split("</button>", 1)[0]
+                    self.assertIn(f'{base}assets/launch/{name}.mp4', panel)
+                    self.assertIn(f'{base}assets/launch/{name}.webp', panel)
+                    self.assertTrue(panel.endswith(f"0:{duration}"))
+                self.assertIn(f'launch/listening-{lang}.vtt" srclang="{lang}" default', premiere)
+                for name, player in (("guess", trailer), ("host", premiere.split("</video>", 1)[0])):
+                    self.assertIn(f'launch/{name}-en.vtt" srclang="en"', player)
+                    self.assertIn(f'launch/{name}-pl.vtt" srclang="pl"', player)
+                    self.assertEqual(player.count(" default"), int(lang == "pl"))
+                    if lang == "pl":
+                        self.assertIn(f'launch/{name}-pl.vtt" srclang="pl" default', player)
+                    for code in ("en", "pl"):
+                        track = (output / "assets" / "launch" / f"{name}-{code}.vtt").read_text()
+                        self.assertTrue(track.startswith("WEBVTT\n"))
+                        self.assertIn("00:00:50.812" if name == "guess" else "00:00:03.562", track)
                 self.assertEqual(premiere.count('preload="none"'), 3)
                 self.assertEqual(premiere.count('controls playsinline'), 3)
 

@@ -76,8 +76,8 @@
     "pl": "Odtwórz ponownie"
   },
   "duration": {
-    "en": "1:08",
-    "pl": "1:09"
+    "en": "0:34",
+    "pl": "0:34"
   },
   "welcome": {
     "en": "A welcome from Jacek’s AI avatar in English",
@@ -92,8 +92,8 @@
     "pl": "Przeczytaj powitanie"
   },
   "greeting": {
-    "en": "Hey, I'm Jack. I'm a software developer, although these days my AI agents write almost all of my code for me. One day, I looked at my computer and thought… I've got all this computing power sitting right here at home. So why am I paying for multiple AI subscriptions every month when I could be running my own AI on hardware I already own? Well, it turned out to be a lot more complicated than I expected. Hundreds of models to choose from, dozens of different applications, installation issues, configuration headaches, and hardware requirements to figure out. One tool for images, another for music, and something else entirely for video. And even with my technical background, I found myself getting frustrated. What I really wanted was a single application that I could simply tell what to do, and it would figure out how to make it happen using the hardware I already owned. That's why I built {{NAME}}. I wanted everyone to have their own AI. No subscriptions, no dependence on external services, and no technical expertise required. On your own computer. On your own terms.",
-    "pl": "Cześć, jestem Jacek. Na co dzień programuję, chociaż ostatnio prawie cały kod piszą już za mnie agenci AI. Pewnego dnia spojrzałem na swój komputer i pomyślałem… mam przecież w domu taką moc obliczeniową. To dlaczego co miesiąc płacę za dostęp do kilku różnych usług AI, skoro mógłbym uruchomić własną sztuczną inteligencję na sprzęcie, który już mam? Szybko okazało się, że to wcale nie jest takie proste. Setki modeli do wyboru, dziesiątki różnych aplikacji, problemy z instalacją, konfiguracją i wymaganiami sprzętowymi. Do generowania obrazów jedno narzędzie, do muzyki kolejne, a do tworzenia filmów jeszcze inne. I pomimo mojego doświadczenia technicznego, sam momentami miałem tego dość. Brakowało mi jednej aplikacji, której mógłbym po prostu powiedzieć, co chcę zrobić, a ona sama wiedziałaby, jak to zrobić, wykorzystując sprzęt, który już mam. Dlatego stworzyłem {{NAME}}. Chciałem, żeby każdy mógł mieć własną sztuczną inteligencję. Bez abonamentów, bez uzależnienia od zewnętrznych usług i bez konieczności bycia ekspertem. Na własnym komputerze. Na własnych zasadach."
+    "en": "Hey, I'm Jack. One day, I looked at my computer and thought… I've got all this computing power sitting right here at home. So why am I paying for multiple AI subscriptions every month when I could be running my own AI on hardware I already own? One tool for images, another for music, and something else entirely for video. What I really wanted was a single application that I could simply tell what to do, and it would figure out how to make it happen using the hardware I already owned. That's why I built {{NAME}}. On your own computer. On your own terms.",
+    "pl": "Cześć, jestem Jacek. Pewnego dnia spojrzałem na swój komputer i pomyślałem… mam przecież w domu taką moc obliczeniową. To dlaczego co miesiąc płacę za dostęp do kilku różnych usług AI, skoro mógłbym uruchomić własną sztuczną inteligencję na sprzęcie, który już mam? Do generowania obrazów jedno narzędzie, do muzyki kolejne, a do tworzenia filmów jeszcze inne. Brakowało mi jednej aplikacji, której mógłbym po prostu powiedzieć, co chcę zrobić, a ona sama wiedziałaby, jak to zrobić, wykorzystując sprzęt, który już mam. Dlatego stworzyłem {{NAME}}. Na własnym komputerze. Na własnych zasadach."
   },
   "try_avatar": {
     "en": "How I made it",

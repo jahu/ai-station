@@ -1388,24 +1388,24 @@
         "size_bytes": 130
       },
       "showcase/swap-erik-poster.webp": {
-        "sha256": "eee654e948776b0dfc2a5f3f5bce389edf1a90ccce00d06f69138bafbd9e0c15",
-        "size_bytes": 47556
+        "sha256": "989f4f1bbeaecf791341db9a509b7acfc40c69ec0c438e0b781356f6d284a497",
+        "size_bytes": 81390
       },
       "showcase/swap-erik.mp4": {
-        "sha256": "39fe6eb3535df0083178dad644cf10558934f45616f0532fd9266783d7af34ba",
-        "size_bytes": 2923186
+        "sha256": "615c896c28b9c53b413c58c789cf84692b93c0db3e8144cf5dce9de6384c6104",
+        "size_bytes": 3732340
       },
       "showcase/swap-erik.webp": {
         "sha256": "5ddbe5e0034c2b0d826b7f1a2080d87113dca79c5cca44a69a3aa0a9f34558fb",
         "size_bytes": 73490
       },
       "showcase/swap-miles-poster.webp": {
-        "sha256": "36fa05c9bc4ab0138d0ec7e1eef5bef3515df165ae41db98fee8a7a8001ec073",
-        "size_bytes": 47306
+        "sha256": "423d2e8702750199df68bad36fb5555752699e8b1802ad3a47b38f6cc8df63cc",
+        "size_bytes": 83042
       },
       "showcase/swap-miles.mp4": {
-        "sha256": "93c024db533b48fc60a0b689592aaab64d8683fa781d6407fa838b53c5f885ff",
-        "size_bytes": 2948193
+        "sha256": "5d66abafe283cff340d978245a47e769f4c1194acf0e5c2375426bc215a66917",
+        "size_bytes": 4038508
       },
       "showcase/swap-miles.webp": {
         "sha256": "b5816d707082e7538650d14e027580ef56236ed3b0a47c6ae7be80d2844a5a4f",
@@ -1457,7 +1457,7 @@
       "source": "https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm",
       "license": "https://creativecommons.org/licenses/by/3.0/",
       "frames": 154,
-      "export": "AI face replacement in the native Localune Video Swap worker. Original and result cropped to 1080 px squares at x=744, scaled to 680 px and paired by frame at 24000/1001. Original audio, localized subtitles. Poster at 4.45 s. Both fictional reference portraits were generated in Localune.",
+      "export": "Native Localune Video Swap. Paired 680 px crops at 24000/1001. Offline finishing on the right half blends GFPGAN v1.4 restoration with tracked source detail around the eyes and mouth. The live comparison is unchanged. Original audio and localized subtitles. Poster at 4.45 s.",
       "renders": [
         {
           "name": "Miles",
@@ -1513,76 +1513,95 @@
       "origin": "Jacek Gralak authorized these two local AI avatar greetings using his blue shirt portrait and a private voice reference.",
       "voice": "Fish S2 Pro for English, Chatterbox Multilingual for Polish. Both use the creator’s private recording. The Polish narration retains the English pronunciation of Localune. Only the on-camera narration drives the Wan animation. Localune used Wan 2.2 S2V with 20 steps in both languages, FP8 for Polish and Q4_K for the two English shots.",
       "animation": "Wan 2.2 S2V (wan_s2v_quality_v1), 20 steps, seed 43, 16 fps",
-      "web_export": "720 × 800 H.264 with 48 kHz mono AAC audio. The illustrated interlude uses original motion graphics, the gallery’s ferry-cover.webp and a muted excerpt from text-video-with-sound.mp4. The closing animation features an original synthesized chime.",
+      "web_export": "Short editorial cuts at 720 × 800, 30 fps H.264 and 48 kHz stereo AAC. Pitch-preserving pacing, illustrated interlude, gallery art, an excerpt from text-video-with-sound.mp4 and a quiet instrumental bed from First Light.",
       "en": {
-        "captions_sha256": "1aac679e51496a395ca016d7839b90d1963237fb9fbc168a9084106e4856c7a3",
+        "captions_sha256": "4096c5f78b4ef2b334dab3d3a6ebc2224b92b7885159f1778c926eadb54fb7c0",
         "navy": {
           "asset": "creator/navy-en.mp4",
-          "duration_seconds": 68.0625,
-          "sha256": "aeee7f73f1c46c83e4b18c1e5d0cc350e4a2af0c826c788eb6deec63fd3d23aa",
-          "size_bytes": 16357301
+          "duration_seconds": 34.066667,
+          "sha256": "4f0bb4cc7a7e1a8ced8183a39cae62bf75d41cec241279fe17225d51064bc4f9",
+          "size_bytes": 11209828
         }
       },
       "pl": {
-        "captions_sha256": "f67b33542a5cb9f94a2c01892af20c48d7e5cfa116294bb0d2e9b4a56d4a489b",
+        "captions_sha256": "23028cbdf755da1e58be20a08f4a13c995d1d88063934eeffd7b179f68765fe5",
         "navy": {
           "asset": "creator/navy-pl.mp4",
-          "duration_seconds": 69.0,
-          "sha256": "3a543394bd49f48f693c4781d25d07054e8a355797e7ecd37d1110afdc4f4ce3",
-          "size_bytes": 16094002
+          "duration_seconds": 34.5,
+          "sha256": "dc388f34ee7982d22537f9c7b842bb151c742e8c0541bf929654029adcfb6a19",
+          "size_bytes": 11458160
         }
       }
     }
   },
   "launch": {
-    "publication": "Owner approved the trailer, creator film and two silent camera demonstrations for website publication on 2026-12-15.",
-    "date": "2026-12-15",
+    "publication": "Owner requested a Cloudflare Pages branch preview on 2026-12-17. Production review is pending.",
+    "date": "2026-12-17",
     "directory": "assets/launch/",
-    "trailer": "Original 25-second montage with English and Polish graphics. Uses the coastal image-to-video and text-to-video clips, Chat screenshot, creator's Studio film, Black Glass and Porch Light. Audio excerpt from Black Glass at 24–49 seconds. The trailer combines separate demonstrations.",
-    "voice": "Original local Studio export of a single Polish Chat request by the creator with his portrait and a voice sample. Four scenes, two waveform cutaways, 15 seconds, 1080 square, 30 fps. Hyperframes 0.9.26. The original prompt is shown in Polish. English captions translate the speech. Elapsed controller time about 28 minutes.",
-    "microphone": "Current half of the 12-second Video only renderer comparison, 512 square, 25 fps. Test audio drives the authorized portrait. Silent excerpt. No meeting footage.",
-    "listening": "Jacek Gralak’s AI avatar in a local test call. Silent 13.2-second recording of virtual camera output, taken in a second browser tab.",
+    "trailer": "One 50.8125-second English film on both pages. The Polish page defaults to Polish subtitles. Krea 2 produced the fictional host and the face used in the before/after comparison. Wan 2.2 S2V Q4_K at 20 steps animated both speakers in Localune. The guest uses a project-supplied photo of Morgan Freeman and a synthetic voice impression, without participation or endorsement. The face swap is a prerecorded Localune video swap. The host narration was retimed and remixed for this preview. The edit includes the rooftop, sports car, Black Glass, an avatar example and an illustrated research workflow. The final prompt summarizes the concept. Shots, graphics, sound and editing were produced separately.",
+    "microphone": "6-second silent demo. The creator portrait transitions into the existing Video only test driven by synthetic speech.",
+    "listening": "Edited demonstration, Polish with localized captions. A 2.36-second excerpt of the virtual camera test followed by an independent FlashHead Lite answer about Machu Picchu. The question is editorial.",
     "social": "Localized link previews rendered from the Localune wordmark, dawn landscape and Geist font. 1200 by 630 JPEG.",
     "assets": {
-      "cover-en.webp": {
-        "size_bytes": 108276,
-        "sha256": "a8073be24a82cd13ea7f53edc636b34c3ce07b24fcf632a953f80b2e39829441"
+      "guess-en.vtt": {
+        "size_bytes": 1744,
+        "sha256": "cfc32f04c84ff3effd5bbb7665099f039ef8b88a35f1ed0604f3fb0255e27a91"
       },
-      "cover-pl.webp": {
-        "size_bytes": 109954,
-        "sha256": "1525c994e0b4cd7491a862f182e34b4149639fc46d74974b84d5c8be77414a31"
+      "guess-en.webp": {
+        "size_bytes": 93800,
+        "sha256": "c5c83b72cb69445a6c1a66f7f4b79c3c5bffe86835307f76048872b7b1ffbf7a"
+      },
+      "guess-pl.vtt": {
+        "size_bytes": 1972,
+        "sha256": "2539f44cce4727c4f20b2866e705f914d7053f6e9fb1d422ae88c1bd3a6a47f2"
+      },
+      "guess-pl.webp": {
+        "size_bytes": 93630,
+        "sha256": "93f235933704641725f7ca8ee149f2d239addf6b1daf91ed29fd1d329198b53d"
+      },
+      "guess.mp4": {
+        "size_bytes": 22618301,
+        "sha256": "4ed5c8435f6898d5556533379e079f18486f28a7b95376f704733287d8d5abdd"
+      },
+      "host-en.vtt": {
+        "size_bytes": 149,
+        "sha256": "2bab9e2ba180cb71cb8db762b0be23b3ac7ba87a00917bc295f368e1b702d6f0"
+      },
+      "host-pl.vtt": {
+        "size_bytes": 151,
+        "sha256": "bef38cf2f0670f8c60c7d7cced62fe88cda5b02337a0bfe555cfa0c339fa665c"
+      },
+      "host.mp4": {
+        "size_bytes": 3025310,
+        "sha256": "3b4df4801cbca8b741bb94c1d6882124427c5287e61a6e9c52ed57b300b12eea"
+      },
+      "host.webp": {
+        "size_bytes": 81002,
+        "sha256": "20f49b9cabef7f193349d7cb7d2dedbcb741a7e0e188d9d952412c0ae24144f8"
+      },
+      "listening-en.vtt": {
+        "size_bytes": 312,
+        "sha256": "0a1cbead9976606c821e55b608637777bda375987666578b1f4bc85633baa41b"
+      },
+      "listening-pl.vtt": {
+        "size_bytes": 331,
+        "sha256": "53fbd805da3903dc5bed8ccf0c6969061d07ef1e8bfe45d52667e4537a56b240"
       },
       "listening.mp4": {
-        "size_bytes": 1886440,
-        "sha256": "6301c4b41b9c99887dc7b59790cb6e35044ca1f9d460609098705b9023929566"
+        "size_bytes": 1797063,
+        "sha256": "82e9e26c208d2fd64d1eb38a728dff3ebaf96b08e84f69a78ad8e3b07293533b"
       },
       "listening.webp": {
-        "size_bytes": 30250,
-        "sha256": "e189010ff5d53d72e5eae987d6a0546139b725d8d9a52f98c464729587cf5cd7"
-      },
-      "localune-en.mp4": {
-        "size_bytes": 4472155,
-        "sha256": "afc15267ee209f6ce485ce983346adcf693463a808391aeb6d63a638076fe6de"
-      },
-      "localune-pl.mp4": {
-        "size_bytes": 4501738,
-        "sha256": "4f26dbb759e99e9334ed05dffeb93dfaa756f2e1aa41e814ca883f7a39825e3e"
+        "size_bytes": 47830,
+        "sha256": "374826c2586d82e4824e7cfda19432d695427d02f1dc2b602e44d36be774272d"
       },
       "microphone.mp4": {
-        "size_bytes": 2352955,
-        "sha256": "621865038ba4597229518de8ee6a375ebaa9639b90d58518c6288dd96781673f"
+        "size_bytes": 1310896,
+        "sha256": "ee860bffa37c30c3c6a5431a689178b830f7d856f7b08215fb54b4efb67692cb"
       },
       "microphone.webp": {
-        "size_bytes": 42102,
-        "sha256": "0eef36c152405c9b6c6c4fc46185e345bc95ae11555753ca6a96639b9fcf73d6"
-      },
-      "reel-en.vtt": {
-        "size_bytes": 245,
-        "sha256": "056e64125afb2487611ce23404c60726f9a4512b4abc5c2fff6db26b16718082"
-      },
-      "reel-pl.vtt": {
-        "size_bytes": 250,
-        "sha256": "4b1d626d5dc8fac8f50b58eca390f400071f7520da3027396c3cfd4545b4dac8"
+        "size_bytes": 67418,
+        "sha256": "d2546463c00acb6c10c0a26614260f3191a9ac4ba4ff82928bc6f44be61e0a42"
       },
       "share-en.jpg": {
         "size_bytes": 199995,
@@ -1591,23 +1610,80 @@
       "share-pl.jpg": {
         "size_bytes": 208332,
         "sha256": "fddd2b3bdd363dc1fe1f91fbd8b21822096f5d402f9dd89fd2692885bbf3d7db"
-      },
-      "voice-en.vtt": {
-        "size_bytes": 248,
-        "sha256": "be6828e0d4242cb942fcf8ccbde655d79ff5ce6b68f9b5c822e7cbf8aee35e48"
-      },
-      "voice-pl.vtt": {
-        "size_bytes": 230,
-        "sha256": "b1f2b880f07e414965d6881415d69db33a189a1a3bba4757c3ff20d68c718b42"
-      },
-      "voice.mp4": {
-        "size_bytes": 10259262,
-        "sha256": "5a41c72a4fd90ffc78ec76245b7f0b7d4a11729a38000cc4c33956c76136da9b"
-      },
-      "voice.webp": {
-        "size_bytes": 60578,
-        "sha256": "dfacdb0b34d3a6481f898804d6a93f5d2126e69b05a43e4cd70bc1d73e1e17aa"
       }
-    }
+    },
+    "footage": {
+      "rooftop": {
+        "image": {
+          "sha256": "0d24aa898656df5243f3285a7810d639334fc7c374283f74a8c783f2f50c29ef",
+          "backend": "krea2",
+          "width": 1024,
+          "height": 1024,
+          "seed": 448299,
+          "steps": 8,
+          "cfg": 1.0
+        },
+        "takes": [
+          {
+            "sha256": "d3a7256c768d768c88d24560a2180d2bedca63ecbaf042147717c78e0e0b146e",
+            "backend": "wan2.2-5b",
+            "width": 928,
+            "height": 928,
+            "frames": 49,
+            "fps": 24,
+            "seed": 772106,
+            "steps": 26,
+            "cfg": 4.4
+          },
+          {
+            "sha256": "dee72e2101cf4767fafc53050cb59d249801b6ed3e0431e8d7979fa05e080f16",
+            "backend": "wan2.2-5b",
+            "width": 928,
+            "height": 928,
+            "frames": 49,
+            "fps": 24,
+            "seed": 320894,
+            "steps": 26,
+            "cfg": 4.15
+          }
+        ]
+      },
+      "sports_car": {
+        "image": {
+          "sha256": "12255d0cf3a251e52fad598e31ec89c3bce5c3fec90f48521e6df0d53fce8cf4",
+          "backend": "krea2",
+          "width": 1024,
+          "height": 1024,
+          "seed": 288857,
+          "steps": 8,
+          "cfg": 1.0
+        },
+        "takes": [
+          {
+            "sha256": "8d7d73248fd8910fce6582729237a29a2abc78f490954c4f9a41f6bcb994a56c",
+            "backend": "wan2.2-5b",
+            "width": 928,
+            "height": 928,
+            "frames": 49,
+            "fps": 24,
+            "seed": 829311,
+            "steps": 26,
+            "cfg": 4.6
+          },
+          {
+            "sha256": "ecdd349be956fe4bb7a795dfcaaed6569f9c1ae6562e2cbabcda49ee380b3aae",
+            "backend": "wan2.2-5b",
+            "width": 928,
+            "height": 928,
+            "frames": 49,
+            "fps": 24,
+            "seed": 1035788,
+            "steps": 26,
+            "cfg": 4.45
+          }
+        ]
+      }
+    },
+    "host": "The original Krea 2 portrait and a 114-frame excerpt of the fictional host speaking. Narration was generated locally with Qwen3-TTS 12Hz 1.7B VoiceDesign outside Localune. The trailer also includes a Chatterbox impression using the BBC reference credited in NOTICE. RIFE and Real-ESRGAN were used for finishing."
   }
 }

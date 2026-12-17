@@ -223,17 +223,17 @@
           <div class="stage">
             <div id="sample-trailer">
               <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/cover-{{LANG}}.webp" aria-label="{{trailer_alt}}">
-                  <source src="{{BASE}}assets/launch/localune-{{LANG}}.mp4" type="video/mp4" />
-                  <track kind="captions" label="English" src="{{BASE}}assets/launch/reel-en.vtt" srclang="en" {{DEFAULT_EN}} />
-                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/reel-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
-                  <a href="{{BASE}}assets/launch/localune-{{LANG}}.mp4">{{open_film}}</a>
+                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/guess-{{LANG}}.webp" aria-label="{{trailer_alt}}">
+                  <source src="{{BASE}}assets/launch/guess.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/guess-en.vtt" srclang="en" />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/guess-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/guess.mp4">{{open_film}}</a>
                 </video>
                 <button hidden class="play" aria-label="{{trailer_alt}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg></button>
               </div>
               <div class="caption">
                 <p>{{trailer_credit}}</p>
-                <a class="open-prompt" href="#premiere">{{trailer_more}} ↘</a>
+                <a class="open-host" href="#sample-avatar-film">{{trailer_more}} ↘</a>
               </div>
             </div>
             <div id="sample-video" hidden>
@@ -351,7 +351,7 @@
           </div>
         </div>
         <nav class="tabs" aria-label="{{examples_by}}">
-          <a id="trailer" href="{{BASE}}assets/launch/localune-{{LANG}}.mp4" aria-current="true"><svg aria-hidden="true"><use href="#play"/></svg>{{trailer_tab}}</a>
+          <a id="trailer" href="{{BASE}}assets/launch/guess.mp4" aria-current="true"><svg aria-hidden="true"><use href="#play"/></svg>{{trailer_tab}}</a>
           <a id="chat" href="{{BASE}}assets/workspaces/chat.png"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 14a4 4 0 0 1-4 4H9l-5 3V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" /></svg
@@ -404,19 +404,19 @@
             <p>{{film_intro}}</p>
             <a class="byline" href="about/">{{film_byline}} ↗</a>
             <details>
-              <summary>{{film_prompt_label}}</summary>
-              <blockquote lang="pl">{{film_prompt}}</blockquote>
-              <p>{{film_compute}}</p>
+              <summary>{{film_reveal}}</summary>
+              <blockquote>{{film_quote}}</blockquote>
+              <p>{{film_production}}</p>
             </details>
           </div>
           <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/voice.webp" aria-label="{{film_play}}">
-                  <source src="{{BASE}}assets/launch/voice.mp4" type="video/mp4" />
-                  <track kind="captions" label="English" src="{{BASE}}assets/launch/voice-en.vtt" srclang="en" {{DEFAULT_EN}} />
-                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/voice-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
-                  <a href="{{BASE}}assets/launch/voice.mp4">{{open_film}}</a>
+                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/host.webp" aria-label="{{film_play}}">
+                  <source src="{{BASE}}assets/launch/host.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/host-en.vtt" srclang="en" />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/host-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/host.mp4">{{open_film}}</a>
                 </video>
-                <button hidden class="play" aria-label="{{film_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:15</button>
+                <button hidden class="play" aria-label="{{film_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:04</button>
               </div>
         </div>
         <div class="take" id="sample-avatar-mic">
@@ -432,22 +432,24 @@
 
                   <a href="{{BASE}}assets/launch/microphone.mp4">{{open_film}}</a>
                 </video>
-                <button hidden class="play" aria-label="{{mic_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:12</button>
+                <button hidden class="play" aria-label="{{mic_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:06</button>
               </div>
         </div>
         <div class="take" id="sample-avatar-talk">
           <div class="take-copy">
             <p class="take-meta">{{talk_clip}}</p>
             <p>{{talk_intro}}</p>
+            <p class="byline">{{talk_edit}}</p>
             <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
           </div>
           <div class="frame film">
                 <video controls playsinline preload="none" poster="{{BASE}}assets/launch/listening.webp" aria-label="{{talk_play}}">
                   <source src="{{BASE}}assets/launch/listening.mp4" type="video/mp4" />
-
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/listening-en.vtt" srclang="en" {{DEFAULT_EN}} />
+                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/listening-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
                   <a href="{{BASE}}assets/launch/listening.mp4">{{open_film}}</a>
                 </video>
-                <button hidden class="play" aria-label="{{talk_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:13</button>
+                <button hidden class="play" aria-label="{{talk_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:10</button>
               </div>
         </div>
         <a class="take-next" href="#orchestrator">{{avatar_how}} ↓</a>

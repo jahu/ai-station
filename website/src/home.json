@@ -88,8 +88,8 @@
     "pl": "Wymagania i instalacja"
   },
   "watch": {
-    "en": "Play trailer · 25s",
-    "pl": "Zobacz zwiastun · 25 s"
+    "en": "Play the film · 51s",
+    "pl": "Obejrzyj film · 51 s"
   },
   "free": {
     "en": "Free for noncommercial use",
@@ -532,8 +532,8 @@
     "pl": "Twórz filmy, nagrywaj podcasty i analizuj dane na swoim komputerze. Opisz zadanie w czacie, a {{NAME}} samodzielnie dobierze i przełączy lokalne modele AI."
   },
   "social": {
-    "en": "I sent a portrait, a voice sample and one message. My PC made a narrated film. Watch the result and read the prompt.",
-    "pl": "Wysłałem zdjęcie, próbkę głosu i jedną wiadomość. Mój komputer stworzył film z narracją. Zobacz efekt i przeczytaj prompt."
+    "en": "The car, the woman or the song? Watch a 15-second guessing game made on a home PC with {{NAME}}.",
+    "pl": "Samochód, dziewczyna czy muzyka? Co jest prawdziwe? Zagraj w 15-sekundową zagadkę stworzoną z {{NAME}} na domowym komputerze."
   },
   "nav": {
     "en": "Main navigation",
@@ -1140,8 +1140,8 @@
     "pl": "Wybierz twarz"
   },
   "swap_caption": {
-    "en": "Two fictional portraits. The speaker’s voice is unchanged.",
-    "pl": "Dwa fikcyjne portrety. W tym przykładzie słychać oryginalny głos."
+    "en": "Two fictional faces. Original voice. We refined facial detail and lip movement after the swap.",
+    "pl": "Dwie fikcyjne twarze. Oryginalny głos. Po podmianie dopracowaliśmy detale twarzy i ruch ust."
   },
   "swap_limits": {
     "en": "One visible face · Up to 5 minutes",
@@ -1336,20 +1336,20 @@
     "pl": "Asystent oddaje polskie MP3 w tej samej rozmowie. Od prośby do odpowiedzi mija 6 minut i 8 sekund, razem z oczekiwaniem na pamięć i zmianami modeli."
   },
   "trailer_tab": {
-    "en": "Trailer",
-    "pl": "Zwiastun"
+    "en": "Film",
+    "pl": "Film"
   },
   "trailer_alt": {
-    "en": "Play the {{NAME}} trailer with the original song Black Glass",
-    "pl": "Odtwórz zwiastun {{NAME}} z autorskim utworem Black Glass"
+    "en": "Play the film “What’s real?” in English",
+    "pl": "Odtwórz film „Co tu jest prawdziwe?” z polskimi napisami"
   },
   "trailer_credit": {
-    "en": "Film clips, avatar and music made locally.",
-    "pl": "Sceny, awatar i muzyka powstały lokalnie."
+    "en": "Made on a home PC with two RTX 3060s.",
+    "pl": "Dźwięk po angielsku · Polskie napisy"
   },
   "trailer_more": {
-    "en": "See the prompt",
-    "pl": "Zobacz prompt"
+    "en": "Meet the host",
+    "pl": "Poznaj prowadzącego"
   },
   "premiere": {
     "en": "New in",
@@ -1364,8 +1364,8 @@
     "pl": "swój głos."
   },
   "mode_film": {
-    "en": "Make a film",
-    "pl": "Stwórz film"
+    "en": "Animate a photo",
+    "pl": "Ożyw zdjęcie"
   },
   "mode_camera": {
     "en": "Use your mic",
@@ -1380,32 +1380,32 @@
     "pl": "Trzy zastosowania awatara"
   },
   "film_intro": {
-    "en": "I sent a portrait, a sample of my voice and one message. {{NAME}} narrated the script, animated my portrait and cut to a moving waveform while I kept talking.",
-    "pl": "Wysłałem portret, próbkę głosu i jedną wiadomość. {{NAME}} wygenerowało narrację, ożywiło moje zdjęcie i w trakcie wypowiedzi pokazało animowaną falę dźwiękową."
+    "en": "This is the portrait behind our host. Press play and watch his eyes, his smile and the way he moves as he speaks.",
+    "pl": "Od tego zdjęcia zaczął się nasz film. Włącz nagranie i zwróć uwagę na spojrzenie, uśmiech i gesty prowadzącego."
   },
   "film_byline": {
-    "en": "Jacek Gralak · AI avatar and synthetic voice",
-    "pl": "Jacek Gralak · awatar AI i syntetyczny głos"
+    "en": "Meet Jacek, the creator of {{NAME}}",
+    "pl": "Poznaj Jacka, twórcę {{NAME}}"
   },
-  "film_prompt_label": {
-    "en": "Read the exact prompt in Polish",
-    "pl": "Zobacz pełną treść polecenia"
+  "film_reveal": {
+    "en": "Behind the film",
+    "pl": "Jak powstał film"
   },
-  "film_prompt": {
-    "en": "Z załączonego portretu i próbki mojego głosu zrób krótki kwadratowy film po polsku. Na początku i na końcu pokaż mojego mówiącego awatara. W środku niech nadal mówi, ale pokaż animowaną grafikę ilustrującą dźwięk. Użyj szybkiego wariantu awatara, bez muzyki. Oto cały tekst do wypowiedzenia, bez dodawania słów. „Jak wygląda głos? Każdy dźwięk to drgania powietrza. Na ekranie widać je jako falę. Tak właśnie brzmi mój głos.”",
-    "pl": "Z załączonego portretu i próbki mojego głosu zrób krótki kwadratowy film po polsku. Na początku i na końcu pokaż mojego mówiącego awatara. W środku niech nadal mówi, ale pokaż animowaną grafikę ilustrującą dźwięk. Użyj szybkiego wariantu awatara, bez muzyki. Oto cały tekst do wypowiedzenia, bez dodawania słów. „Jak wygląda głos? Każdy dźwięk to drgania powietrza. Na ekranie widać je jako falę. Tak właśnie brzmi mój głos.”"
+  "film_quote": {
+    "en": "“Make a guessing game where even the host is AI.”",
+    "pl": "„Stwórz zagadkę, w której nawet prowadzącego generuje AI.”"
   },
   "film_play": {
-    "en": "Play the one-prompt film in Polish",
-    "pl": "Odtwórz film z jednego polecenia"
+    "en": "Animate the host’s portrait with English narration",
+    "pl": "Ożyw portret prowadzącego z polskimi napisami"
   },
   "film_stats": {
-    "en": "15 s of video · 4 scenes · 1080 × 1080",
-    "pl": "15 s filmu · 4 sceny · 1080 × 1080"
+    "en": "From portrait to presenter · 4s",
+    "pl": "Od portretu do prowadzącego · 4 s"
   },
-  "film_compute": {
-    "en": "About 28 minutes from request to reply on two RTX 3060 cards.",
-    "pl": "Od polecenia do odpowiedzi minęło ok. 28 minut na dwóch kartach RTX 3060."
+  "film_production": {
+    "en": "That’s the idea in one sentence. We created the portrait with Krea 2, the voice with Qwen3-TTS and the performance with Wan 2.2. We edited the shots and music together on a home PC. The brief appearance and voice of Morgan Freeman are AI simulations. He did not take part in the film.",
+    "pl": "Tak brzmi pomysł na film w jednym zdaniu. Portret stworzyliśmy w Krea 2, głos w Qwen3-TTS, a ruch postaci w Wan 2.2. Ujęcia i muzykę zmontowaliśmy na domowym komputerze. Krótki występ Morgana Freemana to symulacja obrazu i głosu wygenerowana przez AI. Aktor nie brał udziału w produkcji."
   },
   "mic_intro": {
     "en": "Want to do the talking yourself? Pick a portrait and speak. {{NAME}} animates it from your microphone in real time. Select {{NAME}} Camera in your meeting app and keep your own voice.",
@@ -1416,20 +1416,20 @@
     "pl": "Odtwórz niemy test animacji sterowanej mikrofonem"
   },
   "mic_caption": {
-    "en": "Silent test · 12 s · AI portrait driven by synthetic speech",
-    "pl": "Test bez dźwięku · 12 s · portret AI sterowany syntetyczną mową"
+    "en": "6 s · Still to motion · Silent test with synthetic speech",
+    "pl": "6 s · Od zdjęcia do ruchu · Niema próba z syntetyczną mową"
   },
   "talk_intro": {
     "en": "Give the avatar a role, a voice and a set of notes. Ask a question out loud, then interrupt or follow up. A receptionist can use your opening hours. A tutor can work from your course notes.",
     "pl": "Wybierz głos, opisz rolę i dodaj materiały. Zadaj pytanie na głos, dopytaj albo przerwij odpowiedź. Recepcjonista może korzystać z godzin otwarcia, a korepetytor z Twoich notatek."
   },
   "talk_clip": {
-    "en": "Listening · 13 s · silent virtual camera recording",
-    "pl": "Słuchanie · 13 s · nieme nagranie z wirtualnej kamery"
+    "en": "Where would you fly tomorrow? · 10 s · Polish audio, English captions",
+    "pl": "Gdzie poleciałbyś jutro? · 10 s · Dźwięk po polsku"
   },
   "talk_play": {
-    "en": "Watch Jacek’s AI avatar listen during a test call",
-    "pl": "Zobacz, jak awatar Jacka słucha podczas rozmowy testowej"
+    "en": "Listen to the avatar’s answer about Machu Picchu",
+    "pl": "Posłuchaj odpowiedzi awatara o Machu Picchu"
   },
   "avatar_setup": {
     "en": "Experimental on Linux · Setup guide",
@@ -1446,5 +1446,9 @@
   "film_switch": {
     "en": "Try the camera demo",
     "pl": "Zobacz demo kamery"
+  },
+  "talk_edit": {
+    "en": "FlashHead Lite animates the reply. We paired it with a camera test and added the question as a caption.",
+    "pl": "Odpowiedź animuje FlashHead Lite. Dodaliśmy ujęcie z testu kamery i pytanie w napisach."
   }
 }

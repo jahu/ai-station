@@ -207,10 +207,11 @@ document.querySelectorAll(".film").forEach((frame) => {
     play.hidden = false;
   });
 });
-document.querySelector(".open-prompt").addEventListener("click", (event) => {
+document.querySelector(".open-host").addEventListener("click", (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  document.querySelector("#sample-trailer video").pause();
   document.querySelector("#avatar-film").click();
-  document.querySelector("#sample-avatar-film details").open = true;
+  document.querySelector("#sample-avatar-film details").open = false;
 });
 const tour = document.querySelector("dialog");
 if (typeof tour.showModal === "function") {

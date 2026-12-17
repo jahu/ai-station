@@ -27,6 +27,27 @@ def verify(site: Path, channel: str | None):
             page = browser.new_page(reduced_motion="reduce")
             page.route("**/*", respond)
             page.goto("https://preview.invalid/" + prefix)
+            page.locator(".watch").click()
+            page.wait_for_function(
+                """lang => {
+                    const v = document.querySelector('#sample-trailer video');
+                    const pl = Array.from(v.textTracks).find(t => t.language === 'pl');
+                    return v.currentSrc.endsWith('/assets/launch/guess.mp4') &&
+                        !v.paused && v.currentTime > 0 && Math.abs(v.duration - 50.8125) < 0.05 &&
+                        (lang === 'pl' ? pl.mode === 'showing' && pl.cues?.length > 20 :
+                            pl.mode === 'disabled');
+                }""",
+                arg=lang,
+                timeout=15000,
+            )
+            page.locator(".open-host").click()
+            page.locator("#sample-avatar-film .play").click()
+            page.wait_for_function(
+                """() => document.querySelector('#sample-trailer video').paused &&
+                    document.querySelector('#sample-avatar-film video').currentTime > 0""",
+                timeout=10000,
+            )
+            page.locator("#avatar-talk").click()
             for i, seconds in enumerate([44, 28]):
                 page.locator(f'[data-jump="{seconds}"]').click()
                 page.wait_for_function(
@@ -48,7 +69,7 @@ def verify(site: Path, channel: str | None):
                 timeout=10000,
             )
             page.close()
-            print(f"PASS {lang} cold chorus and transcript jumps with HTTP 200")
+            print(f"PASS {lang} trailer, host, cold chorus and transcript jumps with HTTP 200")
         browser.close()
 
 
