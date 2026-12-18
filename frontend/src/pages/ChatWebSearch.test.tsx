@@ -251,7 +251,7 @@ it("requires an explicit rendering choice and clears it for exact search queries
   expect(checkbox.disabled).toBe(true);
 });
 
-it("offers an optional fallback and keeps local discovery independent", () => {
+it("lets the user opt into bounded page reads independently of search", () => {
   let selected = false;
   render(
     <WebSearchControl
@@ -260,14 +260,14 @@ it("offers an optional fallback and keeps local discovery independent", () => {
       busy={false}
       onToggle={() => {}}
       onQuery={() => {}}
-      supplement={false}
-      onSupplement={(value) => {
+      readPages={false}
+      onReadPages={(value) => {
         selected = value;
       }}
     />,
   );
   const choice = screen.getByRole("checkbox", {
-    name: /configured search service/,
+    name: /Read matching pages/,
   });
   expect((choice as HTMLInputElement).checked).toBe(false);
   fireEvent.click(choice);

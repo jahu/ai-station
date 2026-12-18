@@ -282,3 +282,32 @@
   line-height: 1.45;
   margin: 0;
 }
+.search-progress,
+.search-trace {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.search-progress {
+  padding: 10px 0;
+  color: var(--accent);
+  flex-wrap: wrap;
+}
+.search-progress strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.search-trace {
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
+  margin-block: 4px;
+}
+.web-result-providers {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}

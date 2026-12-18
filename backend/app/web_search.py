@@ -28,7 +28,9 @@ class SearchOptions(BaseModel):
     enabled: bool = False
     query: str = Field(default="", max_length=500)
     # Preserve existing canonical turn receipt hashes when no new grant is made.
-    discovery: Literal["local", "hybrid"] | None = Field(default=None, exclude_if=lambda value: value is None)
+    discovery: Literal["local", "hybrid", "engines", "snippets"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     render_pages: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
@@ -392,16 +394,17 @@ async def retrieve(session, run, query, planner, query_context=None, *, prepare_
     }
 
 
-async def search(query):
+async def search(query, *, interactive=False):
     endpoint = get_settings().web_search_url.rstrip("/")
     if not endpoint:
         raise ProviderError("Web search is not configured")
     try:
         async with httpx.AsyncClient(timeout=15, trust_env=False, follow_redirects=False) as client:
             async with asyncio.timeout(18):
-                async with client.stream(
-                    "POST", endpoint + "/search", data={"q": query, "format": "json", "categories": "general"}
-                ) as response:
+                data = {"q": query, "format": "json", "categories": "general"}
+                if interactive:
+                    data["language"] = "auto"
+                async with client.stream("POST", endpoint + "/search", data=data) as response:
                     response.raise_for_status()
                     content = bytearray()
                     async for chunk in response.aiter_bytes():
@@ -423,6 +426,24 @@ async def search(query):
             if not title:
                 continue
             source = {"title": title, "url": url, "snippet": plain(row.get("content"), 700)}
+            if interactive:
+                # The interactive ranker needs candidates from all responding
+                # engines before the final five are selected.
+                engines = row.get("engines")
+                source["engines"] = (
+                    [
+                        name
+                        for name in engines[:8]
+                        if isinstance(name, str) and re.fullmatch(r"[a-z0-9 ._-]{1,48}", name)
+                    ]
+                    if isinstance(engines, list)
+                    else []
+                )
+                sources.append(source)
+                seen.add(url)
+                if len(sources) == 60:
+                    break
+                continue
             score = relevance(query, source)
             if score < 0:
                 continue
@@ -430,6 +451,8 @@ async def search(query):
             seen.add(url)
             if len(sources) == 40:
                 break
+        if interactive:
+            return {"sources": sources, "partial": bool(payload.get("unresponsive_engines"))}
         sources.sort(key=lambda row: (-row["_score"], row["_order"]))
         sources = [
             {"id": i + 1, **{k: v for k, v in row.items() if not k.startswith("_")}}
@@ -468,13 +491,13 @@ async def execute_search(
             session,
             run.id,
             "tool.started",
-            {"tool": "web_search", "provider": "localune" if discovery else "searxng"},
+            {"tool": "web_search", "provider": "searxng"},
         )
     session.commit()
     if discovery:
         from app.web_discovery import discover
 
-        pending = asyncio.create_task(discover(query, supplement=search if discovery == "hybrid" else None))
+        pending = asyncio.create_task(discover(query, mode=discovery))
     else:
         pending = asyncio.create_task(
             retrieve(session, run, query, planner, query_context, prepare_query=prepare_query)

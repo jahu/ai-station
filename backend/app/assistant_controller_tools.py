@@ -1165,6 +1165,17 @@ def wrapper_parameters(session, root, name, raw):
         params["controller_reply_context"] = reply_observations(
             session, root, root.metadata_json.get("controller_steps", [])
         )
+        if passage := root.metadata_json.get("selected_passage"):
+            first = params["controller_reply_context"][0]
+            if first["tool"] != "web.search" or not any(
+                source["url"] == passage["url"]
+                and source["title"] == passage["title"]
+                and passage["quote"] in " ".join(source["snippet"].split())
+                for data in first["tool_data"]
+                for source in data.get("sources", [])
+            ):
+                raise ValueError("Selected evidence is no longer available")
+            first["selected_passage"] = passage
     if name == "agent.create" and args.analysis:
         from app.assistant_controller import analysis_catalog
 
