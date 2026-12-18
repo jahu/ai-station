@@ -88,7 +88,7 @@ def test_uv_wheel_output_marker_is_recognized_without_ignoring_other_files(tmp_p
         assert "AI_STATION_LLM_API_KEY" not in env
         assert argv[0:3] == ["/reviewed/uv", "--no-config", "--no-python-downloads"]
         (wheels / ".gitignore").write_bytes(marker)
-        wheel(wheels / "ai_station_runner-0.1.0-py3-none-any.whl")
+        wheel(wheels / f"ai_station_runner-{build.RUNNER_VERSION}-py3-none-any.whl")
 
     monkeypatch.setattr(build.subprocess, "run", run)
     if marker == b"*":
@@ -169,13 +169,14 @@ def producer(layer, monkeypatch):
     monkeypatch.setattr(build, "tracked_source", lambda *a, **k: ("a" * 40, False, expected))
 
     def assemble(source, wheels, work):
-        path = wheels / "ai_station_runner-0.1.0-py3-none-any.whl"
+        path = wheels / f"ai_station_runner-{build.RUNNER_VERSION}-py3-none-any.whl"
         wheel(path)
         return path
 
     def install(python, work, wheels, architecture, minimum):
         assert architecture == "arm64" and minimum == [14, 0]
         assert wheels[0]["name"] == "ai-station-runner" and len(wheels[0]["sha256"]) == 64
+        assert wheels[0]["version"] == build.RUNNER_VERSION
         root = python.parent.parent / build.SITE
         package = root / build.PACKAGE
         package.mkdir(parents=True)
@@ -225,3 +226,20 @@ def test_install_cannot_replace_dependencies_inject_other_packages_or_change_sou
     with pytest.raises(ValueError, match="modified|unexpected|differ"):
         build.prepare(tmp_path / "bad", layer, "arm64")
     assert not (tmp_path / "bad").exists()
+
+
+def test_wheel_and_installed_metadata_follow_release_version(tmp_path):
+    project = tmp_path / "pyproject.toml"
+    project.write_text("[project]\nname='ai-station-runner'\nversion='1.24.12'\n")
+    assert build.runner_version(project) == "1.24.12"
+    version = build.runner_version(build.ROOT / "host-runner/pyproject.toml")
+    assert build.DIST == f"ai_station_runner-{version}.dist-info/"
+    assert build.WHEEL_NAME == f"ai_station_runner-{version}-py3-none-any.whl"
+
+
+@pytest.mark.parametrize("version", ["", "01.2.3", "1.2.3/../other", "1.2", "1.2.3rc1"])
+def test_wheel_rejects_non_release_versions(tmp_path, version):
+    project = tmp_path / "pyproject.toml"
+    project.write_text(f"[project]\nname='ai-station-runner'\nversion='{version}'\n")
+    with pytest.raises(ValueError, match="identity"):
+        build.runner_version(project)
