@@ -116,6 +116,16 @@ export default function UnifiedModelPicker({
   const provider = data?.providers?.find((item) => item.key === providerKey);
   const external =
     (selected?.location ?? provider?.location ?? location) === "external";
+  const modelLabel =
+    (selected ? displayName(selected.display_name) : undefined) ||
+    label ||
+    (modelKey.startsWith("llamacpp:") ? "Local model" : modelKey) ||
+    "Choose a model";
+  const sourceLabel = modelKey.startsWith("llamacpp:")
+    ? "llama.cpp · local GGUF"
+    : external
+      ? `External · ${selected?.provider_name ?? provider?.name ?? providerKey}`
+      : "Local server";
   return (
     <div className="model-picker model-picker-compact">
       <Dialog.Root
@@ -133,26 +143,12 @@ export default function UnifiedModelPicker({
           <button
             type="button"
             className="model-picker-trigger"
-            aria-label="Change model"
             disabled={busy}
           >
             {external ? <Cloud size={18} /> : <Cpu size={18} />}
             <span>
-              <strong>
-                {(selected ? displayName(selected.display_name) : undefined) ||
-                  label ||
-                  (modelKey.startsWith("llamacpp:")
-                    ? "Local model"
-                    : modelKey) ||
-                  "Choose a model"}
-              </strong>
-              <small>
-                {modelKey.startsWith("llamacpp:")
-                  ? "llama.cpp · local GGUF"
-                  : external
-                    ? `External · ${selected?.provider_name ?? provider?.name ?? providerKey}`
-                    : "Local server"}
-              </small>
+              <span className="sr-only">Change model</span>{" "}
+              <strong>{modelLabel}</strong> <small>{sourceLabel}</small>
             </span>
             <ChevronDown size={16} />
           </button>

@@ -33,7 +33,9 @@ import AvatarWholeProfile, {
   useWholeAvatarCapabilities,
   WHOLE_AVATAR_PROFILE,
   FAST_AVATAR_PROFILE,
+  FLASH_AVATAR_PROFILE,
   QUALITY_AVATAR_PROFILE,
+  Q4_AVATAR_PROFILE,
   type AvatarGenerationProfile,
 } from "../components/media/AvatarWholeProfile";
 import AvatarMemoryProfile, {
@@ -94,6 +96,8 @@ function AvatarForm({
   const [selectedGeneration, setSelectedGeneration] =
     useState<AvatarGenerationProfile | null>(
       savedGeneration === QUALITY_AVATAR_PROFILE ||
+        savedGeneration === Q4_AVATAR_PROFILE ||
+        savedGeneration === FLASH_AVATAR_PROFILE ||
         savedGeneration === FAST_AVATAR_PROFILE
         ? savedGeneration
         : savedGeneration
@@ -153,6 +157,14 @@ function AvatarForm({
     !modelId &&
     whole.data?.quality?.available === true &&
     whole.data.quality.recipe?.id === QUALITY_AVATAR_PROFILE;
+  const q4Ready =
+    !modelId &&
+    whole.data?.q4?.available === true &&
+    whole.data.q4.recipe?.id === Q4_AVATAR_PROFILE;
+  const flashReady =
+    !modelId &&
+    whole.data?.flashhead?.available === true &&
+    whole.data.flashhead.recipe?.id === FLASH_AVATAR_PROFILE;
   const savedLegacy = hasSavedSettings && !savedGeneration;
   const generation = modelId
     ? WHOLE_AVATAR_PROFILE
@@ -160,15 +172,26 @@ function AvatarForm({
       (!savedLegacy &&
       (qualityReady || whole.data?.quality?.readiness === "checking")
         ? QUALITY_AVATAR_PROFILE
-        : WHOLE_AVATAR_PROFILE));
-  const quality = generation === QUALITY_AVATAR_PROFILE;
-  const currentProfile = quality ? whole.data?.quality : whole.data;
+        : !savedLegacy && flashReady && !whole.data?.available
+          ? FLASH_AVATAR_PROFILE
+          : WHOLE_AVATAR_PROFILE));
+  const q4 = generation === Q4_AVATAR_PROFILE;
+  const quality = generation === QUALITY_AVATAR_PROFILE || q4;
+  const flash = generation === FLASH_AVATAR_PROFILE;
+  const currentProfile = flash
+    ? whole.data?.flashhead
+    : q4
+      ? whole.data?.q4
+      : quality
+        ? whole.data?.quality
+        : whole.data;
   const fastReady =
     !modelId && whole.data?.fast_recipe?.id === FAST_AVATAR_PROFILE;
   const wholeRecording =
     fullRecording &&
     (!!modelId ||
       !!savedGeneration ||
+      flash ||
       quality ||
       (!savedLegacy &&
         (whole.isPending ||
@@ -180,7 +203,8 @@ function AvatarForm({
     (whole.isPending || currentProfile?.readiness === "checking");
   const available = wholeRecording
     ? currentProfile?.available === true &&
-      (!quality || qualityReady) &&
+      (!flash || flashReady) &&
+      (!quality || (q4 ? q4Ready : qualityReady)) &&
       !whole.isError &&
       (generation !== FAST_AVATAR_PROFILE || fastReady)
     : capability.data?.available === true && !capability.isError;
@@ -335,7 +359,14 @@ function AvatarForm({
         title="Bring a portrait to life."
         action={
           <span className="media-runtime">
-            {wholeRecording ? "Sonic" : "EchoMimic"} · Local
+            {!wholeRecording
+              ? "EchoMimic"
+              : flash
+                ? "FlashHead Lite"
+                : quality
+                  ? "Wan 2.2"
+                  : "Sonic"}{" "}
+            · Local
           </span>
         }
       >
@@ -438,7 +469,7 @@ function AvatarForm({
                   placeholder="Write a short sentence for your avatar…"
                 />
                 <small>
-                  The voice sample sets the voice. AI Station generates these
+                  The voice sample sets the voice. Localune generates these
                   words, then animates the portrait.
                 </small>
               </label>
@@ -449,6 +480,9 @@ function AvatarForm({
             </Link>
             {wholeRecording &&
               (fastReady ||
+                flashReady ||
+                flash ||
+                q4Ready ||
                 qualityReady ||
                 quality ||
                 generation === FAST_AVATAR_PROFILE) && (
@@ -464,12 +498,26 @@ function AvatarForm({
                       )
                     }
                   >
+                    {!modelId && (whole.data?.flashhead || flash) && (
+                      <option
+                        value={FLASH_AVATAR_PROFILE}
+                        disabled={!flashReady}
+                      >
+                        Express · FlashHead Lite
+                        {!flashReady && " (setup required)"}
+                      </option>
+                    )}
                     {(whole.data?.quality || quality) && (
                       <option
                         value={QUALITY_AVATAR_PROFILE}
                         disabled={!qualityReady}
                       >
                         Quality · Wan 20{!qualityReady && " (setup required)"}
+                      </option>
+                    )}
+                    {(whole.data?.q4 || q4) && (
+                      <option value={Q4_AVATAR_PROFILE} disabled={!q4Ready}>
+                        Q4_K · Wan 20{!q4Ready && " (setup required)"}
                       </option>
                     )}
                     <option value={FAST_AVATAR_PROFILE} disabled={!fastReady}>
@@ -490,6 +538,8 @@ function AvatarForm({
               <AvatarWholeProfile
                 checking={checkingWhole}
                 quality={quality}
+                flash={flash}
+                q4={q4}
                 fast={generation === FAST_AVATAR_PROFILE}
               />
             )}
@@ -499,6 +549,9 @@ function AvatarForm({
               !qualityReady && (
                 <WanAvatarSetup reason={whole.data.quality.reason} />
               )}
+            {fullRecording && !modelId && whole.data?.q4 && !q4Ready && (
+              <WanAvatarSetup q4 reason={whole.data.q4.reason} />
+            )}
             {!wholeRecording && (
               <>
                 <label className="media-text-label">
@@ -600,8 +653,9 @@ function AvatarForm({
                     hardware.data?.gpus.filter(
                       (device) =>
                         !wholeRecording ||
-                        currentProfile?.configuration_source !== "managed" ||
-                        currentProfile.eligible_gpu_indices?.includes(
+                        (!flash &&
+                          currentProfile?.configuration_source !== "managed") ||
+                        currentProfile?.eligible_gpu_indices?.includes(
                           device.index,
                         ),
                     ) ?? []
@@ -613,7 +667,7 @@ function AvatarForm({
               <ErrorNotice error={hardware.error} />
               {wholeRecording && (
                 <small className="muted">
-                  {quality
+                  {quality || flash
                     ? "Auto selects one compatible GPU with the most free memory."
                     : "Auto uses up to two available GPUs. Select one GPU to leave the other free."}
                 </small>
@@ -657,7 +711,14 @@ function AvatarForm({
                   )}
                 </p>
               )}
+            {wholeRecording && !checkingWhole && flash && !flashReady && (
+              <p className="notice" role="status">
+                {currentProfile?.reason ||
+                  "FlashHead Lite is unavailable. Check the configured Talk model and Live face detector."}
+              </p>
+            )}
             {wholeRecording &&
+              !flash &&
               !checkingWhole &&
               currentProfile &&
               !currentProfile.available && (
@@ -688,9 +749,11 @@ function AvatarForm({
               {busy ? "Creating your avatar…" : "Generate avatar video"}
             </Button>
             <p className="media-privacy">
-              {fullRecording
-                ? "Uses the whole recording or generated speech · preserves portrait proportions."
-                : "Short preview · animates only the start of the recording."}
+              {wholeRecording && flash
+                ? "Uses the full speech track with a square face crop."
+                : fullRecording
+                  ? "Uses the whole recording or generated speech · preserves portrait proportions."
+                  : "Short preview · animates only the start of the recording."}
             </p>
           </fieldset>
         </form>

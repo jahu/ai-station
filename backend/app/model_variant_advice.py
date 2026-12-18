@@ -2,7 +2,7 @@
 
 import httpx
 
-from app.hub_candidates import candidate_from_profile, resolve_profile
+from app.hub_candidates import candidate_from_profile, language_source, resolve_profile
 from app.model_hardware import assess_file
 
 POLICY = "gpu-balanced-v1"
@@ -87,7 +87,7 @@ async def enrich_source(report, check):
         "architecture_hint" not in report
         or "base_models" not in report
         or report.get("architecture_hint") not in {None, "", "llama", "qwen2", "qwen3", "qwen35"}
-        or report.get("pipeline_hint", "") not in {"", "text-generation"}
+        or not language_source(report)
         or not any(f.get("format") == "gguf" and f.get("identity_available") for f in report["files"])
     ):
         return

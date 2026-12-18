@@ -229,7 +229,7 @@ it("shows the remote link only for the enabled exact approved endpoint", async (
   });
   expect(
     (
-      await screen.findByRole("link", { name: "Open AI Station remotely" })
+      await screen.findByRole("link", { name: "Open Localune remotely" })
     ).getAttribute("href"),
   ).toBe(origin);
 });

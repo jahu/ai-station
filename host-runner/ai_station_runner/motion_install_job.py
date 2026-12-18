@@ -171,7 +171,15 @@ def cleanup(identity, saved):
     with client(saved["daemon"]["socket"]) as api:
         for stage_name in reversed(tuple(BASES)):
             stop_and_remove(
-                api, directory(identity), stage_name, identity, saved["request_hash"], saved["daemon"]["id"]
+                api,
+                directory(identity),
+                stage_name,
+                identity,
+                saved["request_hash"],
+                saved["daemon"]["id"],
+                renderer=saved["recipe"]["renderer_recipe_sha256"]
+                if saved.get("selection_published")
+                else None,
             )
     return True
 

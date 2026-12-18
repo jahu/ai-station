@@ -17,7 +17,11 @@ from ai_station_runner.memory_scope import scope_environment, scope_prefix
 from ai_station_runner.processes import ProcessNotOwned
 from ai_station_runner.security import resolve_child
 from ai_station_runner.sonic_contract import (
-    QUALITY_PROFILE,
+    FLASH_PROFILE,
+    FLASH_RAM_MIB,
+    Q4_PROFILE,
+    Q4_RAM_MIB,
+    WAN_PROFILES,
     checked_recipe,
     checked_request,
     inspect_inputs,
@@ -73,8 +77,20 @@ def _start_owned(
         raise ValueError("Configured Sonic Python is unavailable")
     root = manager.data_dir.resolve()
     managed = None
-    quality = body.recipe["id"] == QUALITY_PROFILE
-    if quality:
+    quality = body.recipe["id"] in WAN_PROFILES
+    flash = body.recipe["id"] == FLASH_PROFILE
+    if flash:
+        from ai_station_runner.config import get_settings
+        from ai_station_runner.flashhead_environment import eligible, installation
+
+        install, _, _ = installation(
+            root, get_settings().avatar_flashhead_root, body.recipe, verify=verify_installation
+        )
+        if python != install / "env/bin/python" or runtime != install or models != install / "models":
+            raise ValueError("FlashHead launch requires its configured installation")
+        if body.gpus[0] not in eligible(hardware):
+            raise ValueError("FlashHead requires a compatible BF16 GPU")
+    elif quality:
         from ai_station_runner.wan_avatar_environment import installation
 
         managed, _ = installation(root, body.recipe, verify=verify_installation)
@@ -144,6 +160,7 @@ def _start_owned(
     # independently rechecks source, weights, input bytes and frozen dimensions.
     if (
         not quality
+        and not flash
         and verify_installation
         and installation_observation(runtime, models) != body.recipe["observation"]
     ):
@@ -188,7 +205,8 @@ def _start_owned(
             or not video_driver(video_recipe()["driver_minimum"])
         ):
             raise ValueError("Wan requires a compatible video driver and 24 GiB physical RAM")
-    prefix = scope_prefix(run_id, 18432, long_recording=True) if quality else scope_prefix(run_id, 18432)
+    limit = FLASH_RAM_MIB if flash else Q4_RAM_MIB if body.recipe["id"] == Q4_PROFILE else 18432
+    prefix = scope_prefix(run_id, limit, long_recording=True) if quality else scope_prefix(run_id, limit)
     launch.mkdir(parents=True, mode=0o700)
     receipt.write_text(json.dumps(record, sort_keys=True))
     receipt.chmod(0o600)
@@ -214,6 +232,25 @@ def _start_owned(
         TORCHINDUCTOR_CACHE_DIR=str(launch / "torch"),
         XDG_CACHE_HOME=str(launch / "cache"),
     )
+    if flash:
+        home = launch / "home"
+        home.mkdir(mode=0o700)
+        environment.pop("LD_LIBRARY_PATH", None)
+        environment.update(
+            PATH="/usr/bin:/bin",
+            HOME=str(home),
+            TORCH_FORCE_WEIGHTS_ONLY_LOAD="1",
+            HF_HUB_DISABLE_IMPLICIT_TOKEN="1",
+            TOKENIZERS_PARALLELISM="false",
+            OPENCV_IO_MAX_IMAGE_PIXELS="20000000",
+            OMP_NUM_THREADS="2",
+            OPENBLAS_NUM_THREADS="2",
+            OMP_WAIT_POLICY="PASSIVE",
+            PYTORCH_CUDA_ALLOC_CONF="expandable_segments:True",
+            TORCHDYNAMO_DISABLE="1",
+            TRITON_CACHE_DIR=str(launch / "triton"),
+            MPLCONFIGDIR=str(launch / "mpl"),
+        )
     if managed:
         home = launch / "home"
         home.mkdir(mode=0o700)

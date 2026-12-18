@@ -53,7 +53,7 @@ export function ResultEmailSettings(props: {
           ? props.value.mode === "review"
             ? "Review each message"
             : "Automatic"
-          : "AI Station only"}
+          : "Localune only"}
       </summary>
       {expanded && <ResultEmailFields {...props} />}
     </details>
@@ -101,7 +101,7 @@ function ResultEmailFields({
             recipients: row.smtp.allowed_recipients.slice(0, 1),
             mode: value?.mode ?? "review",
             content: summaryOnly ? "summary" : (value?.content ?? "report"),
-            subject_prefix: value?.subject_prefix ?? "AI Station",
+            subject_prefix: value?.subject_prefix ?? "Localune",
             ...(value?.attachment_kinds?.length
               ? { attachment_kinds: value.attachment_kinds }
               : {}),
@@ -124,7 +124,7 @@ function ResultEmailFields({
               select(rows.find((row) => row.id === event.target.value))
             }
           >
-            <option value="">AI Station only</option>
+            <option value="">Localune only</option>
             {value && !selected && (
               <option value={value.connector_id}>
                 Unavailable saved connection

@@ -11,14 +11,18 @@ from app.state import RunStatus
 
 NAME = "live_identity"
 RAM_MIB = 12288
+CONVERSATION_RAM = 16384
 
 
 class LiveRunnerClient(RunnerClient):
+    endpoint = "live"
+    executor = NAME
+
     def cancel_process(self, run_id):
-        result = self.request("POST", f"/v1/live/{run_id}/cancel")
+        result = self.request("POST", f"/v1/{self.endpoint}/{run_id}/cancel")
         if (
             result.get("run_id") != str(run_id)
-            or result.get("executor") != NAME
+            or result.get("executor") != self.executor
             or type(result.get("alive")) is not bool
         ):
             raise RunnerError(502, "The native Live cancellation identity changed")
@@ -35,6 +39,13 @@ class LiveExecutor(HostMediaExecutor):
         return LiveRunnerClient()
 
     def reserve_devices_from_hardware(self, session, run, hardware):
+        if (
+            run.parameters.get("mode") == "conversation"
+            and run.parameters.get("renderer") == "flashhead-lite"
+        ):
+            from app import avatar_devices
+
+            return avatar_devices.reserve(session, run, hardware)
         eligible = run.parameters["eligible_gpu_indices"]
         indexes = [
             int(g["index"])
@@ -42,19 +53,42 @@ class LiveExecutor(HostMediaExecutor):
             if int(g["index"]) in eligible and (g.get("memory_total_mib") or 0) >= 4096
         ]
         count = int(run.parameters.get("image") is not None) + int(run.parameters.get("voice") is not None)
+        conversation = run.parameters.get("mode") == "conversation"
+        if conversation:
+            count = 1
         free = [
             int(g["index"])
             for g in hardware.get("gpus", [])
             if int(g["index"]) in indexes
-            and (g.get("memory_total_mib", 0) - g.get("memory_used_mib", 0)) >= 3072
+            and (g.get("memory_total_mib", 0) - g.get("memory_used_mib", 0))
+            >= (10000 if conversation else 3072)
         ]
         if len(indexes) >= count and len(free) < count:
             return None
+        if run.parameters.get("mode") == "mic_avatar":
+            from app.avatar_devices import reserve_camera
+
+            return reserve_camera(session, run, hardware, free)
         return reserve_gpu_bundle(session, run, free, count)
 
     def validate_inputs(self, session, run):
         from app.live import reference
 
+        if run.parameters.get("meeting_camera"):
+            from app.models import User
+
+            owner = session.get(User, run.owner_id, populate_existing=True)
+            if not owner or not owner.enabled or not owner.is_admin:
+                raise ValueError("Meeting device access ended")
+        if run.parameters.get("avatar_id") or run.parameters.get("mode") == "conversation":
+            from fastapi import HTTPException
+
+            from app.avatar_conversation import active
+
+            try:
+                active(session, run)
+            except HTTPException as exc:
+                raise ValueError("The live avatar has changed") from exc
         for medium in ("image", "voice"):
             if run.parameters.get(medium) is not None:
                 if (
@@ -66,7 +100,9 @@ class LiveExecutor(HostMediaExecutor):
     def _start(self, runner, run, allocated, output):
         for name in ("filesystem_read", "workspace_write"):
             require(run.effective_permissions, name)
-        if run.requested_resources.get("ram_mib") != RAM_MIB:
+        conversation = run.parameters.get("mode") == "conversation"
+        memory = CONVERSATION_RAM if conversation else RAM_MIB
+        if run.requested_resources.get("ram_mib") != memory:
             raise ValueError("Live requires its complete fixed RAM reservation")
         return runner.request(
             "POST",
@@ -75,10 +111,22 @@ class LiveExecutor(HostMediaExecutor):
                 "run_id": run.id,
                 **({"mode": run.parameters["mode"]} if "mode" in run.parameters else {}),
                 "managed_runtime": run.parameters["managed_runtime"],
+                **(
+                    {"meeting_camera": run.parameters["meeting_camera"]}
+                    if run.parameters.get("meeting_camera")
+                    else {}
+                ),
+                **({"renderer": run.parameters["renderer"]} if run.parameters.get("renderer") else {}),
+                **({"recognizer": run.parameters["recognizer"]} if run.parameters.get("recognizer") else {}),
                 "image": run.parameters.get("image"),
                 "voice": run.parameters.get("voice"),
                 "gpus": [int(gpu) for gpu in run.allocated_resources["gpus"]],
-                "ram_mib": RAM_MIB,
+                "ram_mib": memory,
+                **(
+                    {"speech_identity": run.parameters["speech_identity"]}
+                    if conversation or run.parameters.get("mode") == "mic_avatar"
+                    else {}
+                ),
                 "seed": run.parameters["seed"],
                 "permissions": ["filesystem_read", "workspace_write"],
                 **self.native_budget(run),

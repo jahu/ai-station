@@ -241,6 +241,7 @@ it("chooses expressive speech and sends voice direction without Chatterbox contr
                   fish_s2_pro: {
                     available: true,
                     readiness: "ready",
+                    max_recorded_characters: 1200,
                     license_url: "https://huggingface.co/fishaudio/s2-pro",
                   },
                 },
@@ -269,6 +270,9 @@ it("chooses expressive speech and sends voice direction without Chatterbox contr
     target: { value: "fish_s2_pro" },
   });
   expect(screen.queryByLabelText("Expression")).toBeNull();
+  expect(screen.getByLabelText("Text to speak").getAttribute("maxlength")).toBe(
+    "1200",
+  );
   fireEvent.change(screen.getByRole("combobox", { name: "Voice direction" }), {
     target: { value: "whisper" },
   });

@@ -1,3 +1,4 @@
+import ChatStarters from "./ChatStarters";
 import { browserTimezone } from "./AgentCronFields";
 import { useConversationAttachmentUpload } from "./attachment-upload";
 import { useDataInputs } from "./useDataInputs";
@@ -104,6 +105,10 @@ export default function NewChat({
   const submittedDraft = useRef("");
   const draft = draftState.value,
     setDraft = draftState.update;
+  const [starter, setStarter] = useState<{
+    prompt: string;
+    hint: string;
+  } | null>(null);
   const [options, setOptions] = useState(emptyOptions);
   const dataInputs = useDataInputs(options.data);
   const dataReady = options.action !== "data.analyze" || dataInputs.ready;
@@ -269,13 +274,20 @@ export default function NewChat({
           options.new_project.external_ai)));
   return (
     <section className="new-chat" aria-label="New conversation">
-      <h1>
-        {workTaskId ? "Continue your project" : "What would you like to do?"}
-      </h1>
+      {!workTaskId && (
+        <img
+          className="welcome-moon"
+          src="/station.svg"
+          alt=""
+          width="50"
+          height="50"
+        />
+      )}
+      <h1>{workTaskId ? "Continue your project" : "What will you create?"}</h1>
       <p className="muted">
         {workTaskId
           ? "Keep building in the same workspace."
-          : "Ask a question or describe what you want to create."}
+          : "Ask a question, describe a task or start with an example."}
       </p>
       <div className="new-chat-controls">
         {workTaskId ? (
@@ -496,6 +508,28 @@ export default function NewChat({
           )
         }
       />
+      {!workTaskId &&
+        provider?.location === "local" &&
+        options.action === "auto" &&
+        (draft.length === 0 &&
+        !attachments.length &&
+        acceptsLocalAttachments(options) ? (
+          <ChatStarters
+            busy={busy}
+            onDraft={(prompt, hint) => {
+              setStarter({ prompt, hint });
+              setDraft(prompt);
+              document.getElementById("new-chat-message")?.focus();
+            }}
+          />
+        ) : (
+          starter &&
+          draft.startsWith(starter.prompt) && (
+            <p className="starter-hint" role="status">
+              {starter.hint}
+            </p>
+          )
+        ))}
       {!workTaskId && provider?.location === "external" && (
         <p className="notice">
           External AI · Your message and selected attachments will be sent to{" "}

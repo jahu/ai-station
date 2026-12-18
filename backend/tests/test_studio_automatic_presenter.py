@@ -90,7 +90,13 @@ class CheckedRender(FakeRender):
 def presenter(movie, monkeypatch):
     monkeypatch.setattr(
         "app.studio_render.capabilities",
-        lambda: {"available": True, "ram_mib": 4352, "observation": "a" * 64, "max_presenter_clips": 32},
+        lambda: {
+            "available": True,
+            "ram_mib": 4352,
+            "observation": "a" * 64,
+            "max_presenter_clips": 32,
+            "illustrated_cutaways": True,
+        },
     )
     monkeypatch.setattr(
         "app.studio_presenter.profile_for_request", lambda *args, **kwargs: copy.deepcopy(PROFILE)
@@ -371,8 +377,9 @@ def test_forged_internal_part_metadata_does_not_grant_rendering_authority(presen
                 source_snapshot(db, identity, complete=True, internal_role="presenter_part")
 
 
+@pytest.mark.parametrize("checking", [False, True])
 def test_real_react_preserves_presenter_alias_separately_from_broll_and_returns_only_final_film(
-    accounts, director, presenter
+    accounts, director, presenter, monkeypatch, checking
 ):
     from app.assistant_controller import controller_results
 
@@ -382,12 +389,31 @@ def test_real_react_preserves_presenter_alias_separately_from_broll_and_returns_
     director["studio"]["audio"] = "voice_music"
     director["outcome"] = {"reference_mode": "provided", "source_inputs": ["input:image:1"]}
     director["presenter_reference"] = "input:image:1"
+    status = {"available": False, "readiness": "checking"} if checking else PROFILE.copy()
+    monkeypatch.setattr("app.whole_avatars.capabilities", lambda: status.copy())
     result = submit_chat(
         alice,
         "Create a film explaining a prism, with this portrait as its speaking presenter",
         image_artifact_ids=[image],
     )
     advance_chat(executors, count=140)
+    if checking:
+        from app.db import utcnow
+        from app.resources import RESOURCE_WAIT_KEY
+
+        assert not avatar.calls and not renderer.requests
+        with owned_chat(alice) as db:
+            wrapper = db.scalar(select(Run).where(Run.executor_type == "assistant_studio"))
+            assert wrapper.status == "waiting_for_tool" and wrapper.metadata_json[RESOURCE_WAIT_KEY]
+            wrapper.metadata_json = {
+                **wrapper.metadata_json,
+                RESOURCE_WAIT_KEY: (utcnow() - timedelta(seconds=1)).isoformat(),
+            }
+            db.commit()
+        status.clear()
+        status.update(PROFILE)
+        advance_chat(executors, count=140)
+        assert len(director["plans"]) == 1
     with owned_chat(alice) as db:
         root = db.get(Run, result["run"]["id"])
         assert root.status == "succeeded", [
@@ -397,3 +423,170 @@ def test_real_react_preserves_presenter_alias_separately_from_broll_and_returns_
         assert len(public["artifacts"]) == 1 and public["artifacts"][0]["type"] == "video"
     assert len(avatar.calls) == len(renderer.requests) == 1
     assert director["plans"][0]["source_catalog"] == []
+
+
+def film_scenes():
+    return [
+        dict(
+            purpose="Explain dispersion",
+            visual_kind="graphics",
+            layout=layout,
+            title=title,
+            points=points,
+            narration=words,
+            duration_frames=150,
+        )
+        for layout, title, points, words in (
+            ("title", "A prism", [], "How do you split a beam of white light?"),
+            (
+                "steps",
+                "The spectrum",
+                ["Glass", "Refraction", "Colours"],
+                "Each colour bends through glass by a different angle.",
+            ),
+            ("closing", "See for yourself", [], "Try it in a patch of sunlight."),
+        )
+    ]
+
+
+@pytest.mark.parametrize("duration, takes", [(24, 3), (None, 1)])
+def test_one_turn_portrait_and_sample_to_cutaway_film(
+    accounts, director, presenter, generators, duration, takes
+):
+    from app.assistant_controller import controller_results
+    from test_transcription import wav
+
+    executors, avatar, renderer = presenter
+    _, alice, _ = accounts
+    image, _ = upload(alice, "red")
+    sample = alice.post(
+        "/api/audio/transcription/uploads", files={"file": ("speech.wav", wav(), "audio/wav")}
+    ).json()["id"]
+    director.update(
+        studio=dict(format="film", aspect="square", audio="voice", duration_seconds=duration),
+        outcome={"reference_mode": "provided", "source_inputs": ["input:image:1", "input:audio:1"]},
+        scenes=film_scenes(),
+        film_options=dict(
+            presenter_reference="input:image:1",
+            voice_reference="input:audio:1",
+            voice_language="en",
+            presenter_placement="cutaways",
+        ),
+    )
+    result = submit_chat(
+        alice,
+        "Use my portrait and voice for a film in English with an animated explanation of refraction.",
+        image_artifact_ids=[image],
+        audio_artifact_id=sample,
+    )
+    advance_chat(executors, count=160)
+    with owned_chat(alice) as db:
+        root = db.get(Run, result["run"]["id"])
+        assert root.status == "succeeded", [
+            (r.executor_type, r.error_message) for r in db.scalars(select(Run))
+        ]
+        public = controller_results(db, root)
+        assert [a["type"] for a in public["artifacts"]] == ["video"]
+        stem = db.scalar(select(Run).where(Run.executor_type == "studio_narration"))
+        parts = stem.metadata_json["parts"]
+        assert len(parts) == 2
+        assert [p["artifact_id"] for p in parts] == [
+            v["whole_inputs"][1]["artifact_id"] for v in avatar.calls
+        ]
+        assert len(director["plans"]) == 1 and director["plans"][0]["cutaways"]
+        assert not director["plans"][0]["source_catalog"]
+        assert len(generators[0]) == takes and not generators[1]
+        assert stem.parameters.get("continuous", False) == (duration is None)
+        assert all(
+            t["reference_artifact_id"] == sample and t["engine"] == "fish_s2_pro" and "language" not in t
+            for t in generators[0]
+        )
+        (request,) = renderer.requests
+        assert request["audio_artifact_id"] == stem.parameters["soundtrack"]["artifact_id"]
+        comp = request["composition"]
+        assert comp["cutaways"] and not comp.get("presenter")
+        from app.models import StudioRevision
+        from app.studio_revision_reuse import capture, verify
+
+        render = db.scalar(select(Run).where(Run.executor_type == "motion_render"))
+        revision = db.get(StudioRevision, render.parameters["studio_revision_id"])
+        reused = capture(db, render.id, revision)
+        verify(db, reused, revision)
+        assert reused["reused_cutaways"] == [comp["scenes"][i]["media"] for i in (0, -1)]
+        with pytest.raises(ValueError, match="reuse contract"):
+            verify(db, {**reused, "reused_cutaways": list(reversed(reused["reused_cutaways"]))}, revision)
+        from app.studio_assistant import production_voice
+
+        wrapper = db.scalar(select(Run).where(Run.executor_type == "assistant_studio"))
+        assert wrapper.parameters["voice_engine"] == "fish_s2_pro"
+        previous = dict(wrapper.parameters)
+        del previous["voice_engine"]
+        assert production_voice(db, previous, revision).engine == "chatterbox"
+        altered = {**wrapper.parameters["voice_sample"], "sha256": "0" * 64}
+        with pytest.raises(ValueError, match="voice sample changed"):
+            production_voice(db, {**wrapper.parameters, "voice_sample": altered}, revision)
+        first, insert, last = comp["scenes"]
+        assert first["media"] and last["media"] and first["media"] != last["media"]
+        assert first["layout"] == last["layout"] == "full_bleed"
+        assert not insert["media"] and insert["points"] == film_scenes()[1]["points"]
+        assert parts[1]["start_frame"] == first["duration_frames"] + insert["duration_frames"]
+        assert (parts[1]["start_frame"] + parts[1]["duration_frames"]) * 1600 == stem.metadata_json["samples"]
+
+
+@pytest.mark.parametrize("profile", ["wan_s2v_quality_v1", "sonic_fast_768_v1"])
+def test_studio_pins_selected_whole_profile_without_falling_back(presenter, monkeypatch, profile):
+    from app import avatar_models, studio_presenter, whole_avatars
+
+    executors, avatar, renderer = presenter
+    recipe = dict(id=profile, observation="f" * 64)
+    quality = profile == whole_avatars.QUALITY_PROFILE
+    if quality:
+        recipe["environment_id"] = "e" * 64
+        ready = {
+            **PROFILE,
+            "quality": {
+                **PROFILE,
+                "recipe": recipe,
+                "configuration_source": "managed",
+                "eligible_gpu_indices": [0],
+                "backend": "wan_s2v",
+                "fps": 16,
+            },
+        }
+    else:
+        ready = {**PROFILE, "fast_recipe": recipe}
+
+    def observed(session, body, observed=None, **kwargs):
+        return whole_avatars.select_profile(ready if observed is None else observed, body.generation_profile)
+
+    monkeypatch.setattr(studio_presenter, "profile_for_request", observed)
+    monkeypatch.setattr(avatar_models, "profile_for_request", observed)
+    with TestClient(app) as client:
+        image, _ = upload(client, "blue")
+        row, revision = draft(client, audio="voice")
+        response = produce(
+            client, row, revision, presenter={"image_artifact_id": image, "generation_profile": profile}
+        )
+        assert response.status_code == 202, response.text
+        advance(executors)
+        assert len(avatar.calls) == 1 and len(renderer.requests) == 1, details(client, row).get("failed_run")
+        assert avatar.calls[0]["generation_profile"] == profile
+        assert avatar.calls[0]["steps"] == whole_avatars.STEPS[profile]
+
+
+def test_studio_voice_engine_defaults_and_overrides():
+    from app.studio_assistant_contract import StudioCall
+
+    def choose(**kwargs):
+        return StudioCall(
+            instruction="Make a narrated film.", voice_reference="input:audio:1", **kwargs
+        ).speech_engine
+
+    assert choose(voice_language="en") == choose() == "fish_s2_pro"
+    assert choose(voice_language="pl") == "chatterbox"
+    assert choose(voice_language="en", voice_engine="chatterbox") == "chatterbox"
+    assert choose(voice_language="pl", voice_engine="fish_s2_pro") == "fish_s2_pro"
+    with pytest.raises(ValueError, match="language"):
+        choose(voice_engine="chatterbox")
+    with pytest.raises(ValueError, match="sample"):
+        StudioCall(instruction="Make a narrated film.", voice_engine="fish_s2_pro")

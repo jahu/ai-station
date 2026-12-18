@@ -41,7 +41,7 @@ export function NewProjectBuild({
         />
       </label>
       <p className="muted">
-        AI Station creates the folder, Git repository and Python environment.
+        Localune creates the folder, Git repository and Python environment.
         Describe what to build in your message; coding starts in an isolated
         worktree. Public package dependencies and isolated checks are prepared
         when enabled.

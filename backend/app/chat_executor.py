@@ -155,6 +155,17 @@ class ChatExecutor:
         from app.conversation_summary import summary_visible_to_mcp
         from app.web_search import context
 
+        matches = []
+        if run.parameters.get("avatar_session_id"):
+            from app.avatar_knowledge import lookup, with_references
+
+            matches = lookup(session, run)
+            if matches:
+                sources = list(dict.fromkeys(item["name"] for item in matches))
+                message.metadata_json = {**message.metadata_json, "avatar_sources": sources}
+                append_event(
+                    session, run.id, "tool.completed", {"tool": "avatar_knowledge", "passages": len(matches)}
+                )
         if run.parameters.get("page_read"):
             from app.chat_pages import page_context
 
@@ -223,6 +234,8 @@ class ChatExecutor:
                 raise ProviderError(REPLY_SOURCE_UNAVAILABLE)
         if external:
             messages = scoped_prerequisite_history(messages, roles=("assistant", "system"))
+        if matches:
+            messages = with_references(messages, matches)
         params = {**run.parameters, "messages": messages}
         stream = completion_stream(session, params)
         # Binding the provider can read private/model records. Finish that

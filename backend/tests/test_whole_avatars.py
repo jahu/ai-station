@@ -302,3 +302,54 @@ def test_quality_bundle_binds_only_the_reviewed_offline_engine_components():
         (f["sha256"], f["size_bytes"]) for f in COMPONENTS.values()
     }
     assert all(f"/resolve/{weights.revision}/" in f.file.urls[0] for f in weights.files)
+
+
+def test_q4_model_bundle_shares_audio_only_and_is_opt_in():
+    from ai_station_runner.wan_avatar_environment import Q4_COMPONENTS, recipe
+    from app.model_bundles import bundle
+
+    weights = bundle("wan22-s2v-q4-k-avatar-v1")
+    assert weights.capability == "avatar"
+    assert {(f.file.sha256, f.file.size_bytes) for f in weights.files} == {
+        (f["sha256"], f["size_bytes"]) for f in Q4_COMPONENTS.values()
+    }
+    assert weights.files[0] == bundle("wan22-s2v-avatar-v1").files[0]
+    assert f"/resolve/{weights.revision}/" in weights.files[1].file.urls[0]
+    assert recipe("a" * 64, whole.Q4_PROFILE)["observation"] != recipe("a" * 64)["observation"]
+    caps = {"quality": {"available": True}, "q4": {"available": True}}
+    assert whole.choose_generation(caps) == whole.QUALITY_PROFILE
+    assert whole.choose_generation(caps, "q4") == whole.Q4_PROFILE
+    assert whole.select_profile(caps, whole.Q4_PROFILE) is caps["q4"]
+    assert whole.max_seconds(whole.Q4_PROFILE) == 28800
+
+
+def test_two_q4_runs_use_separate_devices_and_scopes(session, sources):
+    from ai_station_runner.wan_avatar_environment import recipe
+    from app.resources import reserve_memory
+
+    profile = {
+        **PROFILE,
+        "backend": "wan_s2v",
+        "configuration_source": "managed",
+        "fps": 16,
+        "ram_mib": 11264,
+        "eligible_gpu_indices": [0, 1],
+        "recipe": recipe("a" * 64, whole.Q4_PROFILE),
+    }
+
+    def create():
+        return whole.create_whole_run(
+            session,
+            settings(sources).model_copy(update={"generation_profile": whole.Q4_PROFILE}),
+            task=task(session),
+            observed_profile={"q4": profile},
+        )
+
+    hardware = {"gpus": [{"index": i, "memory_total_mib": 12288, "memory_used_mib": 0} for i in [0, 1]]}
+    for i in (0, 1):
+        run = create()
+        assert run.requested_resources == {"gpu_count": 1, "ram_mib": 11264}
+        assert reserve_memory(session, run, 24576, 11264)
+        assert whole.WholeAvatarExecutor().reserve_devices_from_hardware(session, run, hardware) == str(i)
+        session.flush()
+    assert not reserve_memory(session, create(), 24576, 11264)

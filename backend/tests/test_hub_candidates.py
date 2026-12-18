@@ -248,3 +248,27 @@ async def test_unavailable_config_is_actionable_and_stop_is_never_swallowed(publ
 
     with pytest.raises(RuntimeError, match="Claim lost"):
         await enrich_source(inspected, stopped)
+
+
+@pytest.mark.asyncio
+async def test_conditional_gguf_requires_a_verified_text_decoder(publisher):
+    from app.model_variant_advice import enrich_source
+
+    publisher["architecture"] = "qwen35"
+    publisher["config"] = {
+        "architectures": ["Qwen3_5ForConditionalGeneration"],
+        "text_config": config(model_type="qwen3_5_text", architectures=None, full_attention_interval=4),
+    }
+    source = await inspect_source(parse_source("publisher/new-model"), lambda: None)
+    source["pipeline_hint"] = "image-text-to-text"
+    await enrich_source(source, lambda: None)
+    assert source["language_profile"]["attention_layers"] == 9
+    candidate = await plans.resolve_candidate(source, source["files"][0]["filename"], lambda: None)
+    assert candidate.architecture == "qwen35"
+    assert candidate.capability == "chat"
+    for hint in ("clip", "qwen3", None):
+        with pytest.raises(ValueError):
+            await plans.resolve_profile({**source, "architecture_hint": hint}, lambda: None)
+    publisher["config"].pop("text_config")
+    with pytest.raises(ValueError, match="decoder"):
+        await plans.resolve_profile(source, lambda: None)

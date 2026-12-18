@@ -17,6 +17,8 @@ import {
   Box,
   Code2,
   Camera,
+  ScanFace,
+  Speech,
   Command as CommandIcon,
   Film,
   FolderGit2,
@@ -49,7 +51,9 @@ import AdvancedWorkspaces from "./components/AdvancedWorkspaces";
 import Chat from "./pages/Chat";
 import Audio from "./pages/Audio";
 import Avatars from "./pages/Avatars";
+import VideoSwap from "./pages/VideoSwap";
 import Live from "./pages/Live";
+import Talk from "./pages/Talk";
 import Video from "./pages/Video";
 import Dashboard from "./pages/Dashboard";
 import { RunDetail, Runs } from "./pages/Runs";
@@ -84,6 +88,8 @@ const groups: { label: string; items: [string, string, LucideIcon][] }[] = [
       ["/audio", "Audio", AudioLines],
       ["/avatars", "Avatars", Users],
       ["/live", "Live", Camera],
+      ["/video-swap", "Video Swap", ScanFace],
+      ["/talk", "Talk to an avatar", Speech],
     ],
   },
   {
@@ -120,7 +126,7 @@ function Unavailable() {
   return (
     <>
       <PageTitle eyebrow="WORKSPACE / COMING NEXT" title={name}>
-        This capability is part of the AI Station roadmap.
+        This capability is part of the Localune roadmap.
       </PageTitle>
       <section className="panel">
         <Empty title={`${name} is not available yet`}>
@@ -177,7 +183,10 @@ export default function App() {
     : location.pathname.startsWith("/setup/")
       ? "Model setup"
       : (destinations.find(
-          ([path]) => path !== "/" && location.pathname.startsWith(path),
+          ([path]) =>
+            path !== "/" &&
+            (location.pathname === path ||
+              location.pathname.startsWith(path + "/")),
         )?.[1] ?? (location.pathname === "/" ? "Chat" : "Workspace"));
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
@@ -202,7 +211,7 @@ export default function App() {
     return () => document.removeEventListener("keydown", listener);
   }, []);
   useEffect(() => {
-    document.title = `${page} · AI Station`;
+    document.title = `${page} · Localune`;
   }, [page]);
   useEffect(() => {
     if (firstPath.current) {
@@ -229,12 +238,8 @@ export default function App() {
       </a>
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-symbol">
-            <Sparkles size={20} />
-          </div>
-          <span>
-            AI Station<small>YOUR PERSONAL AI WORKSTATION</small>
-          </span>
+          <img className="brand-symbol" src="/station.svg" alt="" />
+          <span>Localune</span>
         </div>
         <button
           type="button"
@@ -326,6 +331,7 @@ export default function App() {
                 <PanelLeft size={18} />
               </Button>
             )}
+            {isChat && <strong className="chat-wordmark">Localune</strong>}
             <span className="muted">Workspace</span>
             <span className="slash">/</span>
             {page}
@@ -337,7 +343,7 @@ export default function App() {
                 ? account.user.display_name || account.user.username
                 : sessionActive
                   ? "Operator session"
-                  : "Local control plane"}
+                  : "Local workspace"}
             </span>
             {account.user && (
               <NavLink className="text-link" to="/settings/security">
@@ -381,7 +387,9 @@ export default function App() {
             <Route path="/" element={<Chat assistant />} />
             <Route path="/home" element={<Dashboard />} />
             <Route path="/runs" element={<Runs />} />
+            <Route path="/video-swap" element={<VideoSwap />} />
             <Route path="/live" element={<Live />} />
+            <Route path="/talk" element={<Talk />} />
             <Route path="/studio" element={<Studio />} />
             <Route
               path="/studio/materials/new"

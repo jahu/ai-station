@@ -36,7 +36,7 @@ export default function CreationContextNotice({
       </p>
       {value.messages.map((item, index) => (
         <div key={index}>
-          <strong>{item.role === "user" ? "You" : "AI Station"}</strong>
+          <strong>{item.role === "user" ? "You" : "Localune"}</strong>
           <p className="whitespace-pre-wrap break-words">{item.content}</p>
           {item.truncated && <small className="muted">Excerpt only</small>}
         </div>

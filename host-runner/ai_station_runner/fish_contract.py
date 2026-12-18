@@ -16,6 +16,7 @@ from ai_station_runner.transcription_protocol import audio_bytes
 
 PROFILE = "fish_s2_bf16_dual_v1"
 RAM_MIB = 24576
+MAX_RECORDED_CHARACTERS = 1200
 PRIMARY_VRAM_MIB = 10240
 CODEC_VRAM_MIB = 5120
 SOURCE_SHA256 = "00e6ece667bb971044525461412c04296a2a24d55bf6cedf9482b10e72eaa09e"
@@ -94,7 +95,7 @@ MODEL_FILES = {
 class FishRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     run_id: UUID
-    text: str = Field(min_length=1, max_length=1000)
+    text: str = Field(min_length=1, max_length=MAX_RECORDED_CHARACTERS)
     direction: Direction = "natural"
     pace: Pace = "natural"
     voice_source: Literal["reference", "model"] = Field(
@@ -118,6 +119,8 @@ class FishRequest(BaseModel):
 
     @model_validator(mode="after")
     def explicit_voice_source(self):
+        if self.voice_source == "model" and len(self.text) > 1000:
+            raise ValueError("Generated voices support at most 1000 characters")
         if self.voice_source == "reference" and (self.reference is None or self.reference_text is None):
             raise ValueError("Reference voice requires its recording and verified transcript")
         if self.voice_source == "model" and (self.reference is not None or self.reference_text is not None):

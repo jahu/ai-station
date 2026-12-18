@@ -69,7 +69,7 @@ it("opens compact controls in an accessible dialog and supports per-chat opt-out
   vi.stubGlobal("fetch", fetch);
   mount(<PersonalMemory compact conversationId="chat-a" autoSummary enabled />);
   fireEvent.click(
-    await screen.findByRole("button", { name: "Personal memory: saved only" }),
+    await screen.findByRole("button", { name: "Personal memory saved only" }),
   );
   await screen.findByRole("dialog");
   fireEvent.click(

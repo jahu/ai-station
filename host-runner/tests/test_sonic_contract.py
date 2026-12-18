@@ -274,3 +274,64 @@ def test_uninspected_imports_or_weights_are_rejected(installation, tmp_path, fau
         path.symlink_to(models / contract.MODEL_FILES[1])
     with pytest.raises((OSError, ValueError)):
         contract.installation_observation(runtime, models)
+
+
+def test_flashhead_requires_one_device_square_geometry_and_exact_install(inputs, monkeypatch):
+    root, portrait, audio = inputs
+    body = request(inputs)
+    body.update(
+        recipe=dict(id=contract.FLASH_PROFILE, observation="a" * 64, environment_id="b" * 64),
+        device_count=1,
+        observed_input=contract.inspect_inputs(
+            root, media(portrait, root), media(audio, root), profile=contract.FLASH_PROFILE
+        ),
+    )
+    monkeypatch.setattr(contract.time, "time", lambda: 1000)
+    assert contract.checked_request(body) == body
+    with pytest.raises(ValueError, match="deadline"):
+        contract.checked_request(dict(body, deadline_at=4601))
+    for changes in (
+        dict(device_count=2),
+        dict(permissions=["workspace_write"]),
+        dict(recipe=dict(id=contract.FLASH_PROFILE, observation="a" * 64)),
+        dict(observed_input=dict(body["observed_input"], width=384)),
+        dict(observed_input=dict(body["observed_input"], base_frames=9)),
+    ):
+        with pytest.raises(ValueError):
+            contract.checked_request({**body, **changes}, check_deadline=False)
+
+
+def test_flashhead_full_minute_and_partial_window(tmp_path):
+    import numpy as np
+    from ai_station_runner.flashhead_movie import windows
+    from ai_station_runner.sonic_progress import Progress
+
+    recipe = dict(id=contract.FLASH_PROFILE, observation="a" * 64, environment_id="b" * 64)
+    t = contract.timing_for(contract.FLASH_PROFILE, 60 * 48000, 48000)
+    assert t.target_frames == t.base_frames == 1500 and t.endpoint_frames == 0
+    progress = Progress(tmp_path, str(uuid4()), recipe, t.base_frames)
+    counts = []
+    with pytest.raises(ValueError):
+        progress.finishing()
+    for chunk, count in windows(np.ones(60 * 16000), t.target_frames):
+        assert len(chunk) == 24 * 640 and chunk.sum() == count * 640
+        counts.append(count)
+        progress.complete_window()
+    assert counts == [24] * 62 + [12]
+    progress.finishing()
+    assert progress.total == progress.completed == 252
+    with pytest.raises(ValueError):
+        progress.complete_window()
+    with pytest.raises(ValueError):
+        list(windows(np.ones(16_000), 1500))
+    with pytest.raises(ValueError):
+        contract.timing_for(contract.FLASH_PROFILE, 60 * 48000 + 1, 48000)
+
+
+def test_flashhead_bounds_reference_before_start(inputs):
+    root, portrait, audio = inputs
+    Image.new("RGB", (63, 96)).save(portrait)
+    with pytest.raises(ValueError, match="64 px"):
+        contract.inspect_inputs(
+            root, media(portrait, root), media(audio, root), profile=contract.FLASH_PROFILE
+        )

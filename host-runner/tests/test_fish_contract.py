@@ -138,6 +138,13 @@ def test_model_voice_is_explicit_and_never_silently_discards_a_reference(tmp_pat
             contract.FishRequest(**fields, voice_source="model", **supplied)
     legacy = contract.FishRequest(**fields, reference=voice, reference_text="Reference words")
     assert "voice_source" not in legacy.model_dump(mode="json")
+    fields["text"] = "x" * 1200
+    contract.FishRequest(**fields, reference=voice, reference_text="Reference words")
+    with pytest.raises(ValidationError):
+        contract.FishRequest(**fields, voice_source="model")
+    fields["text"] += "x"
+    with pytest.raises(ValidationError):
+        contract.FishRequest(**fields, reference=voice, reference_text="Reference words")
 
 
 def test_source_and_model_hashes_and_symlink_boundaries_are_checked(tmp_path, monkeypatch):

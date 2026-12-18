@@ -64,8 +64,8 @@ export function MarketEmailSettings({
     <section className="market-email-policy" aria-label="Price alert delivery">
       <h4>Alert delivery</h4>
       <p className="muted">
-        Alerts always appear in AI Station. You can also send threshold alerts
-        to your reviewed email addresses.
+        Alerts always appear in Localune. You can also send threshold alerts to
+        your reviewed email addresses.
       </p>
       <label>
         Deliver alerts to
@@ -76,7 +76,7 @@ export function MarketEmailSettings({
             select(rows.find((row) => row.id === event.target.value))
           }
         >
-          <option value="">AI Station only</option>
+          <option value="">Localune only</option>
           {value.email && !selected && (
             <option value={value.email.connector_id}>
               Unavailable saved connection
@@ -84,7 +84,7 @@ export function MarketEmailSettings({
           )}
           {rows.map((row) => (
             <option key={row.id} value={row.id} disabled={!row.enabled}>
-              AI Station + email · {row.name}
+              Localune + email · {row.name}
               {row.enabled ? "" : " (disabled)"}
             </option>
           ))}

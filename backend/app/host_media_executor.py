@@ -27,6 +27,7 @@ from app.state import TERMINAL, RunStatus
 # Inspection may resume, but the native start operation is never repeated.
 RESUMABLE_MEDIA = {
     "live_identity",
+    "video_swap",
     "photo_pipe",
     "wan_video",
     "wan_svi_video",

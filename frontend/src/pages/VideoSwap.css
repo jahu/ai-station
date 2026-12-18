@@ -1,0 +1,120 @@
+.swap-workspace {
+  max-width: 1320px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  line-height: 1.55;
+}
+.swap-workspace .page-title {
+  margin: 0;
+}
+.swap-workspace .panel {
+  padding: clamp(14px, 2vw, 24px);
+}
+.swap-workspace a:not(.button),
+.swap-preview [role="status"] {
+  color: var(--accent);
+}
+.swap-inputs,
+.swap-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.swap-workspace .media-source-video video {
+  max-width: 100%;
+  height: 135px;
+}
+.swap-workspace .media-source > img {
+  height: 135px;
+}
+.swap-submit,
+.swap-line,
+.swap-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.swap-submit {
+  margin-top: 20px;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+.swap-submit .muted {
+  margin-top: 3px;
+}
+.swap-empty {
+  justify-content: center;
+  color: var(--muted);
+  padding: 3rem 10px;
+  text-align: center;
+}
+.swap-results {
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 27%);
+  align-items: start;
+}
+.swap-workspace h2 {
+  font-size: 15px;
+  font-weight: 550;
+}
+.swap-preview {
+  display: grid;
+  gap: 18px;
+  overflow-wrap: anywhere;
+}
+.swap-preview video {
+  width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+  background: #090a0d;
+  border-radius: 8px;
+}
+.swap-recent button {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 3px;
+  padding: 12px;
+  border-radius: 7px;
+  margin-top: 8px;
+  background: #111417;
+}
+.swap-recent button[aria-pressed="true"],
+.swap-recent button:hover {
+  color: var(--accent);
+  background: #222b20;
+}
+.swap-recent small {
+  color: var(--muted);
+}
+@media (max-width: 950px) {
+  .swap-results,
+  .swap-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .swap-submit .button {
+    width: 100%;
+  }
+}
+.swap-switch {
+  display: flex;
+  justify-self: center;
+  gap: 4px;
+  padding: 4px;
+  background: #101114;
+  border-radius: 9px;
+}
+.swap-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 15px;
+  border-radius: 6px;
+}
+.swap-switch button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #292c35;
+}

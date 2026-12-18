@@ -136,3 +136,18 @@ def test_oom_normalization_never_masks_another_full_policy_change(owned, tmp_pat
     with pytest.raises(OwnershipUncertain):
         stop_and_remove(api, *arguments(owned, tmp_path))
     assert api.calls == [("POST", "/containers/create")]
+
+
+def test_cleanup_of_absent_stage_rechecks_frozen_renderer_after_upgrade(owned, tmp_path, monkeypatch):
+    from ai_station_runner import motion_prepare_plan
+
+    api = Docker(owned, tmp_path)
+    renderer = motion_prepare_plan.recipe()
+    create(api, *arguments(owned, tmp_path))
+    assert stop_and_remove(api, *arguments(owned, tmp_path))
+    calls = api.calls.copy()
+    monkeypatch.setattr(motion_prepare_plan, "recipe", lambda: "e" * 64)
+    with pytest.raises(OwnershipUncertain):
+        stop_and_remove(api, *arguments(owned, tmp_path))
+    assert stop_and_remove(api, *arguments(owned, tmp_path), renderer=renderer)
+    assert api.calls == calls

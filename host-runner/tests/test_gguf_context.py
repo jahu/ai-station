@@ -137,3 +137,37 @@ def test_context_verification_enforces_permission_and_boundary(tmp_path, monkeyp
         assert escaped.value.status_code == 422
     finally:
         clear_settings_cache()
+
+
+def test_gemma_sliding_and_full_caches(tmp_path):
+    values = {
+        "general.architecture": "gemma4",
+        "gemma4.block_count": 48,
+        "gemma4.context_length": 262144,
+        "gemma4.embedding_length": 3840,
+        "gemma4.attention.head_count": 16,
+        "gemma4.attention.key_length": 512,
+        "gemma4.attention.value_length": 512,
+        "gemma4.attention.key_length_swa": 256,
+        "gemma4.attention.value_length_swa": 256,
+        "gemma4.attention.sliding_window": 1024,
+        "gemma4.attention.shared_kv_layers": 0,
+    }
+    data = header(values)
+    struct.pack_into("<Q", data, 16, len(values) + 2)
+    for name, kind, fmt, items in [
+        ("head_count_kv", 5, "i", [8] * 5 + [1]),
+        ("sliding_window_pattern", 7, "?", [True] * 5 + [False]),
+    ]:
+        key = ("gemma4.attention." + name).encode()
+        data += struct.pack("<Q", len(key)) + key + struct.pack("<IIQ", 9, kind, 48)
+        data += struct.pack("<48" + fmt, *(items * 8))
+    p = tmp_path / "test.gguf"
+    p.write_bytes(data)
+    profile = inspect_context(p, len(data), p.stat().st_mtime)
+    assert profile["q8_kv_bytes_per_token"] == 8704
+    assert profile["state_reserve_mib"] == 512 and profile["attention_layers"] == 8
+    data[-1] = 1
+    p.write_bytes(data)
+    with pytest.raises(ValueError, match="pattern"):
+        inspect_context(p, len(data), p.stat().st_mtime)

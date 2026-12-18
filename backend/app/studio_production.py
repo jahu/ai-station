@@ -200,6 +200,10 @@ def create_production(session, material_id, body):
     ready = studio_render.capabilities()
     if not ready.get("available"):
         raise HTTPException(409, ready.get("reason") or "Prepare local film export before production")
+    if (
+        any(s.illustration for s in plan.scenes) or body.presenter and body.presenter.placement == "cutaways"
+    ) and ready.get("illustrated_cutaways") is not True:
+        raise HTTPException(409, "Prepare the updated Studio renderer for illustrated films")
     bindings = snapshot_bindings(session, row, revision, body)
     state = {"revision_id": revision.id, "bindings": bindings, "soundtrack_id": None}
     if body.reuse_export_run_id:
@@ -587,7 +591,7 @@ class StudioProductionExecutor:
                 attach(session, run, root, child)
                 follow(session, run, root, {"kind": "shot", "run_id": child.id, "scene": missing})
             else:
-                from app.studio_presenter import advance, render_layer
+                from app.studio_presenter import advance, cutaway_clips, render_layer
 
                 if not advance(session, run, root, state, body, revision):
                     session.flush()
@@ -614,6 +618,7 @@ class StudioProductionExecutor:
                         soundtrack_artifact_id=state["soundtrack_id"],
                         presenter=render_layer(body, state),
                     ),
+                    cutaways=cutaway_clips(body, state),
                 )
                 attach(session, run, root, child)
                 root.metadata_json = {**root.metadata_json, "render_run_id": child.id}

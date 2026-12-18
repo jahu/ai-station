@@ -539,6 +539,18 @@ def load(body: Load | NativeModelLoad):
                 "--tmpfs",
                 "/tmp:rw,noexec,nosuid,size=128m",
             ]
+            container_socket = "/runtime/model.sock"
+            if record["image"] == BUNDLE_IMAGE_ID:
+                # The qualified image ships curl and defaults to a TCP probe.
+                # Follow the same private socket as the Runner, even during startup.
+                args += [
+                    "--health-cmd",
+                    f"curl -fsS --max-time 3 --unix-socket {container_socket} http://localhost/health",
+                    "--health-start-period",
+                    "120s",
+                    "--health-interval",
+                    "30s",
+                ]
             for entry in record.get(
                 "model_mounts", [{"source": record["model"], "destination": "/models/model.gguf"}]
             ):
@@ -572,7 +584,7 @@ def load(body: Load | NativeModelLoad):
                 "--model",
                 record["model_mounts"][0]["destination"] if body.model_bundle else "/models/model.gguf",
                 "--host",
-                "/runtime/model.sock",
+                container_socket,
                 "--alias",
                 str(body.instance_id),
                 "--ctx-size",

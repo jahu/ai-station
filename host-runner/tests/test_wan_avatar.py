@@ -144,3 +144,13 @@ def test_local_drift_corrected_only_on_stationary_surfaces():
     assert abs(float(result[:, :48].mean()) - 8) <= 1
     np.testing.assert_array_equal(result[80:144, 144:208], changed[80:144, 144:208])
     np.testing.assert_array_equal(result[:, 80:112], base[:, 80:112])
+
+
+def test_q4_accepts_only_reviewed_layout_and_restores_convolution_shapes():
+    from ai_station_runner.wan_q4 import HEADER_SIZE, directory, original_shape
+
+    with pytest.raises(ValueError, match="directory"):
+        list(directory(bytes(HEADER_SIZE), 9412520288))
+    assert original_shape("blocks.2.modulation", (6, 5120)) == (1, 6, 5120)
+    assert original_shape("patch_embedding.weight", (81920, 1, 2, 2)) == (5120, 16, 1, 2, 2)
+    assert original_shape("casual_audio_encoder.encoder.padding_tokens", (5120,)) == (1, 1, 1, 5120)

@@ -29,6 +29,8 @@ COPY host-runner/ai_station_runner/torch_state_data.py \
 COPY scripts/desktop_connection.py scripts/desktop_link.py scripts/desktop_control.py scripts/desktop_versions.py /app/desktop/
 COPY scripts/station_recovery/__init__.py scripts/station_recovery/storage.py scripts/station_recovery/accounts.py /app/desktop/station_recovery/
 COPY --from=frontend /build/dist /app/frontend/
+# COPY preserves restrictive checkout modes. Keep the sources root-owned and readable by the runtime UID.
+RUN chmod -R a+rX /app/backend /app/desktop /app/legal /app/frontend
 USER 1000:1000
 EXPOSE 8765
 CMD ["uvicorn", "app.api:app", "--host", "0.0.0.0", "--port", "8765", "--no-proxy-headers"]

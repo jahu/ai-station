@@ -287,10 +287,10 @@ it("restores the active preparation instead of submitting a duplicate download",
 it("shows free application storage and prevents a download that cannot fit", async () => {
   const { writes } = mount(true, [], 1024 ** 3);
   expect(
-    await screen.findByText(/1.00 GiB free in AI Station storage/),
+    await screen.findByText(/1.00 GiB free in Localune storage/),
   ).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toContain(
-    "More free AI Station storage is needed",
+    "More free Localune storage is needed",
   );
   fireEvent.click(screen.getByRole("checkbox", { name: /I have reviewed/ }));
   expect(

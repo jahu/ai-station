@@ -1190,7 +1190,7 @@ export default function AssistantActions({
   const [external, setExternal] = useState(false);
   const [commitMessage, setCommitMessage] = useState("Apply reviewed changes");
   const [reviewed, setReviewed] = useState(false);
-  const [publishTitle, setPublishTitle] = useState("Review AI Station changes");
+  const [publishTitle, setPublishTitle] = useState("Review Localune changes");
   const [publishBody, setPublishBody] = useState("");
   const [publishApproved, setPublishApproved] = useState(false);
   const [publishSourceId, setPublishSourceId] = useState("");
@@ -2360,7 +2360,7 @@ export default function AssistantActions({
           <details open className="assistant-coding-scope">
             <summary>Owned llama.cpp load</summary>
             <p className="muted">
-              Loads a discovered GGUF into an AI Station-owned runtime. External
+              Loads a discovered GGUF into a Localune-owned runtime. External
               Ollama or ComfyUI processes are not stopped. The model cannot
               choose a file or GPUs.
             </p>
@@ -2420,7 +2420,7 @@ export default function AssistantActions({
           <details open className="assistant-coding-scope">
             <summary>Owned llama.cpp unload</summary>
             <p className="muted">
-              Stops only the selected AI Station-owned instance after its
+              Stops only the selected Localune-owned instance after its
               consumers finish. External runtimes are not touched.
             </p>
             <ErrorNotice error={catalog.error} />

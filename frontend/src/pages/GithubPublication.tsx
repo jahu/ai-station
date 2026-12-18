@@ -140,7 +140,7 @@ function PublishCommit({
   onQueued?: (result: Run) => void;
 }) {
   const navigate = useNavigate();
-  const [title, setTitle] = useState("Review AI Station changes");
+  const [title, setTitle] = useState("Review Localune changes");
   const [body, setBody] = useState("");
   const [approval, setApproval] = useState<string | null>(null);
   const preview = useQuery({

@@ -545,7 +545,7 @@ export default function LlamaModels({
             <div className="model-dialog-footer">
               <p>
                 {selectionOnly
-                  ? "Choose a model. AI Station prepares it when you send a message."
+                  ? "Choose a model. Localune prepares it when you send a message."
                   : needsSetup
                     ? "The first load starts when you select this model. Messages wait until it is ready."
                     : choice

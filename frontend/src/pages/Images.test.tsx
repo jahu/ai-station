@@ -916,3 +916,50 @@ it("opens guided setup for an unavailable photo engine without submitting a fail
   ).toBe(true);
   expect(writes).toHaveLength(0);
 });
+
+it("keeps the edit draft while the user checks vision setup again", async () => {
+  let ready = false;
+  const fetch = vi.fn(async (path: string) => ({
+    ok: true,
+    json: async () => {
+      if (path === "/api/images/capabilities?check_edit=true")
+        return { available: true, edit_vision_available: ready };
+      if (path.includes("/hardware")) return { gpus: [] };
+      if (path.includes("/artifacts")) {
+        const cup = {
+          id: "lib-one",
+          original_filename: "cup.png",
+          type: "image",
+          mime_type: "image/png",
+          metadata: { width: 512, height: 512 },
+        };
+        return path.includes("/artifacts?") ? [cup] : cup;
+      }
+      return { available: true };
+    },
+  }));
+  vi.stubGlobal("fetch", fetch);
+  await mount();
+  fireEvent.click(screen.getByLabelText("Operation img2img"));
+  const retry = await screen.findByRole("button", { name: "Check again" });
+  fireEvent.click(screen.getByRole("button", { name: "Images from Library" }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Choose cup.png lib-one" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Attach file" }));
+  const instruction = screen.getByLabelText(
+    "Edit instruction",
+  ) as HTMLTextAreaElement;
+  fireEvent.change(instruction, { target: { value: "Make the cup red" } });
+  const submit = screen.getByRole("button", {
+    name: "Queue edit",
+  }) as HTMLButtonElement;
+  expect(submit.disabled).toBe(true);
+  expect(fetch.mock.calls.some(([url]) => url === "/api/images/runs")).toBe(
+    false,
+  );
+  ready = true;
+  fireEvent.click(retry);
+  await waitFor(() => expect(submit.disabled).toBe(false));
+  expect(instruction.value).toBe("Make the cup red");
+});

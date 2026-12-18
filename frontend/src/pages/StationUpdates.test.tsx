@@ -55,7 +55,7 @@ it("compares numeric versions and excludes executable release HTML", async () =>
       notes: "<script>bad()</script>",
     },
   });
-  await screen.findByText("AI Station 0.10.0 is available");
+  await screen.findByText("Localune 0.10.0 is available");
   expect(document.querySelector("script")).toBeNull();
   expect(screen.queryByText("bad()")).toBeNull();
   expect(

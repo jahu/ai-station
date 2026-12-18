@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
 
 from ai_station_runner.media_inputs import MediaInput
 
@@ -28,7 +28,11 @@ class Metric(Fields):
     label: str = Field(min_length=1, max_length=100)
 
 
+Illustration = Literal["processor", "waveform", "conversation", "layers", "orbit", "branch"]
+
+
 class Scene(Fields):
+    illustration: Illustration | None = Field(default=None, exclude_if=lambda value: value is None)
     layout: Literal["title", "statement", "split", "steps", "quote", "metrics", "closing", "full_bleed"] = (
         "statement"
     )
@@ -45,6 +49,8 @@ class Scene(Fields):
 
     @model_validator(mode="after")
     def complete(self):
+        if self.illustration and self.media:
+            raise ValueError("Choose a graphic illustration or actual footage for a scene")
         if not (self.title or self.body or self.points or self.metrics or self.media):
             raise ValueError("Every scene needs content")
         if self.layout == "metrics" and not self.metrics:
@@ -96,11 +102,18 @@ class Composition(Fields):
     style: Style
     scenes: list[Scene] = Field(min_length=1, max_length=60)
     presenter: Presenter | None = Field(default=None, exclude_if=lambda value: value is None)
+    cutaways: StrictBool = Field(default=False, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def bounded(self):
         if (self.width, self.height) not in {(1080, 1920), (1920, 1080), (1080, 1080)}:
             raise ValueError("Choose a full-HD portrait, landscape or square canvas")
+        if self.cutaways and (
+            self.presenter
+            or len(self.scenes) < 3
+            or any(s.layout != "full_bleed" or s.media is None for s in (self.scenes[0], self.scenes[-1]))
+        ):
+            raise ValueError("A cutaway edit needs two full-frame presenter shots around the story")
         if self.frames > 30 * 600:
             raise ValueError("Keep one material within ten minutes")
         if (
@@ -152,6 +165,14 @@ class MotionRequest(Fields):
         for scene in self.composition.scenes:
             if scene.media and sources[scene.media].kind not in {"image", "video"}:
                 raise ValueError("Scene visuals require an inspected image or video")
+        if self.composition.cutaways and (
+            not self.audio_artifact_id
+            or any(
+                sources[shot.media].kind != "video"
+                for shot in (self.composition.scenes[0], self.composition.scenes[-1])
+            )
+        ):
+            raise ValueError("A cutaway edit needs the final narration and two presenter videos")
         if self.audio_artifact_id and sources[self.audio_artifact_id].kind != "audio":
             raise ValueError("The final mix must be inspected audio")
         if self.composition.presenter and any(

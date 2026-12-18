@@ -87,9 +87,7 @@ def catalog():
     except (OSError, ValueError, KeyError, TypeError):
         base_ready = False
     notice = (
-        "Prepare the Live face and voice base runtime first"
-        if not base_ready
-        else "Live preparation is still being qualified"
+        "Live preparation is still being qualified"
         if not PREPARATION_QUALIFIED
         else "Live needs Linux x86-64, its user resource manager and compatible CUDA GPUs"
         if not supported or not eligible or not driver_ok
@@ -99,6 +97,9 @@ def catalog():
         if free < required
         else None
     )
+    eligible_after_base = notice is None
+    if not base_ready:
+        notice = "Prepare the Live face and voice base runtime first"
     from ai_station_runner.live_api import capabilities
 
     return {
@@ -109,6 +110,7 @@ def catalog():
         "installation_notice": notice,
         "managed_live": capabilities(mode="portrait"),
         "base_runtime_available": base_ready,
+        "eligible_after_base": eligible_after_base,
         "hardware": {"gpus": hardware.get("gpus"), "memory": hardware.get("memory")},
         "storage": {
             "free_bytes": free,

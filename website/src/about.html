@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="{{LANG}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jacek Gralak · {{creator}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="theme-color" content="#fafaff" />
+    {{CANONICAL_META}}
+    <link rel="icon" href="{{BASE}}assets/station.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{BASE}}assets/home.css" />
+    <link rel="stylesheet" href="{{BASE}}assets/about.css" />
+    <script defer src="{{BASE}}assets/about.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{{skip}}</a>
+    <header>
+      <a class="brand" href="../"
+        ><img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />{{NAME}}</a
+      >
+      <div class="langs" aria-label="{{language}}" role="group">
+        <a lang="en" hreflang="en" href="{{EN_PAGE}}" aria-label="EN · English">EN</a>
+        <a lang="pl" hreflang="pl" href="{{PL_PAGE}}" aria-label="PL · Polski">PL</a>
+      </div>
+    </header>
+    <main id="main">
+      <div class="signature">
+        <svg class="icons" width="0" height="0" aria-hidden="true">
+          <defs>
+            <filter id="portrait-tone" color-interpolation-filters="sRGB">
+              <feComponentTransfer>
+                <feFuncR
+                  type="table"
+                  tableValues="0.01 0.097 0.177 0.28 0.374 0.48 0.578 0.68 0.782 0.89 0.99"
+                />
+                <feFuncG
+                  type="table"
+                  tableValues="0.01 0.105 0.187 0.292 0.383 0.477 0.571 0.681 0.775 0.873 0.99"
+                />
+                <feFuncB
+                  type="table"
+                  tableValues="0.014 0.119 0.213 0.302 0.393 0.492 0.596 0.689 0.776 0.879 0.99"
+                />
+              </feComponentTransfer>
+            </filter>
+          </defs>
+        </svg>
+        <div class="portrait-frame">
+          <video
+            id="welcome"
+            controls
+            playsinline
+            preload="none"
+            aria-label="{{welcome}}"
+            style="filter: url(#portrait-tone)"
+            poster="{{BASE}}assets/jacek-gralak.webp"
+            src="{{BASE}}assets/creator/navy-{{LANG}}.mp4"
+          >
+            <track
+              kind="captions"
+              label="{{caption_label}}"
+              srclang="{{LANG}}"
+              src="{{BASE}}assets/creator/welcome-{{LANG}}.vtt"
+              default
+            />
+          </video>
+          <button class="bring-to-life" hidden aria-controls="welcome" data-replay="{{replay}}">
+            <img
+              class="headshot"
+              style="filter: url(#portrait-tone)"
+              src="{{BASE}}assets/jacek-gralak.webp"
+              width="1254"
+              height="1254"
+              alt=""
+            />
+            <span class="listen">
+              <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="18" r="18" fill="white" />
+                <path d="M14 10.5 26 18 14 25.5Z" fill="#6043db" />
+              </svg>
+              <span class="play-label">{{play}}</span>
+              <span class="duration">{{duration}}</span>
+            </span>
+          </button>
+          <span class="avatar-tag">
+            <svg
+              width="20"
+              height="18"
+              viewBox="0 0 20 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 7v4M6 4v10M10 1v16M14 5v8M18 7v4" />
+            </svg>
+            {{avatar}}
+          </span>
+        </div>
+        <div class="bio">
+          <p class="kicker">{{creator}}</p>
+          <h1>Jacek <em>Gralak</em></h1>
+          <p class="intro-line"><strong>{{hook}}</strong> {{intro}}</p>
+          <div class="creator-links">
+            <a
+              class="profile-link"
+              href="https://www.linkedin.com/in/jacekgralak/"
+              rel="me noreferrer"
+              >{{linkedin}} <span aria-hidden="true">↗</span></a
+            >
+            <a class="avatar-link" href="../#sample-portrait"
+              >{{try_avatar}} <span aria-hidden="true">→</span></a
+            >
+          </div>
+          <details class="transcript">
+            <summary>{{transcript}}</summary>
+            <p>{{greeting}}</p>
+          </details>
+        </div>
+      </div>
+      <article>
+        <h2>{{why}}</h2>
+        <p>{{story}}</p>
+        <p>{{decisions}}</p>
+        <p>{{example}}</p>
+        <a href="../#chat-preview">{{chat}} <span aria-hidden="true">→</span></a>
+        <h2>{{local}}</h2>
+        <p>{{privacy}}</p>
+        <div class="closing">
+          <a href="../"><span aria-hidden="true">←</span> {{back}}</a>
+          <a href="{{SUGGEST_URL}}">{{idea}} <span aria-hidden="true">↗</span></a>
+        </div>
+      </article>
+    </main>
+  </body>
+</html>

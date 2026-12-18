@@ -7,6 +7,7 @@ import time
 import wave
 from datetime import timedelta
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -40,7 +41,9 @@ class MixRequest(Fields):
     music_gain: float = Field(default=0.22, ge=0.01, le=1.0, allow_inf_nan=False, strict=True)
     duck: float = Field(default=0.28, ge=0.05, le=1.0, allow_inf_nan=False, strict=True)
     mastering_profile: MasteringProfile | None = Field(default=None, exclude_if=lambda value: value is None)
-    timing_policy: TimingPolicy | None = Field(default=None, exclude_if=lambda value: value is None)
+    timing_policy: TimingPolicy | Literal["continuous"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def unique(self):
@@ -110,6 +113,8 @@ def inputs(session, revision, body, *, verify=False):
     if plan.audio == "silent":
         raise ValueError("This version is intentionally silent")
     wanted = {i for i, scene in enumerate(plan.scenes) if scene.narration}
+    if body.timing_policy == "continuous":
+        wanted = {0}
     if {b.scene for b in body.narration} != wanted:
         raise ValueError("Supply the complete spoken cue for every narrated scene, and no extra cues")
     has_music = plan.audio in {"voice_music", "music"}
@@ -284,6 +289,7 @@ class StudioSoundtrackExecutor:
                     open_source,
                     Path(temporary) / "bus.f32",
                     output,
+                    continuous=body.timing_policy == "continuous",
                     music_gain=body.music_gain,
                     duck=body.duck,
                     check=check,

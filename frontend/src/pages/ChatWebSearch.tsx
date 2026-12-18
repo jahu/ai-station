@@ -115,7 +115,7 @@ export function WebSearchControl({
           </label>
           <p className="muted">
             Enter an exact query to request a search without conversation
-            context. Otherwise, AI Station decides whether search is useful and
+            context. Otherwise, Localune decides whether search is useful and
             prepares a short query when needed. The full conversation and
             attachments are not sent to search engines.
           </p>

@@ -8,7 +8,7 @@ A private SearXNG container provides the JSON search API without account credent
 
 References: [SearXNG Search API](https://docs.searxng.org/dev/search_api.html), [server configuration](https://docs.searxng.org/admin/settings/settings_server.html), [container installation](https://docs.searxng.org/admin/installation-docker.html). Search engines can throttle requests; such failures remain visible. Normal tests use fake HTTP results and never access the internet.
 
-The default profile explicitly enables Yahoo in `config/search/settings.yml`.
+The default profile sends general searches to Yahoo and Mwmbl in parallel through SearXNG. Both may receive the query even when only one supplies matches. Image engines are unchanged. During an avatar call test on 2026-12-15, Yahoo returned HTTP 500 for both Polish and English queries. Mwmbl returned relevant matches for both languages. These engines are enabled in `config/search/settings.yml`.
 `keep_only` does not override an upstream disabled flag, so it is enabled explicitly.
 On 2026-10-15, an actual user question about a Breaking Bad cast member reproduced
 Bing returning dictionary/ranking pages for just “aktor”, and unrelated results

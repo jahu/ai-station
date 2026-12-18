@@ -1,0 +1,34 @@
+{
+  "cublas": {
+    "libcublas.so.12": [
+      108244960,
+      "d9343511e1d2ed51e4d65fa94a25cb8f73b0ebc5ae5487da794e18e6950c98dc"
+    ],
+    "libcublasLt.so.12": [
+      491106832,
+      "a4ddaed1410acc604815f0e84cdd6c4a70c61cfd2b95dc96360f0799169f0374"
+    ]
+  },
+  "turbo": {
+    "config.json": [
+      2263,
+      "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"
+    ],
+    "model.bin": [
+      1617884929,
+      "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"
+    ],
+    "preprocessor_config.json": [
+      340,
+      "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+    ],
+    "tokenizer.json": [
+      2710337,
+      "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
+    ],
+    "vocabulary.json": [
+      1068114,
+      "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+    ]
+  }
+}

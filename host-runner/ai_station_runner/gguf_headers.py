@@ -48,7 +48,7 @@ def inspect_header(
                 raise ValueError("GGUF metadata budget exceeded")
             handle.seek(count, 1)
 
-        def value(kind, keep=False):
+        def value(kind, keep=False, field=""):
             if kind in _FORMATS:
                 return integer(_FORMATS[kind])
             if kind == 8:
@@ -61,8 +61,21 @@ def inspect_header(
                 return None
             if kind == 9:
                 item_kind, count = integer("I"), integer("Q")
-                if count > 500000 or item_kind == 9:
+                # Gemma 4 has 514,906 merges. Only this skipped string
+                # table gets a larger count; the byte budget never changes.
+                ceiling = 524288 if field == "tokenizer.ggml.merges" and item_kind == 8 else 500000
+                if count > ceiling or item_kind == 9:
                     raise ValueError("Unsupported GGUF array")
+                # Preserve only the small per-layer arrays needed for the
+                # Gemma KV estimator, never the tokenizer or tensor payload.
+                if keep and field in {
+                    "gemma4.attention.head_count_kv",
+                    "gemma4.attention.sliding_window_pattern",
+                }:
+                    expected = 5 if field.endswith("head_count_kv") else 7
+                    if item_kind != expected or not 1 <= count <= 512:
+                        raise ValueError("Invalid attention layer array")
+                    return [integer(_FORMATS[item_kind]) for _ in range(count)]
                 if item_kind in _FORMATS:
                     skip(count * struct.calcsize(_FORMATS[item_kind]))
                 elif item_kind == 8:
@@ -85,7 +98,7 @@ def inspect_header(
             key = value(8, True)
             kind = integer("I")
             keep = keep_field(key)
-            result = value(kind, keep)
+            result = value(kind, keep, key)
             if keep:
                 if key in fields:
                     raise ValueError("Duplicate GGUF context metadata")

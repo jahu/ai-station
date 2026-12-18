@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#b9f48a"/><path d="M9 23 16 8l7 15h-4l-3-7-3 7Z" fill="#172013"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="30" y1="39" x2="11" y2="2" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4632bf"/><stop offset="1" stop-color="#9080ff"/>
+    </linearGradient>
+  </defs>
+  <path d="M22 2a18 18 0 1 0 16 19c-4 6-10 9-16 7C10 25 10 8 22 2Z" fill="url(#sky)"/>
+  <path d="M28 1c1.4 8.6 3.4 10.6 12 12-8.6 1.4-10.6 3.4-12 12-1.4-8.6-3.4-10.6-12-12C24.6 11.6 26.6 9.6 28 1Z" fill="#806bff"/>
+</svg>

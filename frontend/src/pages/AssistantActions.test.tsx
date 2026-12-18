@@ -1287,7 +1287,7 @@ it("selects an owned runtime without listing external servers", async () => {
   expect(screen.queryByLabelText("Runtime dead")).toBeNull();
   fireEvent.keyDown(runtimeList, { key: "Enter" });
   expect(
-    screen.getByText(/AI Station runtime choices. Use arrow keys/),
+    screen.getByText(/Localune runtime choices. Use arrow keys/),
   ).toBeTruthy();
   expect(JSON.parse(screen.getByTestId("stop").textContent!)).toEqual({
     instance_id: "owned",

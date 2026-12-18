@@ -1,3 +1,4 @@
+import { displayedNumber } from "./test-number";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -116,7 +117,7 @@ it("lets a member inspect and load a shared preset without advertising administr
   );
   await screen.findByRole("heading", { name: "Shared.gguf" });
   expect(screen.getByText("Shared preset")).toBeTruthy();
-  expect(screen.getByText(`${(65536).toLocaleString()} tokens`)).toBeTruthy();
+  expect(screen.getByText(`${displayedNumber(65536)} tokens`)).toBeTruthy();
   expect(screen.queryByLabelText("Display name")).toBeNull();
   for (const name of [
     "Save preset",

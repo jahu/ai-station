@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     krea_enabled: bool = False
     sd_cli: str = ""
     transcription_python: str = ""
+    avatar_voice_python: str = ""
+    avatar_speech_models: str = ""
+    avatar_turbo_root: str = ""
+    avatar_flashhead_root: str = ""
     transcription_model_dir: str = ""
     chatterbox_python: str = ""
     chatterbox_script: str = ""

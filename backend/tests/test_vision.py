@@ -331,3 +331,23 @@ def test_chat_image_questions_use_only_vision_without_a_text_provider_or_prerequ
             artifact = session.scalar(select(Artifact).where(Artifact.run_id == result.id))
             assert artifact.parent_artifact_ids == [image]
             assert result.task_id == response.json()["task_id"] and result.status == "succeeded"
+
+
+def test_edit_readiness_uses_installed_pairs_without_loading_a_model(vision_runtime, monkeypatch):
+    model_id, loads = vision_runtime
+    monkeypatch.setattr(RunnerClient, "request", lambda *_: {"available": True})
+    with TestClient(app) as client:
+        endpoint = "/api/images/capabilities"
+        assert client.get(endpoint).json() == {"available": True}
+        assert client.get(endpoint + "?check_edit=true").json() == {
+            "available": True,
+            "edit_vision_available": True,
+        }
+        with session_factory()() as session:
+            session.get(ModelFile, model_id).availability = "missing"
+            session.commit()
+        assert client.get(endpoint + "?check_edit=true").json() == {
+            "available": True,
+            "edit_vision_available": False,
+        }
+        assert not loads and not client.get("/api/runs").json()

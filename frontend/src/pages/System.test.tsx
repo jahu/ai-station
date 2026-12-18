@@ -1,3 +1,4 @@
+import { displayedNumber } from "./test-number";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -193,7 +194,7 @@ it("shows CPU, RAM and every discovered GPU using the same readouts as Home", as
     await screen.findByRole("region", { name: "GPU 2 gpu-2" }),
   );
   expect(first.getByText("Example A")).toBeTruthy();
-  expect(first.getByText("2,048 MiB")).toBeTruthy();
+  expect(first.getByText(`${displayedNumber(2048)} MiB`)).toBeTruthy();
   expect(first.getByText("62°C")).toBeTruthy();
   expect(first.getByText("59 W")).toBeTruthy();
   const second = within(screen.getByRole("region", { name: "GPU 7 gpu-7" }));

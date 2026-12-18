@@ -60,7 +60,7 @@ export default function Settings() {
     return <Navigate to="/settings/general" replace />;
   return (
     <>
-      <PageTitle eyebrow="AI STATION / SETTINGS" title="Settings">
+      <PageTitle eyebrow="LOCALUNE / SETTINGS" title="Settings">
         Preferences, integrations and access.{" "}
         {(account.mode !== "accounts" || account.user?.is_admin) && (
           <Link to="/system/diagnostics">Check installation</Link>

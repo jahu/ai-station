@@ -96,6 +96,20 @@ def test_unprepared_native_gpu_rejects_load_before_dispatch_but_retains_cpu_path
     assert not state["calls"]
 
 
+def test_bundled_health_probe_uses_the_same_private_socket_as_the_server(runtime, monkeypatch):
+    _, body, state = runtime
+    monkeypatch.setattr(llama, "BUNDLE_IMAGE_ID", "sha256:" + "a" * 64)
+    assert llama.load(body)["alive"]
+    argv = next(args for args in state["calls"] if args[0] == "create")
+    host = argv[argv.index("--host") + 1]
+    assert host == "/runtime/model.sock"
+    assert argv[argv.index("--health-cmd") + 1] == (
+        f"curl -fsS --max-time 3 --unix-socket {host} http://localhost/health"
+    )
+    assert argv[argv.index("--network") + 1] == "none"
+    assert "--publish" not in argv
+
+
 def test_owned_container_idempotency_multi_gpu_and_stop(runtime):
     root, body, state = runtime
     assert llama.load(body)["alive"]
@@ -103,6 +117,7 @@ def test_owned_container_idempotency_multi_gpu_and_stop(runtime):
     creates = [args for args in state["calls"] if args[0] == "create"]
     assert len(creates) == 1
     argv = creates[0]
+    assert "--health-cmd" not in argv  # Custom images may not include curl.
     assert argv[argv.index("--gpus") + 1] == '"device=GPU-2,GPU-7"'
     assert argv[argv.index("--tensor-split") + 1] == "1,1"
     assert "CUDA_VISIBLE_DEVICES=GPU-2,GPU-7" in argv

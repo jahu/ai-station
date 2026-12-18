@@ -30,16 +30,21 @@ def checked_daemon(api, daemon_id):
         raise OwnershipUncertain("Renderer preparation Docker daemon changed")
 
 
-def record(folder, stage, identity, request_hash, daemon_id):
+def record(folder, stage, identity, request_hash, daemon_id, *, renderer=None):
     saved = load_json(folder / filename(stage))
     if saved is None:
         return None
+    spec = stage_spec(stage, identity, request_hash)
+    if renderer is not None:
+        # A completed installation may predate the current renderer. Compare
+        # its stage receipt against the frozen label, keeping every other check.
+        spec["Labels"]["ai-station.motion.prepare.renderer"] = renderer
     expected = {
         "protocol": 1,
         "run_id": str(UUID(str(identity))),
         "request_hash": request_hash,
         "daemon_id": daemon_id,
-        "spec_sha256": fingerprint(stage_spec(stage, identity, request_hash)),
+        "spec_sha256": fingerprint(spec),
         "stage": stage,
         "container_name": "ai-station-motion-prepare-" + str(UUID(str(identity))) + "-" + stage,
     }
@@ -130,8 +135,8 @@ def create(api, folder, stage, identity, request_hash, daemon_id):
     return saved
 
 
-def stop_and_remove(api, folder, stage, identity, request_hash, daemon_id):
-    saved = record(folder, stage, identity, request_hash, daemon_id)
+def stop_and_remove(api, folder, stage, identity, request_hash, daemon_id, *, renderer=None):
+    saved = record(folder, stage, identity, request_hash, daemon_id, renderer=renderer)
     if saved is None:
         return True
     result = observe(api, saved)

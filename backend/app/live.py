@@ -8,8 +8,8 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -19,7 +19,7 @@ from app import accounts
 from app.config import get_settings
 from app.data_access import data_session_for
 from app.db import control_session_factory, session_scope, utcnow
-from app.live_executor import NAME, RAM_MIB
+from app.live_executor import CONVERSATION_RAM, NAME, RAM_MIB
 from app.models import Artifact, Run, Task
 from app.paths import safe_join
 from app.private_access import access_origins, valid_host, valid_origin
@@ -34,13 +34,44 @@ INTENT = "live.identity"
 class Start(BaseModel):
     model_config = ConfigDict(extra="forbid")
     client_request_id: UUID
-    mode: Literal["face_swap", "portrait"] = "face_swap"
+    mode: Literal["face_swap", "portrait", "conversation", "mic_avatar"] = "face_swap"
     image_artifact_id: UUID | None = None
     voice_artifact_id: UUID | None = None
+    avatar_id: UUID | None = Field(default=None, exclude_if=lambda x: x is None)
+    avatar_version: StrictInt | None = Field(default=None, ge=1, exclude_if=lambda x: x is None)
+    portrait_authorized: StrictBool = Field(default=False, exclude_if=lambda x: not x)
+    meeting: StrictBool = Field(default=False, exclude_if=lambda x: not x)
     maximum_seconds: StrictInt = Field(default=1800, ge=60, le=3600)
 
     @model_validator(mode="after")
     def medium(self):
+        if self.mode == "mic_avatar":
+            if not self.meeting or self.voice_artifact_id:
+                raise ValueError("Video only requires meeting output and no reference voice")
+            if self.avatar_id or self.avatar_version:
+                if (
+                    not (self.avatar_id and self.avatar_version)
+                    or self.image_artifact_id
+                    or self.portrait_authorized
+                ):
+                    raise ValueError("Choose one saved avatar or a portrait")
+            elif not self.image_artifact_id or not self.portrait_authorized:
+                raise ValueError("Choose a portrait you have permission to use")
+            return self
+        if self.portrait_authorized:
+            raise ValueError("Standalone portrait consent is for video only")
+        if self.mode == "conversation":
+            if (
+                not (self.avatar_id and self.avatar_version)
+                or self.image_artifact_id
+                or self.voice_artifact_id
+            ):
+                raise ValueError("A live conversation uses the selected avatar profile")
+            return self
+        if self.meeting:
+            raise ValueError("Only avatar conversations support meeting devices")
+        if self.avatar_id or self.avatar_version:
+            raise ValueError("Avatar profiles are only used by conversations")
         if self.mode == "portrait" and self.image_artifact_id is None:
             raise ValueError("Animated portrait needs a reference image")
         if self.image_artifact_id is None and self.voice_artifact_id is None:
@@ -88,12 +119,32 @@ def view(run):
     }
 
 
+def meeting_access(scope, hostname):
+    return bool(
+        scope
+        and scope.administrator
+        and not scope.read_only
+        and not scope.inspect_all
+        and hostname in {"localhost", "127.0.0.1", "::1"}
+    )
+
+
 @router.get("/capabilities")
-def capabilities(session: DB, mode: Literal["face_swap", "portrait"] = "face_swap"):
+def capability_report(
+    session: DB,
+    http: Request,
+    mode: Literal["face_swap", "portrait", "conversation", "mic_avatar"] = "face_swap",
+):
+    return capabilities(session, mode, hostname=http.url.hostname)
+
+
+def capabilities(session, mode="face_swap", *, hostname=None):
     scope = getattr(session, "scope", None)
     try:
         ready = RunnerClient().request(
-            "GET", "/v1/live/capabilities" + ("?mode=portrait" if mode == "portrait" else "")
+            "GET",
+            "/v1/live/capabilities"
+            + ("?mode=" + mode if mode in ("conversation", "portrait", "mic_avatar") else ""),
         )
     except (RunnerError, RunnerUnavailable):
         ready = {"available": False, "reason": "Connect the Host Runner to prepare Live"}
@@ -103,6 +154,12 @@ def capabilities(session: DB, mode: Literal["face_swap", "portrait"] = "face_swa
             "available": False,
             "reason": "Sign in to your own account to use camera and microphone",
         }
+    if not meeting_access(scope, hostname):
+        ready.pop("meeting_camera", None)
+        if mode == "mic_avatar":
+            ready.update(
+                available=False, reason="Open Localune on localhost as an administrator to use video only"
+            )
     secure = next((v for v in sorted(access_origins()) if v.startswith("https://")), None)
     return {
         **ready,
@@ -112,10 +169,12 @@ def capabilities(session: DB, mode: Literal["face_swap", "portrait"] = "face_swa
 
 
 @router.post("/sessions", status_code=202)
-def start(body: Start, session: DB):
+def start(body: Start, session: DB, http: Request):
     scope = getattr(session, "scope", None)
     if scope is None or scope.read_only:
         raise HTTPException(403, "Sign in to your own account to start Live")
+    if body.meeting and not meeting_access(scope, http.url.hostname):
+        raise HTTPException(403, "Open Localune on localhost as an administrator to use meeting devices")
     identity = str(body.client_request_id)
     request = body.model_dump(mode="json")
     if "mode" not in body.model_fields_set:
@@ -125,14 +184,33 @@ def start(body: Start, session: DB):
         if previous.intent != INTENT or previous.metadata_json.get("live_request") != request:
             raise HTTPException(409, "The live session identity belongs to a different request")
         return view(session.scalar(select(Run).where(Run.task_id == identity, Run.executor_type == NAME)))
-    ready = capabilities(session, mode=body.mode)
+    ready = capabilities(session, mode=body.mode, hostname=http.url.hostname)
     if not ready.get("available"):
         raise HTTPException(409, ready.get("reason") or "Prepare the Live runtime first")
+    chat = body.mode == "conversation"
+    mic = body.mode == "mic_avatar"
+    if body.meeting and (
+        ready.get("renderer") != ("liveportrait-mic" if mic else "flashhead-lite")
+        or ready.get("meeting_camera") not in {"v4l2", "pipewire"}
+    ):
+        raise HTTPException(409, "Prepare the selected avatar renderer and local meeting devices")
+    load = None
+    if body.avatar_id:
+        from app import avatar_conversation
+
+        profile = avatar_conversation.require_profile(session, body.avatar_id, body.avatar_version)
+        body = body.model_copy(
+            update={
+                "image_artifact_id": profile.portrait,
+                "voice_artifact_id": None if mic else profile.voice,
+            }
+        )
     count = int(body.image_artifact_id is not None) + int(body.voice_artifact_id is not None)
     if len(ready.get("eligible_gpu_indices", [])) < count:
         raise HTTPException(409, "Choose face or voice alone on one GPU; both need two compatible GPUs")
     parameters = {
         "mode": body.mode,
+        **({"meeting_camera": ready["meeting_camera"]} if body.meeting else {}),
         "managed_runtime": ready["managed_runtime"],
         "eligible_gpu_indices": ready["eligible_gpu_indices"],
         "seed": secrets.randbelow(2**31),
@@ -148,16 +226,47 @@ def start(body: Start, session: DB):
     parameters["parent_artifact_ids"] = [
         str(v) for v in (body.image_artifact_id, body.voice_artifact_id) if v is not None
     ]
+    if mic:
+        parameters.update(renderer=ready["renderer"], speech_identity=ready["speech_identity"])
+        if body.avatar_id:
+            parameters.update(
+                avatar_id=str(body.avatar_id),
+                avatar_version=body.avatar_version,
+                avatar_revision=avatar_conversation.record(session, body.avatar_id).id,
+            )
+    if chat:
+        settings, load = avatar_conversation.bind(
+            session,
+            profile,
+            ready["eligible_gpu_indices"],
+            flashhead=ready.get("renderer") == "flashhead-lite",
+        )
+        parameters.update(
+            **settings,
+            avatar_id=str(body.avatar_id),
+            avatar_version=body.avatar_version,
+            avatar_revision=avatar_conversation.record(session, body.avatar_id).id,
+            speech_identity=ready["speech_identity"],
+            **({"recognizer": ready["recognizer"]} if ready.get("recognizer") else {}),
+        )
     task = Task(
         id=identity,
-        title="Live · animated portrait"
+        title=("Video only · " + (profile.name if body.avatar_id else "Portrait"))
+        if mic
+        else ("Meeting · " if body.meeting else "Live · ") + profile.name
+        if chat
+        else "Live · animated portrait"
         if body.mode == "portrait"
         else "Live · face and voice"
         if count == 2
         else "Live · face"
         if body.image_artifact_id
         else "Live · voice",
-        prompt="Transform this browser camera/microphone session using the selected fixed references",
+        prompt="Animate my portrait from my microphone for a virtual camera"
+        if mic
+        else "Talk to my avatar using a portrait and a voice sample"
+        if chat
+        else "Transform this browser camera/microphone session using the selected fixed references",
         capability=INTENT,
         intent=INTENT,
         status="open",
@@ -176,10 +285,14 @@ def start(body: Start, session: DB):
             operation_key="live:1",
             parameters=parameters,
             permissions=["filesystem_read", "workspace_write"],
-            requested_resources={"ram_mib": RAM_MIB},
-            requested_gpu="auto",
+            requested_resources={"ram_mib": CONVERSATION_RAM if chat else RAM_MIB},
+            requested_gpu=str(parameters["eligible_gpu_indices"][0]) if chat else "auto",
             retry_class="inspect",
         )
+        if load:
+            from app.dependencies import depend_on
+
+            depend_on(session, run, load)
         session.commit()
     except IntegrityError as exc:
         session.rollback()
@@ -230,6 +343,14 @@ def authorize_stream(websocket, identity, expected=None):
             or not run.metadata_json.get("live_ready")
         ):
             raise PermissionError("The owned live session is not ready")
+        if run.parameters.get("meeting_camera") and not meeting_access(
+            session.scope, urlsplit(origin).hostname
+        ):
+            raise PermissionError("Meeting device access ended")
+        if run.parameters.get("avatar_id") or run.parameters.get("mode") == "conversation":
+            from app.avatar_conversation import active
+
+            active(session, run)
         for medium in ("image", "voice"):
             if (
                 run.parameters.get(medium) is not None

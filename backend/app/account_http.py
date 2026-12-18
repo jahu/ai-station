@@ -57,7 +57,9 @@ def administrator_operation(request: Request) -> bool:
         return True
     if path.startswith("/api/model-hub/"):
         return True
-    if path.startswith(("/api/setup/downloads", "/api/setup/runtimes", "/api/setup/bundles")):
+    if path.startswith(
+        ("/api/setup/presets", "/api/setup/downloads", "/api/setup/runtimes", "/api/setup/bundles")
+    ):
         return True
     if path.startswith("/api/models/definitions") and not path.endswith("/load"):
         return True

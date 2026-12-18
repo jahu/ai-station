@@ -74,7 +74,7 @@ export default function HttpAgentScope({
       {current?.secret_source && current.secret_source !== "none" && (
         <p className="muted">
           {current.secret_present
-            ? "Saved credential · supplied by AI Station, hidden from the model."
+            ? "Saved credential · supplied by Localune, hidden from the model."
             : "Credential missing. Update this connection before running."}
         </p>
       )}

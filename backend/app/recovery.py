@@ -269,16 +269,17 @@ def recover_stale(session: Session, runner: RunnerClient | None = None) -> list[
                 info = {"reachable": False}
             session.refresh(run)
         if (
-            run.executor_type == "live_identity"
+            run.executor_type in {"live_identity", "video_swap"}
             and run.metadata_json.get("dispatch_attempted")
             and info.get("known") is False
             and info.get("reachable") is True
         ):
             try:
-                fenced = runner.request("POST", f"/v1/live/{run.id}/cancel")
+                endpoint = "video-swap" if run.executor_type == "video_swap" else "live"
+                fenced = runner.request("POST", f"/v1/{endpoint}/{run.id}/cancel")
                 if (
                     fenced.get("run_id") != run.id
-                    or fenced.get("executor") != "live_identity"
+                    or fenced.get("executor") != run.executor_type
                     or type(fenced.get("alive")) is not bool
                 ):
                     raise ValueError("The native Live cancellation identity changed")

@@ -240,8 +240,8 @@ export default function McpSettings() {
         )}
       </div>
       <p>
-        Connect an external assistant to AI Station's conversation and local
-        tools over Streamable HTTP.
+        Connect an external assistant to Localune's conversation and local tools
+        over Streamable HTTP.
       </p>
       <ErrorNotice error={settings.error ?? mutation.error} />
       {settings.isPending && <Loading />}
@@ -366,7 +366,7 @@ export default function McpSettings() {
                 >
                   <strong>Copy the token for {grant.credential.name}</strong>
                   <p>
-                    Save it in the client's private credential store. AI Station
+                    Save it in the client's private credential store. Localune
                     displays it once.
                   </p>
                   <code className="break-all">{grant.token}</code>

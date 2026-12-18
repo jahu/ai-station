@@ -111,3 +111,22 @@ def test_rich_image_descriptions_survive_both_intent_stages_without_truncation()
         assert parsed.description == description
         with pytest.raises(ValueError):
             cls(kind="image", description="x" * 4001, reference_mode="provided")
+
+
+def test_planning_schema_keeps_constraints_and_does_not_repeat_tool_titles():
+    import json
+
+    from app.assistant_intents import IntentPlan, planning_messages
+
+    messages = planning_messages({"instruction": "Zrób nagranie, a nie sam tekst."})
+    metadata = json.loads(messages[1]["content"])
+    schema = metadata["outcome_schema"]
+    original = IntentPlan.model_json_schema()
+    assert len(json.dumps(schema)) < len(json.dumps(original))
+    assert schema["required"] == original["required"]
+    for key, definition in original["$defs"].items():
+        for name, field in definition["properties"].items():
+            assert schema["$defs"][key]["properties"][name] == {
+                k: v for k, v in field.items() if k != "title"
+            }
+    assert list(json.loads(messages[-1]["content"]))[-1] == "instruction"

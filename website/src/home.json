@@ -1,0 +1,1450 @@
+{
+  "title": {
+    "en": "{{NAME}} — All your local AI in one chat",
+    "pl": "{{NAME}} — Całe lokalne AI w jednym czacie"
+  },
+  "skip": {
+    "en": "Skip to content",
+    "pl": "Przejdź do treści"
+  },
+  "inside": {
+    "en": "Workflows",
+    "pl": "Jak to działa"
+  },
+  "swap": {
+    "en": "Face swap",
+    "pl": "Zamiana twarzy"
+  },
+  "from_source": {
+    "en": "Run from source",
+    "pl": "Uruchom ze źródeł"
+  },
+  "source_tools": {
+    "en": "Linux · Git + Docker",
+    "pl": "Linux · Git + Docker"
+  },
+  "setup": {
+    "en": "Install guide",
+    "pl": "Instalacja"
+  },
+  "docs": {
+    "en": "Docs",
+    "pl": "Dokumentacja"
+  },
+  "release": {
+    "en": "What’s new",
+    "pl": "Co nowego"
+  },
+  "headline": {
+    "en": "All your",
+    "pl": "Całe"
+  },
+  "local_word": {
+    "en": "local",
+    "pl": "lokalne"
+  },
+  "studio": {
+    "en": "AI in one chat",
+    "pl": "AI w jednym czacie"
+  },
+  "lead": {
+    "en": "Describe your task.",
+    "pl": "Napisz, czego potrzebujesz."
+  },
+  "lead_auto": {
+    "en": "{{NAME}} automatically switches between AI models",
+    "pl": "{{NAME}} automatycznie dobiera i przełącza modele AI"
+  },
+  "lead_local": {
+    "en": "on your computer.",
+    "pl": "na Twoim komputerze."
+  },
+  "easy": {
+    "en": "No AI or IT experience needed.",
+    "pl": "Nie musisz znać się na AI ani IT."
+  },
+  "gaming": {
+    "en": "Your gaming graphics card may be enough",
+    "pl": "Twoja karta do gier może wystarczyć"
+  },
+  "download": {
+    "en": "Download",
+    "pl": "Pobierz"
+  },
+  "windows": {
+    "en": "v{{VERSION}} · 64-bit · Unsigned installer",
+    "pl": "v{{VERSION}} · 64-bit · Instalator bez podpisu"
+  },
+  "linux": {
+    "en": "v{{VERSION}} · 64-bit · .deb package",
+    "pl": "v{{VERSION}} · 64-bit · Pakiet .deb"
+  },
+  "latest": {
+    "en": "Latest published release",
+    "pl": "Najnowsza wersja"
+  },
+  "requirements": {
+    "en": "Requirements & setup",
+    "pl": "Wymagania i instalacja"
+  },
+  "watch": {
+    "en": "Play trailer · 25s",
+    "pl": "Zobacz zwiastun · 25 s"
+  },
+  "free": {
+    "en": "Free for noncommercial use",
+    "pl": "Za darmo do celów niekomercyjnych"
+  },
+  "examples": {
+    "en": "Examples",
+    "pl": "Przykłady"
+  },
+  "chat": {
+    "en": "Chat",
+    "pl": "Czat"
+  },
+  "images": {
+    "en": "Images",
+    "pl": "Obrazy"
+  },
+  "video": {
+    "en": "Video",
+    "pl": "Wideo"
+  },
+  "music": {
+    "en": "Music",
+    "pl": "Muzyka"
+  },
+  "agents": {
+    "en": "Agents",
+    "pl": "Agenci"
+  },
+  "image_video": {
+    "en": "Image to video",
+    "pl": "Od zdjęcia do filmu"
+  },
+  "open_film": {
+    "en": "Open film",
+    "pl": "Otwórz film"
+  },
+  "harbor": {
+    "en": "“Bring this photo to life. Let me hear the harbor.”",
+    "pl": "„Ożyw to zdjęcie. Chcę usłyszeć port.”"
+  },
+  "prompts": {
+    "en": "See prompts",
+    "pl": "Zobacz prompty"
+  },
+  "edit": {
+    "en": "Image editing",
+    "pl": "Edycja obrazu"
+  },
+  "jacket": {
+    "en": "A new jacket and brooch for the same fictional presenter.",
+    "pl": "Ta sama fikcyjna prezenterka w nowej marynarce z broszką."
+  },
+  "start_chat": {
+    "en": "Start in Chat",
+    "pl": "Zacznij od czatu"
+  },
+  "workspace": {
+    "en": "Local workspace",
+    "pl": "Lokalny warsztat"
+  },
+  "chat_intro": {
+    "en": "Start with a question or choose a creative task.",
+    "pl": "Zadaj pytanie albo wybierz, co chcesz stworzyć."
+  },
+  "fullscreen": {
+    "en": "Full screen",
+    "pl": "Pełny ekran"
+  },
+  "original_music": {
+    "en": "Original music",
+    "pl": "Autorska muzyka"
+  },
+  "instrumental": {
+    "en": "A 45-second instrumental with felt piano and strings.",
+    "pl": "45 sekund fortepianu z filcowym tłumikiem i smyczków."
+  },
+  "prompt": {
+    "en": "See prompt",
+    "pl": "Zobacz prompt"
+  },
+  "brief": {
+    "en": "Research brief",
+    "pl": "Raport agenta"
+  },
+  "comparison": {
+    "en": "An agent compared 23 trading days in one recorded run.",
+    "pl": "Agent porównał dane z 23 sesji giełdowych w jednym raporcie."
+  },
+  "report": {
+    "en": "See report",
+    "pl": "Zobacz raport"
+  },
+  "explore": {
+    "en": "Explore all examples",
+    "pl": "Wszystkie przykłady"
+  },
+  "cloning": {
+    "en": "Voice cloning",
+    "pl": "Klonowanie głosu"
+  },
+  "voices_heading": {
+    "en": "Clone a voice from just 10 seconds of audio",
+    "pl": "Sklonuj głos z 10 sekund nagrania"
+  },
+  "disclosure": {
+    "en": "These English samples are AI voice impressions. The people pictured did not record or endorse them.",
+    "pl": "Angielskie próbki to imitacje głosów wygenerowane przez AI. Osoby ze zdjęć nie nagrały ich ani nie promują."
+  },
+  "read": {
+    "en": "Read the script",
+    "pl": "Tekst nagrania"
+  },
+  "credits": {
+    "en": "Sources & credits",
+    "pl": "Źródła i autorzy"
+  },
+  "live_heading": {
+    "en": "Animate a portrait or swap faces in real time",
+    "pl": "Ożyw portret lub zmień twarz w czasie rzeczywistym"
+  },
+  "camera": {
+    "en": "Camera",
+    "pl": "Kamera"
+  },
+  "live_note": {
+    "en": "Keep your clothes, surroundings and movement. Only the face changes.",
+    "pl": "Zachowujesz ubranie, otoczenie i ruch. Zmienia się tylko twarz."
+  },
+  "support": {
+    "en": "Experimental · Linux with a compatible NVIDIA GPU",
+    "pl": "Funkcja eksperymentalna · Linux ze zgodną kartą NVIDIA"
+  },
+  "movies": {
+    "en": "Video & avatars",
+    "pl": "Filmy i awatary"
+  },
+  "films_heading": {
+    "en": "From a few words to a film",
+    "pl": "Od kilku słów do filmu"
+  },
+  "coast": {
+    "en": "At the water’s edge",
+    "pl": "Nad brzegiem morza"
+  },
+  "coast_note": {
+    "en": "A text prompt set the scene. MMAudio added the sound.",
+    "pl": "Scena powstała z opisu. Model MMAudio dodał dźwięk."
+  },
+  "see_prompt": {
+    "en": "See the prompt",
+    "pl": "Zobacz opis"
+  },
+  "talking": {
+    "en": "A portrait finds its voice",
+    "pl": "Portret zabiera głos"
+  },
+  "talking_note": {
+    "en": "The ferry arrives at midnight. A fictional newsreader delivers the first report with a synthetic voice.",
+    "pl": "Prom przypływa o północy. Fikcyjna prezenterka czyta komunikat z portu. Jej głos wygenerowaliśmy w {{NAME}}."
+  },
+  "making": {
+    "en": "See how it was made",
+    "pl": "Zobacz, jak powstał"
+  },
+  "languages": {
+    "en": "One podcast · Two languages",
+    "pl": "Jeden podcast · Dwa języki"
+  },
+  "teaser": {
+    "en": "An empty ferry arrives at midnight. Someone’s coffee is still warm. Hear the original and a new Polish narration recorded in {{NAME}}.",
+    "pl": "O północy do portu wpływa pusty prom. Ktoś zostawił na pokładzie ciepłą kawę. Posłuchaj oryginału i nowej polskiej wersji nagranej w {{NAME}}."
+  },
+  "scripts": {
+    "en": "Follow the story",
+    "pl": "Czytaj i słuchaj"
+  },
+  "inside_product": {
+    "en": "Inside {{NAME}}",
+    "pl": "Tak działa {{NAME}}"
+  },
+  "workflow_heading": {
+    "en": "One app, from idea to final cut",
+    "pl": "Od pomysłu do gotowego filmu"
+  },
+  "podcasts": {
+    "en": "Podcasts",
+    "pl": "Podcasty"
+  },
+  "face": {
+    "en": "Voice & face",
+    "pl": "Głos i twarz"
+  },
+  "library": {
+    "en": "Library",
+    "pl": "Biblioteka"
+  },
+  "episode": {
+    "en": "Episode → Narrated MP3",
+    "pl": "Odcinek → Nagranie MP3"
+  },
+  "translate": {
+    "en": "Give your podcast a second language.",
+    "pl": "Twój podcast w drugim języku."
+  },
+  "translation": {
+    "en": "Attach your episode and a voice sample in Chat to get a first narration. For The Last Ferry, we then edited the Polish script and recorded it again in Audio with a Polish voice.",
+    "pl": "Dodaj na czacie odcinek i próbkę głosu, żeby uzyskać pierwszą wersję. W przypadku The Last Ferry dopracowaliśmy polski tekst i nagraliśmy go ponownie w module Audio z polskim wzorcem głosu."
+  },
+  "translation_prompt": {
+    "en": "“Retell my entire short fiction podcast The Last Ferry in natural Polish. Keep the suspense and the twist about the steam. Use the separate voice sample to narrate it. Return one MP3.”",
+    "pl": "„Opowiedz cały mój krótki podcast fabularny The Last Ferry naturalną polszczyzną. Zachowaj napięcie i zaskakujące zakończenie z parą. Użyj do narracji osobnej próbki głosu. Zwróć jeden plik MP3.”"
+  },
+  "guide": {
+    "en": "Podcast guide",
+    "pl": "Poradnik o podcastach"
+  },
+  "short": {
+    "en": "YouTube Short → Avatar video",
+    "pl": "YouTube Shorts → Film z awatarem"
+  },
+  "retell": {
+    "en": "Let an avatar retell your Short.",
+    "pl": "Niech awatar opowie Twój film własnymi słowami."
+  },
+  "retell_note": {
+    "en": "Paste a public YouTube link with Web search on, or upload your own clip of up to five minutes. Add a portrait and a voice sample. Your presenter explains the spoken content in a new video.",
+    "pl": "Włącz wyszukiwanie w sieci i wklej publiczny link do YouTube albo prześlij własny film o długości do pięciu minut. Dodaj portret i próbkę głosu. Twój prezenter przekaże treść wypowiedzi w nowym filmie."
+  },
+  "retell_prompt": {
+    "en": "“Have my avatar explain the first 30 seconds in different words. Keep the same tone and the main point.”",
+    "pl": "„Niech mój awatar opowie pierwsze 30 sekund własnymi słowami. Zachowaj ton wypowiedzi i główną myśl.”"
+  },
+  "avatar_guide": {
+    "en": "Avatar guide",
+    "pl": "Poradnik o awatarach"
+  },
+  "presenter": {
+    "en": "Portrait + voice → Presenter",
+    "pl": "Portret + głos → Prezenter"
+  },
+  "give_voice": {
+    "en": "Give a character your voice.",
+    "pl": "Użycz postaci swojego głosu."
+  },
+  "clone_voice": {
+    "en": "Clone your voice in Audio, then pair the narration with a portrait in Avatars. For a live performance, try a real-time face swap with your camera on a supported GPU.",
+    "pl": "Sklonuj swój głos w zakładce Audio, a potem połącz narrację z portretem w zakładce Avatars. Na obsługiwanej karcie graficznej możesz też zamieniać twarz na żywo w obrazie z kamery."
+  },
+  "permission": {
+    "en": "Use only faces, voices and recordings you have permission to use. Label deepfakes and synthetic speech when you share them.",
+    "pl": "Używaj tylko twarzy, głosów i nagrań, do których masz uprawnienia. Oznaczaj udostępniane deepfake’i i syntetyczną mowę."
+  },
+  "watch_avatar": {
+    "en": "Watch a talking portrait",
+    "pl": "Zobacz mówiący portret"
+  },
+  "continue": {
+    "en": "Pick up where you left off.",
+    "pl": "Wracaj do swoich projektów."
+  },
+  "library_note": {
+    "en": "In our demo Library, searching for “The Last Ferry” brings up the witness, the captain and the recordings for this episode. Open the captain’s portrait in Live to try another performance.",
+    "pl": "W naszej bibliotece pod hasłem „The Last Ferry” znajdziesz portrety świadka i kapitana oraz nagrania do odcinka. Otwórz portret kapitana w Live i spróbuj zagrać tę scenę po swojemu."
+  },
+  "search": {
+    "en": "Your images, recordings and finished clips live in the same searchable Library.",
+    "pl": "Biblioteka pozwala przeszukiwać obrazy, nagrania i gotowe filmy w jednym miejscu."
+  },
+  "screenshots": {
+    "en": "Screenshots from a local demo workspace. Select an image to enlarge it.",
+    "pl": "Zrzuty ekranu z lokalnego konta demonstracyjnego. Kliknij obraz, aby go powiększyć."
+  },
+  "match": {
+    "en": "Models that fit your PC",
+    "pl": "Modele dla Twojego komputera"
+  },
+  "recommend": {
+    "en": "Setup checks your CPU, GPU and memory and recommends local models. Download the models you want as you go.",
+    "pl": "Instalator sprawdza procesor, kartę graficzną i pamięć, a następnie proponuje lokalne modele. Pobierasz je w miarę potrzeb."
+  },
+  "how_setup": {
+    "en": "How setup works",
+    "pl": "Jak działa instalacja"
+  },
+  "local": {
+    "en": "Local processing",
+    "pl": "Praca lokalna"
+  },
+  "local_note": {
+    "en": "Local models process your prompts and files on your computer. You decide when to connect to the web or an external service.",
+    "pl": "Modele lokalne przetwarzają polecenia i pliki na Twoim komputerze. Ty decydujesz, kiedy połączyć się z siecią lub zewnętrzną usługą."
+  },
+  "privacy": {
+    "en": "Privacy & permissions",
+    "pl": "Prywatność i uprawnienia"
+  },
+  "repeat": {
+    "en": "Tasks that repeat",
+    "pl": "Powtarzalne zadania"
+  },
+  "repeat_note": {
+    "en": "Describe a recurring job, like a morning research brief. Review the agent’s tools and schedule before you turn it on.",
+    "pl": "Opisz cykliczne zadanie, na przykład poranny przegląd wiadomości. Sprawdź narzędzia i harmonogram agenta, zanim go włączysz."
+  },
+  "watch_agent": {
+    "en": "See an agent at work",
+    "pl": "Zobacz agenta w akcji"
+  },
+  "questions": {
+    "en": "Common questions",
+    "pl": "Częste pytania"
+  },
+  "bundled": {
+    "en": "Does one download include all the models?",
+    "pl": "Czy pobieram wszystkie modele naraz?"
+  },
+  "bundled_note": {
+    "en": "One installer gives you the app and its workspaces. Download runtimes and models separately as you need them. Voice cloning, transcription and avatar video each need compatible models. Some downloads are several gigabytes.",
+    "pl": "Jeden instalator zawiera aplikację i jej moduły. Środowiska wykonawcze i modele pobierasz osobno, gdy ich potrzebujesz. Klonowanie głosu, transkrypcja i animowanie awatarów wymagają zgodnych modeli. Niektóre pliki mają po kilka gigabajtów."
+  },
+  "computer": {
+    "en": "What computer do I need?",
+    "pl": "Jakiego komputera potrzebuję?"
+  },
+  "computer_note": {
+    "en": "Use 64-bit Windows 10 or 11 with virtualization enabled, or Ubuntu 24.04 on x86-64 with Docker Engine, Compose and Zenity. macOS is currently unsupported. The Windows installer is unsigned and Windows GPU testing is still pending.",
+    "pl": "Wybierz 64-bitowy Windows 10 lub 11 z włączoną wirtualizacją albo Ubuntu 24.04 na x86-64 z Docker Engine, Compose i Zenity. Aplikacja nie obsługuje jeszcze macOS. Instalator dla Windows nie ma podpisu cyfrowego. Testy GPU na Windows są jeszcze przed nami."
+  },
+  "check": {
+    "en": "Check requirements",
+    "pl": "Sprawdź wymagania"
+  },
+  "source_question": {
+    "en": "Can I run {{NAME}} from a Git checkout?",
+    "pl": "Jak uruchomić {{NAME}} z repozytorium?"
+  },
+  "source_answer": {
+    "en": "On Linux, install Git, Python 3.12+ with venv, Docker Engine and Docker Compose. Clone the repository, run ./scripts/bootstrap.sh and then ./scripts/start.sh. Open the private link in your terminal.",
+    "pl": "Na Linuksie potrzebujesz Gita, Pythona 3.12 lub nowszego z modułem venv, Docker Engine i Docker Compose. Sklonuj repozytorium. W jego katalogu uruchom kolejno ./scripts/bootstrap.sh i ./scripts/start.sh. Otwórz prywatny link z terminala."
+  },
+  "source_steps": {
+    "en": "See the commands",
+    "pl": "Zobacz polecenia i instrukcję"
+  },
+  "gpu": {
+    "en": "Can I use the graphics card I game on?",
+    "pl": "Czy moja karta graficzna do gier wystarczy?"
+  },
+  "gpu_note": {
+    "en": "You can chat with a small model on your processor alone. Video generation needs a compatible graphics card with enough free memory. To find models that fit your computer, open {{NAME}} and select",
+    "pl": "Do czatu z małym modelem wystarczy sam procesor. Tworzenie filmów wymaga zgodnej karty graficznej z odpowiednią ilością wolnej pamięci. Żeby zobaczyć, które modele pasują do Twojego komputera, w {{NAME}} wybierz"
+  },
+  "benchmarks": {
+    "en": "See hardware tests",
+    "pl": "Zobacz testy sprzętu"
+  },
+  "offline": {
+    "en": "Can I use it offline?",
+    "pl": "Czy mogę pracować bez internetu?"
+  },
+  "offline_note": {
+    "en": "After downloading the app, runtimes and models, you can chat and create locally offline. Web searches, public links and cloud providers need internet access.",
+    "pl": "Po pobraniu aplikacji, środowisk i modeli możesz rozmawiać i tworzyć lokalnie bez internetu. Wyszukiwanie w sieci, publiczne linki i usługi w chmurze wymagają połączenia."
+  },
+  "price": {
+    "en": "How much does it cost?",
+    "pl": "Ile to kosztuje?"
+  },
+  "free_for": {
+    "en": "{{NAME}} is free for",
+    "pl": "{{NAME}} jest bezpłatne w ramach"
+  },
+  "noncommercial": {
+    "en": "permitted noncommercial use",
+    "pl": "dozwolonego użytku niekomercyjnego"
+  },
+  "tokens": {
+    "en": ". Local generation has no per-token charge.",
+    "pl": ". Przy generowaniu lokalnym nie płacisz za tokeny."
+  },
+  "commercial": {
+    "en": "Commercial use",
+    "pl": "Użytek komercyjny"
+  },
+  "license_note": {
+    "en": "requires a separate license. Model licenses and external service fees may also apply.",
+    "pl": "wymaga osobnej licencji. Obowiązują też licencje modeli, a usługi zewnętrzne mogą być płatne."
+  },
+  "test": {
+    "en": "How can I help test {{NAME}}?",
+    "pl": "Jak mogę pomóc w testowaniu {{NAME}}?"
+  },
+  "test_note": {
+    "en": "Try a task on your computer or use the",
+    "pl": "Wypróbuj zadanie na swoim komputerze lub pobierz"
+  },
+  "qa": {
+    "en": "QA workbook and test files",
+    "pl": "arkusz QA i pliki testowe"
+  },
+  "report_bug": {
+    "en": "Report a problem",
+    "pl": "Zgłoś problem"
+  },
+  "or": {
+    "en": "or",
+    "pl": "lub"
+  },
+  "suggest": {
+    "en": "suggest an improvement",
+    "pl": "zaproponuj ulepszenie"
+  },
+  "report_note": {
+    "en": ". Include what you expected and what happened. Leave passwords and personal files out of public reports.",
+    "pl": ". Opisz oczekiwany i faktyczny wynik. W publicznych zgłoszeniach pomiń hasła i prywatne pliki."
+  },
+  "releases": {
+    "en": "Releases",
+    "pl": "Wydania"
+  },
+  "models": {
+    "en": "Models",
+    "pl": "Modele"
+  },
+  "feedback": {
+    "en": "Feedback",
+    "pl": "Opinie"
+  },
+  "license": {
+    "en": "License",
+    "pl": "Licencja"
+  },
+  "full_size": {
+    "en": "Open full size",
+    "pl": "Otwórz w pełnym rozmiarze"
+  },
+  "description": {
+    "en": "Create videos, dub podcasts or analyze data on your computer. Describe the task in one chat and {{NAME}} automatically switches between local AI models.",
+    "pl": "Twórz filmy, nagrywaj podcasty i analizuj dane na swoim komputerze. Opisz zadanie w czacie, a {{NAME}} samodzielnie dobierze i przełączy lokalne modele AI."
+  },
+  "social": {
+    "en": "I sent a portrait, a voice sample and one message. My PC made a narrated film. Watch the result and read the prompt.",
+    "pl": "Wysłałem zdjęcie, próbkę głosu i jedną wiadomość. Mój komputer stworzył film z narracją. Zobacz efekt i przeczytaj prompt."
+  },
+  "nav": {
+    "en": "Main navigation",
+    "pl": "Nawigacja główna"
+  },
+  "gallery": {
+    "en": "Interactive gallery of local AI results",
+    "pl": "Interaktywna galeria efektów pracy lokalnych modeli"
+  },
+  "examples_by": {
+    "en": "Examples by task",
+    "pl": "Przykłady według zadań"
+  },
+  "harbor_alt": {
+    "en": "An AI-generated harbor scene with sound",
+    "pl": "Wygenerowana scena portowa z dźwiękiem"
+  },
+  "play_harbor": {
+    "en": "Play harbor film with sound",
+    "pl": "Odtwórz film z portu z dźwiękiem"
+  },
+  "original_alt": {
+    "en": "Original generated presenter in a navy blazer",
+    "pl": "Wygenerowana prezenterka w granatowej marynarce"
+  },
+  "edited_alt": {
+    "en": "Edited presenter in an emerald blazer with a gold leaf brooch",
+    "pl": "Ta sama prezenterka w szmaragdowej marynarce ze złotą broszką w kształcie liścia"
+  },
+  "chat_alt": {
+    "en": "Chat with tabs for media, avatars, podcasts and agents",
+    "pl": "Czat z kartami multimediów, awatarów, podcastów i agentów"
+  },
+  "listen_light": {
+    "en": "Listen to First Light",
+    "pl": "Posłuchaj First Light"
+  },
+  "chart_alt": {
+    "en": "Open the agent’s chart of historical closing prices from October and November 2026",
+    "pl": "Otwórz wykres cen zamknięcia z października i listopada 2026 przygotowany przez agenta"
+  },
+  "coast_alt": {
+    "en": "A woman on a cliff at sunset with coastal sounds",
+    "pl": "Kobieta na klifie o zachodzie słońca i odgłosy wybrzeża"
+  },
+  "play_coast": {
+    "en": "Play coastal film with sound",
+    "pl": "Odtwórz film na wybrzeżu z dźwiękiem"
+  },
+  "presenter_alt": {
+    "en": "Fictional presenter speaking English with an AI voice",
+    "pl": "Fikcyjna prezenterka mówi po angielsku syntetycznym głosem"
+  },
+  "play_presenter": {
+    "en": "Play talking avatar",
+    "pl": "Odtwórz nagranie awatara"
+  },
+  "cover_alt": {
+    "en": "Ferry on the water at night",
+    "pl": "Prom na wodzie nocą"
+  },
+  "explore_app": {
+    "en": "Explore the app",
+    "pl": "Poznaj aplikację"
+  },
+  "podcasts_alt": {
+    "en": "The first adaptation of The Last Ferry in Chat, before the Polish script and narration were revised",
+    "pl": "Pierwsza adaptacja The Last Ferry na czacie, przed redakcją tekstu i ponownym nagraniem po polsku"
+  },
+  "short_alt": {
+    "en": "Unsent YouTube retelling prompt in Chat with instructions for adding a link, portrait and voice",
+    "pl": "Przykładowe polecenie adaptacji filmu z YouTube ze wskazówkami, jak dodać link, portret i głos"
+  },
+  "avatar_alt": {
+    "en": "Avatars workspace with a fictional presenter selected and a space for narration",
+    "pl": "Zakładka awatarów z wybraną fikcyjną prezenterką i miejscem na narrację"
+  },
+  "library_alt": {
+    "en": "Library search for The Last Ferry with two portraits and two audio recordings",
+    "pl": "Wyniki wyszukiwania „The Last Ferry” w bibliotece z dwoma portretami i dwoma nagraniami"
+  },
+  "why": {
+    "en": "Why use {{NAME}}",
+    "pl": "Dlaczego warto wybrać {{NAME}}"
+  },
+  "footer": {
+    "en": "Footer",
+    "pl": "Stopka"
+  },
+  "close": {
+    "en": "Close screenshot",
+    "pl": "Zamknij zrzut ekranu"
+  },
+  "language": {
+    "en": "Language",
+    "pl": "Język"
+  },
+  "listen": {
+    "en": "Play",
+    "pl": "Odtwórz"
+  },
+  "seek": {
+    "en": "Seek in",
+    "pl": "Przewiń nagranie"
+  },
+  "imitation": {
+    "en": "AI voice",
+    "pl": "Głos AI"
+  },
+  "script": {
+    "en": "See the original script",
+    "pl": "Zobacz oryginalny scenariusz"
+  },
+  "adaptation": {
+    "en": "See the Polish recording",
+    "pl": "Zobacz polskie nagranie"
+  },
+  "english": {
+    "en": "English · Original",
+    "pl": "Angielski · Oryginał"
+  },
+  "polish": {
+    "en": "Polish · Chatterbox",
+    "pl": "Polski · Chatterbox"
+  },
+  "hear_both": {
+    "en": "Hear the final edit",
+    "pl": "Posłuchaj gotowej wersji"
+  },
+  "platform": {
+    "en": "Platform",
+    "pl": "Platforma"
+  },
+  "chat_hint": {
+    "en": "Write and ask questions",
+    "pl": "Pisz i zadawaj pytania"
+  },
+  "agents_hint": {
+    "en": "Automate recurring tasks",
+    "pl": "Automatyzuj zadania"
+  },
+  "images_hint": {
+    "en": "Generate and edit",
+    "pl": "Generuj i edytuj"
+  },
+  "movie_hint": {
+    "en": "Animate a photo or script",
+    "pl": "Ożyw zdjęcie lub tekst"
+  },
+  "music_hint": {
+    "en": "Hear rock and synthpop",
+    "pl": "Posłuchaj rocka i synthpopu"
+  },
+  "voice_hint": {
+    "en": "Clone a voice from a sample",
+    "pl": "Sklonuj głos z próbki"
+  },
+  "podcast_hint": {
+    "en": "Retell in another language",
+    "pl": "Nagraj w innym języku"
+  },
+  "live_tools": {
+    "en": "Live video",
+    "pl": "Wideo na żywo"
+  },
+  "live_hint": {
+    "en": "Real-time portrait & face swap",
+    "pl": "Portret i zmiana twarzy na żywo"
+  },
+  "compare": {
+    "en": "Before / after",
+    "pl": "Przed i po"
+  },
+  "before": {
+    "en": "Before",
+    "pl": "Przed"
+  },
+  "after": {
+    "en": "After",
+    "pl": "Po"
+  },
+  "slide_tip": {
+    "en": "Drag the line across the face while the clip plays. Use the arrow keys for fine control.",
+    "pl": "Przesuwaj linię po twarzy podczas odtwarzania. Strzałkami na klawiaturze ustawisz ją dokładniej."
+  },
+  "slide_label": {
+    "en": "Amount of original image visible",
+    "pl": "Widoczna część oryginału"
+  },
+  "jump": {
+    "en": "Select a line to play from there.",
+    "pl": "Wybierz zdanie, od którego chcesz słuchać."
+  },
+  "portrait_label": {
+    "en": "Animated portrait",
+    "pl": "Animowany portret"
+  },
+  "portrait_note": {
+    "en": "This started as a single photo. Watch the explorer raise his eyebrows along with Louis.",
+    "pl": "To był jeden nieruchomy portret. Zobacz, jak podróżnik unosi brwi w tej samej chwili co Louis."
+  },
+  "library_project": {
+    "en": "The Last Ferry · Production files",
+    "pl": "The Last Ferry · Materiały do odcinka"
+  },
+  "watch_live": {
+    "en": "See a portrait in motion",
+    "pl": "Zobacz, jak ożywa portret"
+  },
+  "engine": {
+    "en": "Orchestrator",
+    "pl": "Orkiestrator"
+  },
+  "orchestration": {
+    "en": "Intelligent AI orchestrator",
+    "pl": "Inteligentny orkiestrator AI"
+  },
+  "engine_hint": {
+    "en": "Follow a real request",
+    "pl": "Prześledź prawdziwe zadanie"
+  },
+  "connections": {
+    "en": "Integrations",
+    "pl": "Integracje"
+  },
+  "flow_heading": {
+    "en": "You stay in one chat.",
+    "pl": "Ty zostajesz w jednym czacie."
+  },
+  "flow_switch": {
+    "en": "{{NAME}} switches models.",
+    "pl": "{{NAME}} przełącza modele."
+  },
+  "flow_intro": {
+    "en": "Ask for a film, a new voice for your podcast or a chart. {{NAME}} picks the tools, queues each step and loads models on demand. It even frees up GPU memory for the next job.",
+    "pl": "Poproś o film, nowy głos do podcastu albo wykres. {{NAME}} wybiera narzędzia, ustawia zadania w kolejce i ładuje modele na żądanie. Sam zwalnia pamięć karty graficznej na kolejne zadanie."
+  },
+  "route_examples": {
+    "en": "Choose a task to see how it works",
+    "pl": "Wybierz zadanie i zobacz, jak działa orkiestrator"
+  },
+  "route_film": {
+    "en": "Film with sound",
+    "pl": "Film z dźwiękiem"
+  },
+  "route_data": {
+    "en": "Data analysis",
+    "pl": "Analiza danych"
+  },
+  "route_podcast": {
+    "en": "Podcast",
+    "pl": "Podcast"
+  },
+  "motion_step": {
+    "en": "Animates the photo",
+    "pl": "Ożywia zdjęcie"
+  },
+  "sound_step": {
+    "en": "Creates harbor sounds",
+    "pl": "Tworzy odgłosy portu"
+  },
+  "mix_step": {
+    "en": "Mixes sound and video",
+    "pl": "Łączy obraz z dźwiękiem"
+  },
+  "mix": {
+    "en": "Video editor",
+    "pl": "Edytor wideo"
+  },
+  "audio_request": {
+    "en": "“Retell my podcast in Polish using this voice.”",
+    "pl": "„Nagraj mój podcast po polsku głosem z tej próbki.”"
+  },
+  "text_step": {
+    "en": "Transcribes the episode",
+    "pl": "Spisuje odcinek"
+  },
+  "adapt_step": {
+    "en": "Writes the Polish script",
+    "pl": "Pisze polską wersję"
+  },
+  "voice_step": {
+    "en": "Records the first take",
+    "pl": "Nagrywa pierwszą wersję"
+  },
+  "final_take": {
+    "en": "Hear the final cut",
+    "pl": "Posłuchaj po redakcji"
+  },
+  "market_request": {
+    "en": "“Compare Apple, Microsoft and NVIDIA on one chart.”",
+    "pl": "„Porównaj akcje Apple, Microsoftu i NVIDII na jednym wykresie.”"
+  },
+  "plan_step": {
+    "en": "Plans the comparison",
+    "pl": "Planuje porównanie"
+  },
+  "fetch_step": {
+    "en": "Fetches stock prices",
+    "pl": "Pobiera kursy akcji"
+  },
+  "chart_step": {
+    "en": "Plots 23 trading days",
+    "pl": "Rysuje wykres z 23 sesji"
+  },
+  "see_chart": {
+    "en": "See chart",
+    "pl": "Zobacz wykres"
+  },
+  "compare_heading": {
+    "en": "No need to hunt for the right tool or model.",
+    "pl": "Nie musisz szukać odpowiedniego narzędzia ani modelu."
+  },
+  "flow_record": {
+    "en": "The Last Ferry · Recorded run",
+    "pl": "The Last Ferry · Zapis wykonania"
+  },
+  "flow_length": {
+    "en": "6 min 8 sec",
+    "pl": "6 min 8 s"
+  },
+  "flow_request": {
+    "en": "Retell my podcast in Polish. Keep the suspense and use the voice sample I attached.",
+    "pl": "Opowiedz mój podcast po polsku. Zachowaj napięcie i użyj załączonej próbki głosu."
+  },
+  "flow_brief": {
+    "en": "Chat · shortened request",
+    "pl": "Czat · skrót prośby"
+  },
+  "flow_track": {
+    "en": "The Last Ferry + voice sample",
+    "pl": "The Last Ferry + próbka głosu"
+  },
+  "flow_stages": {
+    "en": "Select a stage of the recording",
+    "pl": "Wybierz etap zadania"
+  },
+  "flow_play": {
+    "en": "Replay in 48 s",
+    "pl": "Odtwórz w 48 s"
+  },
+  "flow_pause": {
+    "en": "Pause",
+    "pl": "Wstrzymaj"
+  },
+  "flow_resume": {
+    "en": "Resume",
+    "pl": "Wznów"
+  },
+  "flow_evidence": {
+    "en": "View original Chat",
+    "pl": "Zobacz rozmowę"
+  },
+  "flow_original": {
+    "en": "This replay shows the first Polish draft. We later revised the script and recorded it again.",
+    "pl": "Pokaz przedstawia pierwszą polską wersję. Później poprawiliśmy tekst i nagraliśmy go ponownie."
+  },
+  "flow_final": {
+    "en": "Hear the final cut",
+    "pl": "Posłuchaj gotowego odcinka"
+  },
+  "flow_model": {
+    "en": "Chat model",
+    "pl": "Model czatu"
+  },
+  "flow_plan": {
+    "en": "Read request",
+    "pl": "Analiza prośby"
+  },
+  "flow_plan_note": {
+    "en": "Qwen reads the request in Chat. It identifies the English episode as the source and the second recording as a voice sample.",
+    "pl": "Qwen analizuje prośbę na czacie. Rozpoznaje, że angielski odcinek jest materiałem źródłowym, a drugie nagranie to próbka głosu."
+  },
+  "flow_transcribe": {
+    "en": "Transcribe",
+    "pl": "Transkrypcja"
+  },
+  "flow_transcribe_note": {
+    "en": "Whisper transcribes 23.9 seconds of English audio locally in about 3 seconds. It gets two CPU threads and uses no GPU.",
+    "pl": "Whisper spisuje 23,9 s angielskiego nagrania w około 3 sekundy. Dostaje dwa wątki procesora i nie zajmuje kart graficznych."
+  },
+  "flow_text": {
+    "en": "English transcript",
+    "pl": "Angielska transkrypcja"
+  },
+  "flow_rewrite": {
+    "en": "Adapt script",
+    "pl": "Adaptacja tekstu"
+  },
+  "flow_rewrite_note": {
+    "en": "Qwen turns the transcript into a Polish script and keeps the twist. The script passes the first review and goes to speech synthesis.",
+    "pl": "Qwen pisze polską wersję na podstawie transkrypcji i zachowuje puentę. Tekst przechodzi pierwszą kontrolę i trafia do syntezy mowy."
+  },
+  "flow_polish": {
+    "en": "Polish script",
+    "pl": "Polski scenariusz"
+  },
+  "flow_handoff": {
+    "en": "Unload Qwen",
+    "pl": "Zwolnienie pamięci"
+  },
+  "flow_handoff_note": {
+    "en": "The idle llama.cpp process stops in about 4 seconds. The scheduler checks resources again and picks up the waiting speech job.",
+    "pl": "Proces llama.cpp kończy pracę po około 4 sekundach. Orkiestrator ponownie sprawdza zasoby i pobiera z kolejki zadanie syntezy mowy."
+  },
+  "flow_off": {
+    "en": "Unloaded",
+    "pl": "Zwolniono pamięć"
+  },
+  "flow_speak": {
+    "en": "Record voice",
+    "pl": "Synteza mowy"
+  },
+  "flow_speak_note": {
+    "en": "Fish Audio starts reading the first of three segments in the supplied voice. It finishes the third at 05:15.",
+    "pl": "Fish Audio zaczyna czytać pierwszy z trzech fragmentów głosem z próbki. Ostatni fragment kończy o 05:15."
+  },
+  "flow_return": {
+    "en": "Reload Qwen",
+    "pl": "Powrót Qwen"
+  },
+  "flow_return_note": {
+    "en": "{{NAME}} loads Qwen back onto both GPUs. It is ready 32 seconds later with a 46,080-token context and a Q8 cache. The queued reply can now run.",
+    "pl": "{{NAME}} ładuje Qwen z powrotem na obie karty. Po 32 sekundach model jest gotowy z kontekstem 46 080 tokenów i pamięcią podręczną Q8. Teraz może przygotować odpowiedź."
+  },
+  "flow_ready": {
+    "en": "Ready at 05:53",
+    "pl": "Gotowy o 05:53"
+  },
+  "memory_heading": {
+    "en": "Memory across chats",
+    "pl": "Pamięć między rozmowami"
+  },
+  "memory_copy": {
+    "en": "Save preferences like “Write my scripts in Polish.” The assistant can recall them when planning and replying. Automatic learning is optional and starts off.",
+    "pl": "Zapisz preferencję „Pisz moje scenariusze po polsku”. Asystent może ją uwzględnić przy planowaniu i odpowiadaniu. Automatyczne uczenie się z rozmów jest domyślnie wyłączone."
+  },
+  "memory_link": {
+    "en": "How memory works",
+    "pl": "Jak działa pamięć"
+  },
+  "mcp_heading": {
+    "en": "Built-in MCP server",
+    "pl": "Wbudowany serwer MCP"
+  },
+  "mcp_copy": {
+    "en": "Give an MCP client permission to start jobs, check progress and retrieve files from your Library. Choose which tools each client can use.",
+    "pl": "Pozwól klientowi MCP uruchamiać zadania, sprawdzać postępy i pobierać pliki z biblioteki. Dla każdego klienta wybierasz dostępne narzędzia."
+  },
+  "mcp_link": {
+    "en": "Set up MCP",
+    "pl": "Skonfiguruj MCP"
+  },
+  "hermes_heading": {
+    "en": "Connect Hermes Agent",
+    "pl": "Połącz z Hermes Agent"
+  },
+  "hermes_copy": {
+    "en": "Use your local models in Hermes through the OpenAI-compatible /v1 API. Add a separate MCP token to let Hermes use {{NAME}} tools too.",
+    "pl": "Udostępnij Hermesowi lokalne modele przez interfejs /v1 zgodny z OpenAI. Osobny token MCP pozwoli mu też korzystać z narzędzi {{NAME}}."
+  },
+  "hermes_link": {
+    "en": "Configure Hermes",
+    "pl": "Skonfiguruj Hermesa"
+  },
+  "live_views": {
+    "en": "Compare Live results",
+    "pl": "Porównaj efekty Live"
+  },
+  "live_all": {
+    "en": "Side by side",
+    "pl": "Obok siebie"
+  },
+  "live_short": {
+    "en": "Portrait",
+    "pl": "Portret"
+  },
+  "live_alt": {
+    "en": "Silent demo. An animated explorer mirrors Louis on the left. The original recording is in the middle. On the right, Louis has a different face and a moustache.",
+    "pl": "Pokaz bez dźwięku. Po lewej portret podróżnika powtarza mimikę Louisa. Pośrodku widać oryginał, po prawej nową twarz z wąsami."
+  },
+  "live_play": {
+    "en": "Play",
+    "pl": "Odtwórz"
+  },
+  "live_frame": {
+    "en": "Frame",
+    "pl": "Klatka"
+  },
+  "live_speed": {
+    "en": "Playback speed",
+    "pl": "Tempo odtwarzania"
+  },
+  "speed_source": {
+    "en": "Original speed",
+    "pl": "Tempo oryginału"
+  },
+  "live_capture": {
+    "en": "Recorded demo of both Live engines using the same footage as a camera input. Playback follows the source video.",
+    "pl": "Pokaz obu silników Live z nagraniem w roli kamery. Odtwarzanie w tempie oryginalnego filmu."
+  },
+  "live_intro": {
+    "en": "Look up, smile or turn your head. The character on screen follows your movements as you speak.",
+    "pl": "Spójrz w górę, uśmiechnij się lub obróć głowę. Postać na ekranie powtarza Twoje ruchy, gdy mówisz."
+  },
+  "listen_episode": {
+    "en": "Play podcast",
+    "pl": "Posłuchaj podcastu"
+  },
+  "manual_tools": {
+    "en": "With separate tools",
+    "pl": "W osobnych narzędziach"
+  },
+  "manual_text": {
+    "en": "Transcribe the episode",
+    "pl": "Spisz odcinek"
+  },
+  "action_text": {
+    "en": "Load the English MP3 into a transcription app. Export the text.",
+    "pl": "Wgraj angielski plik MP3 do transkrypcji i wyeksportuj tekst."
+  },
+  "manual_adapt": {
+    "en": "Rewrite it for a Polish audience",
+    "pl": "Przygotuj polską wersję"
+  },
+  "action_adapt": {
+    "en": "Paste the transcript into a chat. Ask for a script that keeps the twist.",
+    "pl": "Wklej tekst do czatu. Poproś o scenariusz, który zachowa puentę."
+  },
+  "manual_voice": {
+    "en": "Set up the narrator",
+    "pl": "Ustaw głos lektora"
+  },
+  "action_voice": {
+    "en": "Move the script to a speech app and attach the voice sample.",
+    "pl": "Przenieś scenariusz do syntezatora mowy i dodaj próbkę głosu."
+  },
+  "manual_file": {
+    "en": "Bring the recording back",
+    "pl": "Wróć z nagraniem"
+  },
+  "action_file": {
+    "en": "Render the audio, download it and bring it back to your project.",
+    "pl": "Wygeneruj dźwięk, pobierz plik i dołącz go do projektu."
+  },
+  "one_chat": {
+    "en": "One message in {{NAME}}",
+    "pl": "Jedna wiadomość w {{NAME}}"
+  },
+  "auto_action": {
+    "en": "{{NAME}} transcribed the episode, adapted the story and recorded the narration in 6 min 8 s.",
+    "pl": "W 6 min 8 s {{NAME}} spisał odcinek, zaadaptował historię i nagrał pierwszą polską wersję."
+  },
+  "listen_en": {
+    "en": "English original",
+    "pl": "Oryginał EN"
+  },
+  "listen_pl": {
+    "en": "Polish edition",
+    "pl": "Po polsku"
+  },
+  "edit_note": {
+    "en": "Listen to the English original and the final Polish take, recorded again after a script edit. Both voices are synthetic.",
+    "pl": "Porównaj oryginał z polską wersją nagraną ponownie po redakcji tekstu. Oba głosy są syntetyczne."
+  },
+  "inside_run": {
+    "en": "See what happened in those 6 minutes",
+    "pl": "Zobacz, co działo się przez te 6 minut"
+  },
+  "freedom": {
+    "en": "Ask anything. Create without censorship.",
+    "pl": "Pytaj, o co chcesz. Twórz bez cenzury."
+  },
+  "filters": {
+    "en": "Choose an uncensored model for chat or images and run it on your computer. {{NAME}} adds no content filters, daily message caps or per-token fees to local generation.",
+    "pl": "Wybierz model uncensored do rozmów lub tworzenia obrazów i uruchom go na swoim komputerze. {{NAME}} nie dodaje własnych filtrów treści, dziennych limitów wiadomości ani opłat za tokeny przy pracy lokalnej."
+  },
+  "voice_how": {
+    "en": "Start with a clear recording of one person speaking. Type what you want to hear. Use your own voice or one you have permission to clone.",
+    "pl": "Dodaj czyste nagranie jednej osoby i wpisz tekst, który chcesz usłyszeć. Użyj własnego głosu lub uzyskaj zgodę osoby, której głos klonujesz."
+  },
+  "swap_heading": {
+    "en": "Swap faces in your own videos",
+    "pl": "Zmień twarz w swoim filmie"
+  },
+  "swap_body": {
+    "en": "Upload a video and a portrait. {{NAME}} replaces the face frame by frame, keeping the performance and the setting. Add a voice sample to change the voice, too.",
+    "pl": "Dodaj film i portret. {{NAME}} zmieni twarz klatka po klatce, zachowując ruch, mimikę i otoczenie. Jeśli chcesz też zmienić głos, dołącz próbkę."
+  },
+  "swap_hint": {
+    "en": "Replace a face in a video",
+    "pl": "Zmień twarz w nagraniu"
+  },
+  "swap_original": {
+    "en": "Original footage",
+    "pl": "Oryginał"
+  },
+  "swap_changed": {
+    "en": "AI face swap",
+    "pl": "Nowa twarz · AI"
+  },
+  "swap_choose": {
+    "en": "Choose a face",
+    "pl": "Wybierz twarz"
+  },
+  "swap_caption": {
+    "en": "Two fictional portraits. The speaker’s voice is unchanged.",
+    "pl": "Dwa fikcyjne portrety. W tym przykładzie słychać oryginalny głos."
+  },
+  "swap_limits": {
+    "en": "One visible face · Up to 5 minutes",
+    "pl": "Jedna widoczna twarz · Do 5 minut"
+  },
+  "swap_alt": {
+    "en": "Louis speaking French on the left and the same recording with a fictional face on the right.",
+    "pl": "Po lewej Louis mówi po francusku. Po prawej to samo nagranie z fikcyjną twarzą."
+  },
+  "source_credit": {
+    "en": "Source footage",
+    "pl": "Nagranie źródłowe"
+  },
+  "actor": {
+    "en": "Fictional actor",
+    "pl": "Fikcyjny aktor"
+  },
+  "see_reference": {
+    "en": "View the original portrait",
+    "pl": "Zobacz oryginalny portret"
+  },
+  "speed_half": {
+    "en": "Half speed",
+    "pl": "Połowa prędkości"
+  },
+  "speed_slow": {
+    "en": "Quarter speed",
+    "pl": "Ćwierć prędkości"
+  },
+  "creator": {
+    "en": "Meet the creator · Jacek Gralak",
+    "pl": "Jacek Gralak · Poznaj twórcę"
+  },
+  "explorer": {
+    "en": "The explorer",
+    "pl": "Podróżnik"
+  },
+  "chat_zoom": {
+    "en": "Enlarge chat",
+    "pl": "Powiększ czat"
+  },
+  "tracks_heading": {
+    "en": "Turn a few lines into a song",
+    "pl": "Zamień kilka zdań w utwór"
+  },
+  "tracks_intro": {
+    "en": "Describe the sound you want. Add lyrics for a vocal track or leave it instrumental. Both tracks below were generated locally in {{NAME}} with ACE-Step 1.5 Turbo.",
+    "pl": "Opisz, jak ma brzmieć muzyka. Jeśli chcesz usłyszeć wokal, dodaj tekst piosenki. Oba utwory powstały lokalnie w {{NAME}} z użyciem ACE-Step 1.5 Turbo."
+  },
+  "tracks_credit": {
+    "en": "The animations were created separately and follow the music.",
+    "pl": "Animacje powstały osobno i reagują na dźwięk."
+  },
+  "ballad": {
+    "en": "Rock ballad · English vocals",
+    "pl": "Ballada rockowa · Wokal po angielsku"
+  },
+  "play_ballad": {
+    "en": "Play Porch Light",
+    "pl": "Odtwórz Porch Light"
+  },
+  "chorus": {
+    "en": "Play the chorus",
+    "pl": "Posłuchaj refrenu"
+  },
+  "music_inputs": {
+    "en": "Prompt and lyrics",
+    "pl": "Opis i tekst piosenki"
+  },
+  "song_lyrics": {
+    "en": "Lyrics supplied to the model",
+    "pl": "Tekst przekazany modelowi"
+  },
+  "ballad_alt": {
+    "en": "Porch Light, a rock ballad with a sunset over a cabin in the mountains.",
+    "pl": "Porch Light, rockowa ballada. Nad górskim domem zachodzi słońce."
+  },
+  "synthpop": {
+    "en": "Dark synthpop · English vocals",
+    "pl": "Mroczny synthpop · Wokal po angielsku"
+  },
+  "play_synthpop": {
+    "en": "Play Black Glass",
+    "pl": "Odtwórz Black Glass"
+  },
+  "synthpop_alt": {
+    "en": "Black Glass, a dark synthpop song. A red eclipse reflects in the water behind a tower of black glass.",
+    "pl": "Black Glass, mroczny synthpop. W tafli wody za wieżą z czarnego szkła odbija się czerwone zaćmienie."
+  },
+  "flow_lead": {
+    "en": "How {{NAME}} made room for a voice model",
+    "pl": "Jak {{NAME}} zrobił miejsce na model głosowy"
+  },
+  "flow_overview": {
+    "en": "The speech job needed more RAM than was available. {{NAME}} queued it, unloaded Qwen, assigned both GPUs to Fish Audio and brought Qwen back to finish the conversation.",
+    "pl": "Żeby nagrać polską wersję, {{NAME}} musiał zwolnić pamięć RAM. Ustawił nagranie w kolejce, zatrzymał model Qwen i przydzielił obie karty graficzne do Fish Audio. Potem ponownie załadował Qwen, żeby dokończyć rozmowę."
+  },
+  "flow_ram": {
+    "en": "Free RAM / requested",
+    "pl": "Wolny RAM / wymagany"
+  },
+  "flow_ram_value": {
+    "en": "22.4 / 24 GiB",
+    "pl": "22,4 / 24 GiB"
+  },
+  "flow_restore": {
+    "en": "Qwen reload",
+    "pl": "Powrót modelu Qwen"
+  },
+  "flow_gpu_label": {
+    "en": "Assigned to Fish Audio",
+    "pl": "Przydział dla Fish Audio"
+  },
+  "flow_cpu": {
+    "en": "2 CPU threads",
+    "pl": "2 wątki CPU"
+  },
+  "flow_file": {
+    "en": "15.4 GiB model file",
+    "pl": "Plik modelu 15,4 GiB"
+  },
+  "flow_cache": {
+    "en": "46,080 tokens · Q8 cache",
+    "pl": "46 080 tokenów · pamięć Q8"
+  },
+  "flow_voiceparts": {
+    "en": "3 speech segments",
+    "pl": "3 fragmenty nagrania"
+  },
+  "flow_audio": {
+    "en": "28.6 s · 44.1 kHz",
+    "pl": "28,6 s · 44,1 kHz"
+  },
+  "flow_queued": {
+    "en": "Waiting for RAM",
+    "pl": "Czeka na RAM"
+  },
+  "flow_loading": {
+    "en": "Loading on demand",
+    "pl": "Ładowanie na żądanie"
+  },
+  "flow_sent": {
+    "en": "MP3 in Chat",
+    "pl": "MP3 na czacie"
+  },
+  "flow_tools": {
+    "en": "Pick a tool",
+    "pl": "Wybór narzędzia"
+  },
+  "flow_tools_note": {
+    "en": "The orchestrator calls podcast.adapt with both files. It prepares the source and schedules transcription before the script can be written.",
+    "pl": "Orkiestrator wywołuje podcast.adapt z oboma plikami. Przygotowuje nagranie i zleca transkrypcję. Dopiero po niej można napisać scenariusz."
+  },
+  "flow_queue": {
+    "en": "Queue speech",
+    "pl": "Kolejka"
+  },
+  "flow_queue_note": {
+    "en": "Fish Audio requests 24 GiB of system RAM. Only 22.4 GiB is available. {{NAME}} puts the job back in the queue and schedules the idle chat model to stop.",
+    "pl": "Fish Audio potrzebuje 24 GiB pamięci RAM. Dostępne jest 22,4 GiB. {{NAME}} ponownie ustawia zadanie w kolejce i zleca zatrzymanie bezczynnego modelu czatu."
+  },
+  "flow_allocate": {
+    "en": "Assign GPUs",
+    "pl": "Przydział GPU"
+  },
+  "flow_allocate_note": {
+    "en": "For this run, {{NAME}} assigns GPU 0 and GPU 1 to Fish Audio and reserves 24 GiB of system RAM. The Polish script and voice sample travel with the job.",
+    "pl": "W tym zadaniu {{NAME}} przydziela Fish Audio obie karty graficzne i rezerwuje 24 GiB pamięci RAM. Model dostaje polski scenariusz i próbkę głosu."
+  },
+  "flow_load": {
+    "en": "Load Fish Audio",
+    "pl": "Ładowanie modelu"
+  },
+  "flow_load_note": {
+    "en": "The speech engine starts loading Fish Audio S2 Pro on demand. The chat model stays unloaded while the speech engine has the GPUs.",
+    "pl": "Silnik syntezy mowy rozpoczyna ładowanie Fish Audio S2 Pro. Qwen pozostaje wyłączony, dopóki karty są przydzielone do nagrania."
+  },
+  "flow_mix": {
+    "en": "Finish audio",
+    "pl": "Obróbka audio"
+  },
+  "flow_mix_note": {
+    "en": "{{NAME}} levels the volume of the 28.6-second recording. The speech job ends and the chat response waits for the language model.",
+    "pl": "{{NAME}} wyrównuje głośność nagrania trwającego 28,6 s. Synteza się kończy, a odpowiedź na czacie czeka na model językowy."
+  },
+  "flow_done": {
+    "en": "Deliver MP3",
+    "pl": "Gotowe MP3"
+  },
+  "flow_done_note": {
+    "en": "The assistant returns the Polish MP3 to the original conversation. One request took 6 minutes and 8 seconds, including the wait for memory and both model changes.",
+    "pl": "Asystent oddaje polskie MP3 w tej samej rozmowie. Od prośby do odpowiedzi mija 6 minut i 8 sekund, razem z oczekiwaniem na pamięć i zmianami modeli."
+  },
+  "trailer_tab": {
+    "en": "Trailer",
+    "pl": "Zwiastun"
+  },
+  "trailer_alt": {
+    "en": "Play the {{NAME}} trailer with the original song Black Glass",
+    "pl": "Odtwórz zwiastun {{NAME}} z autorskim utworem Black Glass"
+  },
+  "trailer_credit": {
+    "en": "Film clips, avatar and music made locally.",
+    "pl": "Sceny, awatar i muzyka powstały lokalnie."
+  },
+  "trailer_more": {
+    "en": "See the prompt",
+    "pl": "Zobacz prompt"
+  },
+  "premiere": {
+    "en": "New in",
+    "pl": "Nowości w"
+  },
+  "avatar_express": {
+    "en": "Give a photo",
+    "pl": "Daj zdjęciu"
+  },
+  "avatar_vocal": {
+    "en": "your voice.",
+    "pl": "swój głos."
+  },
+  "mode_film": {
+    "en": "Make a film",
+    "pl": "Stwórz film"
+  },
+  "mode_camera": {
+    "en": "Use your mic",
+    "pl": "Mów na żywo"
+  },
+  "mode_talk": {
+    "en": "Talk with AI",
+    "pl": "Rozmawiaj z AI"
+  },
+  "avatar_modes": {
+    "en": "Try three avatar examples",
+    "pl": "Trzy zastosowania awatara"
+  },
+  "film_intro": {
+    "en": "I sent a portrait, a sample of my voice and one message. {{NAME}} narrated the script, animated my portrait and cut to a moving waveform while I kept talking.",
+    "pl": "Wysłałem portret, próbkę głosu i jedną wiadomość. {{NAME}} wygenerowało narrację, ożywiło moje zdjęcie i w trakcie wypowiedzi pokazało animowaną falę dźwiękową."
+  },
+  "film_byline": {
+    "en": "Jacek Gralak · AI avatar and synthetic voice",
+    "pl": "Jacek Gralak · awatar AI i syntetyczny głos"
+  },
+  "film_prompt_label": {
+    "en": "Read the exact prompt in Polish",
+    "pl": "Zobacz pełną treść polecenia"
+  },
+  "film_prompt": {
+    "en": "Z załączonego portretu i próbki mojego głosu zrób krótki kwadratowy film po polsku. Na początku i na końcu pokaż mojego mówiącego awatara. W środku niech nadal mówi, ale pokaż animowaną grafikę ilustrującą dźwięk. Użyj szybkiego wariantu awatara, bez muzyki. Oto cały tekst do wypowiedzenia, bez dodawania słów. „Jak wygląda głos? Każdy dźwięk to drgania powietrza. Na ekranie widać je jako falę. Tak właśnie brzmi mój głos.”",
+    "pl": "Z załączonego portretu i próbki mojego głosu zrób krótki kwadratowy film po polsku. Na początku i na końcu pokaż mojego mówiącego awatara. W środku niech nadal mówi, ale pokaż animowaną grafikę ilustrującą dźwięk. Użyj szybkiego wariantu awatara, bez muzyki. Oto cały tekst do wypowiedzenia, bez dodawania słów. „Jak wygląda głos? Każdy dźwięk to drgania powietrza. Na ekranie widać je jako falę. Tak właśnie brzmi mój głos.”"
+  },
+  "film_play": {
+    "en": "Play the one-prompt film in Polish",
+    "pl": "Odtwórz film z jednego polecenia"
+  },
+  "film_stats": {
+    "en": "15 s of video · 4 scenes · 1080 × 1080",
+    "pl": "15 s filmu · 4 sceny · 1080 × 1080"
+  },
+  "film_compute": {
+    "en": "About 28 minutes from request to reply on two RTX 3060 cards.",
+    "pl": "Od polecenia do odpowiedzi minęło ok. 28 minut na dwóch kartach RTX 3060."
+  },
+  "mic_intro": {
+    "en": "Want to do the talking yourself? Pick a portrait and speak. {{NAME}} animates it from your microphone in real time. Select {{NAME}} Camera in your meeting app and keep your own voice.",
+    "pl": "Wolisz mówić osobiście? Wybierz portret i zacznij mówić. {{NAME}} porusza ustami awatara w rytm Twojej wypowiedzi. W aplikacji do spotkań wybierz {{NAME}} Camera i zostaw własny mikrofon."
+  },
+  "mic_play": {
+    "en": "Play the silent microphone animation test",
+    "pl": "Odtwórz niemy test animacji sterowanej mikrofonem"
+  },
+  "mic_caption": {
+    "en": "Silent test · 12 s · AI portrait driven by synthetic speech",
+    "pl": "Test bez dźwięku · 12 s · portret AI sterowany syntetyczną mową"
+  },
+  "talk_intro": {
+    "en": "Give the avatar a role, a voice and a set of notes. Ask a question out loud, then interrupt or follow up. A receptionist can use your opening hours. A tutor can work from your course notes.",
+    "pl": "Wybierz głos, opisz rolę i dodaj materiały. Zadaj pytanie na głos, dopytaj albo przerwij odpowiedź. Recepcjonista może korzystać z godzin otwarcia, a korepetytor z Twoich notatek."
+  },
+  "talk_clip": {
+    "en": "Listening · 13 s · silent virtual camera recording",
+    "pl": "Słuchanie · 13 s · nieme nagranie z wirtualnej kamery"
+  },
+  "talk_play": {
+    "en": "Watch Jacek’s AI avatar listen during a test call",
+    "pl": "Zobacz, jak awatar Jacka słucha podczas rozmowy testowej"
+  },
+  "avatar_setup": {
+    "en": "Experimental on Linux · Setup guide",
+    "pl": "Eksperymentalnie na Linuksie · Konfiguracja"
+  },
+  "avatar_safety": {
+    "en": "Tell everyone on the call you’re using an avatar.",
+    "pl": "Uprzedź uczestników spotkania, że używasz awatara."
+  },
+  "avatar_how": {
+    "en": "See how {{NAME}} switches models",
+    "pl": "Zobacz, jak {{NAME}} przełącza modele"
+  },
+  "film_switch": {
+    "en": "Try the camera demo",
+    "pl": "Zobacz demo kamery"
+  }
+}

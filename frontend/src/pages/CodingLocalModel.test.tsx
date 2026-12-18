@@ -1,3 +1,4 @@
+import { displayedNumber } from "./test-number";
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -64,7 +65,9 @@ it("keeps Auto when the model picker is canceled and performs no workload on sel
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  await screen.findByText(/Coder 27B · 131,072 tokens/);
+  await screen.findByText((text) =>
+    text.includes(`Coder 27B · ${displayedNumber(131072)} tokens`),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Choose a model" }));
   fireEvent.click(screen.getByRole("button", { name: "Close model picker" }));
   expect(screen.getByTestId("selection").textContent).toBe("auto");

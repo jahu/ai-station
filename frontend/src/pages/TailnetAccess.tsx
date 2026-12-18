@@ -180,9 +180,8 @@ export default function TailnetAccess({ configured }: { configured: boolean }) {
       </div>
       <div className="operator-access-body">
         <p>
-          Use AI Station on your phone away from home. Connect your devices to
-          the same Tailscale account, then sign in with your AI Station
-          password.
+          Use Localune on your phone away from home. Connect your devices to the
+          same Tailscale account, then sign in with your Localune password.
         </p>
         {!configured ? (
           <p className="muted">Store your operator password above to begin.</p>
@@ -200,7 +199,7 @@ export default function TailnetAccess({ configured }: { configured: boolean }) {
             {value?.available && !value.installed ? (
               <p className="muted">
                 Setup downloads the verified Tailscale runtime (about 40 MB) for
-                AI Station.
+                Localune.
               </p>
             ) : null}
             {value?.state === "NeedsMachineAuth" ? (
@@ -247,7 +246,7 @@ export default function TailnetAccess({ configured }: { configured: boolean }) {
                   rel="noopener noreferrer"
                   className="text-link"
                 >
-                  Open AI Station remotely
+                  Open Localune remotely
                 </a>
                 <Button
                   variant="secondary"

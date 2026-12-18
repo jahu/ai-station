@@ -26,12 +26,33 @@ def failure_code(error):
 
 
 class LiveBroker:
-    def __init__(self, *, face=None, voice=None, secret, deadline_at, statistics=None):
+    def __init__(
+        self,
+        *,
+        face=None,
+        voice=None,
+        recognizer=None,
+        meeting=None,
+        meeting_status=None,
+        listening=(),
+        flashhead=False,
+        camera_renderers=(),
+        secret,
+        deadline_at,
+        statistics=None,
+    ):
         self.face, self.voice = face, voice
+        self.meeting = meeting
+        self.meeting_status = meeting_status
+        self.listening = listening
+        self.recognizer = recognizer
+        self.flashhead = flashhead
+        self.camera_renderers = camera_renderers
         self.secret, self.deadline_at = secret, deadline_at
         self.statistics = statistics or (lambda value: None)
         self.connected = False
         self.used = False  # Browser capture is never silently resumed/replayed.
+        self.admitted = asyncio.Event()
         self.finished = asyncio.Event()
         self.error = None
         self.counts = {"camera_frames": 0, "audio_blocks": 0, "tracking_pauses": 0}
@@ -43,7 +64,18 @@ class LiveBroker:
             if not hmac.compare_digest(supplied, self.secret.encode()) or self.connected or self.used:
                 raise ValueError("The live connection is not authorized or has already been used")
             self.connected, self.used, admitted = True, True, True
+            self.admitted.set()
             await write_async(writer, b'{"ready":true}')
+            if self.camera_renderers:
+                from ai_station_runner.microphone_avatar import animate
+
+                await animate(self, reader, writer)
+                return
+            if self.recognizer is not None:
+                from ai_station_runner.avatar_stream import converse
+
+                await converse(self, reader, writer, self.recognizer)
+                return
             outgoing = asyncio.Queue(maxsize=8)
             camera = asyncio.Queue(maxsize=1)
             microphone = asyncio.Queue(maxsize=4)
@@ -169,8 +201,9 @@ class LiveBroker:
         try:
             async with server:
                 await asyncio.wait_for(
-                    self.finished.wait(), min(connect_timeout, max(0, self.deadline_at - time.time()))
+                    self.admitted.wait(), min(connect_timeout, max(0, self.deadline_at - time.time()))
                 )
+                await self.finished.wait()
         finally:
             server.close()
             await server.wait_closed()

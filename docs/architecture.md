@@ -6,11 +6,18 @@ published MP3 only. This avoids counting intermediate transcripts and WAVs
 against the ordinary tool inspection limit. The export validates ordered take
 ownership and speech settings and decodes the final stream before publication.
 
-Wan S2V and Sonic profiles share the typed whole-recording launcher, owned
+Wan S2V, FlashHead Lite and Sonic share the typed whole-recording launcher, owned
 process journal and cancellation path. The historical executor key is
 `sonic_whole`. The frozen recipe selects the engine, timing and step count.
+FlashHead reuses the Talk animator in a separate offline process. It carries
+motion and audio history across 24-frame windows, encodes the requested frames
+at 25 fps without the interactive JPEG transport and muxes the source audio.
 Wan reads the managed SVI engine and two immutable store objects, retains
 temporal VAE state and applies bounded exposure correction before encoding.
+Quality uses scaled FP8 weights. The optional Q4_K profile shares the
+speech encoder and uses a separate pinned GGUF. Dense layers stay packed
+until the fixed Runner kernel expands one for the current operation. Both
+profiles keep a single GPU through all continuation windows.
 
 Automatic local Chat can declare an `avatar_adaptation` outcome. The
 `avatar.adapt` coordinator publishes one stage at a time in the controller
@@ -628,6 +635,18 @@ its model/source objects, sharing the existing prepared Python and separate voic
 child. It renders reference appearance from camera motion; webcam pixels are not
 composited into its output. Mode and opaque runtime identity are frozen on each
 ordinary session Run. The face-swap default and old saved requests remain valid.
+
+The Video Swap workspace queues a private `video.swap` Task through
+`/api/video-swap/runs`. A client request UUID identifies retries of the same
+input set. The `video_swap` worker claims an ordinary video Run, revalidates
+the owned inputs, reserves one eligible GPU and 12 GiB RAM and dispatches a
+closed request through the private Host Runner socket. The native job runs
+optional Seed-VC conversion and face replacement sequentially, with separate
+engine processes. Four interleaved model passes fill a 256-pixel aligned patch.
+PyAV uses source presentation times and muxes the result into H.264/AAC MP4.
+The worker registers the checked output and marks it synthetic. Progress uses
+Run metadata. A lost worker resumes process inspection with the original locks.
+A missing dispatch is fenced before release, just like Live.
 
 The [long-video investigation](plans/long-video-temporal-quality.md) now includes
 qualified fixed SVI Pro context primitives, separate from the 5B adapter.
@@ -1966,6 +1985,26 @@ replaying inference. Individual raw clips and storyboards do not fulfill the
 material outcome; original outcome indices separate multiple brand requests.
 
 
+For a presenter-led film with cutaways, the assistant binds a separate WAV
+sample to the narration settings and a portrait to the avatar profile. The
+director reserves the two outer graphics scenes for the presenter. After
+speech measurement, the narration worker seeks to the exact first and last
+intervals of the same 48 kHz stem. Only those two intervals require avatar
+inference. The production coordinator binds their adopted video IDs in a
+private render receipt. The native compiler draws the middle illustrations
+on the existing seekable GSAP timeline and mutes both presenter clips. The
+single final mix continues across every cut. A revision can reuse the clips
+only under Studio's existing exact audio and timing contract.
+
+For speech-timed graphics with a Fish recording and at most 1,200 input
+characters, the audio root freezes one complete script including delivery
+hints. A single child produces the WAV. The mixer binds it at scene zero,
+distributes the measured frames by spoken character count and reads one
+uninterrupted cue for both the final mix and clean presenter stem. Only
+the outer edges have cue padding. An edit cannot reinterpret independent
+cues as one take or vice versa. A new spoken word target in a conversation
+requires a matching quote from the current user instruction.
+
 New Studio soundtrack coordination pins a fixed publishing-volume profile. The
 same CPU mix Run measures canonical PCM with packaged libav EBU R128 metadata,
 applies bounded global gain plus oversampled peak limiting, remeasures the output
@@ -2020,3 +2059,49 @@ sources separately from immutable queued messages. Manual corrections, disabling
 and hashed-topic forgetting fence automatic updates. No inference runs in HTTP
 handlers, no vector service is added, and project/agent scope stays explicit.
 See [personal memory](plans/personal-conversation-memory.md).
+
+## Meeting devices in Talk
+
+An explicit meeting request freezes the detected camera backend on the Talk
+Run. After model startup the live supervisor launches one more worker in
+the same memory scope. The worker starts PipeWire and GStreamer before the
+Run reports readiness. The browser acknowledges displayed frame numbers
+on the authenticated Talk stream using its audio clock. The broker retains
+up to 160 recent renderer JPEGs and pipes selected frames to the worker.
+A one-byte flag selects the fixed AI label on the 640 × 480 YUY2 output
+at 25 fps using V4L2 or PipeWire. Two independent
+PipeWire loopbacks connect Voice to Mic and Meeting to Return. The browser
+routes speech only to Voice and captures only Return. Optional headphone
+monitoring taps both paths without feeding them into the avatar input.
+The avatar-only browser window is an alternate video path for screen sharing.
+
+
+The meeting worker checks the PipeWire graph off the video thread every two
+seconds. It reports changes in the active input link to the virtual Meeting
+sink over its existing stdout pipe. The broker forwards the connection state
+on the authenticated meeting stream, independently of speech turn numbers.
+The browser measures incoming signal level from its existing Return capture.
+
+For FlashHead, the broker can offer one speech continuation on the current
+turn. The client keeps its text until the next offer acknowledges consumption.
+If completion wins that race, the client can speak the retained text as a
+new turn. Synthesized fragments share the same 24-frame render windows and
+sample clock. Each synthesis stays within 55 seconds. A continuous reply
+can cover up to five minutes of sample positions without growing the queues.
+When less than one phrase budget remains, the client retains the next phrase
+for a fresh turn. Interrupting clears the pending continuation at both ends.
+
+### Video only in Talk
+
+The mic_avatar live Run reserves one or two GPUs and freezes a portrait, a managed
+LivePortrait install, the expression encoder and the camera backend. Free GPUs are preferred. A camera may share an owned ready llama.cpp GPU after
+checking its active load, GPU UUID and free memory. An additional avatar GPU
+lock protects the camera independently if that load stops.
+
+Chrome sends 640 mono PCM16 samples at 16 kHz every 40 ms. The broker keeps
+a rolling 640 ms window and replaces pending renders with the newest window
+when the renderer falls behind. Wav2ARKit estimates speech expressions with
+one frame of lookahead. LivePortrait renders continuous lip, gaze and head
+motion from the fixed portrait. Each available renderer takes the latest unclaimed window. The microphone sequence number drives the same gestures on both GPUs. Late results that would reverse time are discarded. The broker sends each published JPEG to the
+supervised camera and independently to the preview. The meeting app captures
+the original microphone directly, so video can trail the voice under load.

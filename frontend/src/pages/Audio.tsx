@@ -205,6 +205,11 @@ function SpeechForm({ initialInput }: { initialInput: string | null }) {
   });
   const fishReady = capabilities.data?.engines?.fish_s2_pro?.available === true;
   const modelVoice = fish && voiceSource === "model";
+  const textLimit =
+    fish && !modelVoice
+      ? (capabilities.data?.engines?.fish_s2_pro?.max_recorded_characters ??
+        1000)
+      : 1000;
   const modelVoiceReady =
     capabilities.data?.engines?.fish_s2_pro?.voice_sources?.includes(
       "model",
@@ -232,12 +237,14 @@ function SpeechForm({ initialInput }: { initialInput: string | null }) {
   const run = useMediaRun(runId);
   const generate = useMutation({
     mutationFn: async () => {
+      if (text.length > textLimit)
+        throw new Error("Shorten the script to fit the selected voice.");
       if (fish && !fishReady)
         throw new Error(
           "Expressive speech is unavailable or still being verified.",
         );
       if (modelVoice && !modelVoiceReady)
-        throw new Error("Update AI Station or choose a voice recording.");
+        throw new Error("Update Localune or choose a voice recording.");
       if (!fish && shapeDelivery && !supportsDelivery)
         throw new Error(
           "Delivery controls are unavailable. Turn them off to use the standard voice.",
@@ -378,7 +385,7 @@ function SpeechForm({ initialInput }: { initialInput: string | null }) {
               <div className="notice" role="status">
                 <strong>Set up local speech to get started.</strong>
                 <p>
-                  AI Station can download and prepare the speech model for this
+                  Localune can download and prepare the speech model for this
                   workstation.
                 </p>
                 <Button asChild variant="secondary">
@@ -430,12 +437,15 @@ function SpeechForm({ initialInput }: { initialInput: string | null }) {
             )}
             <label className="media-text-label">
               <span>
-                Text to speak <small>{text.length} / 1000</small>
+                Text to speak{" "}
+                <small>
+                  {text.length} / {textLimit}
+                </small>
               </span>
               <textarea
                 aria-label="Text to speak"
                 required
-                maxLength={1000}
+                maxLength={textLimit}
                 rows={6}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
@@ -467,7 +477,7 @@ function SpeechForm({ initialInput }: { initialInput: string | null }) {
                   onChange={setGpu}
                   hint={
                     fish
-                      ? "Auto reserves a compatible GPU pair. A specific GPU selects the primary device; AI Station allocates the second device."
+                      ? "Auto reserves a compatible GPU pair. A specific GPU selects the primary device; Localune allocates the second device."
                       : undefined
                   }
                 />

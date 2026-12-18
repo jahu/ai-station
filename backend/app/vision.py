@@ -122,8 +122,8 @@ def _enqueue_inspection(session, parent, *, page_scope=None):
     return child
 
 
-def prepare_runtime(session, parent):
-    """Select an installed owned local vision consumer; never installs a model."""
+def vision_candidates(session):
+    """Use the same discovered file pairs for edit readiness and runtime selection."""
     files = list(
         session.scalars(
             select(ModelFile)
@@ -132,7 +132,14 @@ def prepare_runtime(session, parent):
         )
     )
     companions = [row for row in files if row.filename.lower().startswith("mmproj")]
-    candidates = [row for row in files if loadable_model(row) and vision_projector(session, row, companions)]
+    return [
+        row for row in files if loadable_model(row) and vision_projector(session, row, companions)
+    ], companions
+
+
+def prepare_runtime(session, parent):
+    """Select an installed owned local vision consumer; never installs a model."""
+    candidates, companions = vision_candidates(session)
     if not candidates:
         raise HTTPException(409, "Scan your installed vision GGUF and its mmproj companion in Models first")
     requested = parent.parameters.get("model", "").removeprefix("llamacpp:")

@@ -66,6 +66,17 @@ function wholeRuntime(checking = false, echoAvailable = true, wan = false) {
                 available: !checking,
                 ...(wan
                   ? {
+                      flashhead: {
+                        available: true,
+                        backend: "flashhead_lite",
+                        recipe: { id: "flashhead_lite_v1" },
+                        eligible_gpu_indices: [0],
+                      },
+                      q4: {
+                        available: true,
+                        backend: "wan_s2v",
+                        recipe: { id: "wan_s2v_q4_k_v1" },
+                      },
                       quality: {
                         available: true,
                         backend: "wan_s2v",
@@ -771,4 +782,42 @@ it("prefers the ready Wan recipe and keeps fast Sonic as an explicit choice", as
   );
   await vi.waitFor(() => expect(writes.length).toBe(1));
   expect(writes[0].generation_profile).toBe("wan_s2v_quality_v1");
+});
+
+it("selects Q4_K explicitly without changing the Wan default", async () => {
+  const writes = wholeRuntime(false, true, true);
+  mount("/avatars?image=portrait&audio=speech");
+  fireEvent.change(await screen.findByLabelText("Rendering profile"), {
+    target: { value: "wan_s2v_q4_k_v1" },
+  });
+  expect(screen.getByText("Wan 2.2 S2V · Q4_K · 20 steps")).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Generate avatar video" }),
+  );
+  await vi.waitFor(() => expect(writes.length).toBe(1));
+  expect(writes[0].generation_profile).toBe("wan_s2v_q4_k_v1");
+  expect(writes[0]).not.toHaveProperty("steps");
+});
+
+it("offers the one-GPU FlashHead movie without changing Wan or sending preview controls", async () => {
+  const writes = wholeRuntime(false, true, true);
+  mount("/avatars?image=portrait&audio=speech");
+  const select = (await screen.findByLabelText(
+    "Rendering profile",
+  )) as HTMLSelectElement;
+  expect(select.value).toBe("wan_s2v_quality_v1");
+  fireEvent.change(select, { target: { value: "flashhead_lite_v1" } });
+  expect(screen.getByText("FlashHead Lite · Local · 4 steps")).toBeTruthy();
+  expect(screen.getByText("512 × 512")).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Generate avatar video" }),
+  );
+  await vi.waitFor(() => expect(writes).toHaveLength(1));
+  expect(writes[0]).toMatchObject({
+    generation_profile: "flashhead_lite_v1",
+    audio_artifact_id: "speech",
+    image_artifact_id: "portrait",
+  });
+  expect(writes[0]).not.toHaveProperty("steps");
+  expect(writes[0]).not.toHaveProperty("size");
 });

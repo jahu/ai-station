@@ -55,16 +55,16 @@ export default function StationVersion() {
   return (
     <div
       className="station-version"
-      aria-label={`AI Station version ${version}`}
-      title={`AI Station ${version}`}
+      aria-label={`Localune version ${version}`}
+      title={`Localune ${version}`}
     >
       v{version}
       {updates.data?.release &&
         newerVersion(updates.data.release.version, version) && (
           <Link
             to="/settings/updates"
-            aria-label={`Update available: AI Station ${updates.data.release.version}`}
-            title={`AI Station ${updates.data.release.version} is available`}
+            aria-label={`Update available: Localune ${updates.data.release.version}`}
+            title={`Localune ${updates.data.release.version} is available`}
           >
             ↑
           </Link>

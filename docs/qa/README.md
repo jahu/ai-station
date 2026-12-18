@@ -1,5 +1,41 @@
 # Operator QA catalog and workbook
 
+## Repeatable local integration checks
+
+Use a clean development checkout with no workstation `.env`. Run the usual
+`./scripts/check-all.sh` first so the browser tests get the current production
+bundle and the disposable supervisor uses the matching image. The browser
+probes require Python Playwright and its Chromium headless shell in the
+development environment.
+
+```bash
+export AI_STATION_APP_IMAGE=ai-station:local-check
+AI_STATION_ACCOUNT_SMOKE=1 .venv/bin/python scripts/smoke.py
+AI_STATION_BROWSER_SMOKE=1 AI_STATION_IMAGE_SMOKE=1 .venv/bin/python scripts/smoke.py
+.venv/bin/python scripts/model_bridge_smoke.py
+for area in chat memory agents models runtimes projects; do
+  .venv/bin/python "scripts/${area}_smoke.py" || exit 1
+done
+```
+
+The accounts check creates the first administrator through the private
+setup link, verifies narrow layouts, checks that a guest cannot read the
+owner’s Runs or event stream, revokes the guest session and restarts the
+disposable API. The operator check exercises the dashboard, events, fake
+image renderer, Library and the missing vision prerequisite for verified
+editing. Both launch isolated Compose projects and a private native Runner.
+The other probes cover local fixture providers, cancellation, saved chat
+history, scheduled agent drafts, model inventory, runtime observations,
+memory and a disposable Git worktree. None qualifies GPU inference.
+Keep real model, external service and crash recovery checks separate.
+
+## Catalog history
+
+Catalog v66 adds five cases for Localune 0.12.0 covering document-backed
+avatar calls, the microphone camera, reconnects, one-message film creation
+and recorded Video Swap. All 325 active cases start untested. Run real model
+cases only on a prepared test station with authorized inputs.
+
 Catalog v65 adds AVATAR-006 for a one-message video retelling with a portrait,
 voice sample and public video link or attached file. The 320 active cases start
 untested. Both avatar renders require an intentional GPU run.

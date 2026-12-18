@@ -3,8 +3,8 @@ import { useId } from "react";
 const ACTIONS = [
   {
     key: "auto",
-    title: "Auto — let AI Station route this task",
-    detail: "Describe your task. AI Station will choose the next step.",
+    title: "Auto — let Localune route this task",
+    detail: "Describe your task. Localune will choose the next step.",
   },
   {
     key: "chat",
@@ -21,7 +21,7 @@ const ACTIONS = [
     key: "image.describe",
     title: "Inspect images",
     detail:
-      "Attach up to four images. AI Station reads their contents locally and may load an installed vision model on your GPUs.",
+      "Attach up to four images. Localune reads their contents locally and may load an installed vision model on your GPUs.",
   },
   {
     key: "image.generate",
@@ -102,7 +102,7 @@ const ACTIONS = [
     key: "project.create",
     title: "Create project",
     detail:
-      "Enter a project name. AI Station creates its Git repository and Python environment, ready for coding.",
+      "Enter a project name. Localune creates its Git repository and Python environment, ready for coding.",
   },
   {
     key: "project.create_code",

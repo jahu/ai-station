@@ -118,12 +118,22 @@ def audio_snapshot(session, identity, frames, *, verify=False):
     return value
 
 
-def composition_inputs(session, revision, bindings, soundtrack_id, *, verify=False, presenter=None):
+def composition_inputs(
+    session, revision, bindings, soundtrack_id, *, verify=False, presenter=None, cutaways=None
+):
     plan = Storyboard.model_validate(revision.storyboard)
     selected = {b.scene: str(b.artifact_id) for b in bindings}
     if any(i >= len(plan.scenes) for i in selected):
         raise ValueError("A binding refers to a scene outside this saved version")
     sources, scenes, resolved = {}, [], {}
+    on_camera = {}
+    if cutaways is not None:
+        from app.studio_narration_pcm import presenter_intervals
+
+        presenter_intervals(plan)
+        if presenter or len(cutaways) != 2 or len(set(cutaways)) != 2:
+            raise ValueError("Choose exactly two distinct presenter shots for this edit")
+        on_camera = {0: cutaways[0], len(plan.scenes) - 1: cutaways[1]}
     for index, shot in enumerate(plan.scenes):
         identity = selected.get(index)
         origin = plan.scenes[visual_origin(plan, index)]
@@ -145,6 +155,24 @@ def composition_inputs(session, revision, bindings, soundtrack_id, *, verify=Fal
                 raise ValueError("An editorial graphics shot cannot acquire an unrequested source")
         elif not identity:
             raise ValueError(f"Generate or select the actual media for shot {index + 1} before exporting")
+        if index in on_camera:
+            clip = on_camera[index]
+            source = source_snapshot(
+                session, clip, verify=verify, complete=True, internal_role="presenter_part"
+            )
+            if source["kind"] != "video":
+                raise ValueError("A presenter cut requires a complete video")
+            sources[clip] = Source.model_validate(source).model_dump(mode="json")
+            scenes.append(
+                Scene(
+                    layout="full_bleed",
+                    media=clip,
+                    media_fit="cover",
+                    media_motion="hold",
+                    duration_frames=shot.duration_frames,
+                )
+            )
+            continue
         if identity:
             source = sources.get(identity) or source_snapshot(session, identity, verify=verify)
             if origin.visual_kind in {"image", "video"} and source["kind"] != origin.visual_kind:
@@ -158,6 +186,7 @@ def composition_inputs(session, revision, bindings, soundtrack_id, *, verify=Fal
             for key in (
                 "layout",
                 "duration_frames",
+                "illustration",
                 "eyebrow",
                 "title",
                 "body",
@@ -190,13 +219,15 @@ def composition_inputs(session, revision, bindings, soundtrack_id, *, verify=Fal
         width=width,
         height=height,
         style=Style(
-            palette=identity.get("colors") or ["#A8CC74", "#101311", "#F7F8F4"],
+            palette=identity.get("colors")
+            or (["#AA91FF", "#100E2B", "#FAFAFF"] if cutaways else ["#A8CC74", "#101311", "#F7F8F4"]),
             typography=identity.get("typography", "sans"),
             brand=revision.project_snapshot.get("name", ""),
             motion="dynamic" if revision.options["format"] == "reel" else "gentle",
         ),
         scenes=scenes,
         presenter=presenter,
+        cutaways=bool(cutaways),
     )
     if sum(s["size_bytes"] for s in sources.values()) > 2 * 1024**3:
         raise ValueError("Keep one material within two GiB of source media")
@@ -217,10 +248,15 @@ def native_request(run):
     ).model_dump(mode="json")
 
 
-def create_render(session, material_id, body, *, task=None, parent_run_id=None, observed_profile=None):
+def create_render(
+    session, material_id, body, *, task=None, parent_run_id=None, observed_profile=None, cutaways=None
+):
     row = get_material(session, material_id, lock=True, active=True)
     revision = get_revision(session, row, body.revision_id)
-    fingerprint = digest(body.model_dump(mode="json", exclude={"client_request_id"}))
+    request = body.model_dump(mode="json", exclude={"client_request_id"})
+    if cutaways is not None:
+        request["cutaways"] = cutaways
+    fingerprint = digest(request)
     key = "studio-render:" + str(body.client_request_id)
     prior = session.scalar(
         select(Run).where(
@@ -233,11 +269,20 @@ def create_render(session, material_id, body, *, task=None, parent_run_id=None, 
         return prior
     try:
         composition, sources = composition_inputs(
-            session, revision, body.bindings, body.soundtrack_artifact_id, presenter=body.presenter
+            session,
+            revision,
+            body.bindings,
+            body.soundtrack_artifact_id,
+            presenter=body.presenter,
+            cutaways=cutaways,
         )
     except (ValueError, OSError, wave.Error, EOFError) as exc:
         raise HTTPException(422, str(exc)) from exc
     ready = capabilities() if observed_profile is None else observed_profile
+    if (cutaways or any("illustration" in scene for scene in composition["scenes"])) and ready.get(
+        "illustrated_cutaways"
+    ) is not True:
+        raise HTTPException(409, "Prepare the updated Studio renderer for illustrated films")
     if body.presenter and body.presenter.clips:
         maximum = ready.get("max_presenter_clips")
         if type(maximum) is not int or maximum < len(body.presenter.clips):
@@ -301,6 +346,7 @@ def create_render(session, material_id, body, *, task=None, parent_run_id=None, 
             "composition": composition,
             "sources": sources,
             **({"presenter": body.presenter.model_dump(mode="json")} if body.presenter else {}),
+            **({"cutaways": cutaways} if cutaways else {}),
             "observation": ready["observation"],
             "execution_deadline_at": deadline.isoformat(),
             "parent_artifact_ids": sorted(sources),
@@ -386,6 +432,7 @@ class StudioRenderExecutor(HostMediaExecutor):
             run.parameters["soundtrack_artifact_id"],
             verify=True,
             presenter=run.parameters.get("presenter"),
+            cutaways=run.parameters.get("cutaways"),
         )
         if (
             composition != run.parameters["composition"]

@@ -32,6 +32,7 @@ def capabilities():
         "ram_mib": RAM_MIB,
         "max_seconds": 600,
         "max_presenter_clips": MAX_PRESENTER_CLIPS,
+        "illustrated_cutaways": True,
         "fps": 30,
         "canvases": [
             {"width": 1080, "height": 1920},

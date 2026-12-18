@@ -205,6 +205,51 @@ This development workflow is under real generated-film qualification; it is not
 part of the published 0.5.0 installer.
 
 
+### Make an illustrated avatar film from one message
+
+In a local conversation, attach a face photo and a clean, authorized WAV voice
+sample. A short example in Polish follows.
+
+> Zrób kwadratowy film po polsku na podstawie mojego zdjęcia i próbki głosu.
+> Niech mój awatar zacznie i zakończy film. W środku pokaż na animowanym
+> schemacie, jak światło załamuje się w pryzmacie. Niech cały czas mówi
+> moim głosem. Użyj wysokiej jakości awatara.
+
+An English prompt can also specify a script, aspect ratio or target duration.
+
+> Use my attached portrait and voice to make a short English film about
+> recording music at home. Open and close with my talking avatar. Cut to
+> animated graphics of the recording process while I keep speaking.
+
+The Studio director writes a scene plan. The first and last scenes are
+narrated graphics placeholders whose titles label the shots in the editor.
+The finished film replaces each placeholder with a talking portrait.
+At least one narrated graphics scene goes between them. The director can
+choose animated diagrams, waveforms, chat bubbles, layers, a processor or
+an orbital system. Other shots can use normal Studio media. Each on-camera
+shot may last up to 60 seconds. A standalone film without a specified length
+follows the recorded speech. For a fully narrated graphics sequence with a
+Fish voice sample, Studio can read up to 1,200 characters (including style
+directions) in one take. It estimates the visual cuts from each scene's share
+of the spoken text and adds no silence between scenes. Longer scripts,
+Chatterbox, mixed footage and fixed-duration edits keep separate cues.
+Explicit durations may grow to keep complete words. To supply an exact
+script, quote the words to speak. Give a word count only if you want Studio
+to enforce a length constraint.
+
+The local speech engine uses the supplied voice on every cue. English and
+multilingual narration default to Fish S2 Pro, Polish to Chatterbox. A request
+can explicitly select either engine for English or Polish. Revisions retain
+the original engine. Quality selects Wan S2V FP8, Q4_K selects the smaller
+Wan S2V profile, and standard and fast select Sonic. Prepare the selected models and the current Hyperframes
+renderer on this machine first. The rendering recipe includes the new local
+illustrations, so installations with an older renderer need to prepare it
+again. No model or renderer is downloaded by the prompt itself.
+
+This is a conversation workflow. The manual presenter placement controls
+still create a continuous overlay. The director picks from built-in motion
+graphics and cannot write arbitrary animation code.
+
 ## Unified assistant production
 
 A complete edited reel, presentation or film can be selected semantically by the
