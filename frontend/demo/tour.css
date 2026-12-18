@@ -217,3 +217,8 @@ body {
     padding: 9px 14px;
   }
 }
+.artifact-preview audio,
+.controller-deliverables audio {
+  width: 100%;
+  min-width: 0;
+}

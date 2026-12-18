@@ -26,7 +26,7 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
     expect(form.locator("input").first).to_have_value("demo")
     expect(form.locator("input[type=password]")).to_have_value("localune-demo")
     form.locator("button[type=submit]").click()
-    page.wait_for_function("document.querySelector('.controller-deliverables img')?.naturalWidth > 0")
+    page.locator(".controller-deliverables img").evaluate("img => img.decode()")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     nav = page.locator(".tour-bar nav")
 
@@ -36,9 +36,20 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
 
     def play(selector):
         player = page.locator(selector).last
-        player.evaluate("(media) => { media.muted = true; return media.play() }")
-        page.wait_for_function("(el) => el.currentTime > 0.1", arg=player.element_handle())
-        player.evaluate("(media) => media.pause()")
+        player.evaluate("""async media => {
+            media.muted = true
+            await new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(Error("Playback stalled")), 12000)
+                media.ontimeupdate = () => {
+                    if (media.currentTime <= 0.1) return
+                    clearTimeout(timer)
+                    media.ontimeupdate = null
+                    media.pause()
+                    resolve()
+                }
+                media.play().catch(reject)
+            })
+        }""")
 
     for path, kind in (("music", "audio"), ("film", "video"), ("ferry", "audio")):
         navigate("chat/" + path)
@@ -52,11 +63,14 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
     expect(cards).to_have_count(1)
     cards.first.click()
     play(".artifact-preview audio")
+    assert page.locator(".artifact-preview audio").evaluate(
+        "audio => audio.getBoundingClientRect().right <= audio.parentElement.getBoundingClientRect().right"
+    )
     navigate("chat/tokyo")
     dialog = page.locator(".tour-dialog")
     if width > 900:
         page.locator('a[href="#/studio"]').first.click()
-        page.wait_for_function("document.querySelector('.tour-dialog[open] img')?.naturalWidth > 0")
+        page.locator(".tour-dialog[open] img").evaluate("img => img.decode()")
         page.keyboard.press("Escape")
         page.get_by_text("New conversation", exact=True).first.click()
     for key in ("Enter", "click"):
@@ -84,7 +98,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         chrome = pw.chromium.launch(channel="chrome")
         try:
-            for language, viewport in (("/", 1440), ("/pl/", 360)):
+            for language, viewport in (("/", 1440), ("/pl/", 360), ("/pl/", 320)):
                 exercise(chrome, args.url.rstrip("/"), language, viewport)
         finally:
             chrome.close()
