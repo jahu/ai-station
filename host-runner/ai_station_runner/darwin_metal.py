@@ -12,6 +12,10 @@ MAX_DEVICES = 32
 MAX_NAME_BYTES = 512
 MAX_REPORT_BYTES = 65536
 PROBE_SECONDS = 5
+# MTLGPUFamily constants checked by the pinned b12032 Metal backend before
+# enabling SIMD-group reductions, including matrix-vector multiplication.
+APPLE7 = 1007
+METAL3 = 5001
 
 
 def unavailable():
@@ -28,6 +32,7 @@ def _report(devices):
             "registry_id",
             "name",
             "unified_memory",
+            "simdgroup_reduction",
             "recommended_working_set_bytes",
         }:
             raise ValueError("Invalid native Metal fields")
@@ -49,6 +54,10 @@ def _report(devices):
             or any(ord(char) < 32 or ord(char) == 127 for char in name)
         ):
             raise ValueError("Invalid native Metal name")
+        reduction = item["simdgroup_reduction"]
+        if reduction is not None and type(reduction) is not bool:
+            raise ValueError("Invalid native Metal SIMD-group support")
+        partial |= reduction is None
         unified = item["unified_memory"]
         budget = item["recommended_working_set_bytes"]
         if unified is not None and type(unified) is not bool:
@@ -93,6 +102,7 @@ class _Native:
                 "registryID": (ctypes.c_uint64, ()),
                 "name": (pointer, ()),
                 "hasUnifiedMemory": (ctypes.c_byte, ()),
+                "supportsFamily:": (ctypes.c_byte, (ctypes.c_ssize_t,)),
                 "recommendedMaxWorkingSetSize": (ctypes.c_uint64, ()),
                 "lengthOfBytesUsingEncoding:": (size, (size,)),
                 "UTF8String": (pointer, ()),
@@ -121,6 +131,14 @@ class _Native:
         if not self._send(target, "respondsToSelector:", selector):
             return None
         return self._send(target, name)
+
+    def _simdgroup_reduction(self, device):
+        if not self._send(device, "respondsToSelector:", self.calls["supportsFamily:"][0]):
+            return None
+        results = [self._send(device, "supportsFamily:", family) for family in (APPLE7, METAL3)]
+        if any(value not in (0, 1) for value in results):
+            raise OSError("Invalid native Metal family response")
+        return any(results)
 
     def _name(self, device):
         value = self._property(device, "name")
@@ -164,6 +182,7 @@ class _Native:
                     {
                         "registry_id": f"{identity:016x}",
                         "name": self._name(device),
+                        "simdgroup_reduction": self._simdgroup_reduction(device),
                         "unified_memory": None if unified is None else bool(unified),
                         "recommended_working_set_bytes": budget or None,
                     }

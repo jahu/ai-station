@@ -290,6 +290,10 @@ class NativeLlamaManager:
                     "This native Metal profile requires one unambiguous compiled/observed device"
                 )
             device = devices[0]
+            if device.get("simdgroup_reduction") is not True:
+                raise ValueError(
+                    "This GPU has no verified Metal SIMD-group reduction support. Choose a CPU profile."
+                )
             budget = device.get("recommended_working_set_bytes")
             if (
                 device.get("registry_id") != body.metal_registry_id
