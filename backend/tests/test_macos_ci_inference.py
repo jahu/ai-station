@@ -99,3 +99,32 @@ def test_changed_model_locator_is_rejected_before_any_network_or_execution(fixtu
     with pytest.raises(ValueError, match="fixture changed"):
         probe.experiment(fixture["root"], opted_in=True)
     assert not fixture["downloads"] and not fixture["root"].exists()
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["", "offloaded 0/0 layers to GPU", "offloaded 3/29 layers to GPU", "offloaded 29/29 layers to GPU"],
+)
+def test_metal_requires_actual_full_offload(tmp_path, line):
+    from uuid import uuid4
+
+    run = str(uuid4())
+    logs = tmp_path / "runs" / run
+    logs.mkdir(parents=True)
+    (logs / "stdout.log").write_bytes(b"")
+    (logs / "stderr.log").write_text(line)
+    with pytest.raises(ValueError, match="offload"):
+        probe.metal_offload(tmp_path, run)
+    (logs / "stderr.log").write_text(line + "\nMTL0 model buffer size = 604.15 MiB\n")
+    if "29/29" in line:
+        assert probe.metal_offload(tmp_path, run) == 29
+    else:
+        with pytest.raises(ValueError, match="offload"):
+            probe.metal_offload(tmp_path, run)
+
+
+def test_metal_cannot_fall_back_to_intel_cpu(fixture, monkeypatch):
+    monkeypatch.setattr(probe.platform, "machine", lambda: "x86_64")
+    with pytest.raises(ValueError, match="Apple Silicon"):
+        probe.experiment(fixture["root"], opted_in=True, compute="metal")
+    assert not fixture["runs"] and not fixture["downloads"]

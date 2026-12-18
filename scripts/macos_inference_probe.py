@@ -103,6 +103,13 @@ def ready(manager, body, check, proof):
         time.sleep(0.1)
 
 
+class MetalFixtureProcesses(native.DarwinProcessManager):
+    """Only for the explicit private diagnostic. Preserve the native process gate."""
+
+    def start(self, *, argv, capture_output=False, **kwargs):
+        return super().start(argv=[*argv, "-lv", "4"], capture_output=True, **kwargs)
+
+
 def owner(request):
     """Fixed isolated child: publish a handoff, then exit without stopping its model."""
     if platform.system() != "Darwin" or os.geteuid() == 0:
@@ -114,7 +121,10 @@ def owner(request):
         raise ValueError("Invalid native owner fixture")
     root, sockets = private_directory(value["data_root"]), private_directory(value["socket_root"])
     body = native.NativeLoad.model_validate(value["load"])
-    manager = native.NativeLlamaManager(root, sockets)
+    if body.compute == "metal":
+        manager = native.NativeLlamaManager(root, sockets, processes=MetalFixtureProcesses(root))
+    else:
+        manager = native.NativeLlamaManager(root, sockets)
     proof = {}
     deadline = time.monotonic() + 720
 

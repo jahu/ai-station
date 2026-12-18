@@ -1,8 +1,9 @@
-"""Explicit developer CPU inference fixture on native Mac; no consumer capability."""
+"""Explicit developer inference fixture on native Mac; no consumer capability."""
 
 import argparse
 import json
 import platform
+import re
 import signal
 import time
 from pathlib import Path
@@ -14,6 +15,7 @@ from macos_inference_probe import private_directory, run
 ROOT = Path(__file__).resolve().parent.parent
 SAFE_FIELDS = {
     "status",
+    "offloaded_layers",
     "platform",
     "architecture",
     "os_version",
@@ -67,9 +69,37 @@ def fixture():
     return value
 
 
-def experiment(root, *, opted_in=False):
+def metal_offload(data, run_id):
+    from uuid import UUID
+
+    folder = data / "runs" / str(UUID(run_id))
+    chunks = []
+    for name in ("stderr.log", "stdout.log"):
+        path = folder / name
+        if path.resolve(strict=True) != path or not path.is_file():
+            raise ValueError("Invalid native diagnostics")
+        with path.open("rb") as stream:
+            chunk = stream.read(1024**2 + 1)
+        if len(chunk) > 1024**2:
+            raise ValueError("Unexpected native diagnostic size")
+        chunks.append(chunk)
+    logs = b"\n".join(chunks)
+    layers = re.findall(rb"offloaded (\d+)/(\d+) layers to GPU", logs)
+    if (
+        len(layers) != 1
+        or layers[0][0] != layers[0][1]
+        or not int(layers[0][0])
+        or not re.search(rb"(?:MTL0|Metal)[^\n]{0,80}model buffer size\s*=\s*[1-9]", logs, re.I)
+    ):
+        raise ValueError("No complete Metal offload proof")
+    return int(layers[0][0])
+
+
+def experiment(root, *, opted_in=False, compute="cpu"):
     if not opted_in or platform.system() != "Darwin" or platform.machine() not in {"arm64", "x86_64"}:
-        raise RuntimeError("Explicit native Mac CPU inference opt-in is required")
+        raise RuntimeError("Explicit native Mac inference opt-in is required")
+    if compute not in {"cpu", "metal"} or (compute == "metal" and platform.machine() != "arm64"):
+        raise ValueError("Metal requires native Apple Silicon")
     root = Path(root)
     private_directory(root.parent)
     frozen = fixture()
@@ -81,7 +111,7 @@ def experiment(root, *, opted_in=False):
 
     def check():
         if time.monotonic() > deadline:
-            raise TimeoutError("Native CPU fixture input deadline exceeded")
+            raise TimeoutError("Native fixture input deadline exceeded")
 
     fetch(data, {"inputs": [*sdk["inputs"], frozen["model"]]}, check)
     memory = native.collect(data).get("memory") or {}
@@ -112,11 +142,13 @@ def experiment(root, *, opted_in=False):
             data,
             root / "proof",
             frozen["model"]["sha256"],
-            "cpu",
+            compute,
             frozen["context_size"],
             opted_in=True,
             cross_process=True,
         )
+        if compute == "metal":
+            result["offloaded_layers"] = metal_offload(data, result["run_id"])
     except BaseException:
         proof = root / "proof/proof.json"
         if proof.is_file() and not proof.is_symlink():
@@ -135,6 +167,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--run-native-inference", action="store_true")
+    parser.add_argument("--compute", choices=("cpu", "metal"), default="cpu")
     args = parser.parse_args()
 
     def interrupted(*_):
@@ -142,7 +175,7 @@ def main():
 
     previous = signal.signal(signal.SIGTERM, interrupted)
     try:
-        experiment(args.root, opted_in=args.run_native_inference)
+        experiment(args.root, opted_in=args.run_native_inference, compute=args.compute)
     except KeyboardInterrupt:
         print(json.dumps({"status": "interrupted"}))
         return 130
