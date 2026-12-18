@@ -395,6 +395,12 @@ jobs:
         run: |
           set -euo pipefail
           python3 host-runner/ai_station_runner/darwin_metal.py
+          xcrun swift - <<'SWIFT'
+          import Metal
+          for device in MTLCopyAllDevices() {
+              print("Apple7=\(device.supportsFamily(.apple7)) Metal3=\(device.supportsFamily(.metal3))")
+          }
+          SWIFT
           python -m venv .venv
           source .venv/bin/activate
           python -m pip install -q --require-hashes -r packaging/macos/checks.lock

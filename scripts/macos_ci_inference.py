@@ -92,6 +92,21 @@ def metal_offload(data, run_id):
             {
                 "layer_counts": [[int(a), int(b)] for a, b in layers[:8]],
                 "requested_mmap": False,
+                "cpu_buffers_mib": sorted(
+                    (
+                        float(x)
+                        for x in re.findall(
+                            rb"\bCPU(?:_REPACK)?\s+model buffer size\s*=\s*(\d+(?:\.\d+)?) MiB", logs
+                        )
+                    ),
+                    reverse=True,
+                )[:8],
+                "simdgroup_reduction": [
+                    x == b"true" for x in re.findall(rb"simdgroup reduction\s*=\s*(true|false)", logs)[:4]
+                ],
+                "simdgroup_matrix": [
+                    x == b"true" for x in re.findall(rb"simdgroup matrix mul[.]\s*=\s*(true|false)", logs)[:4]
+                ],
                 "metal_buffers_mib": sorted((float(x) for _, x in weights), reverse=True)[:8],
                 "metal_working_buffers_mib": [
                     float(x)
