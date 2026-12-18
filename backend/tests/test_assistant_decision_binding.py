@@ -291,3 +291,55 @@ def test_managed_standalone_action_freezes_outcome_and_waits_for_real_result(
         assert state["controller_outcomes"][0]["kind"] == "image"
         assert state["controller_steps"][0]["observation"]["status"] == "succeeded"
         assert state["controller_outcome"] == "finish"
+
+
+def test_managed_chat_memory_toggle_is_local_to_the_next_turn_in_that_chat(
+    monkeypatch,
+    managed_model,  # noqa: F811
+):
+    from app.assistant_intents import CONVERSATION_CHECK
+    from app.local_provider import LocalChatProvider
+    from app.memory import upsert_memory
+    from test_personal_memory import consent
+
+    fact = "I enjoy sailing."
+    with session_factory()() as db:
+        consent(db, use=True, learn=False)
+        upsert_memory(db, scope="global", content=fact)
+        db.commit()
+
+    calls = []
+
+    async def stream(self, **params):
+        messages = params["messages"]
+        if messages[0]["content"].startswith(CONVERSATION_CHECK):
+            calls.append("check")
+            yield '{"chat":true}'
+        else:
+            calls.append(("reply", any(fact in row["content"] for row in messages)))
+            yield "Let me tell you."
+
+    monkeypatch.setattr(LocalChatProvider, "stream", stream)
+    with TestClient(app) as client:
+        base = "/api/chat/conversations"
+        selection = {"execution_mode": "assistant", "model": managed_model["model"]}
+        a, b = [client.post(base, json=selection).json()["id"] for _ in range(2)]
+        for cid, change, expected in [(a, False, False), (b, None, True), (a, True, True), (b, None, True)]:
+            if change is not None:
+                response = client.patch(
+                    f"{base}/{cid}/context", json={"auto_summary": True, "personal_memory": change}
+                )
+                assert response.status_code == 200
+            current = client.get(f"{base}/{cid}").json()
+            assert current["personal_memory"] is expected
+            queued = submit(
+                client,
+                "What do you remember about me?",
+                conversation_id=cid,
+                expected_settings_version=current["settings_version"],
+                selection=None,
+            )
+            drain()
+            assert root_state(queued)["controller_outcome"] == "replied"
+            assert calls == ["check", ("reply", expected)]
+            calls.clear()
