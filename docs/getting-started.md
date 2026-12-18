@@ -1,14 +1,26 @@
 # Setup, configuration and development
 
-AI Station is source-available under [PolyForm Noncommercial 1.0.0](../LICENSE).
+Localune (formerly AI Station) is source-available under [PolyForm Noncommercial 1.0.0](../LICENSE).
 Permitted noncommercial use is free; other commercial use requires a separate
 written license. See [licensing](../COMMERCIAL.md) and [contributing](../CONTRIBUTING.md).
+
+## Moving an existing installation
+
+For a source checkout, keep your current working directory, branches and changes.
+If `origin` still points at the previous official repository, update it with
+`git remote set-url origin https://github.com/localune/localune.git` and
+`git fetch origin`. A fork should update only the remote that tracks upstream.
+
+For a desktop installation from the previous release channel, back up your
+data and install the first build targeting `localune/localune` manually.
+Keep your existing installation and data location. Earlier clients validate
+the original repository URL and cannot follow this change automatically.
 
 ## Desktop installation
 
 Download the Windows or Ubuntu installer from the
-[latest release](https://github.com/jahu/ai-station/releases/latest), open
-AI Station and follow account/model setup. No host Python or Node installation
+[latest release](https://github.com/localune/localune/releases/latest), then open
+Localune (AI Station on older releases) and follow account/model setup. No host Python or Node installation
 is needed for the desktop packages.
 
 On Windows use x64 Windows 10 21H2/22H2 with KB5020030 or newer (build revision
@@ -28,7 +40,7 @@ notes](releases/0.3.2.md). macOS remains unsupported.
 ## Source development on Linux
 
 Run the commands below from the repository root. For the product overview, see
-[AI Station](../README.md).
+[Localune](../README.md).
 
 
 Prerequisites: Linux, Python 3.12+ with venv support, Git, Docker Engine and
@@ -37,8 +49,8 @@ helper uses Docker. A GPU, models and cloud credentials are optional for startin
 the control plane and running normal tests.
 
 ```bash
-git clone --branch master https://github.com/jahu/ai-station.git
-cd ai-station
+git clone --branch master https://github.com/localune/localune.git
+cd localune
 cp .env.example .env
 ./scripts/bootstrap.sh
 ./scripts/start.sh

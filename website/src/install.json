@@ -412,8 +412,8 @@
     "pl": "Aktualizacja istniejącej instalacji"
   },
   "versions": {
-    "en": "From version 0.5, open",
-    "pl": "Od wersji 0.5 otwórz"
+    "en": "For builds using the new release channel, open",
+    "pl": "W wersjach korzystających z nowego kanału aktualizacji otwórz"
   },
   "settings": {
     "en": "Settings → Updates",
@@ -432,12 +432,12 @@
     "pl": ". Aplikacja zweryfikuje pobrane pliki przed zatrzymaniem, zachowa Twoje dane, zainstaluje aktualizację i uruchomi się ponownie. Najpierw zakończ aktywne zadania. Aktualizacja nie anuluje ich automatycznie."
   },
   "old_version": {
-    "en": "Using version 0.4 or older?",
-    "pl": "Używasz wersji 0.4 lub starszej?"
+    "en": "Installed the app before the GitHub move?",
+    "pl": "Masz instalację sprzed przenosin na GitHubie?"
   },
   "manual_update": {
-    "en": "Install the new official desktop client once, using its preserving update flow. Keep the same installation and data location. Later compatible releases can use the in-app action. Uninstalling or deleting your data is not an update step. Source checkouts keep their normal Git development workflow.",
-    "pl": "Jednorazowo zainstaluj nową oficjalną aplikację, wybierając aktualizację z zachowaniem danych. Zostaw dotychczasowe położenie instalacji i danych. Kolejne zgodne wersje zainstalujesz z poziomu aplikacji. Nie usuwaj programu ani danych w celu aktualizacji. W instalacji ze źródeł nadal korzystaj z Gita."
+    "en": "Back up your data and manually install the first official build for the new release channel. Keep the same installation and data location. Later compatible releases can use the in-app action. Uninstalling or deleting your data is not an update step. Source checkouts keep their normal Git development workflow.",
+    "pl": "Zrób kopię zapasową i ręcznie zainstaluj pierwszą oficjalną wersję z nowym kanałem aktualizacji. Zostaw dotychczasowe położenie instalacji i danych. Kolejne zgodne wersje zainstalujesz z poziomu aplikacji. Nie usuwaj programu ani danych w celu aktualizacji. W instalacji ze źródeł nadal korzystaj z Gita."
   },
   "data": {
     "en": "Your data stays yours",

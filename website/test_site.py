@@ -109,7 +109,22 @@ class WebsiteTest(unittest.TestCase):
                     self.assertNotIn("/releases/download/", markup)
                     self.assertNotIn("/releases/tag/", markup)
                     self.assertIn("Podgląd v" if prefix else "Preview of v", markup)
-            build.build(output, pages_branch=config["release_branch"])
+            # Exercise both sides of publication without depending on the live release.
+            root = output / "fixture"
+            shutil.copytree(build.ROOT, root, ignore=shutil.ignore_patterns("dist"))
+            with patch.object(build, "ROOT", root):
+                config_file = root / "site.config.json"
+                config_file.write_text(json.dumps({**config, "published_version": "0.0.0"}))
+                build.build(output, pages_branch=config["release_branch"])
+                for prefix in ("", "pl"):
+                    for page in ("index.html", "install/index.html"):
+                        markup = (output / prefix / page).read_text()
+                        self.assertIn("/releases/latest", markup)
+                        self.assertIn(f"/blob/{config['release_branch']}/docs/releases/", markup)
+                        self.assertNotIn("/releases/download/", markup)
+                        self.assertNotIn("/releases/tag/", markup)
+                config_file.write_text(json.dumps({**config, "published_version": config["version"]}))
+                build.build(output, pages_branch=config["release_branch"])
             published = (output / "index.html").read_text()
             self.assertIn(f"/releases/download/v{config['version']}/", published)
             self.assertNotIn("Preview of v", published)

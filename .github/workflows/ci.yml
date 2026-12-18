@@ -70,7 +70,7 @@ jobs:
       - run: docker build -f python-executor/Dockerfile -t ai-station-python:ci .
   macos-native:
     # Only standard free PUBLIC runners. Never allocate paid/private/larger hosts.
-    if: (inputs.operation == 'macos-native-checks' || inputs.operation == 'macos-native-inference') && github.event.repository.private == false && github.actor == github.repository_owner
+    if: (inputs.operation == 'macos-native-checks' || inputs.operation == 'macos-native-inference') && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
     strategy:
       fail-fast: false
       matrix:
@@ -208,7 +208,7 @@ jobs:
         run: .native-mac/python/bin/python3.12 -IB scripts/macos_package_import_probe.py "$TARGET_ARCHITECTURE" --run-native-inference
   macos-native-ui:
     # Stock native source, system UI automation; no model/Docker/OS mutation.
-    if: inputs.operation == 'macos-native-ui-checks' && github.event.repository.private == false && github.actor == github.repository_owner && github.repository == 'jahu/ai-station'
+    if: inputs.operation == 'macos-native-ui-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
     runs-on: macos-15-intel
     timeout-minutes: 8
     steps:
@@ -231,7 +231,7 @@ jobs:
   macos-desktop-transport:
     # Explicit developer prerequisite install on a fresh standard free public VM.
     # Never run this job on an existing station, a private or a paid runner.
-    if: inputs.operation == 'macos-desktop-transport' && github.event.repository.private == false && github.actor == github.repository_owner && github.repository == 'jahu/ai-station'
+    if: inputs.operation == 'macos-desktop-transport' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
     runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
@@ -273,8 +273,10 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
-            if (context.ref !== 'refs/heads/develop' || context.actor !== owner) {
-              throw new Error('Release preparation requires develop and the repository owner.');
+            const reviewer = 'jahu';
+            if (context.ref !== 'refs/heads/develop' || context.actor !== reviewer ||
+                owner !== 'localune' || repo !== 'localune') {
+              throw new Error('Release preparation requires @jahu on localune/localune develop.');
             }
             const { data: existing } = await github.rest.pulls.list({
               owner, repo, state: 'open', base: 'master', head: `${owner}:develop`
@@ -298,7 +300,7 @@ jobs:
               title: 'Release: promote develop to master',
               body: [
                 'Prepared by github-actions[bot] so the human owner can approve this PR.',
-                `@${owner} must inspect the full diff and validation before approving and merging.`,
+                `@${reviewer} must inspect the full diff and validation before approving and merging.`,
                 'Use a merge commit to preserve develop ancestry. No automatic approval, merge, deployment or tagging is performed.',
                 'Existing published release tags remain immutable.'
               ].join('\n\n')

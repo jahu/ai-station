@@ -29,8 +29,9 @@ so release promotions can preserve `develop` ancestry with merge commits.
 
 The owner-only release merge policy above still applies: required code-owner
 review gates approval, but does not restrict the merge button to a named user.
-Classic named-user push restrictions are unavailable for personal repositories.
-Review or change the rule under **Settings → Branches → master**.
+The repository owner is the `localune` organization. The human reviewer
+is still @jahu. Manual dispatch checks use both the official repository and
+the authorized user. Review protection under **Settings → Branches → master**.
 
 Code-owner review makes the owner's approval necessary; it does not stop others
 from leaving advisory reviews. GitHub prevents authors from approving their own
@@ -51,7 +52,9 @@ website configuration even when the application packages agree with each other.
 
 Cloudflare Pages publishes the website from `master` after the owner's merge.
 A published GitHub tag alone does not change the website. Check the public page
-and installation links after the Pages deployment; do not move a release tag or
+and installation links after the Pages deployment. Once the assets are public,
+set `published_version` in `website/site.config.json` to the verified release
+version to enable direct downloads. Do not move a release tag or
 rebuild installers for documentation-only corrections.
 
 ## Prepare a release PR
@@ -69,8 +72,8 @@ with GitHub's automatically issued, repository-scoped token: `contents: read` an
 `pull-requests: write`. It performs no checkout, code execution from the worktree,
 approval, merge, push, tag or deployment, and needs no stored PAT/App secret or
 additional account. The owner must enable Actions' **Allow GitHub Actions to
-create and approve pull requests** repository setting; despite the setting's
-combined name, this workflow only creates PRs and cannot satisfy @jahu's required
+create and approve pull requests** repository setting. The organization
+policy must also allow this setting. This workflow only creates PRs and cannot satisfy @jahu's required
 code-owner approval.
 
 Only an owner-triggered run on `develop` can prepare the fixed `develop → master`

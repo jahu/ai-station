@@ -194,10 +194,12 @@ def build(output: Path, *, pages_branch: str = "") -> None:
             raise ValueError(
                 "canonical_url must be an HTTPS website URL without credentials, query or fragment."
             )
-    # Branch previews can describe an unpublished release. Keep installer
-    # links on the public downloads page until the release is promoted.
-    preview = bool(pages_branch and pages_branch != branch)
-    ref = pages_branch if preview and re.fullmatch(r"[\w./-]+", pages_branch) else branch
+    # Production can reach Pages before the corresponding installers are public.
+    # Offline packaging checks still need the exact candidate asset URLs.
+    preview = bool(
+        pages_branch and (pages_branch != branch or config.get("published_version") != config["version"])
+    )
+    ref = pages_branch if re.fullmatch(r"[\w./-]+", pages_branch) else branch
     docs = f"{repository}/blob/{ref}/docs"
     values = {
         "NAME": name,

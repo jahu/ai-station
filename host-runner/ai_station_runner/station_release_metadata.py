@@ -5,7 +5,7 @@ import json
 import re
 from datetime import datetime
 
-REPOSITORY = "jahu/ai-station"
+REPOSITORY = "localune/localune"
 API = f"https://api.github.com/repos/{REPOSITORY}"
 WEB = f"https://github.com/{REPOSITORY}"
 MAX_PACKAGE_BYTES = 4 * 1024**3

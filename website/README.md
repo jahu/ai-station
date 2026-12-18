@@ -1,8 +1,8 @@
 # Project landing page
 
-The public site is **https://ai-station.dev**, hosted on Cloudflare Pages from
+The public site is **https://localune.dev**, hosted on Cloudflare Pages from
 `master`. The landing page and installation guide use `site.config.json` for
-release filenames and links. The download links target **0.12.0**.
+release filenames and links. The site describes **0.12.0**.
 Update the configuration and the version link below the download buttons together when preparing a
 release, then verify the compiled output against the GitHub release assets.
 See [the release checklist](../docs/release-policy.md#public-release-information).
@@ -45,7 +45,7 @@ in sync with `frontend/public/` when updating the shared design. Changing the
 display name leaves the installer filenames and repository slug intact. A full
 rename also needs a review of the app, screenshots, credits and release assets.
 
-`canonical_url` is set to `https://ai-station.dev`. For a standalone fork, set it
+`canonical_url` is set to `https://localune.dev`. For a standalone fork, set it
 to the fork’s own HTTPS address, or leave it empty until one exists. Once configured,
 the build adds canonical/Open Graph URL and image tags, a sitemap and its robots
 entry. A URL with a repository subpath works; asset paths are relative. Rebuilding
@@ -155,10 +155,16 @@ approves and merges promotions to `master`; Pages then rebuilds automatically.
 When `CF_PAGES_BRANCH` differs from `release_branch`, the preview links to
 GitHub's latest public release for downloads, with a warning that the installers
 may be older. Release notes and licensing links refer to the preview branch.
-Local builds without that variable and production builds retain the versioned
-installer links. Verify the release assets are public before launch.
+Pages uses the same download fallback on the production branch until
+`published_version` matches `version`. Update `published_version` in
+`site.config.json` only after verifying that all assets are publicly available.
+Local builds without `CF_PAGES_BRANCH` emit candidate URLs for packaging checks.
 
-Both `ai-station.dev` and `www.ai-station.dev` point to the Pages project.
+Keep the existing Cloudflare Pages project (`ai-station`) connected to
+`localune/localune`. Its project name preserves the existing preview URLs.
+Use `https://localune.dev` as canonical. The Cloudflare redirect rule in the
+`ai-station.dev` zone sends both the apex and `www.ai-station.dev` to that
+host with a 301, keeping the original path and query. Keep both records proxied.
 
 To use another static host, upload the contents of `dist/`. No application API,
 models, secrets or private workstation endpoints belong in the public output.
