@@ -483,21 +483,8 @@
           </div>
         </div>
         <p class="goal-note">{{goal_note}}</p>
-        <div class="handoff">
-          <div>
-            <h3>{{handoff_title}}</h3>
-            <p>{{handoff_note}}</p>
-            <a href="#replay">{{see_handoff}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
-          </div>
-          <figure class="gpu-proof">
-            <div class="gpu-track" aria-hidden="true">
-              <span>Qwen</span><span>Fish Audio</span><span>Qwen</span>
-              <b>GPU 0</b><i></i><i></i><i></i>
-              <b>GPU 1</b><i></i><i></i><i></i>
-            </div>
-            <figcaption>{{flow_restore}} · 32 s · {{flow_cache}}</figcaption>
-          </figure>
-        </div>
+        <a class="example-link" href="#orchestrator"
+          >{{see_handoff}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
         <details id="tools" class="tools">
           <summary>
             {{compare_title}}
@@ -610,123 +597,116 @@
         <a class="take-next" href="#orchestrator">{{avatar_how}} ↓</a>
       </section>
       <section id="orchestrator" class="reel" aria-labelledby="flow-heading">
-        <p class="kicker">{{orchestration}}</p>
-        <h2 id="flow-heading">{{flow_heading}} <span>{{flow_switch}}</span></h2>
+        <p class="kicker">{{NAME}} {{engine}}</p>
+        <h2 id="flow-heading">{{flow_heading}} <span class="feature">{{flow_switch}}</span>.</h2>
         <p class="flow-intro">{{flow_intro}}</p>
-        <div class="routes">
-          <nav class="route-tabs" aria-label="{{route_examples}}">
-            <a id="route-film" href="#sample-route-film">{{route_film}}</a>
-            <a id="route-podcast" href="#sample-route-podcast">{{route_podcast}}</a>
-            <a id="route-data" href="#sample-route-data">{{route_data}}</a>
-          </nav>
-          <div class="route" id="sample-route-film">
-            <p>{{harbor}}</p>
-            <div class="steps">
-              <div><small>Wan</small>{{motion_step}}</div>
-              <div><small>MMAudio</small>{{sound_step}}</div>
-              <div><small>{{mix}}</small>{{mix_step}}</div>
-              <a data-preview="video" href="examples/#film"
-                ><img loading="lazy" src="{{BASE}}assets/showcase/coastal-video-poster.webp" alt="" />{{open_film}}
-                ↗</a
-              >
-            </div>
-          </div>
-          <div class="route" id="sample-route-podcast">
-            <p>{{audio_request}}</p>
-            <div class="steps">
-              <div><small>Whisper</small>{{text_step}}</div>
-              <div><small>{{flow_model}}</small>{{adapt_step}}</div>
-              <div><small>Fish Audio</small>{{voice_step}}</div>
-              <a href="#episode"
-                ><img loading="lazy" src="{{BASE}}assets/showcase/ferry-cover.webp" alt="" />{{final_take}} ↗</a
-              >
-            </div>
-          </div>
-          <div class="route" id="sample-route-data">
-            <p>{{market_request}}</p>
-            <div class="steps">
-              <div><small>Qwen3.5</small>{{plan_step}}</div>
-              <div><small>Yahoo Finance</small>{{fetch_step}}</div>
-              <div><small>Python</small>{{chart_step}}</div>
-              <a data-preview="agents" href="examples/#market-agent-title"
-                ><img loading="lazy" src="{{BASE}}assets/showcase/market-chart.png" alt="" />{{see_chart}} ↗</a
-              >
-            </div>
-          </div>
-        </div>
-        <p class="compare-heading">{{compare_heading}}</p>
-        <div class="handoffs">
-          <article class="by-hand">
-            <h3>{{manual_tools}}</h3>
-            <ol>
-              <li>
-                <b>{{manual_text}}</b>
-                <p>{{action_text}}</p>
-              </li>
-              <li>
-                <b>{{manual_adapt}}</b>
-                <p>{{action_adapt}}</p>
-              </li>
-              <li>
-                <b>{{manual_voice}}</b>
-                <p>{{action_voice}}</p>
-              </li>
-              <li>
-                <b>{{manual_file}}</b>
-                <p>{{action_file}}</p>
-              </li>
-            </ol>
-          </article>
-          <article class="one-chat">
-            <h3>
-              <img src="{{BASE}}assets/station.svg" alt="" width="27" height="27" />{{one_chat}}
-            </h3>
-            <a
-              id="chat-preview"
-              class="proof chat-shot"
-              href="{{BASE}}assets/showcase/ferry-retold.png"
-              data-title="{{podcasts_alt}}"
-            >
-              <img
-                src="{{BASE}}assets/showcase/ferry-retold.png"
-                width="1280"
-                height="1080"
-                alt="{{podcasts_alt}}"
-                loading="lazy"
-              />
-              <span>{{chat_zoom}} <span aria-hidden="true">↗</span></span>
+        <nav class="route-tabs" aria-label="{{route_examples}}">
+          <a id="route-podcast" href="#sample-route-podcast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg>{{route_podcast}}</a>
+          <a id="route-film" href="#sample-route-film"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>{{route_film}}</a>
+          <a id="route-data" href="#sample-route-data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V7m5 9V4"/></svg>{{route_data}}</a>
+        </nav>
+        <div class="route" id="sample-route-podcast">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{audio_request}}</p>
+            <a class="comparison-play" data-listen="en" href="#episode">
+              <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              <svg hidden viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 4v16M16 4v16" /></svg>
+              {{listen_en}} <img alt="" src="{{BASE}}assets/waves/ferry-en.svg" /> 0:24
             </a>
-            <p class="answer">{{auto_action}}</p>
-            <div class="listen-pair">
-              <img
-                class="jacket"
-                src="{{BASE}}assets/showcase/ferry-cover.webp"
-                width="100"
-                height="100"
-                alt="The Last Ferry"
-              />
-              <div>
-                <a class="comparison-play" data-listen="en" href="#episode"
-                  ><svg class="solid" aria-hidden="true"><use href="#play" /></svg
-                  ><svg hidden viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-width="4" d="M8 4v16M16 4v16" /></svg
-                  ><span>{{listen_en}}</span
-                  ><img alt="" src="{{BASE}}assets/waves/ferry-en.svg" /></a>
-              </div>
-            </div>
             <p class="heard-line" hidden></p>
-            <p class="edit-note">{{edit_note}}</p>
-          </article>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h10M5 15h14M5 20h8"/></svg></span>{{text_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h10M8 3v2m3 0c-1 6-4 9-8 11m2-8c1 3 3 5 6 6m1 7 5-12 5 12m-8-4h6"/></svg></span>{{adapt_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg></span>{{voice_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6m-8-10v12m-5-5 5 5 5-5"/></svg></span>{{file_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <img class="outcome-cover" src="{{BASE}}assets/showcase/ferry-cover.webp" loading="lazy" alt="" />
+            <div class="receipt">
+              <p class="delivered">{{podcast_ready}}</p>
+              <h3 lang="en">The Last Ferry</h3>
+              <p>{{polish_track}} · MP3 · 0:29</p>
+              <a id="chat-preview" class="proof" data-title="{{podcasts_alt}}" href="{{BASE}}assets/showcase/ferry-retold.png">
+                <img src="{{BASE}}assets/showcase/ferry-retold.png" alt="" width="44" height="30" loading="lazy" />
+                {{flow_evidence}} ↗
+              </a>
+            </div>
+          </div>
         </div>
-        <details class="behind" id="replay" open>
-          <summary>{{inside_run}}</summary>
+        <div class="route" id="sample-route-film">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{harbor}}</p>
+            <a class="proof source-photo" data-title="{{original_photo}}" href="{{BASE}}assets/showcase/coastal-original.webp">
+              <img loading="lazy" src="{{BASE}}assets/showcase/coastal-original.webp" alt="" />
+              {{original_photo}} ↗
+            </a>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></span>{{photo_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg></span>{{motion_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg></span>{{sound_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg></span>{{mix_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <div class="frame film">
+              <video controls playsinline preload="none" aria-label="{{film_finished}}"
+                poster="{{BASE}}assets/showcase/coastal-video-poster.webp" src="{{BASE}}assets/showcase/coastal-with-sound.mp4"></video>
+              <button hidden class="play" aria-label="{{open_film}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              </button>
+            </div>
+            <div class="receipt">
+              <p class="delivered">{{film_finished}}</p>
+              <h3>{{film_result}}</h3>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-data">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{market_request}}</p>
+            <p class="symbols">AAPL · MSFT · NVDA</p>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span>{{fetch_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2m-8 3h2"/></svg></span>{{dates_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h12M3 19h8"/></svg></span>{{compare_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V7m5 9V4"/></svg></span>{{chart_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <a class="proof chart-result" href="{{BASE}}assets/showcase/market-chart.png" data-title="{{chart_alt}}">
+              <img loading="lazy" src="{{BASE}}assets/showcase/market-chart.png" alt="{{chart_alt}}" />
+            </a>
+            <div class="receipt">
+              <p class="delivered">{{chart_finished}}</p>
+              <h3>{{chart_result}}</h3>
+              <a href="{{BASE}}assets/showcase/market-report.txt">{{report_link}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <details class="behind" id="replay">
+          <summary>
+            <svg class="auto-switch" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9V7a2 2 0 0 1 2-2h10l-3-3m3 3-3 3M21 15v2a2 2 0 0 1-2 2H9l3 3m-3-3 3-3" />
+              <path d="M4 13h3m-3 3h2m13-9v5m-3-3v2m6-3v3"/>
+            </svg>
+            <span class="insight">
+              <strong>{{flow_lead}}</strong>
+              <span>{{flow_overview}}</span>
+            </span>
+            <span class="inspect">{{inside_run}}</span>
+          </summary>
           <div class="replay">
             <div class="record-bar">
               <span><i></i>{{flow_record}}</span>
               <span>{{flow_length}}</span>
             </div>
-            <h3 class="run-title">{{flow_lead}}</h3>
-            <p class="run-overview">{{flow_overview}}</p>
             <dl class="run-stats">
               <div>
                 <dt>{{flow_ram}}</dt>

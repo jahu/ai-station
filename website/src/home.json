@@ -763,10 +763,6 @@
     "en": "Orchestrator",
     "pl": "Orkiestrator"
   },
-  "orchestration": {
-    "en": "Intelligent AI orchestrator",
-    "pl": "Inteligentny orkiestrator AI"
-  },
   "engine_hint": {
     "en": "Follow a real request",
     "pl": "Prześledź prawdziwe zadanie"
@@ -776,92 +772,72 @@
     "pl": "Integracje"
   },
   "flow_heading": {
-    "en": "You stay in one chat.",
-    "pl": "Ty zostajesz w jednym czacie."
+    "en": "Four steps.",
+    "pl": "Cztery kroki."
   },
   "flow_switch": {
-    "en": "{{NAME}} switches models.",
-    "pl": "{{NAME}} przełącza modele."
+    "en": "One message",
+    "pl": "Jedna wiadomość"
   },
   "flow_intro": {
-    "en": "Ask for a film, a new voice for your podcast or a chart. {{NAME}} picks the tools, queues each step and loads models on demand. It even frees up GPU memory for the next job.",
-    "pl": "Poproś o film, nowy głos do podcastu albo wykres. {{NAME}} wybiera narzędzia, ustawia zadania w kolejce i ładuje modele na żądanie. Sam zwalnia pamięć karty graficznej na kolejne zadanie."
+    "en": "Describe what you want. {{NAME}} switches tools for you and delivers the finished file to the same chat.",
+    "pl": "Napisz, czego potrzebujesz. {{NAME}} sam dobierze narzędzia, przełączy je w odpowiedniej chwili i odda gotowy plik na czacie."
   },
   "route_examples": {
     "en": "Choose a task to see how it works",
     "pl": "Wybierz zadanie i zobacz, jak działa orkiestrator"
   },
   "route_film": {
-    "en": "Film with sound",
-    "pl": "Film z dźwiękiem"
+    "en": "Film",
+    "pl": "Film"
   },
   "route_data": {
-    "en": "Data analysis",
-    "pl": "Analiza danych"
+    "en": "Chart",
+    "pl": "Wykres"
   },
   "route_podcast": {
     "en": "Podcast",
     "pl": "Podcast"
   },
   "motion_step": {
-    "en": "Animates the photo",
-    "pl": "Ożywia zdjęcie"
+    "en": "Adds motion",
+    "pl": "Dodaje ruch"
   },
   "sound_step": {
-    "en": "Creates harbor sounds",
-    "pl": "Tworzy odgłosy portu"
+    "en": "Creates sound",
+    "pl": "Tworzy dźwięk"
   },
   "mix_step": {
-    "en": "Mixes sound and video",
-    "pl": "Łączy obraz z dźwiękiem"
-  },
-  "mix": {
-    "en": "Video editor",
-    "pl": "Edytor wideo"
+    "en": "Mixes both",
+    "pl": "Montuje film"
   },
   "audio_request": {
-    "en": "“Retell my podcast in Polish using this voice.”",
-    "pl": "„Nagraj mój podcast po polsku głosem z tej próbki.”"
+    "en": "“Record this English podcast in Polish using the voice in my sample.”",
+    "pl": "„Nagraj ten angielski podcast po polsku głosem z mojej próbki.”"
   },
   "text_step": {
-    "en": "Transcribes the episode",
-    "pl": "Spisuje odcinek"
+    "en": "Transcribes",
+    "pl": "Spisuje tekst"
   },
   "adapt_step": {
-    "en": "Writes the Polish script",
-    "pl": "Pisze polską wersję"
+    "en": "Translates",
+    "pl": "Tłumaczy"
   },
   "voice_step": {
-    "en": "Records the first take",
-    "pl": "Nagrywa pierwszą wersję"
-  },
-  "final_take": {
-    "en": "Hear the English original",
-    "pl": "Posłuchaj angielskiego oryginału"
+    "en": "Narrates",
+    "pl": "Nagrywa głos"
   },
   "market_request": {
-    "en": "“Compare Apple, Microsoft and NVIDIA on one chart.”",
-    "pl": "„Porównaj akcje Apple, Microsoftu i NVIDII na jednym wykresie.”"
-  },
-  "plan_step": {
-    "en": "Plans the comparison",
-    "pl": "Planuje porównanie"
+    "en": "“Compare Apple, Microsoft and NVIDIA stock prices on one chart.”",
+    "pl": "„Porównaj ceny akcji Apple, Microsoftu i NVIDII na jednym wykresie.”"
   },
   "fetch_step": {
-    "en": "Fetches stock prices",
-    "pl": "Pobiera kursy akcji"
+    "en": "Gets prices",
+    "pl": "Pobiera ceny"
   },
   "chart_step": {
-    "en": "Plots 23 trading days",
-    "pl": "Rysuje wykres z 23 sesji"
-  },
-  "see_chart": {
-    "en": "See chart",
-    "pl": "Zobacz wykres"
-  },
-  "compare_heading": {
-    "en": "No need to hunt for the right tool or model.",
-    "pl": "Nie musisz szukać odpowiedniego narzędzia ani modelu."
+    "en": "Plots chart",
+    "pl": "Rysuje wykres"
   },
   "flow_record": {
     "en": "The Last Ferry · Recorded run",
@@ -900,12 +876,12 @@
     "pl": "Wznów"
   },
   "flow_evidence": {
-    "en": "View original Chat",
+    "en": "See the actual chat",
     "pl": "Zobacz rozmowę"
   },
   "flow_original": {
-    "en": "This replay follows the first Polish adaptation. The player features the English source.",
-    "pl": "Zapis pokazuje pracę nad pierwszą polską adaptacją. W odtwarzaczu usłyszysz angielski oryginał."
+    "en": "Technical replay of the first Polish adaptation.",
+    "pl": "Zapis techniczny pierwszej polskiej adaptacji."
   },
   "flow_final": {
     "en": "Hear the English original",
@@ -1059,61 +1035,13 @@
     "en": "Play podcast",
     "pl": "Posłuchaj podcastu"
   },
-  "manual_tools": {
-    "en": "With separate tools",
-    "pl": "W osobnych narzędziach"
-  },
-  "manual_text": {
-    "en": "Transcribe the episode",
-    "pl": "Spisz odcinek"
-  },
-  "action_text": {
-    "en": "Load the English MP3 into a transcription app. Export the text.",
-    "pl": "Wgraj angielski plik MP3 do transkrypcji i wyeksportuj tekst."
-  },
-  "manual_adapt": {
-    "en": "Rewrite it for a Polish audience",
-    "pl": "Przygotuj polską wersję"
-  },
-  "action_adapt": {
-    "en": "Paste the transcript into a chat. Ask for a script that keeps the twist.",
-    "pl": "Wklej tekst do czatu. Poproś o scenariusz, który zachowa puentę."
-  },
-  "manual_voice": {
-    "en": "Set up the narrator",
-    "pl": "Ustaw głos lektora"
-  },
-  "action_voice": {
-    "en": "Move the script to a speech app and attach the voice sample.",
-    "pl": "Przenieś scenariusz do syntezatora mowy i dodaj próbkę głosu."
-  },
-  "manual_file": {
-    "en": "Bring the recording back",
-    "pl": "Wróć z nagraniem"
-  },
-  "action_file": {
-    "en": "Render the audio, download it and bring it back to your project.",
-    "pl": "Wygeneruj dźwięk, pobierz plik i dołącz go do projektu."
-  },
-  "one_chat": {
-    "en": "One message in {{NAME}}",
-    "pl": "Jedna wiadomość w {{NAME}}"
-  },
-  "auto_action": {
-    "en": "{{NAME}} transcribed the episode, adapted the story and recorded the narration in 6 min 8 s.",
-    "pl": "W 6 min 8 s {{NAME}} spisał odcinek, zaadaptował historię i nagrał pierwszą polską wersję."
-  },
   "listen_en": {
     "en": "English original",
-    "pl": "Oryginał EN"
-  },
-  "edit_note": {
-    "en": "This is the original episode we gave {{NAME}}. The timeline below shows how it made the Polish adaptation.",
-    "pl": "To oryginalny odcinek, który trafił do {{NAME}}. Poniżej zobaczysz, jak powstała polska adaptacja."
+    "pl": "Angielski oryginał"
   },
   "inside_run": {
-    "en": "See what happened in those 6 minutes",
-    "pl": "Zobacz, co działo się przez te 6 minut"
+    "en": "Technical details",
+    "pl": "Szczegóły techniczne"
   },
   "freedom": {
     "en": "Ask anything. Choose your own models.",
@@ -1154,10 +1082,6 @@
   "explorer": {
     "en": "The explorer",
     "pl": "Podróżnik"
-  },
-  "chat_zoom": {
-    "en": "Enlarge chat",
-    "pl": "Powiększ czat"
   },
   "tracks_heading": {
     "en": "Create a full",
@@ -1216,12 +1140,12 @@
     "pl": "Black Glass, mroczny synthpop. W tafli wody za wieżą z czarnego szkła odbija się czerwone zaćmienie."
   },
   "flow_lead": {
-    "en": "How {{NAME}} made room for a voice model",
-    "pl": "Jak {{NAME}} zrobił miejsce na model głosowy"
+    "en": "We didn’t have to change a single setting.",
+    "pl": "Nie zmieniliśmy ani jednego ustawienia."
   },
   "flow_overview": {
-    "en": "The speech job needed more RAM than was available. {{NAME}} queued it, unloaded Qwen, assigned both GPUs to Fish Audio and brought Qwen back to finish the conversation.",
-    "pl": "Żeby nagrać polską wersję, {{NAME}} musiał zwolnić pamięć RAM. Ustawił nagranie w kolejce, zatrzymał model Qwen i przydzielił obie karty graficzne do Fish Audio. Potem ponownie załadował Qwen, żeby dokończyć rozmowę."
+    "en": "Our PC couldn’t run the translator and narrator at the same time. {{NAME}} finished the translation, freed up memory and started recording.",
+    "pl": "Komputer miał za mało pamięci, żeby tłumacz i lektor działali jednocześnie. {{NAME}} skończył tłumaczenie, zwolnił pamięć i uruchomił lektora."
   },
   "flow_ram": {
     "en": "Free RAM / requested",
@@ -1420,8 +1344,8 @@
     "pl": "W demie słychać głos syntetyczny. Na spotkaniu uprzedź rozmówców, że korzystasz z awatara."
   },
   "avatar_how": {
-    "en": "See how {{NAME}} switches models",
-    "pl": "Zobacz, jak {{NAME}} przełącza modele"
+    "en": "See how {{NAME}} puts it all together",
+    "pl": "Zobacz, jak {{NAME}} łączy narzędzia"
   },
   "film_switch": {
     "en": "Try the camera demo",
@@ -1448,8 +1372,8 @@
     "pl": "{{NAME}} wie, jak to zrobić."
   },
   "compare_hook": {
-    "en": "Ask for a film with sound. The Orchestrator picks models that fit your hardware, loads them in turn and passes the result from one to the next.",
-    "pl": "Poproś o film z dźwiękiem. Orkiestrator dobierze modele do Twojego sprzętu, załaduje je w odpowiedniej kolejności i połączy obraz z dźwiękiem."
+    "en": "Ask for a film with sound. {{NAME}} picks the tools that fit your computer and combines the picture and sound for you.",
+    "pl": "Poproś o film z dźwiękiem. {{NAME}} dobierze narzędzia do Twojego komputera i połączy obraz z dźwiękiem."
   },
   "goal_tabs": {
     "en": "Choose an example request",
@@ -1475,17 +1399,9 @@
     "en": "Illustrative requests. The gallery includes original prompts and editing notes.",
     "pl": "To przykładowe prośby. Oryginalne prompty i opis montażu znajdziesz w galerii."
   },
-  "handoff_title": {
-    "en": "What if the next model won’t fit?",
-    "pl": "A jeśli zabraknie pamięci na kolejny model?"
-  },
-  "handoff_note": {
-    "en": "In this recording, the voice model needed both graphics cards. The Orchestrator unloaded the chat model, freed both cards for speech, then brought the chat model back with the finished MP3.",
-    "pl": "W tym nagraniu model głosowy potrzebował obu kart graficznych. Orkiestrator zwolnił pamięć zajętą przez model czatu, przydzielił obie karty do syntezy mowy i przywrócił czat z gotowym MP3."
-  },
   "see_handoff": {
-    "en": "See what happened in those six minutes",
-    "pl": "Zobacz, co się działo przez te sześć minut"
+    "en": "Follow a real request",
+    "pl": "Zobacz, jak to działa w praktyce"
   },
   "compare_title": {
     "en": "Compare {{NAME}} with 6 local AI tools",
@@ -1564,8 +1480,8 @@
     "pl": "Wybór modelu obrazu"
   },
   "goal_photo_next": {
-    "en": "Reserve GPU memory",
-    "pl": "Rezerwacja pamięci GPU"
+    "en": "Prepare the image model",
+    "pl": "Przygotowanie modelu do zdjęć"
   },
   "goal_photo_finish": {
     "en": "Render the image",
@@ -1584,8 +1500,8 @@
     "pl": "Plan płyty i szkice tekstów"
   },
   "goal_music_next": {
-    "en": "Load the music model",
-    "pl": "Załadowanie modelu muzycznego"
+    "en": "Set up the music generator",
+    "pl": "Przygotowanie generatora muzyki"
   },
   "goal_music_finish": {
     "en": "Record the tracks in sequence",
@@ -1746,5 +1662,61 @@
   "more_music": {
     "en": "Two more tracks made with {{NAME}}",
     "pl": "Dwa kolejne utwory z {{NAME}}"
+  },
+  "your_request": {
+    "en": "You ask",
+    "pl": "Twoja prośba"
+  },
+  "on_your_behalf": {
+    "en": "{{NAME}} handles the rest",
+    "pl": "Resztą zajmuje się {{NAME}}"
+  },
+  "file_step": {
+    "en": "Sends MP3",
+    "pl": "Oddaje MP3"
+  },
+  "podcast_ready": {
+    "en": "In chat after 6 min 8 sec",
+    "pl": "Na czacie po 6 min 8 s"
+  },
+  "polish_track": {
+    "en": "Polish narration",
+    "pl": "Polska narracja"
+  },
+  "original_photo": {
+    "en": "Original photo",
+    "pl": "Zdjęcie źródłowe"
+  },
+  "photo_step": {
+    "en": "Reads photo",
+    "pl": "Bada kadr"
+  },
+  "film_finished": {
+    "en": "Film with sound · 0:08",
+    "pl": "Film z dźwiękiem · 0:08"
+  },
+  "film_result": {
+    "en": "Morning at the harbor",
+    "pl": "Poranek w porcie"
+  },
+  "dates_step": {
+    "en": "Aligns dates",
+    "pl": "Dopasowuje daty"
+  },
+  "compare_step": {
+    "en": "Compares",
+    "pl": "Porównuje"
+  },
+  "chart_finished": {
+    "en": "Chart and report",
+    "pl": "Wykres i raport"
+  },
+  "chart_result": {
+    "en": "23 trading days",
+    "pl": "23 sesje giełdowe"
+  },
+  "report_link": {
+    "en": "Read the report",
+    "pl": "Przeczytaj raport"
   }
 }

@@ -215,7 +215,10 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn(f"{by_name['allocate']['reserved_ram_mib'] // 1024} GiB", document)
                 reload = by_name["return"]
                 self.assertIn(f"{reload['ready_at_seconds'] - reload['elapsed_seconds']} s", document)
-                self.assertIn('<details class="behind" id="replay" open>', document)
+                self.assertIn('<details class="behind" id="replay">', document)
+                summary = document.split('id="replay">', 1)[1].split("</summary>", 1)[0]
+                self.assertNotRegex(summary, r"Qwen|GiB|llama|GPU|Fish Audio")
+                self.assertIn("memory" if path.parent == output else "pamięci", summary)
                 self.assertIn('href="install/#integrations"', document)
                 self.assertIn('href="install/#hermes"', document)
 
@@ -455,13 +458,18 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn('id="hardware"', document)
                 self.assertIn("AI or IT" if lang == "en" else "AI ani IT", hero)
                 self.assertIn("gaming graphics card" if lang == "en" else "karta do gier", hero)
-                self.assertIn("switches models" if lang == "en" else "przełącza modele", comparison)
+                self.assertIn("One message" if lang == "en" else "Jedna wiadomość", comparison)
+                self.assertNotRegex(comparison, r"Qwen|GPU|Whisper|Fish Audio|MMAudio")
                 for task in ("film", "podcast", "data"):
                     self.assertIn(f'id="route-{task}" href="#sample-route-{task}"', comparison)
                     self.assertIn(f'id="sample-route-{task}"', comparison)
-                self.assertEqual(comparison.count("<li>"), 4)
+                    example = comparison.split(f'id="sample-route-{task}"', 1)[1]
+                    steps = example.split('<ol class="steps">', 1)[1].split("</ol>", 1)[0]
+                    self.assertEqual(steps.count("<li>"), 4)
+                    self.assertEqual(steps.count("<svg"), 4)
                 self.assertEqual(re.findall(r'data-listen="(\w+)"', comparison), ["en"])
-                self.assertIn("queues each step" if lang == "en" else "w kolejce", comparison)
+                for asset in ("ferry-retold.png", "coastal-with-sound.mp4", "market-chart.png"):
+                    self.assertIn(f"assets/showcase/{asset}", comparison)
                 self.assertIn('class="replay"', detail)
                 self.assertIn(f'hreflang="{lang}" aria-current="page"', document)
                 self.assertIn(f'href="{switch}"', document)
@@ -469,7 +477,7 @@ class WebsiteTest(unittest.TestCase):
                 self.assertNotIn("autoplay", document)
                 self.assertEqual(document.count("data-audio-sample"), 6)
                 self.assertEqual(document.count("-synthetic-en.mp3"), 10)
-                self.assertEqual(document.count("<video"), 10)
+                self.assertEqual(document.count("<video"), 11)
                 self.assertIn('href="#soundtracks"', document.split("</header>")[0])
                 songs = document.split('id="episode"', 1)[1].split('id="workflows"', 1)[0]
                 self.assertIn('id="soundtracks"', songs)
@@ -502,11 +510,8 @@ class WebsiteTest(unittest.TestCase):
                     "Ollama",
                     "llama.cpp",
                     "ComfyUI",
-                    "Fish Audio",
-                    "GPU 0",
-                    "GPU 1",
                     "KV",
-                    'href="#replay"',
+                    'href="#orchestrator"',
                 ):
                     self.assertIn(label, platforms)
                 self.assertIn('<details id="tools"', platforms)

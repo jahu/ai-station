@@ -82,7 +82,7 @@ function pauseMedia(container) {
   players.forEach((player) => player.pause());
 }
 
-function enableTabs(list, preview) {
+function enableTabs(list, preview, onChange = null) {
   const tabs = [...list.querySelectorAll("a")];
   const panels = tabs.map((tab) => document.getElementById("sample-" + tab.id));
   list.setAttribute("role", "tablist");
@@ -94,6 +94,7 @@ function enableTabs(list, preview) {
       panels[i].hidden = !selected;
       if (!selected) pauseMedia(panels[i]);
     });
+    onChange?.(panels[index]);
   }
   tabs.forEach((tab, i) => {
     tab.setAttribute("role", "tab");
@@ -147,7 +148,37 @@ enableTabs(document.querySelector(".tabs"), true);
 enableTabs(document.querySelector(".tasks"), false);
 enableTabs(document.querySelector(".goal-tabs"), false);
 enableTabs(document.querySelector(".demo-modes"), false);
-enableTabs(document.querySelector(".route-tabs"), false);
+// The technical replay and the shared English recording belong to the podcast.
+const podcastRoute = document.getElementById("sample-route-podcast");
+/** @type {HTMLDetailsElement} */
+const runDetails = document.querySelector("#replay");
+enableTabs(document.querySelector(".route-tabs"), false, (panel) => {
+  runDetails.hidden = panel !== podcastRoute;
+  if (runDetails.hidden) {
+    runDetails.open = false;
+    if (podcastRoute.querySelector('.comparison-play[aria-pressed="true"]')) {
+      pauseMedia(document.getElementById("episode"));
+    }
+  }
+});
+function followPodcastLink() {
+  if (!["#chat-preview", "#replay"].includes(location.hash)) return;
+  if (podcastRoute.hidden) {
+    document.getElementById("route-podcast").click();
+    document.getElementById(location.hash.slice(1)).scrollIntoView();
+  }
+}
+window.addEventListener("hashchange", followPodcastLink);
+if ("IntersectionObserver" in window) {
+  const appear = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("arrive");
+      appear.unobserve(entry.target);
+    }
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".route").forEach((panel) => appear.observe(panel));
+}
 
 // Some static hosts ignore Range and Chrome exposes a zero-length seek window
 // even after downloading the whole file. Only fetch a seekable copy when a
@@ -389,7 +420,7 @@ function enableLive(stage) {
 }
 enableLive(document.querySelector("#live"));
 
-// Both narrations have their own timing. The printed transcript remains available offline.
+// The example and episode section share playback and transcript timing.
 /** @type {HTMLElement} */
 const subtitle = document.querySelector(".spoken-line");
 const episode = document.querySelector("#episode");

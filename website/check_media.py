@@ -31,7 +31,7 @@ def verify(site: Path, channel: str | None):
             for width in (320, 390, 1280):
                 page.set_viewport_size({"width": width, "height": 800})
                 assert page.locator("h2 .feature").evaluate_all(
-                    """labels => labels.length === 6 && labels.every(label => {
+                    """labels => labels.length === 7 && labels.every(label => {
                         const h = label.parentElement;
                         const rect = label.getBoundingClientRect();
                         return h.scrollWidth <= h.clientWidth + 1 &&
@@ -54,6 +54,32 @@ def verify(site: Path, channel: str | None):
                 panel = page.locator(".goal-panel:visible")
                 assert panel.get_attribute("id") == f"sample-goal-{goal}"
                 assert panel.locator("li").count() >= 3
+            routes = page.locator("#orchestrator")
+            assert routes.locator(".route:visible").count() == 1
+            assert not routes.locator("#replay").evaluate("d => d.open")
+            routes.locator(".comparison-play").click()
+            page.wait_for_function("document.querySelector('#episode audio').currentTime > 0")
+            routes.locator("#route-podcast").press("ArrowRight")
+            assert page.locator("#episode audio").evaluate("a => a.paused")
+            assert not routes.locator("#replay").is_visible()
+            routes.locator("#sample-route-film .play").click()
+            page.wait_for_function("document.querySelector('#sample-route-film video').currentTime > 0")
+            routes.locator("#route-data").click()
+            assert routes.locator("#sample-route-film video").evaluate("v => v.paused")
+            routes.locator(".chart-result").click()
+            assert page.locator("dialog[open] img").get_attribute("src").endswith("market-chart.png")
+            page.keyboard.press("Escape")
+            page.evaluate("location.hash = 'chat-preview'")
+            routes.locator("#chat-preview").click()
+            assert page.locator("dialog[open] img").get_attribute("src").endswith("ferry-retold.png")
+            page.keyboard.press("Escape")
+            routes.locator("#route-film").click()
+            page.evaluate("location.hash = 'replay'")
+            routes.locator(".replay-button").click()
+            assert routes.locator(".replay").get_attribute("data-active") == "plan"
+            routes.locator('[data-step="allocate"] button').click()
+            assert routes.locator('[data-phase="allocate"]').is_visible()
+            routes.locator("#replay summary").click()
             page.locator(".watch").click()
             page.wait_for_function(
                 """lang => {
