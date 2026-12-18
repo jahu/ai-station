@@ -1808,27 +1808,48 @@ The check only wakes the ordinary scheduler. A blocked candidate cannot trigger
 repeated ticks between heartbeats. For a self-contained question the model can
 declare a single text outcome with a compact direct-reply hint. The controller
 freezes that outcome, validates the normal `chat.reply` action and schedules the
-same owned streaming child. Tools, mixed outcomes, explicit sources, MCP scopes
+same owned streaming child. Mixed outcomes, explicit sources, MCP scopes
 and follow-ups to tool work retain the separate action step.
 
 For short, self-contained conversations on a managed llama.cpp model, the
-first ReAct decision can ask the same model for a yes/no classification
-before sending the full planning schema. This includes follow-ups to successful
+first ReAct decision can ask the same model for a compact decision before
+sending the full planning schema. This includes follow-ups to successful
 chat-only turns. The check sends the instruction and recent conversation,
 bounded together at 8,000 characters, and requests up to 128 tokens. Only an
-explicit single positive boolean can propose a text reply. A negative,
-malformed or length-limited result costs one extra inference before normal
-planning. Longer contexts and turns with explicit inputs skip the check.
+explicit single positive boolean can propose a text reply.
+
+For a new turn without history, references, numeric quantities or captured
+render settings, an instruction up to 2,000 characters can also receive a
+single typed outcome, tool and brief. The offered pairs come from the current
+tool scope and cover standalone image generation, music composition and
+workstation inspection. Retrieved preferences are untrusted reference text.
+More than 2,000 characters of saved content disables the compact tool proposal. The model chooses the pair. The controller freezes
+the requested result first, then validates the proposed operation and
+arguments against the scoped tools. The ordinary child, observation and
+completion checks still apply. The model is instructed to defer compound or
+uncertain requests to full planning. Negative, malformed, mismatched and
+length-limited decisions cost one extra inference before normal planning.
+Longer contexts and turns with explicit inputs skip the compact check.
 The final reply retains the usual memory, authority and streaming path.
 
 During decision inference, workers recheck the claim and cancellation every
 250 ms and at stream completion. Warm chat and decision consumers look up
 active runtimes first. Semantic recall reads matching vectors for current
 owner-scoped entries in batches and verifies content hashes before scoring.
+Each consumer rechecks all selected entries together against current ownership,
+enabled status and timestamps, retaining their original relevance order.
+
+Scoped reads reuse the structure of SQLAlchemy loader predicates with
+scope-specific bound parameters. Each inherited record checks the primary
+key of every required parent. Account and backup predicates still read the
+current transaction. Migration 0056 adds indexes for parent, conversation,
+task, executor and artifact lookups within an account.
 
 The controller signals a queued reply in the transaction that creates its
 message. The UI discovers the visible child through conversation detail. Chat
-SSE checks authority and events in one fresh read snapshot per batch. The UI
+SSE checks authority and events in one fresh read snapshot per batch, polling
+chat every 80 ms. The worker measures its 100 ms delivery interval from the
+last successful flush, including time spent waiting for the model. The UI
 replays ordered deltas over a matching partial message, rendering once per
 animation frame. Periodic and terminal snapshots reconcile gaps, redacted
 events and final state. A new account or Run cannot inherit another stream.

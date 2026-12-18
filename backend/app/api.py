@@ -421,7 +421,7 @@ def stream(
 ):
     executor = get_run(session, run_id).executor_type
     session.rollback()
-    interval = 0.1 if executor in {"chat", "assistant_controller"} else 0.5
+    interval = {"chat": 0.08, "assistant_controller": 0.1}.get(executor, 0.5)
 
     async def replay():
         from app.accounts import AccountError

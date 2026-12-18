@@ -604,8 +604,23 @@ def recalled(session, consumer):
         }
     result = recall.metadata_json.get("personal_memory", {})
     sources = []
-    for source in result.get("sources", []):
-        entry = session.get(MemoryEntry, source["id"], populate_existing=True)
+    selected = result.get("sources", [])
+    # Revalidate the recall snapshot at every use, in one owner-scoped read.
+    # Iterate the original references below to retain the relevance order.
+    current = {}
+    if selected:
+        current = {
+            entry.id: entry
+            for entry in session.scalars(
+                select(MemoryEntry)
+                .where(
+                    MemoryEntry.owner_id == consumer.owner_id, MemoryEntry.id.in_([s["id"] for s in selected])
+                )
+                .execution_options(populate_existing=True)
+            )
+        }
+    for source in selected:
+        entry = current.get(source["id"])
         if entry and entry.enabled and entry.updated_at.isoformat() == source["updated_at"]:
             sources.append({**source, "content": entry.content})
     return {**result, "sources": sources, "run_id": recall.id}

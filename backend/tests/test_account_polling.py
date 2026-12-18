@@ -32,3 +32,27 @@ def test_repeated_scope_reuses_only_query_options_and_keeps_owners_separate(user
             assert list(session.scalars(select(Run.id))) == [expected[2]]
     assert _owner_options(DataScope(alice)) is options
     assert _owner_options(DataScope(alice, session_id="other")) is not options
+
+
+def test_scoped_parent_filters_survive_aliases_joins_and_repeated_changes_of_owner(users, session):
+    from app.data_access import DataScope, ScopedSession
+    from app.db import get_engine
+    from app.models import Conversation, Message, RunEvent
+    from sqlalchemy import select
+    from sqlalchemy.orm import aliased
+
+    admin, alice, bob = users
+    first, second = records(alice), records(bob)
+    session.add(Message(conversation_id=first[0], run_id=second[2], role="user", content="wrong parent"))
+    session.commit()
+    msg, ev = aliased(Message), aliased(RunEvent)
+    messages = select(msg.run_id).join(Conversation, Conversation.id == msg.conversation_id)
+    events = select(ev.run_id).join(Run, Run.id == ev.run_id)
+    for owner, expected in [(bob, second), (alice, first), (bob, second)]:
+        for scope in (
+            DataScope(owner),
+            DataScope(admin, administrator=True, inspect_all=True, inspection_owner_id=owner),
+        ):
+            with ScopedSession(bind=get_engine(), scope=scope) as current:
+                assert list(current.scalars(messages)) == [expected[2]]
+                assert list(current.scalars(events)) == [expected[2]]

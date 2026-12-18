@@ -53,20 +53,25 @@ def test_actual_owned_cpu_child_supplies_semantic_recall_and_is_stopped(session,
     run, conversation, _ = consumer(session)
     recall = schedule_recall(session, run, conversation, "Pear")
     reads = []
+    entry_reads = []
 
     def observe(conn, cursor, statement, params, context, many):
         if statement.startswith("SELECT") and "FROM memory_embeddings" in statement:
             reads.append(statement)
+        if statement.startswith("SELECT") and f"FROM {MemoryEntry.__tablename__}" in statement:
+            entry_reads.append(statement)
 
     engine = session.get_bind()
     event.listen(engine, "before_cursor_execute", observe)
     try:
         execute(session, recall)
+        entry_reads.clear()
+        result = recalled(session, run)
     finally:
         event.remove(engine, "before_cursor_execute", observe)
     assert len(reads) == 1
     assert recall.status == "succeeded", recall.error_message
-    result = recalled(session, run)
+    assert len(entry_reads) == 1
     assert result["method"] == "profile+lexical+semantic"
     assert result["sources"][0]["id"] == entry.id
     assert len(result["sources"]) == min(16, extra + 1)

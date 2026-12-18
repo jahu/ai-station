@@ -186,3 +186,60 @@ def test_only_a_single_explicit_true_can_confirm_a_chat_reply():
         '{"chat":true',
     ):
         assert not conversation_confirmed(candidate)
+
+
+def test_standalone_action_requires_an_exact_available_pair_and_single_result():
+    from app.assistant_intents import standalone_action, standalone_tools
+
+    tools = {
+        "chat.reply": {},
+        "image.generate": {},
+        "audio.music": {},
+        "system.inspect": {},
+        "web.search": {},
+    }
+    context = {"instruction": "Generate a photograph of the sky", "tools": tools}
+    available = standalone_tools(context, {})
+    assert set(available) == {"image.generate", "audio.music", "system.inspect"}
+    for tool, kind in available.items():
+        data = {"kind": kind, "tool": tool, "instruction": "User request"}
+        action = standalone_action(json.dumps(data), available)
+        (outcome,) = validate_plan(action.plan(), context).outcomes
+        assert outcome.kind == kind and outcome.count == 1
+        assert action.proposal()["tool"] == tool
+        assert not standalone_action(json.dumps(data), {})
+        for changes in ({"instruction": " "}, {"count": 2}, {"tool": "web.search"}, {"arguments": {}}):
+            assert not standalone_action(json.dumps({**data, **changes}), available)
+    assert not standalone_action('{"kind":"image","tool":"audio.music","instruction":"play"}', available)
+    assert not standalone_action(
+        '{"kind":"image","tool":"audio.music","tool":"image.generate","instruction":"play"}', available
+    )
+    for extra in (
+        {"recent_context": [{"role": "user", "content": "continue"}]},
+        {"recent_work": {"steps": [{"tool": "chat.reply", "status": "succeeded"}]}},
+        {"instruction": "Generate a photograph at 1024x768"},
+        {"instruction": "x" * 2001},
+    ):
+        assert not standalone_tools({**context, **extra}, {})
+    assert not standalone_tools(
+        context, {"controller_image_catalog": {"requested_render": {"model": "qwen"}}}
+    )
+
+
+def test_compact_action_includes_bounded_preferences_without_memory_ids():
+    from app.assistant_intents import conversation_check
+
+    context = {
+        "instruction": "Compose a song",
+        "tools": {"chat.reply": {}, "audio.music": {}},
+        "saved_user_context": {"sources": [{"id": "private-key", "content": "I prefer acoustic music."}]},
+    }
+    provider = {"location": "local", "endpoint": "llamacpp:local"}
+    messages = conversation_check(context, provider, {})
+    body = json.loads(messages[-1]["content"])
+    assert "audio.music" in body["standalone_tools"]
+    assert "acoustic music" in body["saved_user_context"]
+    assert "private-key" not in messages[-1]["content"]
+    context["saved_user_context"]["sources"][0]["content"] = "x" * 2001
+    messages = conversation_check(context, provider, {})
+    assert "standalone_tools" not in json.loads(messages[-1]["content"])
