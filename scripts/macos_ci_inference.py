@@ -91,7 +91,16 @@ def metal_offload(data, run_id):
         json.dumps(
             {
                 "layer_counts": [[int(a), int(b)] for a, b in layers[:8]],
-                "metal_buffers_mib": [float(x) for _, x in weights[:8]],
+                "requested_mmap": False,
+                "metal_buffers_mib": sorted((float(x) for _, x in weights), reverse=True)[:8],
+                "metal_working_buffers_mib": [
+                    float(x)
+                    for x in re.findall(
+                        rb"\b(?:MTL0|Metal)\s+(?:KV|compute) buffer size\s*=\s*(\d+(?:\.\d+)?) MiB",
+                        logs,
+                        re.I,
+                    )[:8]
+                ],
                 "reported_buffer_types": [
                     x.decode("ascii")
                     for x in re.findall(rb"([A-Za-z0-9_]{1,24})\s+model buffer size", logs)[:8]
@@ -100,7 +109,7 @@ def metal_offload(data, run_id):
         ),
         flush=True,
     )
-    if set(layers) != {(b"29", b"29")} or not any(float(x) > 0 for _, x in weights):
+    if set(layers) != {(b"29", b"29")} or not any(float(x) >= 450 for _, x in weights):
         raise ValueError("No complete Metal offload proof")
     return 29
 

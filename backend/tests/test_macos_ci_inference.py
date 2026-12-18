@@ -139,6 +139,7 @@ def test_metal_fixture_keeps_output_suppressed(tmp_path, monkeypatch):
     run_id = str(uuid4())
     args = manager.start(argv=["fixture"], run_id=run_id, capture_output=False)
     assert args["capture_output"] is False
+    assert "--no-mmap" in args["argv"]
     assert args["argv"][-2:] == ["--log-file", str(tmp_path / "runs" / run_id / "metal.log")]
     with pytest.raises(ValueError):
         manager.start(argv=["fixture"], run_id=run_id, capture_output=True)
@@ -157,6 +158,8 @@ def test_metal_offload_uses_the_pinned_count_and_actual_device(tmp_path):
     assert probe.metal_offload(tmp_path, run) == 29
     for invalid in [
         line + buffer.replace("MTL0", "CPU"),
+        line + buffer.replace("604.16", "0.00"),
+        line + buffer.replace("604.16", "0.10"),
         line + "offloaded 11/29 layers to GPU\n" + buffer,
         "offloaded 1/1 layers to GPU\n" + buffer,
     ]:

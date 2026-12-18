@@ -112,8 +112,10 @@ class MetalFixtureProcesses(native.DarwinProcessManager):
         folder = self.data_dir / "runs" / str(UUID(run_id))
         if capture_output or folder.resolve() != folder or folder.exists():
             raise ValueError("Metal diagnostics require a fresh private fixture")
+        # Metal on unified memory reports zero-sized views for mapped
+        # tensors. Require an actual allocation in this small fixture only.
         return super().start(
-            argv=[*argv, "-lv", "4", "--log-file", str(folder / "metal.log")],
+            argv=[*argv, "--no-mmap", "-lv", "4", "--log-file", str(folder / "metal.log")],
             run_id=run_id,
             capture_output=False,
             **kwargs,
