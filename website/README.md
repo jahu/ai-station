@@ -93,11 +93,8 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
 - `#integrations` links to the built-in MCP server and Hermes setup. Verify
   changes against `docs/memory.md`, `docs/mcp.md` and `docs/managed-inference.md`.
   Keep the tool credential separate from the model inference token.
-- `#video-swap` compares a real recording to two offline face replacements
-  with the original audio. Each H.264 file includes both views. The buttons
-  switch the portrait at the current playhead. Without JavaScript each
-  portrait links directly to the corresponding comparison. Both videos
-  include English and Polish subtitle tracks.
+- Legacy `#video-swap` links point to the Live demonstration. The previous
+  recorded comparisons remain available at their original media URLs.
 - `#live` shows the Live portrait and face engines processing the same
   recorded performance separately. Playback follows the source cadence.
   The speed selector also offers half and quarter speed. The slider samples

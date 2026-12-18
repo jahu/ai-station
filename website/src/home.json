@@ -192,8 +192,16 @@
     "pl": "Klonowanie głosu"
   },
   "voices_heading": {
-    "en": "Clone a voice from just 10 seconds of audio",
-    "pl": "Sklonuj głos z 10 sekund nagrania"
+    "en": "Clone a",
+    "pl": "Sklonuj"
+  },
+  "voice_focus": {
+    "en": "voice",
+    "pl": "głos"
+  },
+  "voice_sample": {
+    "en": "from just 10 seconds of audio",
+    "pl": "z 10 sekund nagrania"
   },
   "disclosure": {
     "en": "These English samples are AI voice impressions. The people pictured did not record or endorse them.",
@@ -208,8 +216,12 @@
     "pl": "Źródła i autorzy"
   },
   "live_heading": {
-    "en": "Animate a portrait or swap faces in real time",
-    "pl": "Ożyw portret lub zmień twarz w czasie rzeczywistym"
+    "en": "Animate a portrait or swap faces",
+    "pl": "Ożyw portret lub zmień twarz"
+  },
+  "live_focus": {
+    "en": "in real time",
+    "pl": "na żywo"
   },
   "camera": {
     "en": "Camera",
@@ -228,8 +240,12 @@
     "pl": "Filmy i awatary"
   },
   "films_heading": {
-    "en": "From a few words to a film",
-    "pl": "Od kilku słów do filmu"
+    "en": "From a few words to a",
+    "pl": "Od kilku słów do"
+  },
+  "film_focus": {
+    "en": "film",
+    "pl": "filmu"
   },
   "coast": {
     "en": "At the water’s edge",
@@ -254,6 +270,14 @@
   "making": {
     "en": "See how it was made",
     "pl": "Zobacz, jak powstał"
+  },
+  "episode_heading": {
+    "en": "Turn a story into a",
+    "pl": "Zamień opowieść w"
+  },
+  "podcast_focus": {
+    "en": "podcast",
+    "pl": "podcast"
   },
   "languages": {
     "en": "Audio fiction · English",
@@ -1103,38 +1127,6 @@
     "en": "Start with a clear recording of one person speaking. Type what you want to hear. Use your own voice or one you have permission to clone.",
     "pl": "Dodaj czyste nagranie jednej osoby i wpisz tekst, który chcesz usłyszeć. Użyj własnego głosu lub uzyskaj zgodę osoby, której głos klonujesz."
   },
-  "swap_heading": {
-    "en": "Swap faces in your own videos",
-    "pl": "Zmień twarz w swoim filmie"
-  },
-  "swap_body": {
-    "en": "Upload a video and a portrait. {{NAME}} replaces the face frame by frame, keeping the performance and the setting. Add a voice sample to change the voice, too.",
-    "pl": "Dodaj film i portret. {{NAME}} zmieni twarz klatka po klatce, zachowując ruch, mimikę i otoczenie. Jeśli chcesz też zmienić głos, dołącz próbkę."
-  },
-  "swap_original": {
-    "en": "Original footage",
-    "pl": "Oryginał"
-  },
-  "swap_changed": {
-    "en": "AI face swap",
-    "pl": "Nowa twarz · AI"
-  },
-  "swap_choose": {
-    "en": "Choose a face",
-    "pl": "Wybierz twarz"
-  },
-  "swap_caption": {
-    "en": "Two fictional faces. Original voice. We refined facial detail and lip movement after the swap.",
-    "pl": "Dwie fikcyjne twarze. Oryginalny głos. Po podmianie dopracowaliśmy detale twarzy i ruch ust."
-  },
-  "swap_limits": {
-    "en": "One visible face · Up to 5 minutes",
-    "pl": "Jedna widoczna twarz · Do 5 minut"
-  },
-  "swap_alt": {
-    "en": "Louis speaking French on the left and the same recording with a fictional face on the right.",
-    "pl": "Po lewej Louis mówi po francusku. Po prawej to samo nagranie z fikcyjną twarzą."
-  },
   "source_credit": {
     "en": "Source footage",
     "pl": "Nagranie źródłowe"
@@ -1168,12 +1160,20 @@
     "pl": "Powiększ czat"
   },
   "tracks_heading": {
-    "en": "This band doesn’t exist",
-    "pl": "Ten zespół nie istnieje"
+    "en": "Create a full",
+    "pl": "Stwórz cały"
+  },
+  "music_focus": {
+    "en": "music",
+    "pl": "album muzyczny"
+  },
+  "tracks_end": {
+    "en": "album from scratch",
+    "pl": "od zera"
   },
   "tracks_intro": {
-    "en": "One last night on the air. Twelve callers. We created a fictional rock band and recorded their entire album on one PC with {{NAME}}.",
-    "pl": "Ostatnia noc lokalnego radia. Dwanaście telefonów do studia. W {{NAME}} wymyśliliśmy rockowy zespół i nagraliśmy całą jego płytę na jednym komputerze."
+    "en": "The band is fictional. The album is real. Twelve callers tell the story of a radio station’s last night on air. We made all 12 tracks on one PC with {{NAME}}.",
+    "pl": "Ten zespół nie istnieje. Na jego debiutanckiej płycie każda piosenka to jeden telefon do studia w ostatnią noc lokalnego radia. Wszystkie utwory stworzyliśmy w {{NAME}} na jednym komputerze."
   },
   "tracks_credit": {
     "en": "The animations were created separately and follow the music.",
@@ -1340,12 +1340,12 @@
     "pl": "Nowości w"
   },
   "avatar_express": {
-    "en": "One photo.",
-    "pl": "Jedno zdjęcie."
+    "en": "Turn a photo into a",
+    "pl": "Zmień zdjęcie w"
   },
   "avatar_vocal": {
-    "en": "Three ways to speak.",
-    "pl": "Trzy możliwości."
+    "en": "talking avatar",
+    "pl": "mówiącego awatara"
   },
   "mode_film": {
     "en": "Animate a photo",

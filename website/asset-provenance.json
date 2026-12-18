@@ -1723,37 +1723,9 @@
         "sha256": "069fc0dfa19743405e5d30208f340df81499c2645fce04f914bfea9cf006e2cc",
         "size_bytes": 89252
       },
-      "showcase/swap-en.vtt": {
-        "sha256": "15403b9984fbba9476edb26072577ebcb16b83562bfe366f43ee5237c28f863c",
-        "size_bytes": 130
-      },
-      "showcase/swap-erik-poster.webp": {
-        "sha256": "989f4f1bbeaecf791341db9a509b7acfc40c69ec0c438e0b781356f6d284a497",
-        "size_bytes": 81390
-      },
-      "showcase/swap-erik.mp4": {
-        "sha256": "615c896c28b9c53b413c58c789cf84692b93c0db3e8144cf5dce9de6384c6104",
-        "size_bytes": 3732340
-      },
-      "showcase/swap-erik.webp": {
-        "sha256": "5ddbe5e0034c2b0d826b7f1a2080d87113dca79c5cca44a69a3aa0a9f34558fb",
-        "size_bytes": 73490
-      },
-      "showcase/swap-miles-poster.webp": {
-        "sha256": "423d2e8702750199df68bad36fb5555752699e8b1802ad3a47b38f6cc8df63cc",
-        "size_bytes": 83042
-      },
-      "showcase/swap-miles.mp4": {
-        "sha256": "5d66abafe283cff340d978245a47e769f4c1194acf0e5c2375426bc215a66917",
-        "size_bytes": 4038508
-      },
       "showcase/swap-miles.webp": {
         "sha256": "b5816d707082e7538650d14e027580ef56236ed3b0a47c6ae7be80d2844a5a4f",
         "size_bytes": 68030
-      },
-      "showcase/swap-pl.vtt": {
-        "sha256": "e1ac496fdc28a9285828cab576c50d3684788c1ebda642c126d9fe0f6cb1e53f",
-        "size_bytes": 133
       },
       "showcase/live-explorer.webp": {
         "sha256": "ff128a9658662abb53a08afb6699ef64066394fcc430c8c1a44b096c6a1d38a5",
@@ -1793,6 +1765,36 @@
       }
     },
     "video_swap": {
+      "archived_assets": {
+        "showcase/swap-en.vtt": {
+          "sha256": "15403b9984fbba9476edb26072577ebcb16b83562bfe366f43ee5237c28f863c",
+          "size_bytes": 130
+        },
+        "showcase/swap-erik-poster.webp": {
+          "sha256": "989f4f1bbeaecf791341db9a509b7acfc40c69ec0c438e0b781356f6d284a497",
+          "size_bytes": 81390
+        },
+        "showcase/swap-erik.mp4": {
+          "sha256": "615c896c28b9c53b413c58c789cf84692b93c0db3e8144cf5dce9de6384c6104",
+          "size_bytes": 3732340
+        },
+        "showcase/swap-erik.webp": {
+          "sha256": "5ddbe5e0034c2b0d826b7f1a2080d87113dca79c5cca44a69a3aa0a9f34558fb",
+          "size_bytes": 73490
+        },
+        "showcase/swap-miles-poster.webp": {
+          "sha256": "423d2e8702750199df68bad36fb5555752699e8b1802ad3a47b38f6cc8df63cc",
+          "size_bytes": 83042
+        },
+        "showcase/swap-miles.mp4": {
+          "sha256": "5d66abafe283cff340d978245a47e769f4c1194acf0e5c2375426bc215a66917",
+          "size_bytes": 4038508
+        },
+        "showcase/swap-pl.vtt": {
+          "sha256": "e1ac496fdc28a9285828cab576c50d3684788c1ebda642c126d9fe0f6cb1e53f",
+          "size_bytes": 133
+        }
+      },
       "input": "Wikitongues, Louis speaking Louisiana French & English, from 02:13.150.",
       "source": "https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm",
       "license": "https://creativecommons.org/licenses/by/3.0/",
@@ -1991,7 +1993,7 @@
     "publication": "Owner requested the Cloudflare Pages preview on 2026-12-17. Production review is pending.",
     "date": "2026-12-17",
     "directory": "assets/launch/",
-    "trailer": "One 50.8125-second English film on both pages. The Polish page defaults to Polish subtitles. Krea 2 produced the fictional host and the face used in the before/after comparison. Wan 2.2 S2V Q4_K at 20 steps animated both speakers in Localune. The guest uses a project-supplied photo of Morgan Freeman and a synthetic voice impression, without participation or endorsement. The face swap is a prerecorded Localune video swap. The host narration was retimed and remixed for this preview. The edit includes the rooftop, sports car, Black Glass, an avatar example and an illustrated research workflow. The final prompt summarizes the concept. Shots, graphics, sound and editing were produced separately.",
+    "trailer": "One 50.8125-second English film on both pages. The Polish page defaults to Polish subtitles. Krea 2 produced the fictional host and the face used in the before/after comparison. Wan 2.2 S2V Q4_K at 20 steps animated both speakers in Localune. The guest uses a project-supplied photo of Morgan Freeman and a synthetic voice impression, without participation or endorsement. The face swap is a prerecorded Localune video swap. The 18 December narration mix softens pitch accents using the original voice B takes. It retains the guest passage, music, effects, picture and subtitle timing. The edit includes the rooftop, sports car, Black Glass, an avatar example and an illustrated research workflow. The final prompt summarizes the concept. Shots, graphics, sound and editing were produced separately.",
     "microphone": "Localune Video only renderer (LivePortrait and Wav2ARKit), 125 frames at 25 fps. Each frame was rendered offline from a 640 ms window of the synthetic voice. No meeting recording, webcam or personal voice sample.",
     "listening": "Scripted pitch rehearsal. FlashHead Lite renders the listening interval and the reply in one shot. The separate synthetic question was mixed into the listening interval.",
     "social": "Localized link previews rendered from the Localune wordmark, dawn landscape and Geist font. 1200 by 630 JPEG.",
@@ -2013,8 +2015,8 @@
         "sha256": "93f235933704641725f7ca8ee149f2d239addf6b1daf91ed29fd1d329198b53d"
       },
       "guess.mp4": {
-        "size_bytes": 22618301,
-        "sha256": "4ed5c8435f6898d5556533379e079f18486f28a7b95376f704733287d8d5abdd"
+        "size_bytes": 22615959,
+        "sha256": "cf8c9e7ddfdaeaba70b191b1e1e0b07aeeb3e607c96db834056f539bfe9dc81c"
       },
       "host-en.vtt": {
         "size_bytes": 308,

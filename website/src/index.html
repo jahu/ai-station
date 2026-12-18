@@ -546,7 +546,7 @@
       <section id="premiere" aria-labelledby="premiere-heading">
         <div class="premiere-head">
           <a class="version" href="{{RELEASE_NOTES_URL}}">{{premiere}} {{NAME}} {{VERSION}} ↗</a>
-          <h2 id="premiere-heading">{{avatar_express}} <em>{{avatar_vocal}}</em></h2>
+          <h2 id="premiere-heading">{{avatar_express}} <em class="feature">{{avatar_vocal}}</em>.</h2>
           <nav class="demo-modes" aria-label="{{avatar_modes}}">
             <a id="avatar-film" href="#sample-avatar-film">{{mode_film}}</a>
             <a id="avatar-mic" href="#sample-avatar-mic">{{mode_camera}}</a>
@@ -875,104 +875,9 @@
           </article>
         </div>
       </section>
-      <section class="reel swap-demo" id="video-swap" aria-labelledby="swap-heading">
-        <div class="swap-copy">
-          <p class="kicker">{{NAME}} Video Swap</p>
-          <h2 id="swap-heading">{{swap_heading}}<span>.</span></h2>
-          <p>{{swap_body}}</p>
-          <div class="casting" aria-label="{{swap_choose}}" role="group">
-            <a href="{{BASE}}assets/showcase/swap-miles.mp4"
-              ><img
-                src="{{BASE}}assets/showcase/swap-miles.webp"
-                alt=""
-                width="58"
-                height="58"
-              />Miles</a
-            >
-            <a href="{{BASE}}assets/showcase/swap-erik.mp4"
-              ><img
-                src="{{BASE}}assets/showcase/swap-erik.webp"
-                alt=""
-                width="58"
-                height="58"
-              />Erik</a
-            >
-          </div>
-          <small>{{swap_caption}}</small>
-        </div>
-        <div class="swap-example">
-          <div class="swap-player">
-            <div class="swap-labels">
-              <span>{{swap_original}}</span><span>{{swap_changed}}</span>
-            </div>
-            <video
-              controls
-              playsinline
-              preload="none" loading="lazy"
-              width="1360"
-              height="680"
-              poster="{{BASE}}assets/showcase/swap-miles-poster.webp"
-              aria-label="{{swap_alt}}"
-              src="{{BASE}}assets/showcase/swap-miles.mp4"
-            >
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-en.vtt"
-                srclang="en"
-                label="English"
-                {{DEFAULT_EN}}
-              />
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-pl.vtt"
-                srclang="pl"
-                label="Polski"
-                {{DEFAULT_PL}}
-              />
-            </video>
-            <video
-              hidden
-              controls
-              playsinline
-              preload="none" loading="lazy"
-              width="1360"
-              height="680"
-              poster="{{BASE}}assets/showcase/swap-erik-poster.webp"
-              aria-label="{{swap_alt}}"
-              src="{{BASE}}assets/showcase/swap-erik.mp4"
-            >
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-en.vtt"
-                srclang="en"
-                label="English"
-                {{DEFAULT_EN}}
-              />
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-pl.vtt"
-                srclang="pl"
-                label="Polski"
-                {{DEFAULT_PL}}
-              />
-            </video>
-          </div>
-          <div class="swap-meta">
-            <span>{{swap_limits}}</span
-            ><span
-              >{{source_credit}} ·
-              <a
-                href="https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm"
-                >Wikitongues</a
-              >
-              · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span
-            >
-          </div>
-        </div>
-      </section>
       <section id="demos" class="reel" aria-labelledby="demo-heading">
         <p class="kicker">{{cloning}}</p>
-        <h2 id="demo-heading">{{voices_heading}}<span>.</span></h2>
+        <h2 id="demo-heading">{{voices_heading}} <span class="feature">{{voice_focus}}</span> {{voice_sample}}.</h2>
         <p class="subline">{{voice_how}}</p>
         <div class="voices">{{VOICES}}</div>
         <p class="voice-disclosure">{{disclosure}}</p>
@@ -990,10 +895,10 @@
         </div>
       </section>
       <section class="reel darkroom" id="live" aria-labelledby="live-heading">
-        <p class="kicker"><i></i>{{NAME}} Live</p>
+        <p class="kicker" id="video-swap"><i></i>{{NAME}} Live</p>
         <div class="live-head">
           <div>
-            <h2 id="live-heading">{{live_heading}}<span>.</span></h2>
+            <h2 id="live-heading">{{live_heading}} <span class="feature">{{live_focus}}</span>.</h2>
             <p>{{live_intro}}</p>
           </div>
           <div class="compare-mode" role="group" aria-label="{{live_views}}" hidden>
@@ -1152,7 +1057,7 @@
       </section>
       <section class="reel cinema" id="films" aria-labelledby="films-heading">
         <p class="kicker">{{movies}}</p>
-        <h2 id="films-heading">{{films_heading}}<span>.</span></h2>
+        <h2 id="films-heading">{{films_heading}} <span class="feature">{{film_focus}}</span>.</h2>
         <div class="double">
           <article>
             <div class="frame film">
@@ -1217,48 +1122,52 @@
           </article>
         </div>
       </section>
-      <section id="episode" class="reel episode" aria-labelledby="episode-heading">
-        <div class="sleeve">
-          <img
-            src="{{BASE}}assets/showcase/ferry-cover.webp"
-            width="1024"
-            height="1024"
-            loading="lazy"
-            alt="{{cover_alt}}"
-          />
-          <div class="spoken-line" aria-hidden="true" hidden></div>
-        </div>
-        <div class="episode-copy">
-          <p class="kicker">{{languages}}</p>
-          <h2 id="episode-heading" lang="en">The Last Ferry</h2>
-          <p>{{teaser}}</p>
-          {{EPISODE}}
-          <div class="story-links">
-            <a class="proof" data-title="{{script}}" href="{{BASE}}assets/showcase/ferry-script.png"
-              >{{script}} <svg aria-hidden="true"><use href="#external" /></svg
-            ></a>
+      <section id="episode" class="reel" aria-labelledby="episode-heading">
+        <p class="kicker">{{podcasts}}</p>
+        <h2 id="episode-heading">{{episode_heading}} <span class="feature">{{podcast_focus}}</span>.</h2>
+        <div class="episode">
+          <div class="sleeve">
+            <img
+              src="{{BASE}}assets/showcase/ferry-cover.webp"
+              width="1024"
+              height="1024"
+              loading="lazy"
+              alt="{{cover_alt}}"
+            />
+            <div class="spoken-line" aria-hidden="true" hidden></div>
           </div>
-          <details class="transcripts">
-            <summary>{{scripts}}</summary>
-            <p hidden class="cue-hint">{{jump}}</p>
-            <p lang="en" class="transcript">
-              <span data-start="0">At midnight, the empty ferry glides into the harbor.</span>
-              <span data-start="4">No engine hum.</span>
-              <span data-start="5.6">No crew.</span>
-              <span data-start="7">Just the creak of wood on water.</span>
-              <span data-start="9.58">But there, on the deck, is a single cup of coffee.</span>
-              <span data-start="13.9">Still warm.</span>
-              <span data-start="15.45">Still steaming.</span>
-              <span data-start="16.93">You lean in to smell the roast,</span>
-              <span data-start="18.94">and realize the steam isn’t rising from the cup.</span>
-              <span data-start="22.2">It’s rising from you.</span>
-            </p>
-          </details>
+          <div class="episode-copy">
+            <p class="kicker">{{languages}}</p>
+            <h3 lang="en">The Last Ferry</h3>
+            <p>{{teaser}}</p>
+            {{EPISODE}}
+            <div class="story-links">
+              <a class="proof" data-title="{{script}}" href="{{BASE}}assets/showcase/ferry-script.png"
+                >{{script}} <svg aria-hidden="true"><use href="#external" /></svg
+              ></a>
+            </div>
+            <details class="transcripts">
+              <summary>{{scripts}}</summary>
+              <p hidden class="cue-hint">{{jump}}</p>
+              <p lang="en" class="transcript">
+                <span data-start="0">At midnight, the empty ferry glides into the harbor.</span>
+                <span data-start="4">No engine hum.</span>
+                <span data-start="5.6">No crew.</span>
+                <span data-start="7">Just the creak of wood on water.</span>
+                <span data-start="9.58">But there, on the deck, is a single cup of coffee.</span>
+                <span data-start="13.9">Still warm.</span>
+                <span data-start="15.45">Still steaming.</span>
+                <span data-start="16.93">You lean in to smell the roast,</span>
+                <span data-start="18.94">and realize the steam isn’t rising from the cup.</span>
+                <span data-start="22.2">It’s rising from you.</span>
+              </p>
+            </details>
+          </div>
         </div>
       </section>
       <section id="soundtracks" class="reel soundtracks" aria-labelledby="tracks-heading">
         <p class="kicker">{{music}}</p>
-        <h2 id="tracks-heading">{{tracks_heading}}<span>.</span></h2>
+        <h2 id="tracks-heading">{{tracks_heading}} <span class="feature">{{music_focus}}</span> {{tracks_end}}.</h2>
         <p class="subline">{{tracks_intro}}</p>
         <article class="album-player" id="album" aria-labelledby="album-name">
           <div class="album-left">

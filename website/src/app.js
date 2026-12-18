@@ -156,7 +156,7 @@ const seekCopies = new WeakMap();
 let pendingSeek;
 async function seekMedia(media, seconds, resume) {
   const wasPlaying = !media.paused;
-  const request = {};
+  const request = { media, wasPlaying };
   pendingSeek = request;
   const ranges = media.seekable;
   const canSeek = Array.from({ length: ranges.length }, (_, i) =>
@@ -188,7 +188,11 @@ async function seekMedia(media, seconds, resume) {
   media.currentTime = seconds;
   resume?.();
 }
-document.addEventListener("play", () => { pendingSeek = null; }, true);
+// play() updates paused immediately but dispatches its event later. A seek
+// issued in between still belongs to this playback.
+document.addEventListener("play", (event) => {
+  if (pendingSeek?.media !== event.target || !pendingSeek.wasPlaying) pendingSeek = null;
+}, true);
 
 /** @type {HTMLAnchorElement} */
 const watch = document.querySelector(".watch");
@@ -270,45 +274,6 @@ if (typeof tour.showModal === "function") {
       tour.close();
   });
 }
-
-// Each movie already contains both sides, so the two faces cannot drift apart.
-function enableSwap(section) {
-  const movies = [...section.querySelectorAll("video")];
-  const choices = [...section.querySelectorAll(".casting a")].map((link, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.append(...link.childNodes);
-    button.setAttribute("aria-pressed", String(!movies[index].hidden));
-    link.replaceWith(button);
-    return button;
-  });
-  let active = movies.find((movie) => !movie.hidden);
-  let position = 0;
-  let resume = false;
-  choices.forEach((choice, index) => {
-    choice.addEventListener("click", () => {
-      const next = movies[index];
-      if (next === active) return;
-      if (active.readyState) {
-        position = active.ended ? 0 : active.currentTime;
-        resume = !active.paused;
-      }
-      next.muted = active.muted;
-      next.volume = active.volume;
-      next.playbackRate = active.playbackRate;
-      active.pause();
-      active.hidden = true;
-      active = next;
-      next.hidden = false;
-      choices.forEach((item) => item.setAttribute("aria-pressed", String(item === choice)));
-      pendingSeek = null;
-      const play = () => next.play().catch(() => {});
-      if (position || next.currentTime) seekMedia(next, position, resume ? play : null);
-      else if (resume) play();
-    });
-  });
-}
-enableSwap(document.querySelector("#video-swap"));
 
 // The three views share a single frame clock, including when visitors scrub.
 function enableLive(stage) {

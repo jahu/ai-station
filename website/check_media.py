@@ -27,6 +27,17 @@ def verify(site: Path, channel: str | None):
             page = browser.new_page(reduced_motion="reduce")
             page.route("**/*", respond)
             page.goto("https://preview.invalid/" + prefix)
+            page.evaluate("document.fonts.ready")
+            for width in (320, 390, 1280):
+                page.set_viewport_size({"width": width, "height": 800})
+                assert page.locator("h2 .feature").evaluate_all(
+                    """labels => labels.length === 6 && labels.every(label => {
+                        const h = label.parentElement;
+                        const rect = label.getBoundingClientRect();
+                        return h.scrollWidth <= h.clientWidth + 1 &&
+                            rect.left >= 0 && rect.right <= innerWidth;
+                    })"""
+                )
             page.locator(".offer").click()
             assert page.locator("#cost").evaluate("panel => panel.open")
             page.locator(".start-link").click()
@@ -113,9 +124,16 @@ def verify(site: Path, channel: str | None):
             page.evaluate("window.scrollTo(0,0)")
             album.locator(".album-mini button").click(timeout=5000)
             assert audio.evaluate("a => a.paused")
-            album.locator(".album-toggle").click()
-            page.wait_for_function("!document.querySelector('#album audio').paused")
-            seek.press("End")
+            # Exercise an immediate seek before the asynchronous play event fires.
+            album.evaluate(
+                """panel => {
+                    panel.querySelector('.album-toggle').click();
+                    const input = panel.querySelector('input');
+                    input.value = input.max;
+                    input.dispatchEvent(new Event('input'));
+                    input.dispatchEvent(new Event('change'));
+                }"""
+            )
             page.wait_for_function("document.querySelector('#album audio').ended", timeout=10000)
             assert album.locator("#album-current").text_content() == "Borrowed Morning"
             album.locator(".album-toggle").click()

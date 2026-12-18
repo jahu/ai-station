@@ -423,113 +423,8 @@ details[open] .chevron {
   font-size: 14px;
   text-wrap: balance;
 }
-.reel.swap-demo {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.55fr);
-  gap: clamp(25px, 4vw, 60px);
-  align-items: center;
-  text-align: left;
-}
-.swap-demo h2 {
-  font-size: clamp(36px, 3.8vw, 60px);
-}
-.swap-copy > p:not(.kicker) {
-  font-size: clamp(16px, 1.22vw, 19px);
-  color: var(--muted);
-  text-wrap: pretty;
-}
-.casting {
-  display: flex;
-  gap: 12px;
-  margin: 22px 0 12px;
-}
-.casting :is(button, a) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 2px solid var(--line);
-  border-radius: 16px;
-  padding: 5px 20px 5px 5px;
-  font-weight: 600;
-  color: var(--ink);
-  font-size: 16px;
-}
-.casting img {
-  border-radius: 10px;
-}
-.casting [aria-pressed="true"],
-.casting :is(a, button):hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: #f4f1ff;
-}
-.swap-copy small,
-.swap-meta {
-  font-size: 14px;
-  color: var(--muted);
-}
-.swap-player {
-  overflow: hidden;
-  border-radius: 24px;
-  background: #16152c;
-  box-shadow: 0 12px 32px #21134025;
-}
-.swap-labels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  text-align: center;
-  padding: 11px 0;
-  font-weight: 550;
-  color: white;
-}
-.swap-labels span + span {
-  color: #bfaeff;
-}
-.swap-player video {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-.swap-meta {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 16px;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: 13px;
-}
-.swap-meta a,
 .support a {
   font-size: inherit;
-}
-@media (max-width: 980px) {
-  .reel.swap-demo {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    text-align: center;
-  }
-  .swap-copy {
-    display: contents;
-  }
-  .swap-demo h2,
-  .swap-demo p,
-  .swap-demo .casting {
-    margin: 0 auto;
-  }
-  .swap-copy > p:not(.kicker) {
-    max-width: 54ch;
-    text-wrap: balance;
-  }
-  .swap-example {
-    grid-row: 4;
-  }
-  .swap-demo small {
-    order: 1;
-  }
-  .swap-meta {
-    justify-content: center;
-    gap: 2px 16px;
-  }
 }
 @media (max-width: 600px) {
   .freedom summary {
@@ -544,24 +439,6 @@ details[open] .chevron {
   }
   .freedom span {
     text-wrap: balance;
-  }
-  .casting :is(a, button) {
-    padding-right: 12px;
-    gap: 7px;
-  }
-  .casting img {
-    width: 46px;
-    height: 46px;
-  }
-  .swap-labels {
-    font-size: 13px;
-    padding: 8px 0;
-  }
-  .swap-player {
-    border-radius: 16px;
-  }
-  .reel.swap-demo {
-    gap: 14px;
   }
 }
 
@@ -1255,6 +1132,20 @@ body:has(dialog[open]) {
 .reel h2 span,
 #workflows h2 span {
   color: var(--accent);
+}
+.feature {
+  position: relative;
+  white-space: nowrap;
+}
+.feature::after {
+  content: "";
+  position: absolute;
+  inset: auto -1% -.06em;
+  height: .11em;
+  border-top: .065em solid currentColor;
+  border-radius: 50%;
+  transform: rotate(-1.5deg);
+  opacity: .58;
 }
 .tasks {
   justify-content: center;
@@ -2205,7 +2096,15 @@ dialog a:hover {
   font-size: 14px;
   color: var(--muted);
 }
+.episode-copy > h3 {
+  font-size: clamp(30px, 3.2vw, 48px);
+  letter-spacing: -.05em;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 12px 0 16px;
+}
 .episode {
+  margin-top: 32px;
   display: grid;
   grid-template-columns: 42% 1fr;
   gap: 6%;
@@ -3525,6 +3424,7 @@ dialog a:hover {
   box-shadow: 0 0 12px #b19dff;
 }
 .premiere-head h2 {
+  text-wrap: balance;
   margin: 14px auto 28px;
   font-size: clamp(36px, 4.7vw, 68px);
   letter-spacing: -.06em;
@@ -3622,7 +3522,7 @@ dialog a:hover {
 }
 .take .play svg { width: 20px; height: 20px; }
 @media (max-width: 550px) {
-  .premiere-head em { display: block; }
+  .premiere-head h2 { font-size: clamp(26px, 8.3vw, 36px); }
 }
 
 /* Comparison linked from the hero and the main navigation. */

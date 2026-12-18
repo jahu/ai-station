@@ -469,7 +469,7 @@ class WebsiteTest(unittest.TestCase):
                 self.assertNotIn("autoplay", document)
                 self.assertEqual(document.count("data-audio-sample"), 6)
                 self.assertEqual(document.count("-synthetic-en.mp3"), 10)
-                self.assertEqual(document.count("<video"), 12)
+                self.assertEqual(document.count("<video"), 10)
                 self.assertIn('href="#soundtracks"', document.split("</header>")[0])
                 songs = document.split('id="episode"', 1)[1].split('id="workflows"', 1)[0]
                 self.assertIn('id="soundtracks"', songs)
@@ -515,15 +515,23 @@ class WebsiteTest(unittest.TestCase):
                     self.assertIn(f'id="goal-{goal}"', platforms)
                     self.assertIn(f'id="sample-goal-{goal}"', platforms)
                 self.assertEqual(platforms.count('class="goal-flow"'), 4)
-                swap = document.split('id="video-swap"', 1)[1].split("</section>", 1)[0]
-                demo = manifest["homepage_demos"]["video_swap"]
-                self.assertIn(demo["source"], swap)
-                self.assertIn(demo["license"], swap)
-                self.assertEqual(swap.count("<video"), len(demo["renders"]))
-                for render in demo["renders"]:
+                self.assertNotIn("swap-demo", document)
+                self.assertNotIn("enableSwap", (output / "assets/app.js").read_text())
+                for render in manifest["homepage_demos"]["video_swap"]["renders"]:
                     movie = "assets/showcase/swap-" + render["name"].lower() + ".mp4"
-                    self.assertEqual(swap.count(movie), 2)
-                self.assertEqual(len(re.findall(rf'srclang="{lang}"[^>]+default', swap)), 2)
+                    self.assertNotIn(movie, document)
+                live = document.split('id="live"', 1)[1].split("</section>", 1)[0]
+                self.assertIn('id="video-swap"', live)
+                for section, en, pl in (
+                    ("premiere", "talking avatar", "mówiącego awatara"),
+                    ("demo", "voice", "głos"),
+                    ("live", "in real time", "na żywo"),
+                    ("films", "film", "filmu"),
+                    ("episode", "podcast", "podcast"),
+                    ("tracks", "music", "album muzyczny"),
+                ):
+                    heading = document.split(f'id="{section}-heading">', 1)[1].split("</h2>", 1)[0]
+                    self.assertIn(f'class="feature">{en if lang == "en" else pl}<', heading)
                 self.assertRegex(document, rf'srclang="{lang}"[^>]+default')
                 page = Page(path)
                 self.assertTrue(page.previews)
@@ -537,9 +545,14 @@ class WebsiteTest(unittest.TestCase):
                 self.assertEqual(page.cues[-1], 22.2)
                 self.assertEqual(page.cues, sorted(set(page.cues)))
                 links = page.links
-                for name, item in manifest["homepage_demos"]["assets"].items():
+                current = manifest["homepage_demos"]["assets"]
+                archived = manifest["homepage_demos"]["video_swap"]["archived_assets"]
+                self.assertTrue(current.keys().isdisjoint(archived))
+                for name, item in (current | archived).items():
                     with self.subTest(asset=name, language=lang):
-                        self.assertTrue(any(link.endswith(f"assets/{name}") for link in links))
+                        self.assertEqual(
+                            any(link.endswith(f"assets/{name}") for link in links), name in current
+                        )
                         data = (output / "assets" / name).read_bytes()
                         self.assertEqual(len(data), item["size_bytes"])
                         self.assertEqual(hashlib.sha256(data).hexdigest(), item["sha256"])
