@@ -1,3 +1,4 @@
+import { artifactUrl } from "../lib/artifact-url";
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import {
@@ -88,7 +89,7 @@ function SourceStrip({
               {...itemProps(i, id)}
             >
               <img
-                src={`/api/artifacts/${id}/thumbnail`}
+                src={artifactUrl(id, "thumbnail")}
                 alt={`Reference ${i + 1}`}
               />
               <button

@@ -1,3 +1,4 @@
+import { artifactUrl } from "../lib/artifact-url";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -718,7 +719,7 @@ function StoryboardEditor({
               {shot.source_artifact_id ? (
                 <img
                   className="studio-shot-source"
-                  src={`/api/artifacts/${shot.source_artifact_id}/thumbnail`}
+                  src={artifactUrl(shot.source_artifact_id, "thumbnail")}
                   alt="Selected Library source"
                 />
               ) : (

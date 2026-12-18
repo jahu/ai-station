@@ -14,7 +14,7 @@ import { requestInstall } from "./sandbox";
 import App from "../src/App";
 import { AccountContext } from "../src/account-context";
 import { Button } from "../src/components/ui/button";
-import { pl, t, visitor, hasExample } from "./fixtures";
+import { pl, t, visitor, hasExample, resetWorkspaces } from "./fixtures";
 import "../src/styles.css";
 import "../src/localune.css";
 import "./tour.css";
@@ -85,31 +85,19 @@ function Welcome({ enter }: { enter: () => void }) {
   );
 }
 const sections = [
+  ["/chat", t("Chat", "Czat")],
   ["/chat/tokyo", t("Photo", "Zdjęcie")],
   ["/chat/music", t("Music", "Muzyka")],
   ["/chat/film", t("Film", "Film")],
   ["/chat/ferry", t("Podcast", "Podcast")],
   ["/library", t("Library", "Biblioteka")],
 ];
-const screens: Record<string, [string, string, string]> = {
-  studio: ["Studio", "editor", "film"],
-  agents: ["Agents", "agents", ""],
-  talk: ["Talk to an avatar", "avatars", ""],
-  avatars: ["Avatars", "portrait", ""],
-  audio: ["Audio", "podcasts", "music"],
-  video: ["Video", "studio", "film"],
-  images: ["Images", "library", "tokyo"],
-};
 export function Tour() {
   const cache = useQueryClient();
   const [active, setActive] = useState(false);
   const { pathname } = useLocation(),
     navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [workspace, setWorkspace] = useState("");
-  const preview = Object.hasOwn(screens, workspace)
-    ? screens[workspace]
-    : undefined;
   const valid = hasExample(pathname);
   // A finished example should open at its last question, including on short screens.
   useEffect(() => {
@@ -141,18 +129,14 @@ export function Tour() {
     };
   }, [active, pathname]);
   useEffect(() => {
-    const open = (name = "") => {
-      setWorkspace(name);
-      dialog.current?.showModal();
-    };
-    const installPrompt = () => open();
+    const open = () => dialog.current?.showModal();
     const click = (e: MouseEvent) => {
       if (!(e.target instanceof Element)) return;
       const link = e.target.closest("a")?.getAttribute("href");
       if (link?.startsWith("#/") && !hasExample(link.slice(1).split("?")[0])) {
         e.preventDefault();
         e.stopPropagation();
-        open(link.slice(2).split(/[/?]/)[0]);
+        open();
         return;
       }
       if (
@@ -191,14 +175,14 @@ export function Tour() {
     };
     document.addEventListener("drop", blockFiles, true);
     document.addEventListener("paste", blockFiles, true);
-    window.addEventListener("tour-install", installPrompt);
+    window.addEventListener("tour-install", open);
     document.addEventListener("submit", send, true);
     document.addEventListener("keydown", send, true);
     document.addEventListener("click", click, true);
     return () => {
       document.removeEventListener("drop", blockFiles, true);
       document.removeEventListener("paste", blockFiles, true);
-      window.removeEventListener("tour-install", installPrompt);
+      window.removeEventListener("tour-install", open);
       document.removeEventListener("submit", send, true);
       document.removeEventListener("keydown", send, true);
       document.removeEventListener("click", click, true);
@@ -217,7 +201,7 @@ export function Tour() {
         {active ? (
           <nav aria-label={t("Demo examples", "Przykłady demonstracyjne")}>
             {sections.map(([link, label]) => (
-              <NavLink key={link} to={link}>
+              <NavLink end key={link} to={link}>
                 {label}
               </NavLink>
             ))}
@@ -238,12 +222,12 @@ export function Tour() {
         <Welcome
           enter={() => {
             if (!valid || pathname === "/")
-              navigate("/chat/tokyo", { replace: true });
+              navigate("/chat", { replace: true });
             setActive(true);
           }}
         />
       ) : !valid ? (
-        <Navigate to="/chat/tokyo" replace />
+        <Navigate to="/chat" replace />
       ) : (
         <AccountContext.Provider
           value={{
@@ -251,6 +235,7 @@ export function Tour() {
             user: visitor,
             signOut: async () => {
               cache.clear();
+              resetWorkspaces();
               sessionStorage.clear();
               localStorage.clear();
               setActive(false);
@@ -258,14 +243,17 @@ export function Tour() {
             },
           }}
         >
-          <App />
+          <App
+            defaultNavigationOpen={
+              window.matchMedia("(min-width: 1280px)").matches
+            }
+          />
         </AccountContext.Provider>
       )}
       <dialog
         ref={dialog}
         className="tour-dialog"
         aria-labelledby="tour-title"
-        data-preview={!!preview}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
@@ -283,15 +271,8 @@ export function Tour() {
             {t("INTERACTIVE DEMO", "DEMO INTERAKTYWNE")}
           </div>
           <h2 id="tour-title">
-            {preview?.[0] ??
-              t("Ready to create your own?", "Chcesz stworzyć coś własnego?")}
+            {t("Ready to create your own?", "Chcesz stworzyć coś własnego?")}
           </h2>
-          {preview && (
-            <img
-              src={"/assets/workspaces/" + preview[1] + ".png"}
-              alt={preview[0]}
-            />
-          )}
           <p>
             {t(
               "This demo lets you explore sample projects. Install Localune for free to run AI on your computer. Nothing you type here is sent to a model.",
@@ -303,15 +284,8 @@ export function Tour() {
               <Download size={16} />
               {t("Download Localune", "Pobierz Localune")}
             </a>
-            <button
-              onClick={() => {
-                dialog.current?.close();
-                if (preview?.[2]) navigate("/chat/" + preview[2]);
-              }}
-            >
-              {preview?.[2]
-                ? t("Open example", "Otwórz przykład")
-                : t("Keep exploring", "Wróć do demo")}
+            <button onClick={() => dialog.current?.close()}>
+              {t("Keep exploring", "Wróć do demo")}
             </button>
           </div>
         </section>
