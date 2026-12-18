@@ -10,6 +10,7 @@ on:
         options:
           - checks
           - release-pr
+          - platform-checks
           - macos-native-checks
           - macos-native-inference
           - macos-desktop-transport
@@ -257,6 +258,42 @@ jobs:
           if [ -f .native-mac/bridge-native-db-proof/result.json ]; then
             cat .native-mac/bridge-native-db-proof/result.json
           fi
+  iphone:
+    if: inputs.operation == 'platform-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record actual Metal availability
+        run: python3 host-runner/ai_station_runner/darwin_metal.py
+      - name: Build for iPhone and launch the simulator
+        run: bash ios/check.sh
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: iphone-simulator
+          path: ${{ runner.temp }}/Localune.png
+          retention-days: 3
+  windows-platform:
+    if: inputs.operation == 'platform-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Observe Windows graphics adapters and verify desktop contracts
+        shell: powershell
+        run: |
+          Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion
+          if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { nvidia-smi -L }
+          else { Write-Output 'No NVIDIA device probe available. CUDA inference not tested.' }
+          foreach ($test in @('WindowsCompatibility','WindowsSupport','WslExecutable','StartupFailure','DesktopProcess','InstallFiles','UpdateCoordinator','GuestUpdate','NativeGuest','ReleaseChannel','UpdateBridge','AutomaticUpdate','NativeUpdateCompletion','NativeUpdateButtons','NativeStopRequest')) {
+            & (Join-Path $PSHOME 'powershell.exe') -NoLogo -NoProfile -STA -NonInteractive -ExecutionPolicy Bypass -File "./packaging/windows/tests/$test.Tests.ps1"
+            if ($LASTEXITCODE -ne 0) { throw "Native contract failed $test" }
+          }
   release-pr:
     if: inputs.operation == 'release-pr'
     runs-on: ubuntu-latest

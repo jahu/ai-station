@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+xcodebuild -version
+xcrun swiftc Localune/Station.swift Tests/main.swift -o "$RUNNER_TEMP/addresses"
+"$RUNNER_TEMP/addresses"
+xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+phone=$(python3 - "$RUNNER_TEMP/devices.json" <<'PY'
+import json,sys
+phones = [(os, d) for os, devices in json.load(open(sys.argv[1]))["devices"].items()
+          for d in devices if "iOS-" in os and d["name"].startswith("iPhone")]
+print(sorted(phones,key=lambda x:x[0])[-1][1]["udid"])
+PY
+)
+xcrun simctl boot "$phone"
+trap 'xcrun simctl shutdown "$phone" || true' EXIT
+xcodebuild -quiet -project Localune.xcodeproj -scheme Localune -configuration Debug \
+    -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/Simulator" build
+xcrun simctl bootstatus "$phone" -b
+xcrun simctl install "$phone" "$RUNNER_TEMP/Simulator/Build/Products/Debug-iphonesimulator/Localune.app"
+xcrun simctl launch "$phone" dev.localune.mobile
+sleep 5
+xcrun simctl spawn "$phone" launchctl list | grep 'UIKitApplication:dev.localune.mobile'
+xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/Localune.png"
+xcodebuild -quiet -project Localune.xcodeproj -scheme Localune -configuration Release \
+    -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Device" CODE_SIGNING_ALLOWED=NO build
+file "$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/Localune.app/Localune" | grep arm64
