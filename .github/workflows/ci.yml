@@ -13,6 +13,8 @@ on:
           - platform-checks
           - macos-package
           - macos-metal
+          - macos-metal-26
+          - windows-probe
           - macos-native-checks
           - macos-native-inference
           - macos-desktop-transport
@@ -377,8 +379,8 @@ jobs:
           "Localune.app/Contents/MacOS/AI Station" --package-check | tee check.json
           python3 -c 'import json; result=json.load(open("check.json")); assert result["package_verified"] and not result["workloads_started"]'
   mac-metal:
-    if: inputs.operation == 'macos-metal' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
-    runs-on: macos-15
+    if: (inputs.operation == 'macos-metal' || inputs.operation == 'macos-metal-26') && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    runs-on: ${{ inputs.operation == 'macos-metal-26' && 'macos-26' || 'macos-15' }}
     timeout-minutes: 18
     env:
       PYTHONPATH: host-runner:scripts
@@ -421,7 +423,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
   windows-platform:
-    if: inputs.operation == 'platform-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    if: (inputs.operation == 'platform-checks' || inputs.operation == 'windows-probe') && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -439,6 +441,21 @@ jobs:
             & (Join-Path $PSHOME 'powershell.exe') -NoLogo -NoProfile -STA -NonInteractive -ExecutionPolicy Bypass -File "./packaging/windows/tests/$test.Tests.ps1"
             if ($LASTEXITCODE -ne 0) { throw "Native contract failed $test" }
           }
+      - name: Package the opt-in test for a real Windows workstation
+        uses: actions/upload-artifact@v4
+        with:
+          name: Localune-Windows-GPU
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            qa/platforms/Check-GPU.cmd
+            qa/platforms/Test-LocaluneGPU.ps1
+            qa/platforms/cuda.py
+            qa/platforms/README.md
+            packaging/windows/NativeWsl.psm1
+            packaging/windows/InstallState.psm1
+            packaging/windows/InstallFiles.psm1
+            packaging/windows/PrivateStore.psm1
   release-pr:
     if: inputs.operation == 'release-pr'
     runs-on: ubuntu-latest
