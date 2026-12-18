@@ -48,6 +48,31 @@ class Page(HTMLParser):
 
 
 class WebsiteTest(unittest.TestCase):
+    def test_interactive_tour_is_optional_and_shares_assets_across_languages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            demo = Path(directory) / "bundle"
+            demo.mkdir()
+            (demo / "station.svg").write_text("<svg/>")
+            (demo / "index.html").write_text(
+                '<html lang="en"><title>Try Localune · Interactive demo</title>'
+                '<script src="/try/app.js"></script></html>'
+            )
+            (demo / "app.js").write_text("// sample")
+            output = Path(directory) / "site"
+            build.build(output)
+            for prefix in ("", "pl/"):
+                self.assertNotIn("try/", Page(output / prefix / "index.html").links)
+            build.build(output, demo=demo)
+            for lang, prefix in (("en", ""), ("pl", "pl/")):
+                self.assertIn("try/", Page(output / prefix / "index.html").links)
+                tour = (output / prefix / "try/index.html").read_text()
+                self.assertIn(f'<html lang="{lang}">', tour)
+                self.assertIn('src="/try/app.js"', tour)
+                self.assertIn("/" + prefix + "try/*", (output / "_headers").read_text())
+            self.assertIn("microphone=()", (output / "_headers").read_text())
+            self.assertEqual((output / "try/app.js").read_text(), "// sample")
+            self.assertFalse((output / "pl/try/app.js").exists())
+
     def test_examples_and_install_guide_work_under_a_subpath(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "site"
