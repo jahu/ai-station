@@ -19,6 +19,7 @@ from sqlalchemy import event, update
 from test_assistant_controller import drain, root_state, submit
 from test_assistant_react_workflow import action, react_model  # noqa: F401
 from test_chat_reasoning import model as managed_model  # noqa: F401
+from test_images import bridge as bridge
 from test_worker_database_busy import error
 
 
@@ -222,7 +223,7 @@ def test_managed_route_always_preserves_owned_chat_execution(monkeypatch, manage
 
     async def stream(self, **params):
         prompt = params["messages"][0]["content"]
-        if prompt == CONVERSATION_CHECK:
+        if prompt.startswith(CONVERSATION_CHECK):
             assert params["max_tokens"] == 128
             calls.append("check")
             if route == "length":
@@ -253,3 +254,40 @@ def test_managed_route_always_preserves_owned_chat_execution(monkeypatch, manage
         )
         detail = client.get("/api/chat/conversations/" + queued["conversation_id"]).json()
         assert detail["messages"][-1]["content"] == "The Moon attracts water."
+
+
+def test_managed_standalone_action_freezes_outcome_and_waits_for_real_result(
+    monkeypatch,
+    managed_model,  # noqa: F811
+    bridge,
+):
+    from app.assistant_intents import CONVERSATION_CHECK
+    from app.local_provider import LocalChatProvider
+
+    calls = []
+
+    async def stream(self, **params):
+        prompt = params["messages"][0]["content"]
+        if prompt.startswith(CONVERSATION_CHECK):
+            calls.append("check")
+            offered = json.loads(params["messages"][1]["content"])["standalone_tools"]
+            assert offered["image.generate"] == "image"
+            yield '{"kind":"image","tool":"image.generate","instruction":"A paper kite"}'
+        else:
+            assert "Action Input" in prompt
+            calls.append("finish")
+            yield "Thought: Summarize the delivered artifact.\nAnswer: Your photo is ready."
+
+    monkeypatch.setattr(LocalChatProvider, "stream", stream)
+    with TestClient(app) as client:
+        queued = submit(
+            client,
+            "Generate a photo of a paper kite",
+            selection={"execution_mode": "assistant", "model": managed_model["model"]},
+        )
+        drain()
+        state = root_state(queued)
+        assert calls == ["check", "finish"]
+        assert state["controller_outcomes"][0]["kind"] == "image"
+        assert state["controller_steps"][0]["observation"]["status"] == "succeeded"
+        assert state["controller_outcome"] == "finish"

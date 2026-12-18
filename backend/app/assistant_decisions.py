@@ -493,6 +493,8 @@ class AssistantDecisionExecutor:
             conversation_confirmed,
             parse_plan,
             planning_messages,
+            standalone_action,
+            standalone_tools,
             validate_plan,
         )
         from app.models import Run
@@ -727,12 +729,14 @@ class AssistantDecisionExecutor:
             append_event(session, run.id, "assistant.intent.inferred", intent.model_dump())
             if plan is not None and plan.direct_reply and capabilities is None:
                 return direct_reply_proposal(context, intent)
+            if initial and capabilities is None and initial.tool in context["tools"]:
+                return initial.proposal()
             return None
 
         session.commit()
         react = run.parameters.get("controller_protocol") == "llamaindex-react-v1"
         try:
-            direct = None
+            direct = initial = None
             context = run.parameters["decision_context"]
             if not context.get("outcomes"):
                 from app.assistant_image_profiles import image_instruction_without_model_fields
@@ -754,6 +758,11 @@ class AssistantDecisionExecutor:
                         except CompletionLimitReached:
                             route = ""
                         quick = conversation_confirmed(route)
+                        if not quick:
+                            initial = standalone_action(
+                                route, standalone_tools(context, controller.parameters)
+                            )
+                            quick = initial is not None
                     if not quick:
                         intent_messages = planning_messages(intent_context)
                 else:
@@ -796,7 +805,11 @@ class AssistantDecisionExecutor:
                     asyncio.run(database_step(session, run, claim, deadline, record_intent_proposal))
                     try:
                         if quick:
-                            plan = IntentPlan(reason="Answer in chat", direct_reply=True)
+                            plan = (
+                                initial.plan()
+                                if initial
+                                else IntentPlan(reason="Answer in chat", direct_reply=True)
+                            )
                         else:
                             plan = parse_plan(text) if react else None
                         intent = validate_plan(plan, context) if react else validate_intent(text, context)
@@ -829,6 +842,7 @@ class AssistantDecisionExecutor:
                             ) from exc
                         if quick:
                             quick = False
+                            initial = None
                             intent_messages = planning_messages(intent_context)
                             continue
                         correction = {
