@@ -1550,5 +1550,9 @@
   "news_alt": {
     "en": "A virtual news anchor speaks from a studio overlooking the harbor",
     "pl": "Wirtualna prezenterka mówi w studiu z widokiem na port"
+  },
+  "mobile_companion": {
+    "en": "Phone companion · Beta",
+    "pl": "Aplikacja na telefon · Beta"
   }
 }

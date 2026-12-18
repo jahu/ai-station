@@ -46,6 +46,8 @@ The installers still use the **AI Station** filename. [Instrukcja po polsku](htt
 | [Windows 10/11 x64](https://localune.dev/install/#windows) | `Setup.exe` | Setup prepares WSL2. The installer is unsigned and Windows GPU testing is pending. |
 | [Ubuntu 24.04 x86-64](https://localune.dev/install/#ubuntu) | `.deb` | A compatible NVIDIA GPU is required for the media workflows shown here. |
 
+[Android companion beta](https://localune.dev/install/#android) · Connect to an existing PC over your private network. [Pairing and requirements](android/README.md)
+
 Open Localune, create your account and go to **Models → Quick setup**. Start with **Conversation**.
 Check the download size and license before installing. Add other models when you need them.
 

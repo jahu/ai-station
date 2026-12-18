@@ -26,4 +26,5 @@
     <string name="license">O aplikacji</string>
     <string name="close">Zamknij</string>
     <string name="reload">Odśwież</string>
+    <string name="privacy">Prywatność · Aparat i wybrane zdjęcie służą wyłącznie do odczytu adresu na telefonie. Dane logowania i rozmowy trafiają do wybranego komputera. Aplikacja zapisuje adres i dane strony. Wyloguj się i wybierz Zapomnij komputer, aby usunąć dostęp. Aplikacja nie dodaje analityki. Usługi zewnętrzne zależą od ustawień komputera. Kontakt business@localune.dev.</string>
 </resources>

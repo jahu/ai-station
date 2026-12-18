@@ -35,3 +35,28 @@ The example values must match your PC. Do not publish this private APK, which in
 ## Verification
 
 Run the APK on an emulator or device. Exercise permission denial, malformed QR rejection, manual entry, both QR sources, login, chat navigation, reconnect and forget. A loopback-only test server on the emulator host can advertise the emulator's gateway as its private address. Use disposable accounts. Test HTTPS failure with an untrusted CA and success with the correct scoped build. Separately test a phone on mobile data with Tailscale connected, then disconnected. Local emulator coverage alone cannot demonstrate travel access.
+
+## Distribution beta 0.2.0
+
+The website APK and Google Play candidate use `dev.localune.mobile`. The personal
+preview uses `dev.localune.companion`, so both can be installed together. The beta
+uses Android system trust. An IP-specific preview with a local CA does not make
+that CA trusted by the distribution app. Use a configured Tailscale HTTPS name
+for encrypted access with system trust. Never accept a certificate warning.
+
+Run `LOCALUNE_SIGNING_DIR=/absolute/private/dir ./android/distribution.sh` with
+the Android build prerequisites above and the release custodian's directory
+(mode 0700, outside the checkout). It must contain separate PKCS12 keystores
+`site.p12` and `upload.p12` with aliases site and upload, and one-line password
+files `site.pass` and `upload.pass` (all mode 0600). Keep encrypted offline backups.
+Never substitute a preview key or check secrets into source. The build downloads
+and verifies bundletool 1.18.3, verifies the APK, signs and validates the AAB,
+and writes checksums to android/build. The AAB goes to Play Console only.
+Configure Play App Signing with the same app signing identity as the website
+if switching channels should preserve installations. An upload signature is
+distinct from an app signature. Increment versionCode before every Play upload.
+
+For the site copy only the verified generic APK to a new versioned filename in
+website/assets/android, update the install template and SHA-256, and test both
+languages. Run the website tests and verify the checksum after downloading.
+The signed binary is a release input. Builds are not byte-reproducible signatures.

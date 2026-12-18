@@ -161,9 +161,9 @@ public final class MainActivity extends Activity {
     try (java.io.InputStream stream = getAssets().open("ZXing-LICENSE.txt")) {
       java.util.Scanner file = new java.util.Scanner(stream, "UTF-8").useDelimiter("\\A");
       new AlertDialog.Builder(this)
-          .setTitle("Localune · Android 0.1.0")
+          .setTitle("Localune · Android 0.2.0")
           .setMessage(
-              "ZXing Core 3.5.4 · © ZXing authors\nhttps://github.com/zxing/zxing\n\n"
+              getString(R.string.privacy) + "\n\n" + "ZXing Core 3.5.4 · © ZXing authors\nhttps://github.com/zxing/zxing\n\n"
                   + file.next())
           .setPositiveButton(R.string.close, null)
           .show();
@@ -342,9 +342,10 @@ public final class MainActivity extends Activity {
             new AlertDialog.Builder(this)
                 .setTitle(s.origin)
                 .setItems(
-                    new String[] {getString(R.string.reload), getString(R.string.forget)},
+                    new String[] {getString(R.string.reload), getString(R.string.license), getString(R.string.forget)},
                     (d, n) -> {
                       if (n == 0) connect(s);
+                      else if (n == 1) about();
                       else forget();
                     })
                 .show());

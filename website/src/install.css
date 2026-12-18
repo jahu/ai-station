@@ -275,3 +275,12 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+#mobile-privacy {
+  margin-top: 2rem;
+  scroll-margin-top: 6rem;
+}
+.apk-hash {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
