@@ -1054,6 +1054,22 @@ def project_controller_results(session, root, *, all_artifacts=False):
                 for page in data.get("pages", [])
             ]
         )
+        # MCP and older callers expect the same URL/title pair in compact
+        # and full results. Enrich only the interactive discovery surface.
+        interactive_search = (
+            discovery_mode(root, step["tool"]) and data.get("provider") == "localune" and data.get("query")
+        )
+        cards = []
+        for item in links[:6]:
+            card = {"url": item["url"], "title": item.get("title") or item["url"]}
+            if interactive_search:
+                if item.get("snippet"):
+                    card["snippet"] = item["snippet"][:700]
+                if image := anchor.metadata_json.get("web_previews", {}).get(item["url"]):
+                    card["preview"] = image
+                if item.get("origin") in ("page", "snippet"):
+                    card["origin"] = item["origin"]
+            cards.append(card)
         entries.append(
             {
                 "index": step["index"],
@@ -1071,25 +1087,10 @@ def project_controller_results(session, root, *, all_artifacts=False):
                             "partial": bool(data.get("partial")),
                         }
                     }
-                    if step["tool"] == "web.search"
-                    and data.get("provider") == "localune"
-                    and data.get("query")
+                    if interactive_search
                     else {}
                 ),
-                "sources": [
-                    {
-                        "url": item["url"],
-                        "title": item.get("title") or item["url"],
-                        **({"snippet": item["snippet"][:700]} if item.get("snippet") else {}),
-                        **(
-                            {"preview": image}
-                            if (image := anchor.metadata_json.get("web_previews", {}).get(item["url"]))
-                            else {}
-                        ),
-                        **({"origin": item["origin"]} if item.get("origin") in ("page", "snippet") else {}),
-                    }
-                    for item in links[:6]
-                ],
+                "sources": cards,
                 **(
                     {
                         "agent_draft": {
