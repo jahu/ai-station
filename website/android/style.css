@@ -19,3 +19,7 @@ h2 { font-size: 20px; letter-spacing: -.035em }
 ol { padding-left: 22px }
 li { margin-bottom: 12px; padding-left: 5px }
 li::marker { color: #b6a1ff; font-weight: bold }
+
+input, button { display: block; width: 100%; padding: 14px; border-radius: 12px; font: inherit; margin-top: 10px }
+input { background: #171126; color: white; border: 1px solid #7366a6; font-family: monospace }
+button { background: #c2b5ff; color: #1d123a; border: 0; font-weight: 700 }

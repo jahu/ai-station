@@ -353,6 +353,11 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     parser.add_argument("--static-only", action="store_true", help="Skip the optional React demo")
     arguments = parser.parse_args()
+    if os.environ.get("CF_PAGES_BRANCH") == "apk":
+        output = arguments.output.resolve()
+        shutil.copytree(ROOT / "android", output, dirs_exist_ok=True)
+        shutil.copyfile(ROOT / "assets/station.svg", output / "station.svg")
+        raise SystemExit(0)
     include_demo = not arguments.static_only and (ROOT.parent / "frontend/demo/index.html").is_file()
     build(
         arguments.output.resolve(),
