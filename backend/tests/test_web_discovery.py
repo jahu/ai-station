@@ -292,7 +292,10 @@ def test_unverified_lookup_cannot_fall_back_to_model_recall(monkeypatch, managed
         return {"sources": [hit("River platform", "Irrelevant document")], "partial": False}
 
     async def stream(self, **params):
-        assert params["messages"][0]["content"].startswith("Classify the last user")
+        system = params["messages"][0]["content"]
+        if not system.startswith("Classify the last user"):
+            assert not outage and "short corrected query" in system
+        # The model cannot improve the query. A duplicate must never be dispatched.
         yield '{"lookup":"river gauge"}'
 
     monkeypatch.setattr(web_search, "search", search)
