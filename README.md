@@ -3,7 +3,7 @@
 <p align="center">
   <strong><a href="https://github.com/localune/localune/releases/latest">Download</a></strong> &nbsp; · &nbsp;
   <a href="https://localune.dev/#sample-trailer">Trailer (51s)</a> &nbsp; · &nbsp;
-  <a href="https://localune.dev/install/">Install guide</a>
+  <a href="https://localune.dev/install/">Setup</a>
 </p>
 
 **Localune runs AI on your computer.** Ask for a film, a song or a research report.
@@ -14,9 +14,9 @@ It picks the tools and switches models for you, all in the same conversation.
   <a href="https://localune.dev/#sample-route-film"><img src="website/assets/showcase/coastal-video-poster.webp" width="45.45%" alt="Watch a coastal photograph come to life with motion and sound"></a>
   <a href="https://localune.dev/#soundtracks"><img src="website/assets/borrowed-morning/cover.webp" width="25%" alt="Listen to all twelve songs on Borrowed Morning"></a>
   <br>
-  <a href="https://localune.dev/#sample-avatar-film">Talking avatar</a> ·
+  <a href="https://localune.dev/#sample-avatar-film">Avatar</a> ·
   <a href="https://localune.dev/#sample-route-film">Photo to film</a> ·
-  <a href="https://localune.dev/#soundtracks">12-track album</a>
+  <a href="https://localune.dev/#soundtracks">Full album</a>
 </p>
 
 [Free for noncommercial use](LICENSE). Run locally without a cloud account, subscription or per-token fees.
