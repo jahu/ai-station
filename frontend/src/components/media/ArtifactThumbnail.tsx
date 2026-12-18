@@ -1,3 +1,4 @@
+import { artifactUrl } from "../../lib/artifact-url";
 import { useEffect, useRef, useState } from "react";
 import { Film } from "lucide-react";
 
@@ -32,13 +33,13 @@ export default function ArtifactThumbnail({
     return () => observer.disconnect();
   }, [kind]);
   if (kind === "image")
-    return <img loading="lazy" src={`/api/artifacts/${id}/thumbnail`} alt="" />;
+    return <img loading="lazy" src={artifactUrl(id, "thumbnail")} alt="" />;
   return (
     <span ref={ref} className="artifact-video-thumbnail" aria-hidden="true">
       <Film size={30} className="artifact-video-fallback" />
       {!failed && (visible || typeof IntersectionObserver === "undefined") && (
         <video
-          src={`/api/artifacts/${id}/file`}
+          src={artifactUrl(id, "file")}
           preload="metadata"
           muted
           playsInline

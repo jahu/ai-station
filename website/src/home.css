@@ -3783,3 +3783,27 @@ header nav .engine-link {
   width: 44px;
   height: 44px;
 }
+
+.actions:has(.try-now) {
+  flex-wrap: wrap;
+}
+.try-now {
+  background: linear-gradient(115deg, #5337cb, #7951ee);
+  box-shadow: 0 5px 16px #583ace38, inset 0 1px 0 #ffffff35;
+}
+.try-now:hover {
+  background: #4a2bb5;
+}
+@media (max-width: 700px) {
+  .actions:has(.try-now) .try-now {
+    flex-basis: 100%;
+    max-width: 360px;
+  }
+  .actions:has(.try-now) {
+    max-width: 360px;
+    margin-inline: auto;
+  }
+  .actions:has(.try-now) > :is(details, .watch) {
+    flex: 1;
+  }
+}

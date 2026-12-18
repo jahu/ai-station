@@ -1,3 +1,4 @@
+import { artifactUrl } from "../lib/artifact-url";
 import VoiceVolumeAction from "../components/media/VoiceVolumeAction";
 import ArtifactThumbnail from "../components/media/ArtifactThumbnail";
 import { copyText } from "../lib/clipboard";
@@ -512,7 +513,7 @@ export function ArtifactDetail() {
                   )}
                   {a.type === "image" && (
                     <img
-                      src={`/api/artifacts/${a.id}/file`}
+                      src={artifactUrl(a.id, "file")}
                       alt={prompt || a.original_filename}
                     />
                   )}
@@ -520,7 +521,7 @@ export function ArtifactDetail() {
                     <video
                       controls
                       preload="metadata"
-                      src={`/api/artifacts/${a.id}/file`}
+                      src={artifactUrl(a.id, "file")}
                       aria-label="Generated video"
                       style={{ maxWidth: "100%" }}
                     />
@@ -529,12 +530,12 @@ export function ArtifactDetail() {
                     <audio
                       controls
                       preload="metadata"
-                      src={`/api/artifacts/${a.id}/file`}
+                      src={artifactUrl(a.id, "file")}
                       aria-label="Generated audio"
                     />
                   )}
                   <a
-                    href={`/api/artifacts/${a.id}/file`}
+                    href={artifactUrl(a.id, "file")}
                     target="_blank"
                     rel="noreferrer"
                   >
