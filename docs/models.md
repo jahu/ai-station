@@ -30,6 +30,35 @@ switch setup categories and use browser Back; return to installed models and sca
 only after explicitly choosing that action. Non-administrators retain their
 existing restricted view. Normal tests use fixtures and never download weights.
 
+## Install a hardware preset
+
+On a Linux NVIDIA workstation, open **Models → Quick setup → Review hardware presets**
+as an administrator. Choose a detected profile, expand the components to review
+the licenses, accept the applicable terms and select **Install recommended set**.
+A single submission queues the compatible components. Each has a separate Run
+and stays in the queue when you close the browser. Check the last installation
+here or open individual Runs to inspect or cancel work.
+
+The recommended profile shows the capacity of each GPU and the system RAM.
+You can choose smaller sets. Supported cards start at 8 GiB VRAM, and RAM
+tiers range from 16 to 256 GiB. Examples include a single 12 GiB card, two
+12 GiB cards, a 16 + 12 GiB pair and four 24 GiB cards. The picker offers
+only combinations supported by the detected hardware.
+
+The language model estimate includes weights, context cache and GPU headroom.
+For example, 2 × 12 GiB with 32 GiB RAM can fit Qwen 27B Q4 across both GPUs.
+The same set includes a smaller language model for Talk. Run these separately.
+With mixed cards the equal layer split can be limited by the smaller card.
+A task requiring one 24 GiB GPU still needs that much on a single device.
+The preset controls which files to install. The loader checks placement and
+available resources again when you start a model.
+
+Available disk space, driver, runtime and model checks still apply.
+The plan lists exclusions and keeps configured memory
+services. [Live conversations](avatar-conversations.md) require additional
+administrator-installed voice, transcription and rendering environments.
+Model installation leaves existing chats and avatar choices unchanged.
+
 ## Discover public model sources
 
 Release 0.2 adds **Models → Add model / Browse & download**
