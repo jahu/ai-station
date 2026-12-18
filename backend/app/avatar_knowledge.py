@@ -1,5 +1,6 @@
 """Bounded local retrieval for a single authorized avatar turn."""
 
+import hashlib
 import json
 import math
 import re
@@ -46,28 +47,77 @@ def passages(documents):
             start = end - 96
 
 
-def retrieve(documents, question, previous=""):
-    """BM25 with lower weights for word stems and the last follow-up subject."""
-    # Carry the previous subject only for short follow-ups. A change of topic
-    # should not repeatedly surface an earlier file through a common word.
-    current = set(terms(question))
+class ReferenceIndex:
+    """One bounded worker-local index. Never retain the files or the user's questions."""
+
+    def __init__(self):
+        self.entry = None
+
+    def frequencies(self, scope, chunks):
+        digest = hashlib.sha256()
+        for item in chunks:
+            # Names and text cannot contain NUL. Include boundaries, order and filenames.
+            for field in ("name", "text"):
+                digest.update(item[field].encode())
+                digest.update(b"\0")
+        key = scope, digest.digest()
+        cached = self.entry
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        # Retain only process-local term hashes and counts. Concurrent misses can
+        # replace each other, but a reader always scores its own verified snapshot.
+        counts = [Counter(map(hash, terms(item["name"] + " " + item["text"]))) for item in chunks]
+        df = Counter(term for counts_i in counts for term in counts_i)
+        average = max(1, sum(c.total() for c in counts) / len(chunks))
+        result = counts, df, average
+        self.entry = key, result
+        return result
+
+
+_index = ReferenceIndex()
+# Question scaffolding alone should not be enough to cite a private document.
+_FILLER = set(
+    terms(
+        "what when where which who how the are was does can you please tell about and "
+        "gdzie jest jakie jaka kiedy czy ile prosze powiedz mnie jestes oraz"
+    )
+)
+
+
+def retrieve(documents, question, previous="", *, scope=None):
+    """Rank current matches first. Borrow the last subject only for brief follow-ups."""
+    current = set(terms(question)) - _FILLER
     short = len(question.split()) <= 5
-    query = dict.fromkeys(terms(previous), 0.18) if short else {}
-    query.update({word: 1.0 for word in current if short or len(word) > 3 or word.isdecimal()})
-    if not documents or not query:
+    earlier = set(terms(previous)) - _FILLER if short else set()
+    if not documents or not (current or earlier):
         return []
     chunks = list(passages(documents))
-    counts = [Counter(terms(item["name"] + " " + item["text"])) for item in chunks]
-    df = Counter(term for counts_i in counts for term in counts_i)
-    average = max(1, sum(c.total() for c in counts) / len(chunks))
+    counts, df, average = _index.frequencies(scope, chunks)
+
+    def weights(words, scale):
+        return {hash(word): scale * (0.45 if word.endswith("*") else 1.0) for word in words}
+
+    query = weights(current, 1)
+    previous_query = weights(earlier, 0.18)
+    if not query.keys() & df.keys():
+        # A previous answer is not evidence for a new subject missing from the
+        # files. Require an actual reference back before falling back.
+        if not earlier or not re.search(
+            r"(?i)\b(it|its|that|there|they|them|tam|tego|ich|tym|jego|jej)\b|^\s*(and|a|et|und|y|e)\s",
+            question,
+        ):
+            return []
+        query = previous_query
+    scoring = previous_query | query
     scores = []
     for index, words in enumerate(counts):
+        if words.keys().isdisjoint(query):
+            continue
         norm = 1.2 * (0.25 + 0.75 * words.total() / average)
         score = 0
-        for term in words.keys() & query.keys():
-            weight = query[term] * (0.45 if term.endswith("*") else 1)
+        for term in words.keys() & scoring.keys():
             rarity = math.log((len(chunks) + 1) / (df[term] + 0.5))
-            score += weight * rarity * words[term] * 2.2 / (words[term] + norm)
+            score += scoring[term] * rarity * words[term] * 2.2 / (words[term] + norm)
         if score:
             scores.append((score, index))
     return [chunks[i] for _, i in sorted(scores, key=lambda pair: -pair[0])[:3]]
@@ -101,7 +151,12 @@ def lookup(session, run):
     ):
         raise ProviderError("Search is disabled for this avatar")
     questions = [m["content"] for m in run.parameters["messages"] if m["role"] == "user"]
-    return retrieve(profile.documents, questions[-1], questions[-2] if len(questions) > 1 else "")
+    return retrieve(
+        profile.documents,
+        questions[-1],
+        questions[-2] if len(questions) > 1 else "",
+        scope=(live.owner_id, live.id, record.id),
+    )
 
 
 def with_references(messages, matches):
