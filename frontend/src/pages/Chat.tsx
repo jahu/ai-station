@@ -11,8 +11,8 @@ import CreationContextNotice, {
 } from "./CreationContextNotice";
 import { browserTimezone } from "./AgentCronFields";
 import { copyText } from "../lib/clipboard";
-import { streamNeedsAuthentication } from "../api";
-import { accountStorageKey, accountEpoch } from "../lib/account-storage";
+import { useReplyStream, withReplay } from "./useReplyStream";
+import { accountStorageKey } from "../lib/account-storage";
 import { useConversationAttachmentUpload } from "./attachment-upload";
 import { useDataInputs, type ConversationDataScope } from "./useDataInputs";
 import { FetchedPages, type FetchResult } from "./AgentHttpFetch";
@@ -59,6 +59,8 @@ import TextAttachments, { type TextAttachment } from "./TextAttachments";
 import ConversationSummary, { type Summary } from "./ConversationSummary";
 import {
   Fragment,
+  memo,
+  useMemo,
   useEffect,
   useDeferredValue,
   useId,
@@ -385,7 +387,6 @@ function ConversationHistory({
 export default function Chat({ assistant = false }: { assistant?: boolean }) {
   const { id } = useParams();
   const location = useLocation();
-  const cache = useQueryClient();
   const navigate = useNavigate();
   const [newDraftKey, setNewDraftKey] = useState(0);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -444,34 +445,6 @@ export default function Chat({ assistant = false }: { assistant?: boolean }) {
     enabled: !!id,
     refetchInterval: 2000,
   });
-  const active = detail.data?.active_run;
-  const streamRunId = active?.stream_run_id ?? active?.id;
-  useEffect(() => {
-    if (!streamRunId) return;
-    const source = new EventSource(`/api/runs/${streamRunId}/stream`);
-    const epoch = accountEpoch();
-    const refresh = () => {
-      if (epoch !== accountEpoch()) {
-        source.close();
-        return;
-      }
-      void cache.invalidateQueries({ queryKey: ["conversation", id] });
-    };
-    source.onmessage = refresh;
-    source.addEventListener("end", (event) => {
-      if (streamNeedsAuthentication(event)) {
-        source.close();
-        if (epoch === accountEpoch())
-          window.dispatchEvent(new Event("ai-station:session-expired"));
-        return;
-      }
-      refresh();
-      source.close();
-      if (epoch !== accountEpoch()) return;
-      void cache.invalidateQueries({ queryKey: ["conversations"] });
-    });
-    return () => source.close();
-  }, [streamRunId, id, cache]);
   const history = () => (
     <ConversationHistory
       conversations={historyRows}
@@ -762,8 +735,35 @@ function speakerName(message: Message, orchestrator: boolean) {
       ? "Localune"
       : "Local AI";
 }
+// Only the changing message needs another Markdown parse and syntax highlight.
+const MessageMarkdown = memo(function MessageMarkdown({
+  children,
+}: {
+  children: string;
+}) {
+  return (
+    <Markdown
+      remarkPlugins={[remarkGfm]}
+      rehypePlugins={[rehypeHighlight]}
+      components={{
+        img: ({ alt }) => (
+          <span className="muted">[Image: {alt ?? "remote media"}]</span>
+        ),
+        a: ({ href, children }) => (
+          <a href={href} target="_blank" rel="noreferrer">
+            {children}
+          </a>
+        ),
+      }}
+    >
+      {children}
+    </Markdown>
+  );
+});
+
 function Transcript({
-  messages,
+  messages: saved,
+  streamRunId,
   orchestrator,
   options,
   busy,
@@ -777,7 +777,8 @@ function Transcript({
   onRepeatAnalysis,
   conversationContext,
 }: {
-  conversationContext?: { conversationId: string; settingsVersion: number };
+  streamRunId?: string;
+  conversationContext: { conversationId: string; settingsVersion: number };
   onRepeatAnalysis?: (source: AnalysisAgentSource) => void;
   messages: Message[];
   orchestrator: boolean;
@@ -803,6 +804,15 @@ function Transcript({
   const viewport = useRef<HTMLElement>(null);
   const followLatest = useRef(true);
   const [readingEarlier, setReadingEarlier] = useState(false);
+  const replay = useReplyStream(
+    conversationContext.conversationId,
+    streamRunId,
+  );
+  const messages = useMemo(
+    () =>
+      replay ? saved.map((message) => withReplay(message, replay)) : saved,
+    [saved, replay],
+  );
   const { visible, executions } = visionReplies(messages);
   const { listRef, index, onKeyDown, itemProps } = useListKeyboard(
     visible,
@@ -899,22 +909,7 @@ function Transcript({
                 </details>
               )}
               <div className="markdown">
-                <Markdown
-                  remarkPlugins={[remarkGfm]}
-                  rehypePlugins={[rehypeHighlight]}
-                  components={{
-                    img: ({ alt }) => (
-                      <span className="muted">
-                        [Image: {alt ?? "remote media"}]
-                      </span>
-                    ),
-                    a: ({ href, children }) => (
-                      <a href={href} target="_blank" rel="noreferrer">
-                        {children}
-                      </a>
-                    ),
-                  }}
-                >
+                <MessageMarkdown>
                   {(message.metadata.user_text ?? message.content) ||
                     (message.role === "assistant"
                       ? message.run_status &&
@@ -930,7 +925,7 @@ function Transcript({
                           ? "Preparing page analysis…"
                           : "Waiting for response…"
                       : "")}
-                </Markdown>
+                </MessageMarkdown>
               </div>
               {message.role === "user" &&
                 message.metadata.agent_control?.agent_name && (
@@ -1239,6 +1234,7 @@ function ConversationView({
   const dataReady = options.action !== "data.analyze" || dataInputs.ready;
   const [projectSelectionVersion, setProjectSelectionVersion] = useState(0);
   const [webQuery, setWebQuery] = useState("");
+  const [readSearchPages, setReadSearchPages] = useState(true);
   const orchestrator = true;
   const assistantTurn = true;
   const pendingRequest = useRef<{ body: string; id: string } | null>(null);
@@ -1392,6 +1388,9 @@ function ConversationView({
         web_search: {
           enabled: webEnabled,
           query: webQuery,
+          ...(webEnabled && options.action === "auto" && !web.renderPages
+            ? { discovery: readSearchPages ? "engines" : "snippets" }
+            : {}),
           ...(webEnabled && web.renderPages && !webQuery.trim()
             ? { render_pages: true }
             : {}),
@@ -1721,6 +1720,9 @@ function ConversationView({
         />
       )}
       <Transcript
+        streamRunId={
+          conversation.active_run?.stream_run_id ?? conversation.active_run?.id
+        }
         conversationContext={{
           conversationId: conversation.id,
           settingsVersion: conversation.settings_version,
@@ -1984,6 +1986,10 @@ function ConversationView({
                     onQuery={setWebQuery}
                     renderPages={web.renderPages}
                     onRenderPages={web.setRenderPages}
+                    readPages={readSearchPages}
+                    onReadPages={
+                      options.action === "auto" ? setReadSearchPages : undefined
+                    }
                   />
                 )}
                 {conversation.personal_memory_available !== false && (

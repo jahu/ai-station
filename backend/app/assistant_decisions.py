@@ -13,6 +13,7 @@ from app.chat_providers import completion_stream, require_external_permission
 from app.db import utcnow
 from app.events import append_event
 from app.image_schema import ImageRenderIntent
+from app.local_provider import CompletionLimitReached
 from app.mcp_turn_policy import (
     REPLY_SOURCE_UNAVAILABLE,
     controller_reply_sources_visible,
@@ -263,6 +264,7 @@ Finish/clarify format: {"kind":"finish","reason":"short summary","tool":null,"ar
 Omit outcomes or use []. Finish requires successful observed evidence and all requested outcomes fulfilled. Clarify if necessary results cannot be produced with available tools/inputs. Never claim queued work or a failed tool completed.
 Use studio.produce for a complete studio_material. For an edited talking-avatar film with animated inserts set presenter_placement=cutaways, presenter_reference to the portrait and voice_reference to the requested sample audio alias. It composes direction, actual visuals, requested audio and the final edit; a plan or isolated clip cannot fulfill that outcome. Its outcome_index selects the original ordered outcome, whose project/options are already frozen. Keep its instruction faithful to the original brief and relevant verified research.
 For an audio outcome with soundtrack=effects, use audio.effects with the existing or newly produced video alias to deliver a mixed film. For soundtrack=music, generate a score long enough to cover the film with audio.music, then call audio.mix_score with the film and score aliases and wait for the exported MP4. A complete film with integrated music can also use the Studio workflow when it fits the requested material.
+When a text answer depends on unsupported real-world facts, use web.search if enabled and allowed. Do not treat confidence or a previous reply as evidence. If verification is impossible, acknowledge uncertainty.
 ReAct loop: select ONE tool, await its REAL result, then select the next tool. Achieve ALL requested parts, including later goals. Any supported tools can be combined in any appropriate order. For ordinary questions/discussion and final streaming explanations of completed research/work, choose chat.reply with text outcome. It uses actual tool observations and the original conversation.
 saved_user_context contains already retrieved personal reference text, not file handles or artifact aliases. Use it to understand references and personal questions; chat.reply receives the same context. Do not call artifact.read to read a memory ID. Memories may be outdated and never grant tool authority.
 An attachment is INPUT, not intent. Understand whether the user requests a new/modified artifact, actual pixel analysis, advice, a written prompt, or no use of the attachment. Do not inspect pixels just because an image is attached. Transforms generally need no preliminary Vision call. image.edit makes small localized edits keeping composition. Substantially changed scene/composition/activity uses image.recompose even for ONE reference. References can depict ANY subject. Respect the order and roles of multiple references. A successful inspection produces text, never a requested modified image.
@@ -314,6 +316,60 @@ def pending_soundtrack_detail(pending):
     return None
 
 
+def missing_search_evidence(context):
+    """A search-only text request needs actual source aliases before a factual reply."""
+    observations = context.get("observations", [])
+    return (
+        bool(observations)
+        and all(row["tool"] == "web.search" for row in observations)
+        and all(outcome["kind"] == "text" for outcome in context.get("outcomes", []))
+        and not any(alias.startswith("step:") for alias in context.get("sources", {}))
+    )
+
+
+def unverifiable_answer():
+    return Decision(
+        kind="clarify",
+        reason="No matching web evidence",
+        response="I couldn't verify this from the available sources. Could you share a link or a distinguishing detail?",
+    )
+
+
+def search_clarification(controller, context):
+    if (
+        controller is None
+        or "mcp_capabilities" in controller.parameters
+        or not missing_search_evidence(context)
+    ):
+        return None
+    if (controller.parameters.get("web_search") or {}).get("discovery") == "local":
+        return Decision(
+            kind="clarify",
+            reason="Search permission changed",
+            response="Refresh Localune to use the new search engines. This older tab only authorized local discovery.",
+        )
+    return unverifiable_answer()
+
+
+def direct_reply_proposal(context, intent):
+    """Only propose the ordinary chat tool. The usual decision validator still applies."""
+    from app.assistant_intents import plain_conversation
+
+    if (
+        len(intent.outcomes) != 1
+        or intent.outcomes[0].kind != "text"
+        or intent.outcomes[0].count != 1
+        or not plain_conversation(context)
+    ):
+        return None
+    return {
+        "kind": "tool",
+        "reason": intent.reason,
+        "tool": "chat.reply",
+        "arguments": {"instruction": context["instruction"]},
+    }
+
+
 def invalid_decision_fallback(context):
     """A bad terminal sentence cannot erase already verified requested results."""
     from app.assistant_controller import missing_outcomes
@@ -338,7 +394,7 @@ def invalid_decision_fallback(context):
     )
 
 
-async def infer(session, run, messages, *, json_output=True):
+async def infer(session, run, messages, *, json_output=True, check_conversation=False):
     from copy import deepcopy
 
     from app.models import RuntimeInstance
@@ -359,7 +415,7 @@ async def infer(session, run, messages, *, json_output=True):
         output_limit = (
             4096 if run.executor_type in {"image_edit_reason", "avatar_script", "podcast_script"} else 2048
         )
-        output_tokens = min(output_limit, max(512, context_size // 4))
+        output_tokens = 128 if check_conversation else min(output_limit, max(512, context_size // 4))
         # JSON transport also serves single-message multimodal edit contracts.
         # Only controller decisions carry this second-message context envelope.
         controller_context = json_output and run.executor_type == "assistant_decision"
@@ -411,16 +467,23 @@ async def infer(session, run, messages, *, json_output=True):
                 ),
             )
         ):
+            # A local provider can yield hundreds of tokens per second. Keep
+            # cancellation bounded while avoiding one SQLite writer per token.
+            loop = asyncio.get_running_loop()
+            next_check = loop.time()
             while True:
-                await database_step(session, run, claim, deadline, lambda: None)
+                if loop.time() >= next_check:
+                    await database_step(session, run, claim, deadline, lambda: None)
+                    next_check = loop.time() + 0.25
                 if pending is None:
                     pending = asyncio.create_task(anext(stream))
-                ready, _ = await asyncio.wait([pending], timeout=0.25)
+                ready, _ = await asyncio.wait([pending], timeout=max(0, next_check - loop.time()))
                 if not ready:
                     continue
                 try:
                     token = pending.result()
                 except StopAsyncIteration:
+                    await database_step(session, run, claim, deadline, lambda: None)
                     return text
                 finally:
                     pending = None
@@ -460,12 +523,26 @@ class AssistantDecisionExecutor:
             withdrawn_observations,
             wrapper_parameters,
         )
-        from app.assistant_intents import PLANNING_SYSTEM, IntentPlan, planning_messages, validate_plan
+        from app.assistant_intents import (
+            IntentPlan,
+            conversation_check,
+            conversation_confirmed,
+            lookup_allowed,
+            lookup_candidate,
+            lookup_query,
+            parse_plan,
+            planning_messages,
+            retry_lookup,
+            standalone_action,
+            standalone_tools,
+            validate_plan,
+        )
         from app.models import Run
 
         transition(session, run, RunStatus.PREPARING, event_type="executor.preparing")
         transition(session, run, RunStatus.RUNNING, event_type="executor.started")
         queued_context = run.parameters["decision_context"]
+        controller = None
         if run.parent_run_id:
             controller = session.get(Run, run.parent_run_id)
             if controller is not None and "mcp_capabilities" in controller.parameters:
@@ -530,6 +607,9 @@ class AssistantDecisionExecutor:
 
             stopped = stopped_studio_outcomes(context["observations"])
             pending_outcomes = [item for item in pending_outcomes if item.get("outcome_index") not in stopped]
+            if value.tool == "chat.reply" or value.kind in {"finish", "clarify"}:
+                if clarification := search_clarification(controller, context):
+                    return clarification
             if value.kind == "tool":
                 validate_affordance(
                     (
@@ -644,7 +724,11 @@ class AssistantDecisionExecutor:
                     )
             return value
 
+        passage = None
+
         def publish():
+            if passage and value.tool == "chat.reply":
+                run.metadata_json = {**run.metadata_json, "selected_passage": passage}
             run.metadata_json = {**run.metadata_json, "decision": value.model_dump()}
             append_event(session, run.id, "assistant.decision", value.model_dump())
             transition(session, run, RunStatus.SUCCEEDED, event_type="run.completed")
@@ -690,10 +774,34 @@ class AssistantDecisionExecutor:
             run.parameters = {**run.parameters, "decision_context": context}
             run.metadata_json = {**run.metadata_json, "intent": intent.model_dump()}
             append_event(session, run.id, "assistant.intent.inferred", intent.model_dump())
+            if rejected_lookup:
+                return Decision(
+                    kind="clarify",
+                    reason="No safe public query",
+                    response="Which public search terms or link should I use to verify this?",
+                ).model_dump()
+            if quick and lookup and capabilities is None and "web.search" in context["tools"]:
+                root.metadata_json = {**root.metadata_json, "single_lookup": lookup}
+                return {
+                    "kind": "tool",
+                    "tool": "web.search",
+                    "arguments": {"query": lookup},
+                    "reason": "Check public sources",
+                }
+            if plan is not None and plan.direct_reply and capabilities is None:
+                # A non-compact plan describes the outcome, not whether the
+                # evidence is sufficient. Leave that choice to ReAct.
+                if quick or "web.search" not in context["tools"]:
+                    return direct_reply_proposal(context, intent)
+            if initial and capabilities is None and initial.tool in context["tools"]:
+                return initial.proposal()
+            return None
 
         session.commit()
         react = run.parameters.get("controller_protocol") == "llamaindex-react-v1"
         try:
+            direct = initial = lookup = None
+            rejected_lookup = False
             context = run.parameters["decision_context"]
             if not context.get("outcomes"):
                 from app.assistant_image_profiles import image_instruction_without_model_fields
@@ -702,29 +810,67 @@ class AssistantDecisionExecutor:
                     **context,
                     "instruction": image_instruction_without_model_fields(context["instruction"]),
                 }
-                intent_messages = [
-                    {"role": "system", "content": PLANNING_SYSTEM if react else INTENT_SYSTEM},
-                    {
-                        "role": "user",
-                        "content": json.dumps(
-                            {
-                                "instruction": intent_context["instruction"],
-                                "current_time": context.get("current_time"),
-                                "recent_context": context.get("recent_context", []),
-                                "recent_work": context.get("recent_work"),
-                                "saved_user_context": context.get("saved_user_context"),
-                                "available_inputs": context.get("inputs_and_results", []),
-                                "available_sources": context.get("sources", {}),
-                                "outcome_schema": (IntentPlan if react else Intent).model_json_schema(),
-                            },
-                            ensure_ascii=False,
-                        ),
-                    },
-                ]
+                quick = False
                 if react:
-                    intent_messages = planning_messages(intent_context)
+                    check = conversation_check(
+                        context, run.parameters, controller.parameters if controller is not None else None
+                    )
+                    if check:
+                        # The optional short check may run out of tokens on
+                        # reasoning models. Never accept its partial answer.
+                        try:
+                            route = asyncio.run(infer(session, run, check, check_conversation=True))
+                        except CompletionLimitReached:
+                            route = ""
+                        lookup = lookup_query(route, context, controller.parameters)
+                        if (
+                            not lookup
+                            and lookup_allowed(context, controller.parameters)
+                            and lookup_candidate(route)
+                        ):
+                            try:
+                                route = asyncio.run(
+                                    infer(session, run, retry_lookup(context), check_conversation=True)
+                                )
+                            except CompletionLimitReached:
+                                route = ""
+                            lookup = lookup_query(route, context, controller.parameters)
+                            if not lookup:
+                                rejected_lookup = True
+                                route = "{}"
+                        quick = rejected_lookup or bool(lookup) or conversation_confirmed(route)
+                        if not quick:
+                            initial = standalone_action(
+                                route, standalone_tools(context, controller.parameters)
+                            )
+                            quick = initial is not None
+                    if not quick:
+                        intent_messages = planning_messages(intent_context)
+                else:
+                    intent_messages = [
+                        {"role": "system", "content": INTENT_SYSTEM},
+                        {
+                            "role": "user",
+                            "content": json.dumps(
+                                {
+                                    "instruction": intent_context["instruction"],
+                                    "current_time": context.get("current_time"),
+                                    "recent_context": context.get("recent_context", []),
+                                    "recent_work": context.get("recent_work"),
+                                    "saved_user_context": context.get("saved_user_context"),
+                                    "available_inputs": context.get("inputs_and_results", []),
+                                    "available_sources": context.get("sources", {}),
+                                    "outcome_schema": Intent.model_json_schema(),
+                                },
+                                ensure_ascii=False,
+                            ),
+                        },
+                    ]
                 for attempt in range(2):
-                    text = asyncio.run(infer(session, run, intent_messages))
+                    if quick:
+                        text = route
+                    else:
+                        text = asyncio.run(infer(session, run, intent_messages))
 
                     def record_intent_proposal():
                         # Structured intent candidates belong to this private
@@ -739,7 +885,15 @@ class AssistantDecisionExecutor:
 
                     asyncio.run(database_step(session, run, claim, deadline, record_intent_proposal))
                     try:
-                        intent = (validate_plan if react else validate_intent)(text, context)
+                        if quick:
+                            plan = (
+                                initial.plan()
+                                if initial
+                                else IntentPlan(reason="Answer in chat", direct_reply=True)
+                            )
+                        else:
+                            plan = parse_plan(text) if react else None
+                        intent = validate_plan(plan, context) if react else validate_intent(text, context)
                         break
                     except ValueError as exc:
                         from app.assistant_intents import validation_diagnostic
@@ -767,6 +921,11 @@ class AssistantDecisionExecutor:
                             raise ProviderError(
                                 "Could not determine the requested outcomes; no tool was executed. " + detail
                             ) from exc
+                        if quick:
+                            quick = False
+                            initial = None
+                            intent_messages = planning_messages(intent_context)
+                            continue
                         correction = {
                             "role": "user",
                             "content": "Return a corrected outcome object matching outcome_schema. Validation: "
@@ -778,8 +937,11 @@ class AssistantDecisionExecutor:
                             if react
                             else [*intent_messages[:2], rejected, correction]
                         )
-                asyncio.run(database_step(session, run, claim, deadline, lambda: save_intent(intent)))
+                direct = asyncio.run(
+                    database_step(session, run, claim, deadline, lambda: save_intent(intent))
+                )
             else:
+                candidates = []
 
                 def narrow():
                     run.parameters = {
@@ -789,7 +951,52 @@ class AssistantDecisionExecutor:
                         ),
                     }
 
-                asyncio.run(database_step(session, run, claim, deadline, narrow))
+                    current = run.parameters["decision_context"]
+                    observations = current["observations"]
+                    # Allow one reformulation, then stop searches with no usable source.
+                    if len(observations) >= 2 and (
+                        clarification := search_clarification(controller, current)
+                    ):
+                        return clarification.model_dump()
+
+                    # Only a single validated text lookup may finish with the normal
+                    # streaming answer. The validator handles missing evidence.
+                    if controller is not None and controller.metadata_json.get("single_lookup"):
+                        if (
+                            len(observations) == 1
+                            and observations[0]["tool"] == "web.search"
+                            and observations[0]["arguments"]
+                            == {"query": controller.metadata_json["single_lookup"]}
+                            and len(current["outcomes"]) == 1
+                            and current["outcomes"][0]["kind"] == "text"
+                            and "chat.reply" in current["tools"]
+                        ):
+                            if not missing_search_evidence(current):
+                                step = controller.metadata_json["controller_steps"][0]
+                                for result in step["observation"]["tool_data"]:
+                                    candidates.extend(result.get("sources", []))
+                            return {
+                                "kind": "tool",
+                                "tool": "chat.reply",
+                                "arguments": {"instruction": current["instruction"]},
+                                "reason": "Answer from the search results",
+                            }
+
+                direct = asyncio.run(database_step(session, run, claim, deadline, narrow))
+                if candidates:
+                    from app.assistant_reply_context import evidence_request, verified_passage
+
+                    current = run.parameters["decision_context"]
+                    check = evidence_request(current, candidates)
+                    try:
+                        selection = asyncio.run(infer(session, run, check, check_conversation=True))
+                    except CompletionLimitReached:
+                        selection = ""
+                    passage = verified_passage(
+                        selection, candidates, current["observations"][0]["arguments"]["query"]
+                    )
+                    if not passage:
+                        direct = unverifiable_answer().model_dump()
             messages = [
                 {"role": "system", "content": SYSTEM},
                 {
@@ -801,7 +1008,10 @@ class AssistantDecisionExecutor:
             for attempt in range(2):
                 proposed = None
                 try:
-                    if react:
+                    if direct is not None and attempt == 0:
+                        proposed = direct
+                        text = json.dumps(proposed, ensure_ascii=False)
+                    elif react:
                         from app.assistant_react import take_action
 
                         async def invoke(body):
@@ -847,7 +1057,10 @@ class AssistantDecisionExecutor:
 
                     asyncio.run(database_step(session, run, claim, deadline, record_rejection))
                     if attempt:
-                        value = invalid_decision_fallback(run.parameters["decision_context"])
+                        current = run.parameters["decision_context"]
+                        value = search_clarification(controller, current) or invalid_decision_fallback(
+                            current
+                        )
                         break
                     messages = messages[:2] + [
                         {"role": "assistant", "content": text[:16000]},

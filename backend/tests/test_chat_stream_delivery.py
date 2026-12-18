@@ -143,3 +143,34 @@ def test_provider_failure_flushes_received_buffer_and_keeps_partial_answer(accou
     assert answer["content"] == "First. Received before failure."
     assert answer["metadata"]["partial"] is True and closed == [True]
     assert alice.get(f"/api/runs/{run}").json()["status"] == "failed"
+
+
+def test_waiting_for_a_token_does_not_restart_the_delivery_interval(monkeypatch):
+    from types import SimpleNamespace
+
+    from app import chat_executor
+
+    now = 0.0
+    message = SimpleNamespace(content="", metadata_json={})
+
+    async def commit(*args):
+        pass
+
+    async def receive():
+        nonlocal now
+        buffer = chat_executor._DeliveryBuffer(None, None, message, lambda: now, None, None)
+        await buffer.add("hello")
+        now = 1.0
+        await buffer.flush()
+        target = now + chat_executor.DELIVERY_INTERVAL
+        now += 0.04
+        await buffer.add(" ")
+        assert buffer.deadline == target
+        now = 2.0
+        await buffer.flush()
+        now = 3.0
+        await buffer.add("world")
+        assert buffer.deadline < now
+
+    monkeypatch.setattr(chat_executor, "checkpoint", commit)
+    asyncio.run(receive())

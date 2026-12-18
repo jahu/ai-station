@@ -818,6 +818,10 @@ def test_activity_stays_visible_while_waiting_and_moves_to_the_streamed_reply(mo
         pending = api.get(path).json()
         assert pending["active_run"]["id"] == result["run"]["id"]
         assert pending["active_run"]["stream_run_id"] == reply_id
+        events = api.get(f"/api/runs/{result['run']['id']}/events").json()
+        assert [row["payload"] for row in events if row["event_type"] == "assistant.reply_queued"] == [
+            {"run_id": reply_id}
+        ]
         assistants = [message for message in pending["messages"] if message["role"] == "assistant"]
         assert len(assistants) == 1
         assert assistants[0]["run_id"] == reply_id and assistants[0]["controller_steps"]

@@ -1,4 +1,23 @@
-# Optional Chat web search
+# Localune Search
+
+Leave **Web search** on for a public question. The assistant chooses whether it needs sources. While searching, the chat shows the public query. Open **Task activity** to inspect the step, the number of sources and how many pages were read. Source cards distinguish search snippets from page excerpts. Available thumbnails represent the linked page and do not establish anyone’s identity.
+
+In **Search options**, enter an exact query to control the terms or use `site:example.org annual report` to restrict the host. Clear **Read matching pages and include image previews** to use snippets only. Switch Web off before sending sensitive information.
+
+## What goes online
+
+The bundled SearXNG service sends short public queries to external engines. Its default general profile includes DuckDuckGo, Bing, Bing News, Yandex and Wikipedia. A separate account or paid API key is not required for this profile. Individual engines may throttle, challenge or decline requests. Operators can review and change the list in `config/search/settings.yml` and recreate the search service. With page reading on, matched publishers may also receive anonymous HTTPS requests. Only use Web for public information.
+
+## Evidence and routing
+
+- For a plain managed-model turn the compact decision can propose a single public lookup using words from recent user instructions. A non-verbatim query gets one extraction retry. If the retry is invalid the assistant asks for public search terms. Other ambiguous decisions use normal planning. ReAct can refine a query or read a selected source for complex work. The controller enforces the original outcome and tool permissions.
+- The worker considers up to 60 returned candidates. It checks URL safety, the requested site, term coverage, publisher and upstream rank, removes duplicate hosts and excerpts and keeps at most five results. It never guesses a domain from the user's words. Localune does not maintain a web index.
+- With page reads enabled the worker tries the first three matching pages. A denied or slow read can leave a source as a snippet. Preview images are re-encoded locally and excluded from model observations.
+- For a single compact lookup, the model selects a short supporting passage before streaming. The controller checks that the quote occurs in a returned excerpt and binds it to the original URL. The final model receives that passage, while the other hits remain visible for comparison. Matching a quotation checks its provenance. It cannot guarantee that the model interpreted it correctly.
+- If a text lookup has only search observations and no returned source aliases, the controller asks for context before a factual answer. A search-only ReAct turn stops after two empty searches. Ranking cannot guarantee factual accuracy. A model can still misjudge the need for research, miss a source or misread a result. Verify the supporting links for consequential claims.
+- The interactive client sends `web_search.enabled` with `discovery` set to `engines` or `snippets`. Older Web-enabled clients without the field can use the compact lookup in snippet mode. Refresh clients still sending the retired `local` mode. That grant never sends a query to an external search engine.
+
+## Configured provider and legacy Chat
 
 Web search starts enabled in the unified assistant. The switch saves the current account’s preference across conversations and devices; turning it off keeps it off. This does not force a search for every instruction: known non-research actions retain their existing routing and permissions. Each request still records its own search selection and network permission; API requests that omit search remain offline. It runs in the existing worker before local inference and records its query, results, timestamps and failures as Run events plus a JSON artifact. A visible Sources panel links the actual retrieved results independently of model-generated citations. The Search the web toggle is a keyboard sequence with a unique Search name; Space or Enter selects it and does not send. There is no inspectable search-toggle Run. Arrow keys, Home and End move through those cards; Enter opens the selected public URL. This is search, not browser automation. Regeneration reuses the user's explicit search intent. Cancellation closes the search request; an unavailable search service fails the Run rather than pretending the answer is current.
 
@@ -8,14 +27,7 @@ A private SearXNG container provides the JSON search API without account credent
 
 References: [SearXNG Search API](https://docs.searxng.org/dev/search_api.html), [server configuration](https://docs.searxng.org/admin/settings/settings_server.html), [container installation](https://docs.searxng.org/admin/installation-docker.html). Search engines can throttle requests; such failures remain visible. Normal tests use fake HTTP results and never access the internet.
 
-The default profile sends general searches to Yahoo and Mwmbl in parallel through SearXNG. Both may receive the query even when only one supplies matches. Image engines are unchanged. During an avatar call test on 2026-12-15, Yahoo returned HTTP 500 for both Polish and English queries. Mwmbl returned relevant matches for both languages. These engines are enabled in `config/search/settings.yml`.
-`keep_only` does not override an upstream disabled flag, so it is enabled explicitly.
-On 2026-10-15, an actual user question about a Breaking Bad cast member reproduced
-Bing returning dictionary/ranking pages for just “aktor”, and unrelated results
-for an English multiword query. Those responses had no engine error. Bing was
-removed from the default profile; Yahoo returned relevant article results for a
-concise English query in the same pinned SearXNG image. This is availability
-and relevance evidence for those queries, not a permanent provider guarantee.
+The bundled profile uses the same pinned search service for legacy and agent queries. General engines are listed above. Image search retains its separate configured engines.
 
 Results are checked against query terms, ranked before the five-source limit and
 multi-topic queries reject matches to just one generic word. This is a lexical

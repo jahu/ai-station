@@ -60,8 +60,6 @@ class _DeliveryBuffer:
                 if kind == "reasoning"
                 else "Completion exceeded the output size limit"
             )
-        if not self.parts:
-            self.deadline = self.clock() + DELIVERY_INTERVAL
         self.kind = kind
         self.parts.append(text)
         self.characters += len(text)
@@ -96,6 +94,9 @@ class _DeliveryBuffer:
         self.parts, self.kind, self.characters = [], None, 0
         self.sizes[kind] += len(text)
         self.delivered.add(kind)
+        # Pace from the last successful delivery. Time spent waiting for the
+        # model counts toward the interval, so a late token is visible at once.
+        self.deadline = self.clock() + DELIVERY_INTERVAL
 
 
 class ChatExecutor:

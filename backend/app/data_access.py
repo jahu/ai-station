@@ -7,6 +7,7 @@ machine coordination use separate services, never a silent unscoped fallback.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 from sqlalchemy import and_, event, inspect, select
 from sqlalchemy.orm import Session, UserDefinedOption, with_loader_criteria
@@ -145,7 +146,15 @@ def _criterion(model, scope: DataScope):
     clauses = []
     for field, parent in PARENTS[model]:
         column = getattr(model, field)
-        condition = column.in_(select(parent.id).where(_criterion(parent, scope)))
+        # Check each referenced primary key, without collecting the entire
+        # owner's ID history for a single message or event. Keep the parent
+        # local even if the outer statement also joins it.
+        condition = (
+            select(parent.id)
+            .where(parent.id == column, _criterion(parent, scope))
+            .correlate_except(parent)
+            .exists()
+        )
         clauses.append((column.is_(None) | condition) if column.nullable else condition)
     return and_(*clauses)
 
@@ -295,10 +304,24 @@ def _filter(execute):
         for option in execute.user_defined_options
     ):
         return
-    options = [
-        with_loader_criteria(model, _criterion(model, scope), include_aliases=True)
-        for model in (*ROOTS, *PARENTS)
-    ]
+    execute.statement = execute.statement.options(*_owner_options(scope))
+
+
+def _scoped_loader(model, predicate):
+    # The lambda captures the complete SQL expression. SQLAlchemy tracks
+    # its structure and extracts the bound values once per frozen scope.
+    # This avoids walking every inherited ownership tree for every SELECT.
+    return with_loader_criteria(model, lambda cls: predicate, include_aliases=True)
+
+
+@lru_cache(maxsize=32)
+def _owner_options(scope: DataScope) -> tuple:
+    """Reuse only SQL expressions for an identical frozen scope, never results.
+
+    Account and backup predicates still read current rows in the transaction.
+    Building the entire ownership tree on every SELECT stalls chat checkpoints.
+    """
+    options = [_scoped_loader(model, _criterion(model, scope)) for model in (*ROOTS, *PARENTS)]
     options.insert(0, _OwnerCriteria(scope))
     options.extend(
         [
@@ -323,7 +346,7 @@ def _filter(execute):
             ),
         ]
     )
-    execute.statement = execute.statement.options(*options)
+    return tuple(options)
 
 
 def _owner(session: ScopedSession, row) -> str:

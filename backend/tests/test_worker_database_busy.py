@@ -66,21 +66,15 @@ def test_other_database_errors_are_not_hidden_as_transient(monkeypatch, exc):
     assert not sqlite_busy(exc)
 
 
-def test_calls_wake_sleeping_slots_without_claiming_queued_work(session, monkeypatch):
+@pytest.mark.parametrize("executor", ["chat", "assistant_controller", "assistant_decision", "orchestrator"])
+def test_interactive_runs_wake_idle_slots_without_claiming_queued_work(session, monkeypatch, executor):
     from app.models import Run, Task
 
     task = Task(title="Example", prompt="Example", intent="live.identity")
     session.add(task)
     session.flush()
-    live = Run(
-        task_id=task.id,
-        status="running",
-        executor_type="live_identity",
-        parameters={"mode": "conversation"},
-        metadata_json={"live_ready": False},
-    )
-    chat = Run(task_id=task.id, status="queued", executor_type="chat")
-    session.add_all([live, chat])
+    chat = Run(task_id=task.id, status="queued", executor_type=executor)
+    session.add(chat)
     session.commit()
     waits = []
     now = 0
@@ -92,14 +86,13 @@ def test_calls_wake_sleeping_slots_without_claiming_queued_work(session, monkeyp
 
     monkeypatch.setattr(worker_main, "time", SimpleNamespace(sleep=sleep, monotonic=lambda: now))
     factory = worker_main.control_session_factory()
-    worker_main.wait_for_chat(factory, 5)
-    assert waits == [5]
-    live.metadata_json = {"live_ready": True}
-    session.commit()
-    worker_main.wait_for_chat(factory, 5)
-    assert waits == [5, 0.15]
+    observed = worker_main.wait_for_chat(factory, 5)
+    assert waits == [0.15]
     assert chat.worker_id is None and chat.status == "queued"
-    chat.status = "succeeded"
+    # Admission can block a queue. Only a new candidate should wake us again.
+    worker_main.wait_for_chat(factory, 5, observed)
+    assert now == pytest.approx(5.15)
+    session.add(Run(task_id=task.id, status="queued", executor_type="chat"))
     session.commit()
-    worker_main.wait_for_chat(factory, 5)
-    assert now == pytest.approx(10.15)
+    assert len(worker_main.wait_for_chat(factory, 5, observed)) == 2
+    assert now == pytest.approx(5.30)

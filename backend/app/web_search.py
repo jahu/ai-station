@@ -10,6 +10,7 @@ import unicodedata
 from contextlib import suppress
 from html import unescape
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -27,10 +28,15 @@ class SearchOptions(BaseModel):
     enabled: bool = False
     query: str = Field(default="", max_length=500)
     # Preserve existing canonical turn receipt hashes when no new grant is made.
+    discovery: Literal["local", "hybrid", "engines", "snippets"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     render_pages: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def rendering_scope(self):
+        if self.discovery and not self.enabled:
+            raise ValueError("Site discovery requires Web permission")
         if self.render_pages and (not self.enabled or self.query.strip()):
             raise ValueError("JavaScript page reading requires Web on and no custom search query")
         return self
@@ -102,7 +108,7 @@ def relevance(query, source):
     words = terms(query)
     matches = words & terms(source["title"] + " " + source["snippet"])
     # A multi-topic question must match more than its generic first noun.
-    if (words and not matches) or (len(words) >= 4 and len(matches) < 2):
+    if (words and not matches) or (len(words) >= 2 and len(matches) < 2):
         return -1
     return len(matches)
 
@@ -388,16 +394,17 @@ async def retrieve(session, run, query, planner, query_context=None, *, prepare_
     }
 
 
-async def search(query):
+async def search(query, *, interactive=False):
     endpoint = get_settings().web_search_url.rstrip("/")
     if not endpoint:
         raise ProviderError("Web search is not configured")
     try:
         async with httpx.AsyncClient(timeout=15, trust_env=False, follow_redirects=False) as client:
             async with asyncio.timeout(18):
-                async with client.stream(
-                    "POST", endpoint + "/search", data={"q": query, "format": "json", "categories": "general"}
-                ) as response:
+                data = {"q": query, "format": "json", "categories": "general"}
+                if interactive:
+                    data["language"] = "auto"
+                async with client.stream("POST", endpoint + "/search", data=data) as response:
                     response.raise_for_status()
                     content = bytearray()
                     async for chunk in response.aiter_bytes():
@@ -419,6 +426,24 @@ async def search(query):
             if not title:
                 continue
             source = {"title": title, "url": url, "snippet": plain(row.get("content"), 700)}
+            if interactive:
+                # The interactive ranker needs candidates from all responding
+                # engines before the final five are selected.
+                engines = row.get("engines")
+                source["engines"] = (
+                    [
+                        name
+                        for name in engines[:8]
+                        if isinstance(name, str) and re.fullmatch(r"[a-z0-9 ._-]{1,48}", name)
+                    ]
+                    if isinstance(engines, list)
+                    else []
+                )
+                sources.append(source)
+                seen.add(url)
+                if len(sources) == 60:
+                    break
+                continue
             score = relevance(query, source)
             if score < 0:
                 continue
@@ -426,6 +451,8 @@ async def search(query):
             seen.add(url)
             if len(sources) == 40:
                 break
+        if interactive:
+            return {"sources": sources, "partial": bool(payload.get("unresponsive_engines"))}
         sources.sort(key=lambda row: (-row["_score"], row["_order"]))
         sources = [
             {"id": i + 1, **{k: v for k, v in row.items() if not k.startswith("_")}}
@@ -453,13 +480,28 @@ async def execute_search(
         raise ProviderError("Web search requires explicit network permission")
     if not isinstance(query, str) or not 1 <= len(query.strip()) <= 500:
         raise ProviderError("Web search requires an explicit query between 1 and 500 characters")
+    discovery = (
+        run.parameters.get("discovery")
+        if run.executor_type == "assistant_web" and run.parameters.get("tool") == "web.search"
+        else None
+    )
     if not (prepare_query and run.parameters.get("web_search_plan_version") == 2):
         append_event(session, run.id, "tool.requested", {"tool": "web_search", "query": query})
-        append_event(session, run.id, "tool.started", {"tool": "web_search", "provider": "searxng"})
+        append_event(
+            session,
+            run.id,
+            "tool.started",
+            {"tool": "web_search", "provider": "searxng"},
+        )
     session.commit()
-    pending = asyncio.create_task(
-        retrieve(session, run, query, planner, query_context, prepare_query=prepare_query)
-    )
+    if discovery:
+        from app.web_discovery import discover
+
+        pending = asyncio.create_task(discover(query, mode=discovery))
+    else:
+        pending = asyncio.create_task(
+            retrieve(session, run, query, planner, query_context, prepare_query=prepare_query)
+        )
     try:
         while True:
             if deadline is not None and time.monotonic() >= deadline:
@@ -480,6 +522,11 @@ async def execute_search(
                     append_event(session, run.id, "tool.canceled", {"tool": "web_search"})
                     return None
                 break
+        if discovery:
+            result, previews = result
+            if previews:
+                # Presentation only. Never copy binary thumbnails into prompts, events or tool evidence.
+                run.metadata_json = {**run.metadata_json, "web_previews": previews}
         if result.get("skipped"):
             run.metadata_json = {**run.metadata_json, "web_search_decision": result["decision"]}
             append_event(session, run.id, "tool.skipped", {"tool": "web_search", **result["decision"]})

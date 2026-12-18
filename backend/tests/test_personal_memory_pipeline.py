@@ -1,6 +1,7 @@
 import json
 from datetime import timedelta
 
+import pytest
 from app.api import app
 from app.db import utcnow
 from app.embedding_models import MODEL_ID
@@ -12,13 +13,14 @@ from app.recovery import recover_stale
 from app.runs import transition
 from app.state import RunStatus
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 from test_managed_embeddings import cpu as cpu
 from test_managed_embeddings import installed as installed
 from test_personal_memory import capture, consent, consumer, execute, fake_proposal, source
 
 
-def test_actual_owned_cpu_child_supplies_semantic_recall_and_is_stopped(session, cpu):
+@pytest.mark.parametrize("extra", [0, 64])
+def test_actual_owned_cpu_child_supplies_semantic_recall_and_is_stopped(session, cpu, extra):
     source_run, _, _ = source(session)
     entry = upsert_memory(session, scope="global", content="Pear harvest is my hobby")
     save_setup(
@@ -45,14 +47,34 @@ def test_actual_owned_cpu_child_supplies_semantic_recall_and_is_stopped(session,
             source_run_id=source_run.id,
         )
     )
+    for index in range(extra):
+        session.add(MemoryEntry(scope="global", content=f"Unrelated note {index}", memory_type="note"))
     session.commit()
     run, conversation, _ = consumer(session)
     recall = schedule_recall(session, run, conversation, "Pear")
-    execute(session, recall)
+    reads = []
+    entry_reads = []
+
+    def observe(conn, cursor, statement, params, context, many):
+        if statement.startswith("SELECT") and "FROM memory_embeddings" in statement:
+            reads.append(statement)
+        if statement.startswith("SELECT") and f"FROM {MemoryEntry.__tablename__}" in statement:
+            entry_reads.append(statement)
+
+    engine = session.get_bind()
+    event.listen(engine, "before_cursor_execute", observe)
+    try:
+        execute(session, recall)
+        entry_reads.clear()
+        result = recalled(session, run)
+    finally:
+        event.remove(engine, "before_cursor_execute", observe)
+    assert len(reads) == 1
     assert recall.status == "succeeded", recall.error_message
-    result = recalled(session, run)
+    assert len(entry_reads) == 1
     assert result["method"] == "profile+lexical+semantic"
-    assert [row["id"] for row in result["sources"]] == [entry.id]
+    assert result["sources"][0]["id"] == entry.id
+    assert len(result["sources"]) == min(16, extra + 1)
     assert len(cpu) == 1 and recall.metadata_json["cpu_process_confirmed_gone"]
 
 

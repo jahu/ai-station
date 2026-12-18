@@ -397,6 +397,9 @@ def read_event_batch(run_id: str, cursor: int):
     # Authority and events share one transaction: revocation cannot slip into
     # a gap between checking a device and reading the next private event batch.
     with session_factory()() as current:
+        # A single WAL snapshot covers both authorization and replay without
+        # reserving the SQLite writer needed to persist the next token.
+        read_projection(current)
         if isinstance(scope, DataScope) and scope.session_id:
             _actor(
                 current,
@@ -405,8 +408,8 @@ def read_event_batch(run_id: str, cursor: int):
                 lock=True,
             )
         rows = [event_dict(row) for row in list_events(current, run_id, cursor)]
-        run = current.get(Run, run_id)
-        return rows, run is None or run.status in TERMINAL
+        status = current.scalar(select(Run.status).where(Run.id == run_id))
+        return rows, status is None or status in TERMINAL
 
 
 @app.get("/api/runs/{run_id}/stream")
@@ -416,8 +419,9 @@ def stream(
     after: int = Query(0, ge=0),
     last_event_id: Annotated[int | None, Header(ge=0)] = None,
 ):
-    get_run(session, run_id)
+    executor = get_run(session, run_id).executor_type
     session.rollback()
+    interval = {"chat": 0.08, "assistant_controller": 0.1}.get(executor, 0.5)
 
     async def replay():
         from app.accounts import AccountError
@@ -438,7 +442,7 @@ def stream(
                 yield "event: end\ndata: {}\n\n"
                 return
             yield ": heartbeat\n\n"
-            await asyncio.sleep(0.5)
+            await asyncio.sleep(interval)
 
     return StreamingResponse(
         replay(),

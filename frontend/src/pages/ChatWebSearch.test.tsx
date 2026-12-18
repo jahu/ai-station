@@ -250,3 +250,26 @@ it("requires an explicit rendering choice and clears it for exact search queries
   expect(checkbox.checked).toBe(false);
   expect(checkbox.disabled).toBe(true);
 });
+
+it("lets the user opt into bounded page reads independently of search", () => {
+  let selected = false;
+  render(
+    <WebSearchControl
+      enabled
+      query=""
+      busy={false}
+      onToggle={() => {}}
+      onQuery={() => {}}
+      readPages={false}
+      onReadPages={(value) => {
+        selected = value;
+      }}
+    />,
+  );
+  const choice = screen.getByRole("checkbox", {
+    name: /Read matching pages/,
+  });
+  expect((choice as HTMLInputElement).checked).toBe(false);
+  fireEvent.click(choice);
+  expect(selected).toBe(true);
+});

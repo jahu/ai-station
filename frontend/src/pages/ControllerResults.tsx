@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { SourceCards } from "./ChatWebSearch";
+import { Globe, ChevronDown } from "lucide-react";
 import type { Artifact } from "../api";
 import { Button } from "../components/ui/button";
 import type { ActionResult, AssistantOptions } from "./AssistantActions";
@@ -86,6 +87,30 @@ export default function ControllerResults({
   const expanded = choice?.finished === finished ? choice.expanded : !finished;
   const id = useId();
   const artifacts = deliverables(result);
+  const links = new Map<string, (typeof steps)[number]["sources"][number]>();
+  const searches = steps.filter(
+    (step) =>
+      step.status === "succeeded" &&
+      ["web.search", "web.read", "web.image_search"].includes(step.tool),
+  );
+  for (const step of searches)
+    for (const source of step.sources) {
+      if (!links.has(source.url)) links.set(source.url, source);
+    }
+  const sources = [...links.values()].sort(
+    (a, b) => Number(!!b.passage) - Number(!!a.passage),
+  );
+  const queries = [
+    ...new Set(
+      searches.flatMap((step) => (step.search ? [step.search.query] : [])),
+    ),
+  ];
+  const pendingSearch = steps.find(
+    (step) => step.search && !TERMINAL.has(step.status),
+  );
+  const unavailable = searches.find((step) => step.search?.unavailable)?.search
+    ?.unavailable;
+  const partial = searches.some((step) => step.search?.partial);
 
   return (
     <>
@@ -227,6 +252,50 @@ export default function ControllerResults({
               </figcaption>
             </figure>
           ))}
+        </section>
+      )}
+      {pendingSearch?.search && (
+        <div className="search-progress" role="status">
+          <Globe size={16} aria-hidden="true" />
+          <span>Searching the web</span>
+          <strong>{pendingSearch.search.query}</strong>
+        </div>
+      )}
+      {!finished &&
+        !pendingSearch &&
+        steps.at(-1)?.search &&
+        sources.length > 0 && (
+          <div className="search-progress" role="status">
+            <Globe size={16} aria-hidden="true" />
+            <span>Reviewing search results</span>
+          </div>
+        )}
+      {(sources.length > 0 || queries.length > 0) && (
+        <section className="chat-public-sources" aria-label="Web sources">
+          <h3>
+            <Globe size={15} aria-hidden="true" />
+            Sources <span>{sources.length}</span>
+            {queries.length > 0 && (
+              <small title={queries.join(" · ")}>{queries.join(" · ")}</small>
+            )}
+          </h3>
+          {sources.length > 0 ? (
+            <SourceCards items={sources} active={active} />
+          ) : unavailable ? (
+            <p className="muted">
+              {unavailable === "refresh"
+                ? "Refresh Localune to use web search."
+                : "Search service unavailable. Try again or share a link."}
+            </p>
+          ) : (
+            <p className="muted">
+              No matching pages found. Try a more specific name or include a
+              public website.
+            </p>
+          )}
+          {partial && !unavailable && !sources.length && (
+            <p className="muted">Some engines returned incomplete results.</p>
+          )}
         </section>
       )}
       {drafts}

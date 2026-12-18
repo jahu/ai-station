@@ -112,3 +112,28 @@ def test_http_stream_propagates_authenticated_device_to_background_batches(accou
     assert len(checked) == 1 and checked[0][0] == owner_id
     with control_session_factory()() as authority:
         assert authority.get(UserSession, checked[0][1]).user_id == owner_id
+
+
+def test_event_replay_leaves_the_sqlite_writer_available(session, monkeypatch):
+    import sqlite3
+
+    from app import api
+    from app.runs import create_run, create_task
+
+    task = create_task(session, title="Event replay", prompt="", capability="test")
+    run = create_run(session, task, run_type="test", capability="test", executor_type="chat")
+    session.commit()
+    original = api.list_events
+    observed = []
+
+    def concurrent_write(*args):
+        rows = original(*args)
+        with sqlite3.connect(get_engine().url.database, timeout=0.1) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            writer.rollback()
+        observed.append(True)
+        return rows
+
+    monkeypatch.setattr(api, "list_events", concurrent_write)
+    rows, terminal = api.read_event_batch(run.id, 0)
+    assert rows and not terminal and observed == [True]

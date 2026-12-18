@@ -258,14 +258,13 @@ def coding_context_target(session, model, gpus, *, ceiling=CODING_CONTEXT_CEILIN
     )
 
 
-def instances(session):
-    return list(
-        session.scalars(
-            select(RuntimeInstance).where(
-                RuntimeInstance.runtime_key == "llama.cpp", RuntimeInstance.ownership == "managed"
-            )
-        )
+def instances(session, *, statuses=None):
+    query = select(RuntimeInstance).where(
+        RuntimeInstance.runtime_key == "llama.cpp", RuntimeInstance.ownership == "managed"
     )
+    if statuses is not None:
+        query = query.where(RuntimeInstance.status.in_(statuses))
+    return list(session.scalars(query))
 
 
 def loadable_model(row):
@@ -1237,7 +1236,7 @@ def model_endpoint(model, session, *, allow_pending=False):
     row, definition = selections.resolve(session, model)
     if row is None:
         raise ProviderError("Invalid llama.cpp model selection")
-    for instance in instances(session):
+    for instance in instances(session, statuses={"ready"}):
         if instance.status == "ready" and selections.matches(instance.metadata_json, row, definition):
             return instance.endpoint
     if allow_pending and loadable_model(row):
@@ -1284,13 +1283,18 @@ def prepare_consumer(session, run):
         raise ProviderError("Choose a present language-model GGUF")
     file_id = row.id
     definition_id = selections.definition_id(definition)
-    matching = [i for i in instances(session) if selections.matches(i.metadata_json, row, definition)]
-    if run.executor_type == "chat":
-        # A warm chat needs only the live candidates. Preserve the full
-        # history when resolving a cold preset or an in-flight transition.
-        ready = [i for i in matching if i.status in {"ready", "queued", "loading"}]
-        if ready:
-            matching = ready
+    # Avoid loading historical metadata and resolving every old load Run
+    # on both halves of a warm conversation. Cold starts still use history.
+    matching = []
+    if run.executor_type in {"chat", "assistant_decision"}:
+        active = {"ready", "queued", "loading"}
+        matching = [
+            i
+            for i in instances(session, statuses=active)
+            if i.status in active and selections.matches(i.metadata_json, row, definition)
+        ]
+    if not matching:
+        matching = [i for i in instances(session) if selections.matches(i.metadata_json, row, definition)]
     try:
         matching.sort(
             key=lambda item: (runtime_load_facts(session, item)["created_at"], item.id), reverse=True

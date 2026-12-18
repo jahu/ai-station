@@ -149,7 +149,13 @@ export type ActionResult = {
     status: string;
     run_id: string;
     result: ActionResult;
-    sources: { url: string; title: string }[];
+    sources: import("./ChatWebSearch").WebSource[];
+    search?: {
+      query: string;
+      pages_read?: number;
+      partial: boolean;
+      unavailable?: "refresh" | "provider" | null;
+    };
     agent_draft?: { agent_id: string; source_message_id: string };
   }[];
   sound_edits?: { session_id: string; run_id: string }[];
@@ -498,6 +504,7 @@ export function AssistantResults({
                   <strong>
                     {{
                       "podcast.adapt": "Create podcast",
+                      "web.search": "Search the web",
                       "web.image_search": "Find images online",
                       "web.image_import": "Save image references",
                       "image.edit": "Image · Edit",
@@ -517,6 +524,23 @@ export function AssistantResults({
                   </Link>
                 </div>
                 <p className="controller-step-reason">{step.reason}</p>
+                {step.search && (
+                  <div className="search-trace">
+                    <span>
+                      Query <b>{step.search.query}</b>
+                    </span>
+                    {step.status === "succeeded" && (
+                      <span>
+                        {step.sources.length} matching{" "}
+                        {step.sources.length === 1 ? "source" : "sources"} ·{" "}
+                        {step.search.pages_read ?? 0} pages read
+                      </span>
+                    )}
+                    {step.search.partial && (
+                      <span>Some engines returned incomplete results.</span>
+                    )}
+                  </div>
+                )}
                 {step.result.studio_material_id && (
                   <Link
                     to={`/studio/materials/${step.result.studio_material_id}${step.result.studio_revision_id ? `?revision=${encodeURIComponent(step.result.studio_revision_id)}` : ""}`}

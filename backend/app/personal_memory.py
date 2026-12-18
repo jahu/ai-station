@@ -604,8 +604,23 @@ def recalled(session, consumer):
         }
     result = recall.metadata_json.get("personal_memory", {})
     sources = []
-    for source in result.get("sources", []):
-        entry = session.get(MemoryEntry, source["id"], populate_existing=True)
+    selected = result.get("sources", [])
+    # Revalidate the recall snapshot at every use, in one owner-scoped read.
+    # Iterate the original references below to retain the relevance order.
+    current = {}
+    if selected:
+        current = {
+            entry.id: entry
+            for entry in session.scalars(
+                select(MemoryEntry)
+                .where(
+                    MemoryEntry.owner_id == consumer.owner_id, MemoryEntry.id.in_([s["id"] for s in selected])
+                )
+                .execution_options(populate_existing=True)
+            )
+        }
+    for source in selected:
+        entry = current.get(source["id"])
         if entry and entry.enabled and entry.updated_at.isoformat() == source["updated_at"]:
             sources.append({**source, "content": entry.content})
     return {**result, "sources": sources, "run_id": recall.id}
@@ -917,17 +932,24 @@ class PersonalMemoryExecutor:
                 session.commit()
                 await cpu.open()
                 vector = await cpu.encode(query, "query")
-                await step(entries)
+                current = {row.id: row for row in await step(entries)}
                 if vector_identity(load_setup(session)) != run.parameters["embedding_identity"]:
                     raise ValueError("Encoder configuration changed")
-                for entry in rows:
-                    embedded = session.get(MemoryEmbedding, entry.id)
-                    if (
-                        embedded
-                        and embedded.model == run.parameters["embedding_identity"]
-                        and embedded.content_hash == content_hash(entry.content)
-                        and embedded.dimension == len(vector)
-                    ):
+                # Fetch only current candidates through the same owner-scoped
+                # session. Stream batches so a large profile never needs all
+                # decoded vectors resident at once.
+                embeddings = session.scalars(
+                    select(MemoryEmbedding)
+                    .where(
+                        MemoryEmbedding.memory_id.in_(list(current)),
+                        MemoryEmbedding.model == run.parameters["embedding_identity"],
+                        MemoryEmbedding.dimension == len(vector),
+                    )
+                    .execution_options(yield_per=32, populate_existing=True)
+                )
+                for embedded in embeddings:
+                    entry = current[embedded.memory_id]
+                    if embedded.content_hash == content_hash(entry.content):
                         score = cosine(vector, embedded.vector)
                         if score is not None:
                             scores[entry.id] = score

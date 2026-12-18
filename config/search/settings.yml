@@ -1,6 +1,6 @@
 use_default_settings:
   engines:
-    keep_only: [yahoo, mwmbl, bing images, duckduckgo images]
+    keep_only: [duckduckgo, bing, bing news, yandex, wikipedia, bing images, duckduckgo images]
 server:
   limiter: false
   image_proxy: false
@@ -9,13 +9,21 @@ search:
   safe_search: 1
   autocomplete: ""
 outgoing:
-  request_timeout: 7.0
+  request_timeout: 4.0
   max_request_timeout: 10.0
 engines:
-  # keep_only does not enable engines disabled in SearXNG's defaults.
-  - name: yahoo
+  - name: duckduckgo
     disabled: false
-  - name: mwmbl
+  - name: bing
+    disabled: false
+  - name: bing news
+    categories: [general]
+    disabled: false
+  - name: yandex
+    timeout: 7.0
+    disabled: false
+  - name: wikipedia
+    display_type: ["list"]
     disabled: false
   - name: bing images
     disabled: false

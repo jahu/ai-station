@@ -348,7 +348,13 @@ class Task(Owned, Base):
 
 class Run(Owned, Base):
     __tablename__ = "runs"
-    __table_args__ = (Index("uq_run_task_operation", "task_id", "operation_key", unique=True),)
+    __table_args__ = (
+        Index("uq_run_task_operation", "task_id", "operation_key", unique=True),
+        Index("ix_runs_parent_owner", "parent_run_id", "owner_id"),
+        Index("ix_runs_conversation_owner_created", "conversation_id", "owner_id", "created_at"),
+        Index("ix_runs_task_owner_created", "task_id", "owner_id", "created_at"),
+        Index("ix_runs_executor_owner_created", "executor_type", "owner_id", "created_at"),
+    )
     operation_key: Mapped[str | None] = mapped_column(String(160), nullable=True)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -417,6 +423,7 @@ class RunEvent(Base):
 
 class Artifact(Owned, Base):
     __tablename__ = "artifacts"
+    __table_args__ = (Index("ix_artifacts_run_owner", "run_id", "owner_id"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     artifact_type: Mapped[str] = mapped_column(String(40), index=True)

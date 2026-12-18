@@ -2139,7 +2139,7 @@ it("shows ordered observed tool results and inspection links in one activity pan
     ],
   });
   const panel = screen.getByRole("region", { name: "Task activity" });
-  expect(within(panel).getByText("Web · Search")).toBeTruthy();
+  expect(within(panel).getByText("Search the web")).toBeTruthy();
   expect(within(panel).getByText("Image · Edit")).toBeTruthy();
   expect(
     within(panel)
@@ -2377,4 +2377,157 @@ it("keeps the podcast source separate from the selected narrator", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Remove podcast" }));
   expect(current!.source_podcast_id).toBeUndefined();
   expect(current!.audio_artifact_id).toBe("voice");
+});
+
+it("keeps unique web evidence visible after activity collapses without remote image requests", () => {
+  const source = {
+    url: "https://studio.example.com/",
+    title: "Glass studio",
+    snippet: "Hand-blown glass",
+    preview: "/9j/AAAA",
+    origin: "page" as const,
+  };
+  mountResults({
+    task_status: "succeeded",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "s1",
+        reason: "Research",
+        search: { query: "Studio", partial: false },
+        sources: [
+          source,
+          {
+            ...source,
+            url: "https://two.example.com/",
+            title: "Exhibition",
+            preview: "https://img.example.com/pixel",
+          },
+        ],
+        result: {},
+      },
+      {
+        index: 2,
+        tool: "web.read",
+        status: "succeeded",
+        run_id: "s2",
+        reason: "Read",
+        sources: [source],
+        result: {},
+      },
+    ],
+  });
+  const panel = screen.getByRole("region", { name: "Web sources" });
+  expect(within(panel).getAllByRole("link")).toHaveLength(2);
+  expect(panel.querySelectorAll("img")).toHaveLength(1);
+  expect(panel.querySelector("img")?.getAttribute("src")).toBe(
+    "data:image/jpeg;base64,/9j/AAAA",
+  );
+  expect(within(panel).getByText("Studio")).toBeTruthy();
+  expect(within(panel).getAllByText("Hand-blown glass")).toHaveLength(2);
+  expect(
+    screen
+      .getByRole("button", { name: /Task activity/ })
+      .getAttribute("aria-expanded"),
+  ).toBe("false");
+});
+
+it("shows a transparent search miss without fabricating a card", () => {
+  mountResults({
+    task_status: "succeeded",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "no-hit",
+        reason: "Research",
+        search: { query: "Glass", partial: true },
+        sources: [],
+        result: {},
+      },
+    ],
+  });
+  const panel = screen.getByRole("region", { name: "Web sources" });
+  expect(within(panel).getByText(/No matching pages/)).toBeTruthy();
+  expect(within(panel).getByText(/incomplete results/)).toBeTruthy();
+  expect(within(panel).queryAllByRole("link")).toHaveLength(0);
+});
+
+it("distinguishes a search outage from a query without matching results", () => {
+  mountResults({
+    task_status: "succeeded",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "offline",
+        reason: "Research",
+        search: {
+          query: "Glass",
+          pages_read: 0,
+          partial: false,
+          unavailable: "provider",
+        },
+        sources: [],
+        result: {},
+      },
+    ],
+  });
+  const panel = screen.getByRole("region", { name: "Web sources" });
+  expect(within(panel).getByText(/Search service unavailable/)).toBeTruthy();
+  expect(within(panel).queryByText(/No matching pages/)).toBeNull();
+});
+
+it("shows the running search query before there are results", () => {
+  mountResults({
+    task_status: "running",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "running",
+        run_id: "r1",
+        reason: "Check public sources",
+        search: { query: "Glass furnace", partial: false },
+        sources: [],
+        result: {},
+      },
+    ],
+  });
+  const status = screen
+    .getByText("Searching the web")
+    .closest('[role="status"]')!;
+  expect(status.textContent).toContain("Glass furnace");
+  expect(screen.queryByText(/No matching pages/)).toBeNull();
+});
+
+it("shows source review and the selected supporting passage", () => {
+  mountResults({
+    task_status: "running",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "r1",
+        reason: "Check public sources",
+        search: { query: "Glass furnace", partial: false },
+        sources: [
+          {
+            url: "https://example.org",
+            title: "Glass furnace",
+            passage: "Glass is made with heat.",
+          },
+        ],
+        result: {},
+      },
+    ],
+  });
+  expect(screen.getByText("Reviewing search results")).toBeTruthy();
+  expect(screen.getByText("Selected passage")).toBeTruthy();
+  expect(screen.getByText(/Glass is made with heat/)).toBeTruthy();
 });

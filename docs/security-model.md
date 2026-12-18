@@ -1041,12 +1041,13 @@ Runs store an effective permission list. There is no universal full-access flag.
 
 ## Network tools
 
-HTTP fetch is a real tool and is off unless the run has `network_read` (GET) or `network_external` (POST). URLs are resolved and rejected when any address is loopback, private, link-local, reserved, or multicast. That blocks trivial SSRF to the host's model servers and cloud metadata endpoints. Local coding exploration may GET public pages under that rule. Agents may GET up to three explicitly reviewed public URLs stored on the definition; the model cannot add URLs. Named HTTP connectors reuse the same public-URL rule for a single GET, with optional Bearer secret references that never appear in API responses. Chat web search is a visible, remembered per-message selection through a configured private SearXNG service, enabled by default for ordinary Chat. Only the query leaves for search. Automatic follow-ups resolve the subject locally with the selected permission-bound provider from bounded recent ordinary text; full history, hidden context and attachments are not sent to search engines. Explicit queries omit that contextual resolution. Results are bounded untrusted snippets, with persisted provenance; Chat and ordinary agent Web search do not fetch arbitrary search-result pages.
-An explicitly selected agent `search_pages` tool may read up to three public
-results from its own successful, hash-verified search artifact after activation
-review of that query/tool scope. Caller/model URLs, cross-workflow sources, new
-queries and recursive page links are rejected. Existing public DNS/redirect
-validation and credential-free HTTP bounds apply; see [source reading](agent-search-pages.md). Interactive/account interactive/account browser automation remains unavailable.
+HTTP fetch is a real tool and is off unless the run has `network_read` (GET) or `network_external` (POST). URLs are resolved and rejected when any address is loopback, private, link-local, reserved, or multicast. That blocks trivial SSRF to the host's model servers and cloud metadata endpoints. Local coding exploration may GET public pages under that rule. Agents may GET up to three explicitly reviewed public URLs stored on the definition; the model cannot add URLs. Named HTTP connectors reuse the same public-URL rule for a single GET, with optional Bearer secret references that never appear in API responses. The interactive assistant records Web permission with each turn. The discovery mode is selected by the client and checked against the parent before dispatch. Ordinary agent, MCP, image and legacy search permissions retain their existing scope.
+
+### Interactive search
+
+The visible Web permission allows a public query through the configured SearXNG endpoint. Its default engines include DuckDuckGo, Bing, Bing News, Yandex and Wikipedia. Operators should review the engine list for their privacy requirements. The compact lookup validates words against the user's instructions. Saved context cannot independently add words to that shortcut. SearXNG routes the query to external search providers, which can retain query data. For sensitive requests, switch Web off before sending.
+
+The Auto composer can separately enable reading matching pages. With that grant the worker may visit up to three filtered results. Publishers see requests from the user's network. The worker checks public DNS addresses, pins anonymous HTTPS connections, rejects credentials and query strings in page targets and restricts redirects to the same host and its www counterpart. It checks robots policies, limits concurrency and bytes and never executes site scripts. Previews use same-host images re-encoded as JPEG. Opening history loads no remote preview. Snippets and pages are untrusted reference material. The owned Run and artifact retain evidence under existing account and retention rules. Legacy local-only discovery grants cannot forward queries to a search service.
 
 ## Operator credential
 
@@ -1387,7 +1388,7 @@ can start. No existing host checkout is selected implicitly. See
 [managed agent workspaces](agent-workspaces.md).
 
 
-An empty Chat web search may perform one bounded rewrite of only its approved
+An empty legacy Chat web search may perform one bounded rewrite of only its approved
 query using the already-selected provider and existing external-AI permission.
 Conversation history, memories, attachments and search snippets never enter the
 rewrite request. Both actual queries are audited; no new URL fetching or tool
