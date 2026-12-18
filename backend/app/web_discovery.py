@@ -80,6 +80,8 @@ def start_urls(query, words):
         for label in dict.fromkeys([*reversed(labels), "".join(labels)]):
             if len(label) <= 63:
                 urls.extend(f"https://{label}.{suffix}/" for suffix in ("com", "pl"))
+        if len(words) == 1:
+            urls.extend(f"https://{labels[0]}.{tld}/" for tld in ("dev", "net", "io", "ai"))
     return list(dict.fromkeys(urls))[:11]
 
 
@@ -153,11 +155,13 @@ def rank(words, pages):
     return ranked
 
 
-def neighbors(pages, words):
+def neighbors(pages, words, *, confined=False, directories=False):
     links = []
+    vocabulary = {alternate(word) for word in words}
     for page in pages:
-        if urlsplit(page.url).path != "/":
+        if not confined and urlsplit(page.url).path != "/":
             continue
+        publisher = vocabulary.intersection(alternate(word) for word in normalize(page.title).split())
         for href, title in page.links:
             try:
                 url = clean_url(urljoin(page.url, href), origin=page.url)
@@ -165,10 +169,28 @@ def neighbors(pages, words):
                 continue
             if not url or url == page.url:
                 continue
-            coverage = len(set(words).intersection(normalize(title + " " + href).split()))
+            if directories:
+                # A publisher may link to an HTML directory instead of an XML map.
+                label = normalize(title)
+                if label in {
+                    "modules",
+                    "module index",
+                    "sitemap",
+                    "site map",
+                    "mapa strony",
+                    "index",
+                    "indeks",
+                    "directory",
+                }:
+                    links.append((int(label not in {"index", "indeks"}), -len(url), url))
+                continue
+            terms_in_link = normalize(title + " " + urlsplit(url).path).split()
+            coverage = vocabulary.intersection(alternate(word) for word in terms_in_link)
             if coverage:
-                links.append((coverage, -len(url), url))
-    return list(dict.fromkeys(url for _, _, url in sorted(links, reverse=True)))[:3]
+                # A publisher and its navigation often supply different parts
+                # of the query. A repeated brand alone is a poor lead.
+                links.append((len(coverage | publisher), len(coverage - publisher), -len(url), url))
+    return list(dict.fromkeys(url for *_, url in sorted(links, reverse=True)))[:3]
 
 
 async def collect(crawl, urls, seconds, *, grace=0):
@@ -195,20 +217,32 @@ async def discover(query, *, supplement=None):
     words = keywords(query)
     crawl = Crawl()
     pages = await collect(crawl, start_urls(query, words), 4.5, grace=1.5)
-    more = neighbors(pages, words)
+    confined = bool(SITE.search(query))
+    more = neighbors(pages, words, confined=confined)
     # Explore relevant publishers beyond their home page. Never expand a sitemap index recursively.
     publishers = [
         p
         for p in pages
-        if urlsplit(p.url).path == "/"
-        and (SITE.search(query) or set(words).intersection(normalize(p.title).split()))
+        if (confined or (urlsplit(p.url).path == "/" and set(words).intersection(normalize(p.title).split())))
         and not set(words).issubset(normalize(p.title).split())
     ]
     if publishers:
         maps = await asyncio.gather(*(crawl.sitemap(p, words) for p in publishers[:2]))
         suggestions = sorted((pair for group in maps for pair in group), reverse=True)
-        more = list(dict.fromkeys([*(url for _, url in suggestions), *more]))[:3]
-    if more and (len(words) > 1 or SITE.search(query)):
+        # A long sitemap must not displace every relevant navigation link.
+        more = list(dict.fromkeys([*more[:2], *(url for _, url in suggestions), *more[2:]]))[:3]
+    if (
+        confined
+        and words
+        and not more
+        and not any(set(words).issubset(normalize(p.title).split()) for p in pages)
+    ):
+        directories = neighbors(pages, words, confined=True, directories=True)[:1]
+        if directories:
+            index = await collect(crawl, directories, 2)
+            more = neighbors(index, words, confined=True)[:2]
+            pages.extend(index)
+    if more and (len(words) > 1 or confined):
         pages.extend(await collect(crawl, more, 2))
     hits = await asyncio.to_thread(rank, words, pages)
     direct_urls = {page.url for page in pages}

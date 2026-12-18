@@ -330,3 +330,46 @@ def test_short_surname_and_lowercase_title_are_preserved():
     assert keywords(query) == ["elena", "xi"]
     assert "https://en.wikipedia.org/wiki/Elena_Xi" in start_urls(query, keywords(query))
     assert not rank(keywords(query), [Page(URL, "Elena", "Glass studio")])
+
+
+async def test_scoped_search_checks_one_html_directory_under_a_versioned_root(monkeypatch):
+    visits = []
+
+    async def get(url, *args):
+        visits.append(url)
+        if url == URL:
+            return 302, "/v1/", b""
+        pages = {
+            "v1/": '<title>Reference</title><a href="all.html">Module index</a>',
+            "v1/all.html": '<title>Directory</title><a href="components/mixer.html#setup">Mixer</a>',
+            "v1/components/mixer.html": "<title>Mixer</title>",
+        }
+        if html := pages.get(url.removeprefix(URL)):
+            return (
+                200,
+                "",
+                (html + "<p>This publisher offers a complete reference for the audio product.</p>").encode(),
+            )
+        return 404, "", b""
+
+    monkeypatch.setattr(web_crawler, "_get", get)
+    result, _ = await discover("site:cloudsmith.com mixer")
+    assert result["sources"][0]["url"] == URL + "v1/components/mixer.html"
+    assert all(url.startswith(URL) for url in visits)
+    assert len(visits) == 5
+
+
+def test_navigation_handles_word_endings_and_single_terms_cover_technology_domains():
+    page = Page(URL, "Studio", "Glass studio", links=(("/news/", "New exhibitions"),))
+    assert web_discovery.neighbors([page], ["exhibition"]) == [URL + "news/"]
+    assert "https://cloudsmith.dev/" in start_urls("cloudsmith", ["cloudsmith"])
+
+
+async def test_unrelated_sitemap_cannot_crowd_out_a_complementary_navigation_link(monkeypatch, site):
+    async def map_links(self, page, words):
+        return [(1, URL + f"studio-{i}") for i in range(6)]
+
+    monkeypatch.setattr(Crawl, "sitemap", map_links)
+    result, _ = await discover("site:cloudsmith.com press releases")
+    assert result["sources"][0]["url"] == URL + "press"
+    assert len([url for url in site if "studio-" in url]) <= 2
