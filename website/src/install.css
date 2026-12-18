@@ -267,8 +267,8 @@
   overflow-wrap: anywhere;
   line-height: 1.8;
 }
-.guide-choices a:last-child {
-  grid-column: 1 / -1;
+#android .guide-section-title .guide-note {
+  margin-top: 16px;
 }
 .guide-section-title,
 .guide-steps {

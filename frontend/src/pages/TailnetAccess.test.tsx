@@ -263,7 +263,7 @@ it("offers the QR for LAN and a live, approved tailnet only", async () => {
     approved_origin: origin,
   });
   expect(
-    await screen.findByRole("img", { name: /Android connection QR/ }),
+    await screen.findByRole("img", { name: /phone connection QR/ }),
   ).toBeTruthy();
   const select = screen.getByRole("combobox") as HTMLSelectElement;
   expect(select.value).toBe(local);
@@ -280,8 +280,6 @@ it("hides the QR if the approved node stops serving", async () => {
     approved_origin: origin,
     access_urls: [origin],
   });
-  await screen.findByText("Connect Android");
-  expect(
-    screen.queryByRole("img", { name: /Android connection QR/ }),
-  ).toBeNull();
+  await screen.findByText("Connect a phone");
+  expect(screen.queryByRole("img", { name: /phone connection QR/ })).toBeNull();
 });

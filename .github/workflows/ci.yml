@@ -414,7 +414,11 @@ jobs:
         if: success()
         with:
           name: iphone-simulator
-          path: ${{ runner.temp }}/Localune.png
+          path: |
+            ${{ runner.temp }}/Localune.png
+            ${{ runner.temp }}/Localune-simulator.zip
+            ${{ runner.temp }}/Localune-unsigned-device.zip
+          if-no-files-found: error
           retention-days: 3
   windows-platform:
     if: inputs.operation == 'platform-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
@@ -427,6 +431,7 @@ jobs:
       - name: Observe Windows graphics adapters and verify desktop contracts
         shell: powershell
         run: |
+          & ./qa/platforms/Test-LocaluneGPU.ps1
           Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion
           if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { nvidia-smi -L }
           else { Write-Output 'No NVIDIA device probe available. CUDA inference not tested.' }

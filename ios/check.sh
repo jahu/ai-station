@@ -38,3 +38,5 @@ xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/Localune.png"
 xcodebuild -quiet -project Localune.xcodeproj -scheme Localune -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Device" CODE_SIGNING_ALLOWED=NO build
 file "$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/Localune.app/Localune" | grep arm64
+ditto -c -k --keepParent "$RUNNER_TEMP/Simulator/Build/Products/Debug-iphonesimulator/Localune.app" "$RUNNER_TEMP/Localune-simulator.zip"
+ditto -c -k --keepParent "$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/Localune.app" "$RUNNER_TEMP/Localune-unsigned-device.zip"
