@@ -156,6 +156,22 @@ def startup_errors(state, *, log_name="desktop.log"):
             if type(value.get(key)) is int and -(2**31) < value[key] < 2**31:
                 item[key] = value[key]
         observed.append(item)
+    if result["stage"] == "starting_services":
+        # Only classify known diagnostics from the current stage. Never publish
+        # Compose output, which can include paths, local URLs or credentials.
+        output = tail.rsplit('{"desktop_service_stage": ', 1)[-1].lower()
+        result["compose_signals"] = [
+            label
+            for label, symptoms in (
+                ("deadline", ("context deadline exceeded", "timed out waiting", "timeout waiting")),
+                ("unhealthy", ("unhealthy", "dependency failed to start")),
+                ("engine", ("cannot connect to the docker daemon", "connection refused")),
+                ("memory", ("out of memory", "oomkilled")),
+                ("port", ("port is already allocated", "address already in use")),
+                ("storage", ("no space left on device",)),
+            )
+            if any(symptom in output for symptom in symptoms)
+        ]
     result["errors"] = observed[-8:]
     result.update(startup_profile(tail))
     return result

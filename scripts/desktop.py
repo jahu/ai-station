@@ -507,8 +507,12 @@ class StartupBudget:
     @property
     def deadline(self):
         with self.lock:
-            base = self.application_started if self.application_started is not None else self.started
-            return base + 180
+            if self.application_started is None:
+                return self.started + 180
+            from desktop_engine import MAC_COMPOSE_WAIT_SECONDS
+
+            # Leave the same minute for Runner launch, API and browser entry.
+            return self.application_started + MAC_COMPOSE_WAIT_SECONDS + 60
 
 
 def supervise(

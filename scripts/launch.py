@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Installed desktop Python is isolated: import only this verified bundle's
 # supervisor helper, never ambient script/module search paths.
 sys.path.insert(0, str(ROOT / "scripts"))
+from desktop_engine import MAC_COMPOSE_WAIT_SECONDS  # noqa: E402
 from desktop_engine import select as select_engine  # noqa: E402
 
 # Bind-mounted application data must survive shutdown. Never pass --volumes/-v/--rmi.
@@ -379,7 +380,7 @@ def main() -> None:
                 "--detach",
                 "--wait",
                 "--wait-timeout",
-                "120",
+                str(MAC_COMPOSE_WAIT_SECONDS) if engine.identity is not None else "120",
             )
             if project_owner is not None:
                 project_owner.capture()

@@ -884,3 +884,14 @@ def test_existing_desktop_without_this_job_receipt_cannot_be_restarted(monkeypat
             probe.main()
     finally:
         probe.os.umask(previous_umask)
+
+
+def test_compose_diagnostics_only_report_current_fixed_conditions(tmp_path):
+    (tmp_path / "desktop.log").write_text(
+        "previous run unhealthy, no space left on device\n"
+        '{"desktop_service_stage": "starting_services"}\n'
+        "context deadline exceeded on a PRIVATE_URL\nport is already allocated to PRIVATE_ACCOUNT\n"
+    )
+    detail = probe.startup_errors(tmp_path)
+    assert detail["compose_signals"] == ["deadline", "port"]
+    assert "PRIVATE" not in json.dumps(detail)

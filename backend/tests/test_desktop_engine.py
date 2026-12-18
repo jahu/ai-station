@@ -220,7 +220,7 @@ def test_supervisor_bootstrap_and_shutdown_keep_exact_engine(
         "--detach",
         "--wait",
         "--wait-timeout",
-        "120",
+        "300",
     ]
     assert commands[-1][-3:] == ["down", "--timeout", "10"]
     if failure != "up":
