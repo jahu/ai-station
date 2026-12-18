@@ -418,6 +418,7 @@ jobs:
           name: iphone-simulator
           path: |
             ${{ runner.temp }}/Localune.png
+            ${{ runner.temp }}/Localune-pl.png
             ${{ runner.temp }}/Localune-simulator.zip
             ${{ runner.temp }}/Localune-unsigned-device.zip
           if-no-files-found: error

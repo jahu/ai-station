@@ -15,6 +15,9 @@ PY
     export DEVELOPER_DIR
 fi
 xcodebuild -version
+plutil -lint Localune/*.lproj/*.strings
+xcrun swiftc Localune/QRPhoto.swift Localune/Station.swift Tests/PhotoCheck.swift -o "$RUNNER_TEMP/qr-check"
+"$RUNNER_TEMP/qr-check"
 xcrun swiftc Localune/Station.swift Tests/main.swift -o "$RUNNER_TEMP/addresses"
 "$RUNNER_TEMP/addresses"
 xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
@@ -35,6 +38,10 @@ xcrun simctl launch "$phone" dev.localune.mobile
 sleep 10
 xcrun simctl spawn "$phone" launchctl list | grep 'UIKitApplication:dev.localune.mobile'
 xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/Localune.png"
+xcrun simctl launch --terminate-running-process "$phone" dev.localune.mobile -AppleLanguages '(pl)' -AppleLocale pl_PL
+sleep 8
+xcrun simctl spawn "$phone" launchctl list | grep 'UIKitApplication:dev.localune.mobile'
+xcrun simctl io "$phone" screenshot "$RUNNER_TEMP/Localune-pl.png"
 xcodebuild -quiet -project Localune.xcodeproj -scheme Localune -configuration Release \
     -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/Device" CODE_SIGNING_ALLOWED=NO build
 file "$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/Localune.app/Localune" | grep arm64

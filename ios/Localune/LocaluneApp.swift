@@ -39,14 +39,17 @@ struct ConnectionView: View {
                         .frame(maxWidth: .infinity)
                 }
                 Workspace(station: station, failed: { phase = .offline },
-                          blocked: { message = "External links stay outside this station." })
+                          blocked: { message = String(localized: "External links stay outside this station.") })
             } else {
                 ScrollView {
                     VStack(spacing: 20) {
                         Image(systemName: "moon.stars.fill").font(.system(size: 62)).foregroundStyle(accent)
                         Text("Localune").font(.largeTitle.bold())
                         if phase == .checking || phase == .clearing {
-                            ProgressView(phase == .checking ? "Checking your station…" : "Removing local data…")
+                            ProgressView {
+                                if phase == .checking { Text("Checking your station…") }
+                                else { Text("Removing local data…") }
+                            }
                             if phase == .checking {
                                 Button("Cancel") { attempt?.cancel(); phase = .start }
                             }
@@ -86,8 +89,8 @@ struct ConnectionView: View {
             Button("Connect") { connect(station) }
         } message: { station in
             Text(station.id + "\n\n" + (station.encrypted
-                ? "Check this address against the one on your PC."
-                : "This connection is unencrypted. People on the network could read your password and chats. Use only a trusted home network."))
+                ? String(localized: "Check this address against the one on your PC.")
+                : String(localized: "This connection is unencrypted. People on the network could read your password and chats. Use only a trusted home network.")))
         }
         .alert("Forget computer?", isPresented: $forget) {
             Button("Cancel", role: .cancel) {}
@@ -118,12 +121,12 @@ struct ConnectionView: View {
             Button { photo = true } label: {
                 Label("Read QR from an image", systemImage: "photo").frame(maxWidth: .infinity)
             }.buttonStyle(.bordered).controlSize(.large)
-            TextField("https://pc.example.ts.net", text: $address)
+            TextField("Station address", text: $address, prompt: Text(verbatim: "https://pc.example.ts.net"))
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 .textFieldStyle(.roundedBorder).accessibilityLabel("Station address")
             Button("Use address") {
                 guard let station = Station(address) else {
-                    message = "Enter a private IP address with http:// or https://, or a Tailscale HTTPS address."
+                    message = String(localized: "Enter a private IP address with http:// or https://, or a Tailscale HTTPS address.")
                     return
                 }
                 confirm(station)
@@ -137,7 +140,7 @@ struct ConnectionView: View {
         defer { code = nil }
         guard let code else { return }
         guard let station = Station(code, qr: true) else {
-            message = "Use one Localune QR code from your computer or enter the address manually."
+            message = String(localized: "Use one Localune QR code from your computer or enter the address manually.")
             return
         }
         confirm(station)
@@ -148,7 +151,7 @@ struct ConnectionView: View {
         Task { @MainActor in
             guard DataScannerViewController.isSupported, await AVCaptureDevice.requestAccess(for: .video),
                   DataScannerViewController.isAvailable else {
-                message = "Scanning is unavailable. Enter the station address manually."
+                message = String(localized: "Scanning is unavailable. Enter the station address manually.")
                 return
             }
             scan = true
