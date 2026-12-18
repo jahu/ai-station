@@ -142,7 +142,7 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
 
 The download menu, navigation, FAQ, tour link and gallery media work without
 JavaScript. Keyboard tabs, the tour dialog and audio player controls progressively
-enhance the pages. No analytics, external fonts or app endpoints are required.
+enhance the pages. The static build needs no analytics, external fonts or app endpoints. On localune.dev, Cloudflare injects its Web Analytics beacon at the edge. Installer download totals come from GitHub release assets and can include repeat downloads and QA.
 
 ## Hosting
 

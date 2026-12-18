@@ -277,3 +277,51 @@ def test_member_context_preparation_can_replace_idle_foreign_model_without_forei
         assert session.get(RuntimeInstance, previous_id).status == "stopping"
         assert session.get(Run, producer) is None
     assert producer not in alice.get("/api/runs/" + marker + "/events").text
+
+
+def test_runtime_catalog_batches_provenance_without_leaking_other_accounts(accounts, managed):
+    from app.serialize import runtime_dicts
+    from sqlalchemy import event
+
+    owner, alice, _ = accounts
+    instance_id, endpoint = runtime(owner, managed[0])
+    foreign = active(alice, instance_id, endpoint)
+    with control_session_factory()() as queue:
+        instance = queue.get(RuntimeInstance, instance_id)
+        loader = instance.metadata_json["load_run_id"]
+        owner_id = queue.get(Run, loader).owner_id
+        instance.metadata_json = {
+            **instance.metadata_json,
+            "health_run_id": foreign,
+            "health": {"error": "private log line"},
+            "old_run_id": "missing",
+        }
+        queue.commit()
+    assert alice.get("/api/runtimes").status_code == 403
+    for browser, path, allowed, hidden in (
+        (owner, "/api/runtimes", loader, foreign),
+        (owner, "/api/llama", loader, foreign),
+        (alice, "/api/llama", foreign, loader),
+    ):
+        response = browser.get(path)
+        assert response.status_code == 200
+        assert allowed in response.text and hidden not in response.text
+        assert "old_run_id" not in response.text and "private log line" not in response.text
+    with ScopedSession(get_engine(), scope=DataScope(owner_id)) as session:
+        row = session.get(RuntimeInstance, instance_id)
+        assert row.metadata_json["health_run_id"] == foreign
+        statements = []
+
+        def capture(conn, cursor, statement, params, context, many):
+            statements.append(statement)
+
+        event.listen(session.connection(), "before_cursor_execute", capture)
+        assert runtime_dicts([]) == []
+        projected = runtime_dicts([row] * 100)
+        assert len(projected) == 100 and len(statements) == 1
+        assert all(item["metadata"]["load_run_id"] == loader for item in projected)
+        assert all("health_run_id" not in item["metadata"] for item in projected)
+        assert row.metadata_json["health_run_id"] == foreign
+        session.expunge(row)
+        with pytest.raises(ValueError, match="attached session"):
+            runtime_dicts([row])

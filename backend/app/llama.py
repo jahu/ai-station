@@ -25,7 +25,7 @@ from app.permissions import require
 from app.resources import active_locks, release_run_locks
 from app.runner_client import RunnerClient, RunnerError, RunnerUnavailable
 from app.runs import create_run, create_task, mark_failed, run_dict, transition
-from app.serialize import runtime_dict
+from app.serialize import runtime_dicts
 from app.state import TERMINAL, RunStatus
 
 router = APIRouter(prefix="/api/llama")
@@ -328,7 +328,7 @@ def catalog_models(session):
 def catalog(session: DB):
     return {
         "models": catalog_models(session),
-        "instances": [runtime_dict(row) for row in instances(session)],
+        "instances": runtime_dicts(instances(session)),
     }
 
 

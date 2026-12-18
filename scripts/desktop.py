@@ -851,6 +851,7 @@ def main():
     root = state_root()
     linux_updates = False
     if platform.system() == "Linux":
+        from desktop_linux_update import activation_notice
         from desktop_linux_update import active_payload as linux_active_payload
         from desktop_linux_update import enabled as linux_updates_enabled
 
@@ -879,6 +880,12 @@ def main():
                 raise ValueError("No interrupted native update was found")
             active = linux_active_payload(root, value)
             if active is not None and active.resolve() != ROOT.resolve():
+                notice = activation_notice(active, value)
+                if notice:
+                    if args.console:
+                        print(notice, file=sys.stderr, flush=True)
+                    else:
+                        dialog("--warning", "--no-markup", "--text=" + notice)
                 reexecute(active, args)
     if platform.system() == "Darwin" and not (args.status or args.stop):
         from desktop_update import active_payload, install_update, pending

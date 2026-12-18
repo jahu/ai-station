@@ -436,8 +436,8 @@
     "pl": "Masz instalację sprzed przenosin na GitHubie?"
   },
   "manual_update": {
-    "en": "Back up your data and manually install the first official build for the new release channel. Keep the same installation and data location. Later compatible releases can use the in-app action. Uninstalling or deleting your data is not an update step. Source checkouts keep their normal Git development workflow.",
-    "pl": "Zrób kopię zapasową i ręcznie zainstaluj pierwszą oficjalną wersję z nowym kanałem aktualizacji. Zostaw dotychczasowe położenie instalacji i danych. Kolejne zgodne wersje zainstalujesz z poziomu aplikacji. Nie usuwaj programu ani danych w celu aktualizacji. W instalacji ze źródeł nadal korzystaj z Gita."
+    "en": "Back up your data first. Older clients check the previous GitHub address. On Ubuntu, installing 0.12.0 over 0.10.0 can still open 0.10.0. Check the version in the app and see Help below if it has not changed. Keep the old installation and data intact. Source installs still use Git.",
+    "pl": "Najpierw zrób kopię zapasową. Starsze wersje sprawdzają poprzedni adres GitHuba. Na Ubuntu po instalacji 0.12.0 na 0.10.0 może nadal uruchamiać się 0.10.0. Sprawdź wersję w aplikacji. Jeśli się nie zmieniła, zajrzyj do pomocy poniżej. Zachowaj instalację i dane. Instalacje ze źródeł nadal aktualizujesz przez Git."
   },
   "data": {
     "en": "Your data stays yours",
@@ -602,5 +602,37 @@
   "replace_version": {
     "en": "Replace the example version with the one in your downloaded filename.",
     "pl": "Podstaw w poleceniu numer wersji z nazwy pobranego pliku."
+  },
+  "first_image": {
+    "en": "Want to try an image first?",
+    "pl": "Wolisz zacząć od obrazu?"
+  },
+  "image_setup": {
+    "en": "Go straight to Models → Quick setup → Images. Check the GPU requirements, free space and licenses. The Qwen Image 2.1 preset needs two NVIDIA cards with 12 GiB each and downloads about 13 GiB on a fresh station. Setup continues if you leave the page.",
+    "pl": "Otwórz Models → Quick setup → Images. Sprawdź wymagania GPU, wolne miejsce i licencje. Zestaw Qwen Image 2.1 wymaga dwóch kart NVIDIA po 12 GiB. Pierwsze pobranie zajmuje około 13 GiB. Możesz w tym czasie przejść do innej zakładki."
+  },
+  "image_prompt": {
+    "en": "Try “A blue ceramic mug beside a red apple in morning light.”",
+    "pl": "Spróbuj wpisać „A blue ceramic mug beside a red apple in morning light”."
+  },
+  "image_run": {
+    "en": "When setup is ready, open Images, enter the prompt and choose Queue generate. Follow the job in Runs and find your image in Library.",
+    "pl": "Po zakończeniu instalacji otwórz Images, wpisz opis i kliknij Queue generate. Postęp zobaczysz w Runs, a gotowy obraz w Library."
+  },
+  "stale_version": {
+    "en": "Why does Ubuntu still open the older version?",
+    "pl": "Dlaczego Ubuntu nadal otwiera starszą wersję?"
+  },
+  "version_help": {
+    "en": "The package manager updates the launcher. Your saved work stays on the last verified desktop until migration succeeds. Do not remove the old version or edit the data folder. Share your Ubuntu version and the two app versions if you need help.",
+    "pl": "Menedżer pakietów aktualizuje program uruchamiający. Dopóki migracja danych się nie powiedzie, Twoja praca pozostaje w ostatniej sprawdzonej wersji aplikacji. Nie usuwaj jej i nie edytuj katalogu danych. W zgłoszeniu podaj wersję Ubuntu oraz obie wersje aplikacji."
+  },
+  "ask": {
+    "en": "Ask in Discussions ↗",
+    "pl": "Zapytaj na GitHubie ↗"
+  },
+  "ubuntu_update": {
+    "en": "Already using 0.10.0? Read the upgrade note before installing.",
+    "pl": "Korzystasz z 0.10.0? Przed instalacją przeczytaj uwagę o aktualizacji."
   }
 }

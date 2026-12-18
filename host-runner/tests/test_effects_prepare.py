@@ -295,6 +295,7 @@ def test_effects_recommendation_checks_ram_gpu_and_resource_support(
         mmaudio_enabled=False,
     )
     monkeypatch.setattr(effects_prepare, "get_settings", lambda: settings)
+    monkeypatch.setattr(effects_prepare, "disk_usage", lambda _: SimpleNamespace(free=512 * 1024**3))
     monkeypatch.setattr(effects_prepare, "QUALIFIED", True)
     monkeypatch.setattr(effects_prepare, "available", lambda: scope)
     monkeypatch.setattr(effects_prepare, "driver_supported", lambda _: True)

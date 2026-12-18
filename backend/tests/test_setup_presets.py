@@ -22,6 +22,7 @@ def reports(monkeypatch):
         "container_gpu_ready": True,
     }
     monkeypatch.setattr(RunnerClient, "hardware", lambda _: hardware)
+    monkeypatch.setattr(presets.model_setup, "storage_info", lambda hardware: {"free_bytes": 512 * 1024**3})
     monkeypatch.setattr(presets.embedding_models, "dependencies_available", lambda: True)
     monkeypatch.setattr("app.live.capabilities", lambda session, mode: {"available": True})
     result = {}
@@ -162,6 +163,17 @@ def test_separate_codec_needs_a_second_gpu_in_selected_profile(reports):
         for key, state in (("2x12-32", "install"), ("12-32", "skipped"), ("2x8-32", "skipped")):
             plan = api.get(URL, params={"profile": key}).json()
             assert next(i for i in plan["items"] if i["area"] == "Expressive voice")["state"] == state
+
+
+def test_storage_lost_after_review_prevents_submission(reports, monkeypatch):
+    with TestClient(app) as api:
+        plan = api.get(URL).json()
+        assert plan["can_install"]
+        free = plan["required_bytes"] - 1
+        monkeypatch.setattr(presets.model_setup, "storage_info", lambda hardware: {"free_bytes": free})
+        assert not api.get(URL).json()["can_install"]
+        assert api.post(URL, json=request(plan)).status_code == 409
+        assert api.get(URL + "/latest").json() is None
 
 
 def test_plan_and_atomic_submission(reports):
