@@ -7,10 +7,6 @@
     "en": "Skip to content",
     "pl": "Przejdź do treści"
   },
-  "inside": {
-    "en": "Inside {{NAME}}",
-    "pl": "Zajrzyj do {{NAME}}"
-  },
   "swap": {
     "en": "Face swap",
     "pl": "Zamiana twarzy"
@@ -126,10 +122,6 @@
   "prompts": {
     "en": "See prompts",
     "pl": "Zobacz prompty"
-  },
-  "chat_intro": {
-    "en": "Start with a question or pick a task. Chat keeps your files and replies together.",
-    "pl": "Zadaj pytanie albo wybierz zadanie. Pliki i odpowiedzi znajdziesz w tej samej rozmowie."
   },
   "fullscreen": {
     "en": "Enlarge",
@@ -252,12 +244,12 @@
     "pl": "Poradnik o podcastach"
   },
   "retell_note": {
-    "en": "Paste a YouTube link, add a portrait and a voice sample, then ask your avatar to retell the first 30 seconds in Polish.",
-    "pl": "Wklej link do filmu na YouTube, dodaj portret i próbkę głosu. Poproś awatara, żeby własnymi słowami opowiedział po polsku pierwsze 30 sekund filmu."
+    "en": "Paste a YouTube Shorts link into Chat and ask your avatar to retell the first 30 seconds in Polish.",
+    "pl": "Wklej do czatu link do YouTube Shorts. Poproś awatara, żeby opowiedział po polsku pierwsze 30 sekund filmu."
   },
   "library_note": {
-    "en": "Open an image in your Library to see the original prompt, edit the result or turn it into a video.",
-    "pl": "Otwórz obraz w Bibliotece. Zobaczysz użyty prompt, poprawisz obraz lub zrobisz z niego film."
+    "en": "Find the prompt behind a portrait, change the outfit or turn the photo into a film.",
+    "pl": "Sprawdź, jak powstał portret. Zmień strój postaci lub zrób ze zdjęcia film."
   },
   "match": {
     "en": "Models that fit your PC",
@@ -438,10 +430,6 @@
   "gallery": {
     "en": "Film and featured projects",
     "pl": "Film i wybrane projekty"
-  },
-  "chat_alt": {
-    "en": "Chat with tabs for media, avatars, podcasts and agents",
-    "pl": "Czat z kartami multimediów, awatarów, podcastów i agentów"
   },
   "chart_alt": {
     "en": "Open the agent’s chart of historical closing prices from October and November 2026",
@@ -1386,5 +1374,73 @@
   "pan_screen": {
     "en": "Swipe to explore the screen",
     "pl": "Przesuń obraz, żeby zobaczyć szczegóły"
+  },
+  "studio_hint": {
+    "en": "Plan scenes and edit video",
+    "pl": "Planuj sceny i montuj filmy"
+  },
+  "editor_tab": {
+    "en": "Editor",
+    "pl": "Montaż"
+  },
+  "avatar_tab": {
+    "en": "Avatars",
+    "pl": "Awatary"
+  },
+  "library_lead": {
+    "en": "Pick up where you left off.",
+    "pl": "Wróć do swojego projektu."
+  },
+  "chat_lead": {
+    "en": "Start with a link.",
+    "pl": "Zacznij od linku."
+  },
+  "agents_lead": {
+    "en": "Give an agent a recurring job.",
+    "pl": "Zleć agentowi stałe zadanie."
+  },
+  "agents_note": {
+    "en": "“Check Bitcoin in USD every 15 minutes. Let me know if it goes up or down by at least 2% since the last check.”",
+    "pl": "„Sprawdzaj kurs bitcoina w dolarach co 15 minut. Daj mi znać, gdy od ostatniego pomiaru wzrośnie lub spadnie o co najmniej 2%.”"
+  },
+  "agents_alt": {
+    "en": "Agent setup with a draft instruction to check BTC/USD every 15 minutes and report a 2% move in either direction",
+    "pl": "Tworzenie agenta ze szkicem polecenia sprawdzania kursu BTC/USD co 15 minut i zgłaszania zmian o 2% w górę lub w dół"
+  },
+  "studio_lead": {
+    "en": "Revise the storyboard in plain English.",
+    "pl": "Opisz zmianę w scenariuszu."
+  },
+  "studio_note": {
+    "en": "“Hold the last shot for two more seconds. Let the audience recognize the driver before she reads the news.”",
+    "pl": "„Wydłuż ostatnie ujęcie o dwie sekundy. Niech widzowie rozpoznają kobietę zza kierownicy, zanim zacznie czytać wiadomości.”"
+  },
+  "studio_alt": {
+    "en": "Studio storyboard for The getaway with three shots, voiceover and music, and a request to change the ending",
+    "pl": "Scenorys filmu „The getaway” w Studio z trzema ujęciami, narracją, muzyką i prośbą o zmianę zakończenia"
+  },
+  "avatars_lead": {
+    "en": "Bring a presenter to life.",
+    "pl": "Wybierz prowadzącą."
+  },
+  "avatars_note": {
+    "en": "Add a portrait and a voice sample, then type the lines you want Maya to deliver on camera.",
+    "pl": "Dodaj portret i próbkę głosu. Wpisz tekst, a Maja wypowie go przed kamerą."
+  },
+  "avatars_alt": {
+    "en": "Avatar video setup with Maya’s portrait, a four-second voice sample and a Polish script",
+    "pl": "Tworzenie filmu z awatarem z portretu Mai, czterosekundowej próbki głosu i tekstu po polsku"
+  },
+  "editor_lead": {
+    "en": "Edit on the timeline.",
+    "pl": "Zmontuj finał na osi czasu."
+  },
+  "editor_note": {
+    "en": "Cut from the getaway car to the newsroom. Trim the clips and fade out the sound of the harbor as the presenter appears.",
+    "pl": "Po ujęciu auta pokaż studio telewizyjne. Przytnij klipy i wycisz odgłosy portu, kiedy na ekranie pojawi się prowadząca."
+  },
+  "editor_alt": {
+    "en": "{{NAME}} video editor showing the car at the harbor, two clips on the timeline and a separate sound effects track",
+    "pl": "Edytor wideo {{NAME}} z podglądem auta w porcie, dwoma klipami na osi czasu i osobną ścieżką efektów dźwiękowych"
   }
 }

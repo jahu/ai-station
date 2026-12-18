@@ -496,8 +496,21 @@ class WebsiteTest(unittest.TestCase):
                     1,
                 )
                 workspaces = document.split('id="workflows"', 1)[1].split("</section>", 1)[0]
-                self.assertEqual(workspaces.count('class="screen"'), 3)
-                self.assertIn("assets/workspaces/library-inspector.png", workspaces)
+                views = {
+                    "library": "library-inspector",
+                    "chat": "youtube",
+                    "agent-setup": "agents",
+                    "studio": "studio",
+                    "avatars": "avatars",
+                    "editor": "editor",
+                }
+                self.assertEqual(workspaces.count('class="screen"'), len(views))
+                self.assertNotIn("YouTube", workspaces.split("</nav>", 1)[0])
+                for tab, asset in views.items():
+                    self.assertIn(f'id="{tab}" href="#sample-{tab}"', workspaces)
+                    panel = workspaces.split(f'id="sample-{tab}"', 1)[1].split("</div>", 1)[0]
+                    self.assertIn(f"assets/workspaces/{asset}.png", panel)
+                    self.assertIn("<strong>", panel)
                 self.assertNotIn("ferry-retold", workspaces)
                 header = document.split("</header>")[0]
                 self.assertNotIn('href="#video-swap"', header)

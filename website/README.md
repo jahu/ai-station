@@ -127,8 +127,10 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   playback and keyboard seeking. For local seeking tests use an HTTP server
   with byte-range support. Python's basic HTTP server is sufficient for layout.
 - **Inside Localune** at `#workflows` opens with the Library inspector and
-  includes the Chat and YouTube views. Wide screenshots can be panned in the
-  dialog on small screens. All three are direct links without JavaScript.
+  includes Chat, Agents, Studio, Avatars and the video editor. The YouTube
+  example lives in Chat. Its old link still opens the correct tab.
+  Wide screenshots can be panned in the dialog on small screens. All six
+  are direct links without JavaScript.
   Memory and integration details are available at `#integrations`.
 - The full gallery at `examples/` uses `src/examples.html` and `src/examples.js`.
   Published home page fragments for the film, music, avatar and agent examples
@@ -172,9 +174,12 @@ models, secrets or private workstation endpoints belong in the public output.
   GPU qualification visible. macOS remains unsupported. The FAQ links to the
   QA workbook, issue tracker and feedback form.
 - Chat, Library, Video and Agents captures are real application screens.
-  The agent screenshot shows a disabled draft. The chart and report come from
-  a separate verified run. The gallery uses results and recipe views from a
-  dedicated demo account. No operator data belongs on the public site.
+  The homepage shows an unsent BTC/USD agent request. The Studio storyboard
+  and avatar script are examples of editing. The timeline shows a saved edit
+  with two existing clips and a sound effects track in the demo account.
+  These screenshots do not document a finished film or an active schedule.
+  The chart and report come from a separate verified run. The gallery uses
+  results and recipe views from a dedicated demo account. No operator data belongs on the public site.
   Voice impressions are labeled synthetic, with source attribution;
   they are not authentic speech, endorsements or official built-in presets.
   The five voice impression MP3s use linear volume matching only; original application

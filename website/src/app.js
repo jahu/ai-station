@@ -23,6 +23,7 @@ function followExample() {
 }
 // Keep shared links to demos that now have a single home.
 const previousPanels = new Map([
+  ["#sample-youtube", "#sample-chat"],
   ["#sample-video", "#sample-route-film"],
   ["#sample-agents", "#sample-route-data"],
   ["#sample-music", "#album"],
@@ -270,7 +271,11 @@ if (typeof tour.showModal === "function") {
   function updateHint() {
     hint.toggleAttribute("hidden", viewport.scrollWidth <= viewport.clientWidth + 1);
   }
-  tour.querySelector("img").addEventListener("load", updateHint);
+  tour.querySelector("img").addEventListener("load", () => {
+    updateHint();
+    // On phones, open on the work area with the sidebar a swipe away.
+    viewport.scrollTo((viewport.scrollWidth - viewport.clientWidth) / 2, 0);
+  });
   new ResizeObserver(updateHint).observe(viewport);
   screens.forEach((link) => {
     link.addEventListener("click", (event) => {
@@ -287,7 +292,6 @@ if (typeof tour.showModal === "function") {
         link.dataset.title ||
         document.getElementById(panel.getAttribute("aria-labelledby")).textContent.trim();
       tour.showModal();
-      viewport.scrollTo(0, 0);
     });
   });
   tour.addEventListener("click", (event) => {

@@ -46,8 +46,13 @@ def verify(site: Path, channel: str | None):
                     return image && image.scrollWidth > 2 * image.clientWidth;
                 }"""
             )
-            page.locator(".tour-image").evaluate("panel => panel.scrollBy(300, 0)")
-            assert page.locator(".tour-image").evaluate("panel => panel.scrollLeft > 0")
+            page.locator("dialog[open] img").evaluate("img => img.decode()")
+            viewport = page.locator(".tour-image")
+            assert viewport.evaluate(
+                "el => Math.abs(el.scrollLeft * 2 - el.scrollWidth + el.clientWidth) < 3"
+            )
+            viewport.evaluate("el => el.scrollTo(0, 0)")
+            assert viewport.evaluate("el => el.scrollLeft === 0")
             page.keyboard.press("Escape")
             page.set_viewport_size({"width": 1280, "height": 800})
             page.locator(".offer").click()
@@ -63,9 +68,22 @@ def verify(site: Path, channel: str | None):
             assert page.locator("dialog[open] img").get_attribute("src").endswith("library-inspector.png")
             page.keyboard.press("Escape")
             page.locator("#library").focus()
-            for view in ("chat", "youtube", "library"):
+            for view in ("chat", "agent-setup", "studio", "avatars", "editor", "library"):
                 page.keyboard.press("ArrowRight")
                 assert page.locator(".workspace:visible").get_attribute("id") == f"sample-{view}"
+                panel = page.locator(f"#sample-{view} .screen")
+                panel.click()
+                picture = page.locator("dialog[open] img")
+                picture.evaluate("img => img.decode()")
+                assert picture.evaluate("img => img.src") == panel.evaluate("link => link.href")
+                page.keyboard.press("Escape")
+                page.locator(f"#{view}").focus()
+            page.evaluate("location.hash = 'sample-youtube'")
+            page.locator("#sample-chat:visible").wait_for()
+            for view in ("agent-setup", "studio"):
+                page.locator("#links .platform summary").click()
+                page.locator(f'#links a[href="#sample-{view}"]').click()
+                page.locator(f"#sample-{view}:visible").wait_for()
             page.evaluate("location.hash = 'integrations'")
             page.locator("#integrations article").first.wait_for(state="visible")
             assert page.locator("#integrations article:visible").count() == 3

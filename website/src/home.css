@@ -1073,17 +1073,19 @@ body:has(dialog[open]) {
   opacity: .58;
 }
 .tasks {
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(6, auto);
   gap: 3px;
-  flex-wrap: wrap;
-  margin: 0 auto 36px;
+  margin: 0 auto;
   border-radius: 28px;
   background: #f4f3fa;
   padding: 5px;
   width: fit-content;
 }
 .tasks a {
-  padding: 10px 24px;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px clamp(12px, 1.6vw, 26px);
   font-size: 15px;
   font-weight: 540;
   border-radius: 24px;
@@ -1100,12 +1102,22 @@ body:has(dialog[open]) {
   margin-top: 32px;
 }
 .workspace p {
-  margin: 22px auto 0;
-  max-width: 64ch;
+  margin: 22px auto 26px;
+  max-width: 74ch;
   color: var(--muted);
   font-size: clamp(15px, 1.4vw, 18px);
   text-wrap: balance;
   line-height: 1.5;
+}
+.workspace strong {
+  color: var(--ink);
+  font-weight: 620;
+}
+@media (max-width: 900px) {
+  .tasks {
+    grid-template-columns: repeat(3, 1fr);
+    border-radius: 22px;
+  }
 }
 dialog a:hover {
   text-decoration: underline;
@@ -1146,11 +1158,11 @@ dialog a:hover {
   .tour-links { font-size: 14px; gap: 0 16px; }
   #workflows { width: 95%; }
   #workflows h2 { margin: 14px auto 22px; max-width: 95%; }
-  .tasks { margin-bottom: 20px; gap: 0; padding: 4px; }
-  .tasks a { font-size: 14px; padding: 11px 4vw; }
+  .tasks { width: min(100%, 420px); padding: 4px; gap: 2px; }
+  .tasks a { font-size: clamp(13px, 3.6vw, 15px); padding: 13px 0; gap: 5px; }
   #integrations summary { font-size: 15px; }
   .screen span { padding: 7px 10px; font-size: 12px; }
-  .workspace p { padding: 0 12px; margin-top: 16px; }
+  .workspace p { padding: 0 10px; margin: 16px auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

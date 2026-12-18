@@ -1581,6 +1581,58 @@
         "route": "#/chat",
         "capture": "Podcasts tab in a new local conversation."
       },
+      "workspaces/agents.png": {
+        "sha256": "c4407bf4cf32be2876c8257b6b63ec580891833be4db89c2e540303c5f6fe41f",
+        "size_bytes": 177258,
+        "viewport": [
+          1440,
+          920
+        ],
+        "date": "2026-12-18",
+        "build": "Localune 0.12.0 frontend, isolated local API and Host Runner",
+        "device_scale_factor": 1.5,
+        "route": "#/agents",
+        "capture": "Unsubmitted BTC/USD monitoring instruction in the Agents composer. No agent created or enabled."
+      },
+      "workspaces/studio.png": {
+        "sha256": "e0dc7b583c3daa0d0a8601fe7483ad9469c472eddd21e4251d9bb95a5a6178da",
+        "size_bytes": 315689,
+        "viewport": [
+          1440,
+          920
+        ],
+        "date": "2026-12-18",
+        "build": "Localune 0.12.0 frontend, isolated local API and Host Runner",
+        "device_scale_factor": 1.5,
+        "route": "#/studio/materials/:id",
+        "capture": "The getaway, a three-shot storyboard saved via the Studio API with the coastal, Maya edit and newsroom images from this showcase. Revision instructions typed but not submitted."
+      },
+      "workspaces/avatars.png": {
+        "sha256": "edf7534acddf1f714818ba80d57b244785c40e340a5525d924443e687811d04f",
+        "size_bytes": 230033,
+        "viewport": [
+          1440,
+          920
+        ],
+        "date": "2026-12-18",
+        "build": "Localune 0.12.0 frontend, isolated local API and Host Runner",
+        "device_scale_factor": 1.5,
+        "route": "#/avatars",
+        "capture": "Avatar setup with the existing fictional Maya portrait, original-voice synthetic speech as a reference and a new Polish script. Draft only."
+      },
+      "workspaces/editor.png": {
+        "sha256": "a39dc440c2ca086287d0e8c9031eedb30024d928278a195e774ff910cb03f688",
+        "size_bytes": 782011,
+        "viewport": [
+          1440,
+          920
+        ],
+        "date": "2026-12-18",
+        "build": "Localune 0.12.0 frontend, installed 0.11.0 API",
+        "device_scale_factor": 1.5,
+        "route": "#/video?mode=edit",
+        "capture": "Saved two-clip edit in the dedicated non-administrator demo account. Existing coastal video, newsroom avatar and harbor effects. Source preview at 1.5 s, no final render."
+      },
       "workspaces/youtube.png": {
         "sha256": "c1900dc1cf543dc13dbff7a572a5426feec94f54479243f343532075258c511b",
         "size_bytes": 768279,
