@@ -1,3 +1,4 @@
+import { artifactUrl } from "../../lib/artifact-url";
 import {
   TRANSCRIPTION_AUDIO_TYPES,
   TRANSCRIPTION_AUDIO_ACCEPT,
@@ -127,14 +128,14 @@ export default function MediaInput({
         <div className={`media-source media-source-${kind}`}>
           {kind === "image" ? (
             <img
-              src={`/api/artifacts/${value}/thumbnail`}
+              src={artifactUrl(value, "thumbnail")}
               alt={`${label} preview`}
             />
           ) : kind === "video" ? (
             <video
               controls
               preload="metadata"
-              src={`/api/artifacts/${value}/file`}
+              src={artifactUrl(value, "file")}
               aria-label={`${label} preview`}
             />
           ) : (
@@ -143,7 +144,7 @@ export default function MediaInput({
               <audio
                 controls
                 preload="metadata"
-                src={`/api/artifacts/${value}/file`}
+                src={artifactUrl(value, "file")}
                 aria-label={`${label} preview`}
               />
             </>

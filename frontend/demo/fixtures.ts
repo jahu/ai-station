@@ -1,3 +1,4 @@
+import { paths, workspace, seedWorkspaces } from "./workspaces";
 import type { Artifact } from "../src/api";
 import { version } from "../package.json";
 
@@ -290,9 +291,41 @@ const chats = examples.map(([id, title, pairs], index) => ({
     })),
   ),
 }));
+const runs = library
+  .filter((a) => ["brass", "lanterns", "motion"].includes(a.id))
+  .map((a) => ({
+    id: a.id,
+    task_id: a.id,
+    agent_id: null,
+    project_id: null,
+    parent_run_id: null,
+    capability:
+      a.type === "image"
+        ? "image.generate"
+        : a.type === "audio"
+          ? "audio.music"
+          : "video.generate",
+    status: "succeeded",
+    executor_type: "media",
+    execution_target: "host",
+    summary: a.title ?? a.original_filename,
+    parameters: {},
+    error_type: "",
+    error_message: "",
+    effective_permissions: [],
+    created_at: a.created_at,
+    started_at: a.created_at,
+    finished_at: a.created_at,
+    actual_gpu: "0",
+    requested_gpu: "auto",
+    worker_id: "demo",
+  }));
+export const resetWorkspaces = () => seedWorkspaces(runs, library);
+resetWorkspaces();
 export function hasExample(path: string) {
   return (
-    ["/", "/chat", "/library"].includes(path) ||
+    paths.has(path) ||
+    runs.some((run) => path === "/runs/" + run.id) ||
     chats.some(({ id }) => path === "/chat/" + id) ||
     library.some(({ id }) => path === "/library/" + id)
   );
@@ -310,7 +343,7 @@ export function read(url: URL) {
     return chats.find((c) => route === "/chat/conversations/" + c.id);
   if (route === "/chat/providers") return [provider];
   if (route.startsWith("/chat/providers/")) return provider;
-  if (route.endsWith("/preferences"))
+  if (route === "/chat/preferences")
     return {
       version: 0,
       mode: "assistant",
@@ -320,7 +353,32 @@ export function read(url: URL) {
       send_key: "enter",
     };
   if (route === "/library/trash-count") return { count: 0 };
+  if (route === "/runs")
+    return runs.filter(
+      (run) =>
+        (!q.get("status") || q.get("status") === run.status) &&
+        !q.get("agent_id") &&
+        !q.get("project_id"),
+    );
+  if (route.startsWith("/runs/")) {
+    const run = runs.find((row) => route.split("/")[2] === row.id);
+    if (run && route.endsWith("/events"))
+      return [
+        "run.queued",
+        "run.started",
+        "artifact.created",
+        "run.succeeded",
+      ].map((event_type, i) => ({
+        id: run.id + i,
+        sequence: i + 1,
+        event_type,
+        payload: {},
+        created_at: run.created_at,
+      }));
+    return run;
+  }
   if (route === "/artifacts") {
+    if (q.has("run_id")) return library.filter((a) => a.id === q.get("run_id"));
     const kind = q.get("kind"),
       search = q.get("search")?.toLowerCase() || "";
     return library.filter(
@@ -344,7 +402,27 @@ export function read(url: URL) {
     return item;
   }
   if (route.endsWith("/llama")) return { models: [], instances: [] };
-  if (route === "/system/hardware") return { gpus: [] };
+  if (route === "/dashboard")
+    return {
+      active_run_count: 0,
+      enabled_agent_count: 0,
+      active_runs: [],
+      upcoming: [],
+      agents: [],
+      conversations: chats,
+      artifacts: library.slice(0, 4),
+      runtimes: [],
+    };
+  if (route === "/admin/users") return [visitor];
+  if (route === "/chat/provider") return provider;
+  if (route === "/maintenance/updates")
+    return {
+      current_version: version,
+      channel: "stable",
+      installation: { installed: false, apply_available: false },
+    };
+  if (route === "/generation/preferences")
+    return { revision: 0, enabled: false, model: "", target_language: "en" };
   if (route === "/health") return { version, status: "ok" };
-  return [];
+  return workspace(route, q);
 }

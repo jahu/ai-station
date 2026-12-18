@@ -1,3 +1,4 @@
+import { editDraft } from "./workspaces";
 import { read, t } from "./fixtures";
 export const requestInstall = () =>
   window.dispatchEvent(new Event("tour-install"));
@@ -10,6 +11,10 @@ window.fetch = async (input, init) => {
   );
   const method =
     init?.method ?? (input instanceof Request ? input.method : "GET");
+  if (url.origin === location.origin && method !== "GET") {
+    const row = editDraft(url.pathname, method, init?.body);
+    if (row) return Response.json(row);
+  }
   if (
     method !== "GET" ||
     url.origin !== location.origin ||
@@ -42,5 +47,25 @@ for (const key of ["localStorage", "sessionStorage"]) {
       setItem: (k: string, v: string) => data.set(k, String(v)),
       removeItem: (k: string) => data.delete(k),
     },
+  });
+}
+
+// Completed sample runs have a finite event history and no live stream.
+Object.defineProperty(window, "EventSource", {
+  value: class extends EventTarget {
+    close() {
+      /* No socket to release. */
+    }
+  },
+});
+if (navigator.mediaDevices) {
+  const unavailable = async () => {
+    requestInstall();
+    throw new DOMException("Demo", "NotAllowedError");
+  };
+  Object.defineProperties(navigator.mediaDevices, {
+    getUserMedia: { value: unavailable },
+    getDisplayMedia: { value: unavailable },
+    enumerateDevices: { value: async () => [] },
   });
 }

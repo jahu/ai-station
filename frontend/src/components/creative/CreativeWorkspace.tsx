@@ -1,3 +1,4 @@
+import { artifactUrl } from "../../lib/artifact-url";
 import ImageModelSelection from "../media/ImageModelSelection";
 import SpeechModelSelection from "../media/SpeechModelSelection";
 import EditTimelineLink from "../media/EditTimelineLink";
@@ -811,19 +812,19 @@ function SessionBody({
                         <>
                           {artifact.type === "image" ? (
                             <img
-                              src={`/api/artifacts/${artifact.id}/file`}
+                              src={artifactUrl(artifact.id, "file")}
                               alt={artifact.title || "Generated image"}
                               loading="lazy"
                             />
                           ) : artifact.type === "video" ? (
                             <video
-                              src={`/api/artifacts/${artifact.id}/file`}
+                              src={artifactUrl(artifact.id, "file")}
                               controls
                               preload="metadata"
                             />
                           ) : (
                             <audio
-                              src={`/api/artifacts/${artifact.id}/file`}
+                              src={artifactUrl(artifact.id, "file")}
                               controls
                               preload="metadata"
                             />

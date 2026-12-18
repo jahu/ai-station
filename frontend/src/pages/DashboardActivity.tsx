@@ -1,3 +1,4 @@
+import { artifactUrl } from "../lib/artifact-url";
 import { useId, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -157,7 +158,7 @@ function ActivityRow({
         {thumbnail ? (
           <img
             className="dashboard-thumbnail"
-            src={`/api/artifacts/${id}/thumbnail`}
+            src={artifactUrl(id, "thumbnail")}
             alt=""
             loading="lazy"
           />
