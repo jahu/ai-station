@@ -106,6 +106,7 @@
           <div class="guide-prerequisite">
             <h3>{{prerequisites}}</h3>
             <p>{{linux_require}}</p>
+            <p><a href="#upgrade-help">{{ubuntu_update}}</a></p>
           </div>
           <ol>
             <li>
@@ -229,6 +230,11 @@ cd {{REPO_DIR}}
               <p>{{first_message}}</p>
               <p>{{local}}</p>
             </li>
+            <li>
+              <h3>{{first_image}}</h3>
+              <p>{{image_setup}}</p>
+              <p><strong>{{image_prompt}}</strong> {{image_run}}</p>
+            </li>
           </ol>
         </div>
       </section>
@@ -279,6 +285,10 @@ cd {{REPO_DIR}}
         <p class="eyebrow">{{trouble}}</p>
         <h2 id="help-title">{{help}}</h2>
         <div class="guide-faq">
+          <details id="upgrade-help" open>
+            <summary>{{stale_version}}</summary>
+            <p>{{version_help}} <a href="{{QUESTIONS_URL}}">{{ask}}</a></p>
+          </details>
           <details>
             <summary>{{virtualization}}</summary>
             <p>{{support_steps}}</p>
@@ -301,7 +311,7 @@ cd {{REPO_DIR}}
         </div>
         <p class="guide-feedback">
           {{experience}}
-          <a href="{{ISSUES_URL}}">{{feedback}}</a>{{privacy}}
+          <a href="{{FIRST_RUN_URL}}">{{feedback}}</a>{{privacy}}
         </p>
       </section>
     </main>

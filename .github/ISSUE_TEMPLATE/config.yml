@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Setup questions
+    url: https://github.com/localune/localune/discussions/categories/q-a
+    about: Get help choosing models or setting up your station.
+  - name: Ideas
+    url: https://github.com/localune/localune/discussions/categories/ideas
+    about: Tell us what you want to do next.

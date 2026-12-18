@@ -49,9 +49,10 @@ The installers still use the **AI Station** filename. [Instrukcja po polsku](htt
 Open Localune, create your account and go to **Models → Quick setup**. Start with **Conversation**.
 Check the download size and license before installing. Add other models when you need them.
 
-**Upgrading from AI Station?** Back up your data and install 0.12.0 manually once.
-Keep the same data location. Older updaters check the previous GitHub address.
-Afterwards use **Settings → Updates**.
+**Already running AI Station?** Back up first. Older clients check the previous GitHub address.
+On Ubuntu, installing the 0.12.0 package over 0.10.0 can leave 0.10.0 active.
+Check the version in the app. Keep your existing data and installation intact.
+[Upgrade notes and help](https://localune.dev/install/#upgrade-help)
 
 <details>
 <summary><strong>Hardware, model fit and Windows requirements</strong></summary>
@@ -137,8 +138,10 @@ or unrestricted host mount. Follow a job through **Task → Run → Events → A
 
 ## Feedback and licensing
 
+[Ask a setup question](https://github.com/localune/localune/discussions/categories/q-a) · [Share what you made](https://github.com/localune/localune/discussions/categories/show-and-tell) · [Suggest an improvement](https://github.com/localune/localune/discussions/categories/ideas)
+
 Built by [Jacek Gralak](https://localune.dev/about/). If a job fails on your machine, please
-[open an issue](https://github.com/localune/localune/issues/new) with your OS, GPU and what you tried.
+[open an issue](https://github.com/localune/localune/issues/new/choose) with your OS, GPU and what you tried.
 Remove private files and credentials first. Contributions target `develop` under the [contribution terms](CONTRIBUTING.md).
 
 Localune is source-available under [PolyForm Noncommercial 1.0.0](LICENSE).
