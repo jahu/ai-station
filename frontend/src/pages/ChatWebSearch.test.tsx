@@ -250,3 +250,26 @@ it("requires an explicit rendering choice and clears it for exact search queries
   expect(checkbox.checked).toBe(false);
   expect(checkbox.disabled).toBe(true);
 });
+
+it("offers an optional fallback and keeps local discovery independent", () => {
+  let selected = false;
+  render(
+    <WebSearchControl
+      enabled
+      query=""
+      busy={false}
+      onToggle={() => {}}
+      onQuery={() => {}}
+      supplement={false}
+      onSupplement={(value) => {
+        selected = value;
+      }}
+    />,
+  );
+  const choice = screen.getByRole("checkbox", {
+    name: /configured search service/,
+  });
+  expect((choice as HTMLInputElement).checked).toBe(false);
+  fireEvent.click(choice);
+  expect(selected).toBe(true);
+});

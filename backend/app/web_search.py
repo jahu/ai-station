@@ -10,6 +10,7 @@ import unicodedata
 from contextlib import suppress
 from html import unescape
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -27,10 +28,13 @@ class SearchOptions(BaseModel):
     enabled: bool = False
     query: str = Field(default="", max_length=500)
     # Preserve existing canonical turn receipt hashes when no new grant is made.
+    discovery: Literal["local", "hybrid"] | None = Field(default=None, exclude_if=lambda value: value is None)
     render_pages: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def rendering_scope(self):
+        if self.discovery and not self.enabled:
+            raise ValueError("Site discovery requires Web permission")
         if self.render_pages and (not self.enabled or self.query.strip()):
             raise ValueError("JavaScript page reading requires Web on and no custom search query")
         return self
@@ -102,7 +106,7 @@ def relevance(query, source):
     words = terms(query)
     matches = words & terms(source["title"] + " " + source["snippet"])
     # A multi-topic question must match more than its generic first noun.
-    if (words and not matches) or (len(words) >= 4 and len(matches) < 2):
+    if (words and not matches) or (len(words) >= 2 and len(matches) < 2):
         return -1
     return len(matches)
 
@@ -453,13 +457,28 @@ async def execute_search(
         raise ProviderError("Web search requires explicit network permission")
     if not isinstance(query, str) or not 1 <= len(query.strip()) <= 500:
         raise ProviderError("Web search requires an explicit query between 1 and 500 characters")
+    discovery = (
+        run.parameters.get("discovery")
+        if run.executor_type == "assistant_web" and run.parameters.get("tool") == "web.search"
+        else None
+    )
     if not (prepare_query and run.parameters.get("web_search_plan_version") == 2):
         append_event(session, run.id, "tool.requested", {"tool": "web_search", "query": query})
-        append_event(session, run.id, "tool.started", {"tool": "web_search", "provider": "searxng"})
+        append_event(
+            session,
+            run.id,
+            "tool.started",
+            {"tool": "web_search", "provider": "localune" if discovery else "searxng"},
+        )
     session.commit()
-    pending = asyncio.create_task(
-        retrieve(session, run, query, planner, query_context, prepare_query=prepare_query)
-    )
+    if discovery:
+        from app.web_discovery import discover
+
+        pending = asyncio.create_task(discover(query, supplement=search if discovery == "hybrid" else None))
+    else:
+        pending = asyncio.create_task(
+            retrieve(session, run, query, planner, query_context, prepare_query=prepare_query)
+        )
     try:
         while True:
             if deadline is not None and time.monotonic() >= deadline:
@@ -480,6 +499,11 @@ async def execute_search(
                     append_event(session, run.id, "tool.canceled", {"tool": "web_search"})
                     return None
                 break
+        if discovery:
+            result, previews = result
+            if previews:
+                # Presentation only. Never copy binary thumbnails into prompts, events or tool evidence.
+                run.metadata_json = {**run.metadata_json, "web_previews": previews}
         if result.get("skipped"):
             run.metadata_json = {**run.metadata_json, "web_search_decision": result["decision"]}
             append_event(session, run.id, "tool.skipped", {"tool": "web_search", **result["decision"]})

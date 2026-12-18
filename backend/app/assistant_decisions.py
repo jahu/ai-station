@@ -491,6 +491,7 @@ class AssistantDecisionExecutor:
             IntentPlan,
             conversation_check,
             conversation_confirmed,
+            lookup_query,
             parse_plan,
             planning_messages,
             standalone_action,
@@ -727,6 +728,14 @@ class AssistantDecisionExecutor:
             run.parameters = {**run.parameters, "decision_context": context}
             run.metadata_json = {**run.metadata_json, "intent": intent.model_dump()}
             append_event(session, run.id, "assistant.intent.inferred", intent.model_dump())
+            if quick and lookup and capabilities is None and "web.search" in context["tools"]:
+                root.metadata_json = {**root.metadata_json, "single_lookup": lookup}
+                return {
+                    "kind": "tool",
+                    "tool": "web.search",
+                    "arguments": {"query": lookup},
+                    "reason": "Check public sources",
+                }
             if plan is not None and plan.direct_reply and capabilities is None:
                 return direct_reply_proposal(context, intent)
             if initial and capabilities is None and initial.tool in context["tools"]:
@@ -736,7 +745,7 @@ class AssistantDecisionExecutor:
         session.commit()
         react = run.parameters.get("controller_protocol") == "llamaindex-react-v1"
         try:
-            direct = initial = None
+            direct = initial = lookup = None
             context = run.parameters["decision_context"]
             if not context.get("outcomes"):
                 from app.assistant_image_profiles import image_instruction_without_model_fields
@@ -757,7 +766,8 @@ class AssistantDecisionExecutor:
                             route = asyncio.run(infer(session, run, check, check_conversation=True))
                         except CompletionLimitReached:
                             route = ""
-                        quick = conversation_confirmed(route)
+                        lookup = lookup_query(route, context, controller.parameters)
+                        quick = bool(lookup) or conversation_confirmed(route)
                         if not quick:
                             initial = standalone_action(
                                 route, standalone_tools(context, controller.parameters)
@@ -869,7 +879,29 @@ class AssistantDecisionExecutor:
                         ),
                     }
 
-                asyncio.run(database_step(session, run, claim, deadline, narrow))
+                    # Only a single validated text lookup may finish with the normal
+                    # streaming answer. Do not retry an empty index via model loops.
+                    if controller is not None and controller.metadata_json.get("single_lookup"):
+                        current = run.parameters["decision_context"]
+                        observations = current["observations"]
+                        if (
+                            len(observations) == 1
+                            and observations[0]["tool"] == "web.search"
+                            and observations[0]["status"] == "succeeded"
+                            and observations[0]["arguments"]
+                            == {"query": controller.metadata_json["single_lookup"]}
+                            and len(current["outcomes"]) == 1
+                            and current["outcomes"][0]["kind"] == "text"
+                            and "chat.reply" in current["tools"]
+                        ):
+                            return {
+                                "kind": "tool",
+                                "tool": "chat.reply",
+                                "arguments": {"instruction": current["instruction"]},
+                                "reason": "Answer from the search results",
+                            }
+
+                direct = asyncio.run(database_step(session, run, claim, deadline, narrow))
             messages = [
                 {"role": "system", "content": SYSTEM},
                 {

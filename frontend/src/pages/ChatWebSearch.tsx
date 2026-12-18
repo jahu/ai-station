@@ -2,6 +2,14 @@ import { useId, useState, type KeyboardEvent } from "react";
 import { Globe, ExternalLink, SlidersHorizontal } from "lucide-react";
 import { useListKeyboard } from "./useListKeyboard";
 
+export type WebSource = {
+  title: string;
+  url: string;
+  snippet?: string;
+  preview?: string;
+  origin?: "page" | "snippet";
+};
+
 export type WebSources = {
   query: string;
   original_query?: string;
@@ -9,7 +17,7 @@ export type WebSources = {
   query_preparation?: { location: "local" | "external"; model: string };
   searched_at: string;
   partial: boolean;
-  sources: { id: number; title: string; url: string; snippet: string }[];
+  sources: (WebSource & { id: number })[];
 };
 
 export function WebSearchControl({
@@ -21,6 +29,8 @@ export function WebSearchControl({
   compact = false,
   renderPages = false,
   onRenderPages,
+  supplement,
+  onSupplement,
 }: {
   enabled: boolean;
   query: string;
@@ -30,6 +40,8 @@ export function WebSearchControl({
   compact?: boolean;
   renderPages?: boolean;
   onRenderPages?: (enabled: boolean) => void;
+  supplement?: boolean;
+  onSupplement?: (enabled: boolean) => void;
 }) {
   const labelId = useId();
   const queryId = useId();
@@ -70,7 +82,7 @@ export function WebSearchControl({
               aria-checked={enabled}
               aria-label="Search the web"
               aria-describedby={labelId}
-              title="Web available: search when useful, read public pages and inspect website designs locally"
+              title="Search public sites and read pages with Localune. Open Search options to control fallback."
               disabled={busy}
               tabIndex={index === 0 ? 0 : -1}
               className="web-search-toggle"
@@ -119,6 +131,24 @@ export function WebSearchControl({
             prepares a short query when needed. The full conversation and
             attachments are not sent to search engines.
           </p>
+          {onSupplement && !renderPages && (
+            <>
+              <p className="muted">
+                Localune looks up domains from public query words, reads pages
+                and saves image previews locally.
+              </p>
+              <label className="web-render-option">
+                <input
+                  type="checkbox"
+                  checked={supplement}
+                  disabled={busy}
+                  onChange={(e) => onSupplement(e.target.checked)}
+                />
+                Use the configured search service if Localune finds no close
+                match
+              </label>
+            </>
+          )}
           {onRenderPages && (
             <>
               <label className="web-render-option">
@@ -146,13 +176,93 @@ export function WebSearchControl({
   );
 }
 
-export function SearchSources({ result }: { result: WebSources }) {
-  const headingId = useId();
+function sourceHost(url: string) {
+  try {
+    const link = new URL(url);
+    if (
+      ["https:", "http:"].includes(link.protocol) &&
+      !link.username &&
+      !link.password
+    )
+      return link.hostname.replace(/^www\./, "");
+  } catch {
+    /* Older records may lack a usable link. */
+  }
+}
+
+export function SourceCards({
+  items,
+  active = true,
+}: {
+  items: WebSource[];
+  active?: boolean;
+}) {
+  const sources = items.filter((s) => sourceHost(s.url));
   const labelId = useId();
   const { listRef, onKeyDown, itemProps } = useListKeyboard(
-    result.sources,
-    (source) => String(source.id),
+    sources,
+    (source) => source.url,
   );
+  if (!sources.length) return null;
+  return (
+    <>
+      <span id={labelId} className="sr-only">
+        Arrow keys choose a source while the list is focused. Enter opens the
+        selected public URL. This is search, not browser automation.
+      </span>
+      <div
+        ref={listRef}
+        className="web-source-grid web-results-grid"
+        aria-labelledby={labelId}
+        onKeyDown={onKeyDown}
+      >
+        {sources.map((source, i) => {
+          const preview =
+            source.preview &&
+            source.preview.length <= 32000 &&
+            /^\/9j\/[a-zA-Z0-9+/]+=*$/.test(source.preview)
+              ? source.preview
+              : null;
+          return (
+            <a
+              key={source.url}
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="web-source-card web-result"
+              aria-label={`Source ${source.title} ${i + 1}`}
+              {...itemProps(i, source.url)}
+              {...(!active ? { tabIndex: -1 } : {})}
+            >
+              {preview && (
+                <img
+                  alt=""
+                  className="web-result-image"
+                  loading="lazy"
+                  src={`data:image/jpeg;base64,${preview}`}
+                />
+              )}
+              <div className="web-result-info">
+                <div className="web-result-domain">
+                  <span>{i + 1}</span>
+                  <b>{sourceHost(source.url)}</b>
+                  {source.origin === "page" && <small>Page read</small>}
+                  {source.origin === "snippet" && <small>Snippet</small>}
+                  <ExternalLink size={13} aria-hidden="true" />
+                </div>
+                <strong>{source.title}</strong>
+                {source.snippet && <p>{source.snippet}</p>}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+export function SearchSources({ result }: { result: WebSources }) {
+  const headingId = useId();
   return (
     <details className="web-search-sources" open>
       <summary>
@@ -189,36 +299,7 @@ export function SearchSources({ result }: { result: WebSources }) {
           </p>
         )}
         {result.sources.length ? (
-          <>
-            <p id={labelId} className="dashboard-note">
-              Arrow keys choose a source while the list is focused. Enter opens
-              the selected public URL. This is search, not browser automation.
-            </p>
-            <div
-              ref={listRef}
-              className="web-source-grid"
-              aria-labelledby={labelId}
-              onKeyDown={onKeyDown}
-            >
-              {result.sources.map((source, i) => (
-                <a
-                  key={source.id}
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="web-source-card"
-                  aria-label={`Source ${source.title} ${source.id}`}
-                  {...itemProps(i, String(source.id))}
-                >
-                  <span className="muted">
-                    {source.id} · {new URL(source.url).hostname}
-                    <ExternalLink size={12} />
-                  </span>
-                  <strong>{source.title}</strong>
-                </a>
-              ))}
-            </div>
-          </>
+          <SourceCards items={result.sources} />
         ) : (
           <p>No usable sources were returned. Try a more specific query.</p>
         )}

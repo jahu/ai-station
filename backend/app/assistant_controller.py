@@ -733,6 +733,13 @@ def decision_run(session, root, *, replaces=None):
     wait_for(session, root, [child])
 
 
+def discovery_mode(root, tool):
+    options = root.parameters.get("web_search") or {}
+    if tool == "web.search" and options.get("enabled") and "mcp_capabilities" not in root.parameters:
+        return options.get("discovery")
+    return None
+
+
 def dispatch(session, root, decision):
 
     steps = list(root.metadata_json.get("controller_steps", []))
@@ -770,6 +777,8 @@ def dispatch(session, root, decision):
             "execution_deadline_at": root.parameters["execution_deadline_at"],
             "controller_parent_id": root.id,
         }
+        if mode := discovery_mode(root, name):
+            params["discovery"] = mode
         if name in {"web.read", "web.image_import"}:
             links = sources(session, root)
             if any(alias not in links for alias in args.sources):
@@ -865,6 +874,8 @@ def verify_wrapper(session, run, *, recheck_media=False):
     if run.executor_type in {"assistant_web", "assistant_artifact"}:
         if run.parameters.get("tool") != step["tool"] or run.parameters.get("arguments") != step["arguments"]:
             raise ValueError("Controller read arguments changed before execution")
+        if run.parameters.get("discovery") != discovery_mode(root, step["tool"]):
+            raise ValueError("Controller search scope changed before execution")
         if step["tool"] in {"web.read", "web.image_import"}:
             links = sources(session, root)
             if run.parameters.get("urls") != [links.get(alias) for alias in step["arguments"]["sources"]]:
@@ -1051,8 +1062,33 @@ def project_controller_results(session, root, *, all_artifacts=False):
                 "status": status,
                 "run_id": anchor.id,
                 "result": result,
+                **(
+                    {
+                        "search": {
+                            "query": data["query"],
+                            "pages_read": data["pages_read"],
+                            "supplemented": bool(data.get("supplemented")),
+                            "partial": bool(data.get("partial")),
+                        }
+                    }
+                    if step["tool"] == "web.search"
+                    and data.get("provider") == "localune"
+                    and data.get("query")
+                    else {}
+                ),
                 "sources": [
-                    {"url": item["url"], "title": item.get("title") or item["url"]} for item in links[:6]
+                    {
+                        "url": item["url"],
+                        "title": item.get("title") or item["url"],
+                        **({"snippet": item["snippet"][:700]} if item.get("snippet") else {}),
+                        **(
+                            {"preview": image}
+                            if (image := anchor.metadata_json.get("web_previews", {}).get(item["url"]))
+                            else {}
+                        ),
+                        **({"origin": item["origin"]} if item.get("origin") in ("page", "snippet") else {}),
+                    }
+                    for item in links[:6]
                 ],
                 **(
                     {

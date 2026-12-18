@@ -1234,6 +1234,7 @@ function ConversationView({
   const dataReady = options.action !== "data.analyze" || dataInputs.ready;
   const [projectSelectionVersion, setProjectSelectionVersion] = useState(0);
   const [webQuery, setWebQuery] = useState("");
+  const [supplementSearch, setSupplementSearch] = useState(false);
   const orchestrator = true;
   const assistantTurn = true;
   const pendingRequest = useRef<{ body: string; id: string } | null>(null);
@@ -1387,6 +1388,9 @@ function ConversationView({
         web_search: {
           enabled: webEnabled,
           query: webQuery,
+          ...(webEnabled && options.action === "auto" && !web.renderPages
+            ? { discovery: supplementSearch ? "hybrid" : "local" }
+            : {}),
           ...(webEnabled && web.renderPages && !webQuery.trim()
             ? { render_pages: true }
             : {}),
@@ -1982,6 +1986,12 @@ function ConversationView({
                     onQuery={setWebQuery}
                     renderPages={web.renderPages}
                     onRenderPages={web.setRenderPages}
+                    supplement={supplementSearch}
+                    onSupplement={
+                      options.action === "auto"
+                        ? setSupplementSearch
+                        : undefined
+                    }
                   />
                 )}
                 {conversation.personal_memory_available !== false && (

@@ -2378,3 +2378,108 @@ it("keeps the podcast source separate from the selected narrator", async () => {
   expect(current!.source_podcast_id).toBeUndefined();
   expect(current!.audio_artifact_id).toBe("voice");
 });
+
+it("keeps unique web evidence visible after activity collapses without remote image requests", () => {
+  const source = {
+    url: "https://studio.example.com/",
+    title: "Glass studio",
+    snippet: "Hand-blown glass",
+    preview: "/9j/AAAA",
+    origin: "page" as const,
+  };
+  mountResults({
+    task_status: "succeeded",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "s1",
+        reason: "Research",
+        search: { query: "Studio", partial: false, supplemented: false },
+        sources: [
+          source,
+          {
+            ...source,
+            url: "https://two.example.com/",
+            title: "Exhibition",
+            preview: "https://img.example.com/pixel",
+          },
+        ],
+        result: {},
+      },
+      {
+        index: 2,
+        tool: "web.read",
+        status: "succeeded",
+        run_id: "s2",
+        reason: "Read",
+        sources: [source],
+        result: {},
+      },
+    ],
+  });
+  const panel = screen.getByRole("region", { name: "Web sources" });
+  expect(within(panel).getAllByRole("link")).toHaveLength(2);
+  expect(panel.querySelectorAll("img")).toHaveLength(1);
+  expect(panel.querySelector("img")?.getAttribute("src")).toBe(
+    "data:image/jpeg;base64,/9j/AAAA",
+  );
+  expect(within(panel).getByText("Studio")).toBeTruthy();
+  expect(within(panel).getAllByText("Hand-blown glass")).toHaveLength(2);
+  expect(
+    screen
+      .getByRole("button", { name: /Task activity/ })
+      .getAttribute("aria-expanded"),
+  ).toBe("false");
+});
+
+it("shows a transparent search miss without fabricating a card", () => {
+  mountResults({
+    task_status: "succeeded",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "no-hit",
+        reason: "Research",
+        search: { query: "Glass", partial: true, supplemented: true },
+        sources: [],
+        result: {},
+      },
+    ],
+  });
+  const panel = screen.getByRole("region", { name: "Web sources" });
+  expect(within(panel).getByText(/No matching pages/)).toBeTruthy();
+  expect(within(panel).getByText(/incomplete results/)).toBeTruthy();
+  expect(within(panel).queryAllByRole("link")).toHaveLength(0);
+});
+
+it("distinguishes an unreadable site from pages with no relevant passages", () => {
+  mountResults({
+    task_status: "succeeded",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "offline",
+        reason: "Research",
+        search: {
+          query: "Glass",
+          pages_read: 0,
+          partial: false,
+          supplemented: false,
+        },
+        sources: [],
+        result: {},
+      },
+    ],
+  });
+  const panel = screen.getByRole("region", { name: "Web sources" });
+  expect(
+    within(panel).getByText(/couldn’t read any public pages/),
+  ).toBeTruthy();
+  expect(within(panel).queryByText(/No matching pages/)).toBeNull();
+});

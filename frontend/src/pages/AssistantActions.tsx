@@ -149,7 +149,13 @@ export type ActionResult = {
     status: string;
     run_id: string;
     result: ActionResult;
-    sources: { url: string; title: string }[];
+    sources: import("./ChatWebSearch").WebSource[];
+    search?: {
+      query: string;
+      pages_read?: number;
+      partial: boolean;
+      supplemented: boolean;
+    };
     agent_draft?: { agent_id: string; source_message_id: string };
   }[];
   sound_edits?: { session_id: string; run_id: string }[];
