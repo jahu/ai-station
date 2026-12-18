@@ -248,7 +248,7 @@ The market result is one supporting example. The prompt cards are illustrative,
 not fabricated transcripts or additional smoke tests. Social video generation is
 distinguished from direct social publishing, whose integrations remain planned.
 
-## Historical Live capture in the project README
+## Historical Live capture in the [Live guide](../docs/live-and-video-swap.md)
 
 The owner-approved `assets/live.png` is a real pre-release Animated portrait
 capture with Show local input enabled. A fictional generated webcam participant
@@ -256,8 +256,7 @@ is visible in the inset; the main view uses the already credited public-domain
 Morgan Freeman reference. The screen is not retouched or composited for the site.
 The earlier Face swap candidate was rejected and is not published. This capture
 has no voice conversion; independent measured duplex results are labeled in the
-release text. The README identifies synthetic footage and do not imply
-endorsement or an official celebrity preset.
+release text. The guide identifies the synthetic footage and explains that it implies no endorsement.
 
 ## Localune 0.12 launch
 
