@@ -109,7 +109,14 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   timed English transcript. The Chat screenshot and timeline document a
   separate adaptation workflow. When replacing the episode, check the
   waveform, transcript seek points, MP3 hash and both playback buttons.
-- `#soundtracks` follows The Last Ferry. Both complete tracks were generated
+- `#soundtracks` follows The Last Ferry and opens with `#album`, November Relay’s
+  Borrowed Morning. The track links work without JavaScript. One audio element
+  plays the 12 stereo MP3s (224 kbps) in order, starting only on request.
+  Scrolling away reveals a floating pause button and a link back to the album.
+  When replacing a recording, update the duration, hash, byte count and waveform
+  (96 hexadecimal amplitude levels) in `homepage_demos.album`. Check the booklet,
+  track download, keyboard seeking, automatic advance and stop after track 12.
+- Porch Light and Black Glass follow the album. Both tracks were generated
   locally. The animations were rendered separately to the audio. Check playback
   from the start and both chorus shortcuts on a cold load. With Playwright and
   Chrome installed, run `python website/check_media.py --channel chrome` to
@@ -195,7 +202,7 @@ Use the compiled output and include a GitHub Pages-style subpath. Application
 tests are independent; do not claim a new full app qualification for a site-only
 change.
 
-Music examples use the same exclusive playback, with keyboard-accessible seeking.
+Gallery music examples use the same exclusive playback and keyboard seeking.
 Both are complete 45-second tracks, exported from real demo-owned
 ACE-Step Runs as 320 kbps stereo MP3s. Prompts and settings are visible; the
 owner-selected synthpop recording includes a synthetic vocal and its supplied lyrics.

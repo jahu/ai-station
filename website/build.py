@@ -107,6 +107,27 @@ def landing_page(document: str) -> str:
     document = document.replace("{{EPISODE}}", episode)
     manifest = json.loads((ROOT / "asset-provenance.json").read_text())
     demos = manifest["homepage_demos"]
+    album = demos["album"]
+    tracks = album["tracks"]
+    rows = []
+    for index, track in enumerate(tracks, 1):
+        title = html.escape(track["title"])
+        seconds = track["seconds"]
+        path = "{{BASE}}assets/borrowed-morning/" + html.escape(track["file"])
+        rows.append(
+            f'<li><a href="{path}" data-seconds="{seconds}" data-wave="{track["waveform"]}">'
+            f'<span class="album-number">{index:02}</span>'
+            f'<span lang="en">{title}</span>'
+            f'<time datetime="PT{seconds}S">{seconds // 60}:{seconds % 60:02}</time></a></li>'
+        )
+    duration = sum(track["seconds"] for track in tracks)
+    document = (
+        document.replace("{{ALBUM_TITLE}}", html.escape(album["title"]))
+        .replace("{{ALBUM_ARTIST}}", html.escape(album["artist"]))
+        .replace("{{ALBUM_COUNT}}", str(len(tracks)))
+        .replace("{{ALBUM_DURATION}}", f"{duration // 60}:{duration % 60:02}")
+        .replace("{{ALBUM_ROWS}}", "".join(rows))
+    )
     milestones = []
     for item in demos["podcast"]["replay"]["milestones"]:
         stage = item["stage"]

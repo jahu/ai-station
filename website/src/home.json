@@ -676,8 +676,8 @@
     "pl": "Ożyw zdjęcie lub tekst"
   },
   "music_hint": {
-    "en": "Hear rock and synthpop",
-    "pl": "Posłuchaj rocka i synthpopu"
+    "en": "Full rock album · 56 min",
+    "pl": "Cały album rockowy · 56 min"
   },
   "voice_hint": {
     "en": "Clone a voice from a sample",
@@ -1168,12 +1168,12 @@
     "pl": "Powiększ czat"
   },
   "tracks_heading": {
-    "en": "Turn a few lines into a song",
-    "pl": "Zamień kilka zdań w utwór"
+    "en": "This band doesn’t exist",
+    "pl": "Ten zespół nie istnieje"
   },
   "tracks_intro": {
-    "en": "Describe the sound you want. Add lyrics for a vocal track or leave it instrumental. Both tracks below were generated locally in {{NAME}} with ACE-Step 1.5 Turbo.",
-    "pl": "Opisz, jak ma brzmieć muzyka. Jeśli chcesz usłyszeć wokal, dodaj tekst piosenki. Oba utwory powstały lokalnie w {{NAME}} z użyciem ACE-Step 1.5 Turbo."
+    "en": "One last night on the air. Twelve callers. We created a fictional rock band and recorded their entire album on one PC with {{NAME}}.",
+    "pl": "Ostatnia noc lokalnego radia. Dwanaście telefonów do studia. W {{NAME}} wymyśliliśmy rockowy zespół i nagraliśmy całą jego płytę na jednym komputerze."
   },
   "tracks_credit": {
     "en": "The animations were created separately and follow the music.",
@@ -1576,20 +1576,20 @@
     "pl": "Muzyka"
   },
   "goal_music_request": {
-    "en": "Write a late-night jazz track for a walk through Tokyo. No vocals.",
-    "pl": "Skomponuj jazz na nocny spacer po Tokio. Bez wokalu."
+    "en": "Make a rock album about the last night of a local radio station. Keep the same singer across all twelve songs.",
+    "pl": "Nagraj rockową płytę o ostatniej nocy lokalnego radia. Niech ten sam wokalista zaśpiewa wszystkie dwanaście piosenek."
   },
   "goal_music_start": {
-    "en": "Select a music model",
-    "pl": "Wybór modelu muzycznego"
+    "en": "Plan the album and draft lyrics",
+    "pl": "Plan płyty i szkice tekstów"
   },
   "goal_music_next": {
-    "en": "Load it on demand",
-    "pl": "Załadowanie modelu"
+    "en": "Load the music model",
+    "pl": "Załadowanie modelu muzycznego"
   },
   "goal_music_finish": {
-    "en": "Return the recording",
-    "pl": "Gotowe nagranie"
+    "en": "Record the tracks in sequence",
+    "pl": "Nagranie kolejnych utworów"
   },
   "localai_question": {
     "en": "Which version will fit?",
@@ -1694,5 +1694,57 @@
   "preview_note": {
     "en": "Preview of v{{VERSION}}. Get the latest public Windows or Ubuntu installer on GitHub. Some features may arrive in a later release.",
     "pl": "Podgląd v{{VERSION}}. Publiczne instalatory Windows i Ubuntu znajdziesz na GitHubie. Mogą jeszcze nie zawierać wszystkich pokazanych funkcji."
+  },
+  "listen_album": {
+    "en": "Play the full album",
+    "pl": "Posłuchaj całej płyty"
+  },
+  "album_songs": {
+    "en": "tracks",
+    "pl": "utworów"
+  },
+  "album_credit": {
+    "en": "AI vocals and instruments generated locally with ACE-Step 1.5 Turbo. We edited the lyrics before recording.",
+    "pl": "Wokal i instrumenty wygenerowaliśmy lokalnie w ACE-Step 1.5 Turbo. Przed nagraniem dopracowaliśmy teksty."
+  },
+  "album_play": {
+    "en": "Play",
+    "pl": "Odtwórz"
+  },
+  "album_pause": {
+    "en": "Pause",
+    "pl": "Wstrzymaj"
+  },
+  "album_prev": {
+    "en": "Previous track",
+    "pl": "Poprzedni utwór"
+  },
+  "album_next": {
+    "en": "Next track",
+    "pl": "Następny utwór"
+  },
+  "album_seek": {
+    "en": "Seek in track",
+    "pl": "Przewiń utwór"
+  },
+  "album_error": {
+    "en": "Playback failed. Try again or open the MP3.",
+    "pl": "Nie udało się odtworzyć utworu. Spróbuj ponownie lub otwórz MP3."
+  },
+  "album_download": {
+    "en": "Download track",
+    "pl": "Pobierz utwór"
+  },
+  "album_book": {
+    "en": "Lyric booklet",
+    "pl": "Teksty piosenek"
+  },
+  "album_list": {
+    "en": "Track list",
+    "pl": "Lista utworów"
+  },
+  "more_music": {
+    "en": "Two more tracks made with {{NAME}}",
+    "pl": "Dwa kolejne utwory z {{NAME}}"
   }
 }

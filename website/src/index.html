@@ -212,9 +212,9 @@
           <a class="wing still" data-preview="images" href="examples/#images"
             ><img alt="" src="{{BASE}}assets/showcase/maya-edited.webp" /><span>{{edit}} ↗</span></a
           >
-          <a class="wing album" href="#episode"
-            ><img alt="" src="{{BASE}}assets/showcase/ferry-cover.webp" /><span
-              >{{listen_episode}} ↗</span
+          <a class="wing album" href="#album"
+            ><img alt="" src="{{BASE}}assets/borrowed-morning/cover.webp" /><span
+              >{{listen_album}} ↗</span
             ></a
           >
           <div class="stage">
@@ -323,8 +323,8 @@
               </div>
               <div class="caption">
                 <p>{{instrumental}}</p>
-                <a href="examples/#music-title"
-                  >{{prompt}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
+                <a href="#album"
+                  >{{listen_album}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
                 ></a>
               </div>
             </div>
@@ -368,7 +368,7 @@
               <path d="m16 10 6-4v12l-6-4" /></svg
             >{{video}}</a
           >
-          <a id="music" href="examples/#music-title"
+          <a id="music" href="#album"
             ><svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="6" cy="18" r="3" />
               <circle cx="17" cy="16" r="3" />
@@ -402,7 +402,7 @@
             <a id="goal-film" href="examples/#text-video-title">{{goal_film}}</a>
             <a id="goal-reel" href="{{REPO}}/blob/{{BRANCH}}/docs/avatars.md#retell-a-short-video-in-chat">{{goal_reel}}</a>
             <a id="goal-photo" href="examples/#citron">{{goal_photo}}</a>
-            <a id="goal-music" href="examples/#lanterns">{{goal_music}}</a>
+            <a id="goal-music" href="#album">{{goal_music}}</a>
           </nav>
           <div class="goal-panel" id="sample-goal-film">
             <img loading="lazy" src="{{BASE}}assets/showcase/text-video-poster.webp" loading="lazy" alt="" />
@@ -463,11 +463,11 @@
             </div>
           </div>
           <div class="goal-panel" id="sample-goal-music" hidden>
-            <img loading="lazy" src="{{BASE}}assets/showcase/lanterns.webp" loading="lazy" alt="" />
+            <img loading="lazy" src="{{BASE}}assets/borrowed-morning/cover.webp" alt="" />
             <div class="goal-copy">
               <p class="goal-label">{{goal_example}}</p>
               <p class="goal-request">{{goal_music_request}}</p>
-              <a href="examples/#lanterns">{{goal_demo}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+              <a href="#album">{{listen_album}} <svg aria-hidden="true"><use href="#arrow" /></svg></a>
             </div>
             <div class="goal-flow">
               <img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />
@@ -1260,6 +1260,63 @@
         <p class="kicker">{{music}}</p>
         <h2 id="tracks-heading">{{tracks_heading}}<span>.</span></h2>
         <p class="subline">{{tracks_intro}}</p>
+        <article class="album-player" id="album" aria-labelledby="album-name">
+          <div class="album-left">
+            <img class="album-art" loading="lazy" width="960" height="960" alt=""
+              src="{{BASE}}assets/borrowed-morning/cover.webp" />
+            <audio preload="none" aria-labelledby="album-current"></audio>
+            <div class="album-mini" hidden>
+              <a href="#album"><img src="{{BASE}}assets/borrowed-morning/cover.webp" width="44" height="44" alt="" />
+                <span lang="en"><small>{{ALBUM_ARTIST}}</small><strong></strong></span></a>
+              <button type="button" aria-label="{{album_pause}}">
+                <svg class="solid" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+              </button>
+            </div>
+            <div class="album-controls" hidden>
+              <p lang="en" aria-live="polite" id="album-current"></p>
+              <div class="album-transport">
+                <button type="button" class="album-prev" aria-label="{{album_prev}}">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="solid"><path d="M5 4h3v16H5zm15 0v16L8 12z"/></svg>
+                </button>
+                <button type="button" class="album-toggle" aria-label="{{album_play}}"
+                  data-play="{{album_play}}" data-pause="{{album_pause}}">
+                  <svg class="solid" aria-hidden="true"><use href="#play"/></svg>
+                  <svg class="solid" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+                </button>
+                <button type="button" class="album-next" aria-label="{{album_next}}">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="solid"><path d="M16 4h3v16h-3zM4 4v16l12-8z"/></svg>
+                </button>
+              </div>
+              <div class="album-wave">
+                <svg aria-hidden="true" viewBox="0 0 384 40" preserveAspectRatio="none">
+                  <path id="album-bars"/>
+                  <clipPath id="album-elapsed"><rect width="0" height="40"/></clipPath>
+                  <use href="#album-bars" clip-path="url(#album-elapsed)"/>
+                </svg>
+                <input type="range" min="0" step="1" value="0" aria-label="{{album_seek}}" />
+              </div>
+              <div class="album-times"><span>0:00</span><span></span></div>
+              <p class="album-error" role="alert" data-error="{{album_error}}"></p>
+            </div>
+          </div>
+          <div class="album-right">
+            <div class="album-info"><span lang="en">{{ALBUM_ARTIST}}</span><span>{{ALBUM_COUNT}} {{album_songs}} · {{ALBUM_DURATION}}</span></div>
+            <h3 lang="en" id="album-name">{{ALBUM_TITLE}}</h3>
+            <ol class="album-list" aria-label="{{album_list}}">{{ALBUM_ROWS}}</ol>
+          </div>
+          <div class="album-links">
+            <a href="{{BASE}}assets/borrowed-morning/lyrics.pdf" target="_blank" rel="noopener">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>
+              {{album_book}} · PDF
+            </a>
+            <a class="album-download" hidden download>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              {{album_download}} · MP3
+            </a>
+          </div>
+        </article>
+        <p class="visual-credit">{{album_credit}}</p>
+        <h3 class="more-music">{{more_music}}</h3>
         <div class="double">
           <article>
             <div class="frame film">

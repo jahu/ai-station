@@ -84,6 +84,42 @@ def verify(site: Path, channel: str | None):
                     arg=ratio,
                     timeout=5000,
                 )
+            album = page.locator("#album")
+            audio = album.locator("audio")
+            assert audio.evaluate("a => a.networkState === a.NETWORK_IDLE || !a.currentSrc")
+            assert album.locator(".album-list a").count() == 12
+            album.locator(".album-toggle").click()
+            page.wait_for_function("document.querySelector('#album audio').currentTime > 0")
+            album.locator(".album-toggle").click()
+            assert audio.evaluate("a => a.paused")
+            seek = album.locator("input")
+            seek.press("Home")
+            seek.press("ArrowRight")
+            page.wait_for_function("document.querySelector('#album audio').currentTime >= 1")
+            assert audio.evaluate("a => a.paused")
+            album.locator(".album-toggle").click()
+            seek.press("End")
+            page.wait_for_function(
+                """() => document.querySelector('#album-current').textContent === 'Brass Key'
+                    && document.querySelector('#album audio').currentTime > 0"""
+            )
+            assert album.locator(".album-download").get_attribute("href").endswith("02.mp3")
+            album.locator(".album-prev").click()
+            assert album.locator("#album-current").text_content() == "Save Me a Seat"
+            album.locator(".album-next").click()
+            album.locator(".album-list a").last.click()
+            assert album.locator("#album-current").text_content() == "Borrowed Morning"
+            page.wait_for_function("document.querySelector('#album audio').currentTime > 0")
+            page.evaluate("window.scrollTo(0,0)")
+            album.locator(".album-mini button").click(timeout=5000)
+            assert audio.evaluate("a => a.paused")
+            album.locator(".album-toggle").click()
+            page.wait_for_function("!document.querySelector('#album audio').paused")
+            seek.press("End")
+            page.wait_for_function("document.querySelector('#album audio').ended", timeout=10000)
+            assert album.locator("#album-current").text_content() == "Borrowed Morning"
+            album.locator(".album-toggle").click()
+            page.wait_for_function("!document.querySelector('#album audio').paused")
             for i, seconds in enumerate([44, 28]):
                 page.locator(f'[data-jump="{seconds}"]').click()
                 page.wait_for_function(
@@ -94,6 +130,7 @@ def verify(site: Path, channel: str | None):
                     arg=[i, seconds],
                     timeout=10000,
                 )
+            assert audio.evaluate("a => a.paused")
             page.locator(".transcripts summary").click()
             page.locator('.transcript[lang="en"] button').last.click()
             page.wait_for_function(
@@ -193,7 +230,7 @@ def verify(site: Path, channel: str | None):
             assert "Demo" not in draft.input_value()
             page.close()
             print(
-                f"PASS {lang} navigation, trailer, avatars, Live, transcript jumps, gallery, About and business form"
+                f"PASS {lang} navigation, trailer, avatars, Live, album, transcript jumps, gallery, About and business form"
             )
         browser.close()
 

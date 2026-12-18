@@ -404,6 +404,37 @@ class WebsiteTest(unittest.TestCase):
                 self.assertEqual(premiere.count('preload="none"'), 3)
                 self.assertEqual(premiere.count("controls playsinline"), 3)
 
+    def test_full_album_integrity_and_offline_links(self):
+        manifest = json.loads((build.ROOT / "asset-provenance.json").read_text())
+        album = manifest["homepage_demos"]["album"]
+        songs = album["tracks"]
+        self.assertEqual(len(songs), 12)
+        self.assertEqual(sum(song["seconds"] for song in songs), 56 * 60 + 15)
+        self.assertEqual(len({song["sha256"] for song in songs}), 12)
+        files = {t["file"]: t for t in songs}
+        files.update({"cover.webp": album["cover"], "lyrics.pdf": album["booklet"]})
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            build.build(output)
+            for name, metadata in files.items():
+                data = (output / "assets/borrowed-morning" / name).read_bytes()
+                self.assertEqual(metadata["sha256"], hashlib.sha256(data).hexdigest())
+                self.assertEqual(metadata["size_bytes"], len(data))
+            for route, base in [("", ""), ("pl", "../")]:
+                path = output / route / "index.html"
+                doc = path.read_text().split('id="album"', 1)[1].split("</article>", 1)[0]
+                self.assertIn('aria-labelledby="album-name"', doc)
+                self.assertIn('preload="none"', doc)
+                self.assertIn("56:15", doc)
+                self.assertIn(f'href="{base}assets/borrowed-morning/lyrics.pdf"', doc)
+                self.assertEqual(
+                    re.findall('href="([^"]+[.]mp3)"', doc),
+                    [base + "assets/borrowed-morning/" + t["file"] for t in songs],
+                )
+                for song in songs:
+                    self.assertIn(song["title"], unescape(doc))
+                    self.assertRegex(song["waveform"], r"^[0-9a-f]{96}$")
+
     def test_homepage_media_and_languages(self):
         manifest = json.loads((build.ROOT / "asset-provenance.json").read_text())
         with tempfile.TemporaryDirectory() as directory:

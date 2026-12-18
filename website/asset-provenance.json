@@ -1811,6 +1811,119 @@
         }
       ]
     },
+    "album": {
+      "artist": "November Relay",
+      "title": "Borrowed Morning",
+      "model": "ACE-Step 1.5 Turbo",
+      "seed": 114729,
+      "production": "AI-generated music and vocals. Album planned in Localune. Lyrics edited and completed before recording. Original illustrated cover and studio lyric booklet prepared separately. Stereo MP3 exports from the original local WAVs at 224 kbps with release gain and fades. Waveforms show relative energy per time bin.",
+      "cover": {
+        "size_bytes": 230366,
+        "sha256": "762119d00de5b63762244e26cb4120e9a70398e8074bcfb5c4e8da1b75b96224"
+      },
+      "booklet": {
+        "size_bytes": 2877346,
+        "sha256": "25f8461eef6ac27a0833cde16ebeeab7efdba480b0da4e1ed06695eb747852f1"
+      },
+      "tracks": [
+        {
+          "title": "Save Me a Seat",
+          "seconds": 280,
+          "file": "01.mp3",
+          "waveform": "358675566677766aaaaabcbbababaa8799aaa9aaaa968bcbcbcbbccbcbbbccccd8463bbcdccddddd965dffffeeedac80",
+          "size_bytes": 7841768,
+          "sha256": "90c983d399af9ec4f7dea8baf1022bf1582d044362fb0797cf1467d9012a8b40"
+        },
+        {
+          "title": "Brass Key",
+          "seconds": 285,
+          "file": "02.mp3",
+          "waveform": "445541465767685aacbcbacbbbaa99524588ab9abcbbbcbcbbccdcbdddcdd866534cccdcedcccdd743deeefefeeeeeb0",
+          "size_bytes": 7981539,
+          "sha256": "b3d5f206f28873ca051d72d493a8df8d942389e4eeeb458808ba346aa79d9839"
+        },
+        {
+          "title": "Good China",
+          "seconds": 275,
+          "file": "03.mp3",
+          "waveform": "27ba854555795428aabaabababbbbaccaa779cbababbccccbbbcddccbb58acbca8746acccccddeecdda53eeefdefdb71",
+          "size_bytes": 7701988,
+          "sha256": "7fcfa5f33f69bb2591d62ca0032315d83b0bf21fff2fac4f46ce46d506fbd4c9"
+        },
+        {
+          "title": "Second Shift",
+          "seconds": 280,
+          "file": "04.mp3",
+          "waveform": "55856345557764874abccbabababaaa7688999a89bc9bbcbbabcccedcc6bccccdcccccccddcccccca86cddefdeecfe50",
+          "size_bytes": 7841766,
+          "sha256": "dfd024bd1afbb4b233b0dcd84ba9077b51fb9df000e24198bc0405ae5f64f24c"
+        },
+        {
+          "title": "Paper Crown",
+          "seconds": 285,
+          "file": "05.mp3",
+          "waveform": "26baaa8546576a99abbabbabab9778645788abaabca8bbbbbbcca8cdc8bccd746364cccbcdccccd845eeefedeebcdd90",
+          "size_bytes": 7981541,
+          "sha256": "cc366d456234623104ad9245a0be819026cacc757d0b4d1dd78bd9c0e8f215b4"
+        },
+        {
+          "title": "County Line",
+          "seconds": 270,
+          "file": "06.mp3",
+          "waveform": "23988775567765677bbaacbaaa88978997856cbbbbbbb9bbccbbccdccccb8bccbbdb558bccddddcddcdc85beeefeef80",
+          "size_bytes": 7561541,
+          "sha256": "cc2bc775516c90499b30d4bb3d21a038872b72939a119be61130f13779c7307e"
+        },
+        {
+          "title": "Forty Watts",
+          "seconds": 290,
+          "file": "07.mp3",
+          "waveform": "3585527618682878bccbddcbbd8338638788a9acccdedccdbcdeeddb7696897859eeceeeeeeedc859ddddeceecdeffd1",
+          "size_bytes": 8121989,
+          "sha256": "954f211bcb393f82408245d803d30fb277c3a66dae7d5e2b104cc94d45565da2"
+        },
+        {
+          "title": "Joyride",
+          "seconds": 280,
+          "file": "08.mp3",
+          "waveform": "49ba9467667785789cabbbbbabbba99539999899a9bcebccccdddcddedccdca34637bccdcdfedddd9cdeeefddeffee80",
+          "size_bytes": 7841761,
+          "sha256": "7b4096b07a459c80be0c871ce1f925914decfb7cf7cbf5ab94244f29d676d292"
+        },
+        {
+          "title": "Half a Tattoo",
+          "seconds": 275,
+          "file": "09.mp3",
+          "waveform": "457464565288758777bcbdabbbaa534854877aa8bdcbcbcbcbccdeedbb674a9997731adddddeedfed964bfeefeeec951",
+          "size_bytes": 7701991,
+          "sha256": "34d074b10038099519efb0d0ab4f5ebd2d0e4d28c9ce8b6fa2472788025e40af"
+        },
+        {
+          "title": "Turn It Up",
+          "seconds": 285,
+          "file": "10.mp3",
+          "waveform": "337564565665555aabbba9aaaaaaab7377999aaabbaabbbbbbccccbcc8bccd956249bbdbcbbca95648deffeef8abddb0",
+          "size_bytes": 7981540,
+          "sha256": "5a04724f62f3d20340bfd71367b24ac4f61186be1fdbeb9db75161b762a00a53"
+        },
+        {
+          "title": "Almost Home",
+          "seconds": 290,
+          "file": "11.mp3",
+          "waveform": "35755266585538886aacbbcababbba76a99a9aabccbdccbecdddedddbbbbb86757dececedcddccc4beeefedcaceeefc0",
+          "size_bytes": 8121989,
+          "sha256": "13bee9ab15bf6165c409df6a9eb87aa902108a99795c94c4b1931586a053b768"
+        },
+        {
+          "title": "Borrowed Morning",
+          "seconds": 280,
+          "file": "12.mp3",
+          "waveform": "23a76455557876789aaabaaabaa9756625669abbbbdc8bcbccccddecdcbcdcdb9744acddbcbcccba553aefeccffdab70",
+          "size_bytes": 7841770,
+          "sha256": "fccf84cd150b70e02789040fbbaf65599f47a0359718746c032dda05161eb5cc"
+        }
+      ]
+    },
     "soundtracks": {
       "model": "ACE-Step 1.5 Turbo",
       "export": "Full stereo audio generated through the local Music workspace API. AAC 224 kbps, H.264 at 24 fps. Original procedural animations rendered separately from three frequency bands of the audio. The requested lyrics are shown as input. Optional English and Polish cues follow the audible phrases approximately.",

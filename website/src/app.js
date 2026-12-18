@@ -560,3 +560,121 @@ function enableReplay(replay) {
   select(steps.findIndex((step) => step.dataset.step === "allocate"));
 }
 enableReplay(document.querySelector(".replay"));
+
+// A single audio element participates in the same exclusive playback as the films.
+function enableAlbum(album) {
+  const songs = [...album.querySelectorAll(".album-list a")];
+  const audio = album.querySelector("audio");
+  const controls = album.querySelector(".album-controls");
+  const toggle = album.querySelector(".album-toggle");
+  const title = album.querySelector("#album-current");
+  const download = album.querySelector(".album-download");
+  const slider = album.querySelector(".album-wave input");
+  const fill = album.querySelector("#album-elapsed rect");
+  const [elapsed, length] = album.querySelectorAll(".album-times span");
+  const error = album.querySelector(".album-error");
+  const mini = album.querySelector(".album-mini");
+  let offscreen = false;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      offscreen = !entry.isIntersecting;
+      update();
+    }).observe(toggle);
+  }
+  mini.querySelector("button").addEventListener("click", () => audio.pause());
+  let index = 0;
+  let dragging = false;
+  const format = (seconds) =>
+    Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+
+  function position(seconds) {
+    slider.value = seconds;
+    elapsed.textContent = format(seconds);
+    slider.setAttribute("aria-valuetext", elapsed.textContent + " / " + length.textContent);
+    fill.setAttribute("width", String(384 * Math.min(seconds / slider.max, 1)));
+  }
+  function update() {
+    const playing = !audio.paused && !audio.ended;
+    album.classList.toggle("playing", playing);
+    mini.hidden = !offscreen || !playing;
+    const action = playing ? toggle.dataset.pause : toggle.dataset.play;
+    toggle.setAttribute("aria-label", action + " · " + title.textContent);
+  }
+  function failed() {
+    error.textContent = error.dataset.error;
+    audio.controls = true;
+    update();
+  }
+  function play() {
+    error.textContent = "";
+    if (audio.error) audio.load();
+    audio.play().catch((reason) => {
+      if (reason.name !== "AbortError") failed();
+    });
+  }
+  function select(next) {
+    pendingSeek = null;
+    seekCopies.delete(audio);
+    if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
+    songs[index].removeAttribute("aria-current");
+    index = (next + songs.length) % songs.length;
+    const song = songs[index];
+    song.setAttribute("aria-current", "true");
+    title.textContent = song.querySelector("[lang]").textContent;
+    mini.querySelector("strong").textContent = title.textContent;
+    download.href = song.href;
+    download.download = String(index + 1).padStart(2, "0") + " - " + title.textContent + ".mp3";
+    audio.controls = false;
+    audio.preload = "none";
+    audio.src = song.href;
+    slider.max = song.dataset.seconds;
+    const bars = Array.from(song.dataset.wave, (level, i) => {
+      const half = 1 + parseInt(level, 16);
+      return "M" + (4 * i + 2) + " " + (20 - half) + "v" + (2 * half);
+    });
+    album.querySelector("#album-bars").setAttribute("d", bars.join(""));
+    length.textContent = format(slider.max);
+    position(0);
+    update();
+  }
+  function start(next) {
+    select(next);
+    play();
+  }
+  function pauseOrPlay() {
+    if (audio.paused) play();
+    else audio.pause();
+  }
+  songs.forEach((song, i) => {
+    song.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (i === index) pauseOrPlay();
+      else start(i);
+    });
+  });
+  album.querySelector(".album-prev").addEventListener("click", () => start(index - 1));
+  album.querySelector(".album-next").addEventListener("click", () => start(index + 1));
+  toggle.addEventListener("click", pauseOrPlay);
+  audio.addEventListener("error", failed);
+  audio.addEventListener("play", update);
+  audio.addEventListener("pause", update);
+  audio.addEventListener("ended", () => {
+    if (index + 1 < songs.length) start(index + 1);
+    else update();
+  });
+  audio.addEventListener("timeupdate", () => {
+    if (!dragging) position(audio.currentTime);
+  });
+  slider.addEventListener("input", () => {
+    dragging = true;
+    position(slider.valueAsNumber);
+  });
+  slider.addEventListener("change", () => {
+    dragging = false;
+    seekMedia(audio, slider.valueAsNumber, audio.paused ? null : play);
+  });
+  select(0);
+  controls.hidden = download.hidden = false;
+}
+enableAlbum(document.querySelector("#album"));

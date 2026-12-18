@@ -605,6 +605,10 @@ details[open] .chevron {
   object-fit: cover;
   display: block;
 }
+.wing.album img {
+  height: 132%;
+  transform: translateY(-24%);
+}
 .wing.still img {
   object-position: 56% 40%;
 }
@@ -4054,4 +4058,307 @@ header nav .engine-link {
     flex-direction: column;
     text-align: center;
   }
+}
+
+/* Borrowed Morning */
+.album-player {
+  --gold: #ffc590;
+  display: grid;
+  grid-template-columns: 39% minmax(0, 1fr);
+  column-gap: 6%;
+  padding: clamp(24px, 4vw, 56px);
+  margin: 36px auto 0;
+  max-width: 1080px;
+  color: #fffaf1;
+  background:
+    radial-gradient(ellipse at 10% 47%, #c3765c70, transparent 45%),
+    radial-gradient(ellipse at top left, #2c515f, transparent 70%),
+    #111926;
+  border-radius: 30px;
+  text-align: left;
+  box-shadow: 0 24px 56px -28px #201c4859;
+  font-variant-numeric: tabular-nums;
+}
+.album-player :focus-visible {
+  outline-color: var(--gold);
+  outline-offset: 2px;
+}
+.album-left,
+.album-right {
+  min-width: 0;
+  align-self: center;
+}
+.album-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 18px 36px -12px #080f1cc2;
+}
+.album-info,
+.album-times,
+.album-links,
+.album-transport {
+  display: flex;
+  align-items: center;
+}
+.album-info,
+.album-times {
+  justify-content: space-between;
+  color: #c2cdda;
+  font-size: 14px;
+}
+.album-info {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.album-info [lang] {
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: .14em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+#album-name {
+  font-weight: 570;
+  font-size: clamp(32px, 3.8vw, 52px);
+  letter-spacing: -.05em;
+  line-height: 1.1;
+  margin: 10px 0 22px;
+}
+.album-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.album-list li + li {
+  border-top: 1px solid #ffffff14;
+}
+.album-list a {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: #fffaf1;
+  font-weight: 470;
+  font-size: 16px;
+}
+.album-list a:hover,
+.album-links a:hover {
+  text-decoration: none;
+  background: #ffffff10;
+}
+.album-list time,
+.album-number {
+  color: #b6c3d3;
+  font-size: 14px;
+}
+.album-list [aria-current] {
+  background: #ffbf891e;
+  font-weight: 600;
+}
+.album-list [aria-current],
+.album-list [aria-current] time,
+.album-list [aria-current] .album-number {
+  color: var(--gold);
+}
+.album-player.playing [aria-current] .album-number {
+  font-size: 0;
+  width: 17px;
+  height: 16px;
+  background: linear-gradient(currentColor 0 0) 0 100%,
+              linear-gradient(currentColor 0 0) 50% 100%,
+              linear-gradient(currentColor 0 0) 100% 100%;
+  background-repeat: no-repeat;
+  background-size: 3px 55%, 3px 100%, 3px 70%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .album-player.playing [aria-current] .album-number {
+    animation: meters .75s linear infinite alternate;
+  }
+}
+@keyframes meters {
+  30% { background-size: 3px 90%, 3px 30%, 3px 60%; }
+  65% { background-size: 3px 40%, 3px 65%, 3px 95%; }
+  100% { background-size: 3px 75%, 3px 95%, 3px 30%; }
+}
+#album-current {
+  margin: 24px 0 12px;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 570;
+  letter-spacing: -.03em;
+}
+.album-transport {
+  justify-content: center;
+  gap: 20px;
+}
+.album-transport button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  border-radius: 50%;
+}
+.album-transport button:hover {
+  background: #ffffff18;
+}
+.album-transport .album-toggle {
+  width: 58px;
+  height: 58px;
+  font-size: 25px;
+  background: var(--gold);
+  color: #111926;
+}
+.album-transport .album-toggle:hover {
+  background: #ffdeb9;
+  transform: scale(1.05);
+}
+.album-player.playing .album-toggle svg:first-child,
+.album-player:not(.playing) .album-toggle svg:last-child {
+  display: none;
+}
+.album-wave {
+  position: relative;
+  height: 44px;
+  margin: 14px 0 2px;
+}
+.album-wave svg,
+.album-wave input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+.album-wave svg {
+  color: #8497ae;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+.album-wave use {
+  stroke: var(--gold);
+}
+.album-wave input {
+  opacity: 0;
+  cursor: pointer;
+}
+.album-wave:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.album-error:not(:empty) {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--gold);
+}
+.album-player audio[controls] {
+  width: 100%;
+  max-width: 100%;
+}
+.album-links {
+  grid-column: 1 / -1;
+  justify-content: center;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  border-top: 1px solid #ffffff26;
+  padding-top: 14px;
+  margin-top: 26px;
+  margin-bottom: -12px;
+}
+.album-links a {
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 8px;
+  color: #ffdbb9;
+}
+.more-music {
+  font-size: clamp(24px, 2.4vw, 34px);
+  margin-top: 68px;
+  font-weight: 570;
+  letter-spacing: -.035em;
+}
+.more-music + .double {
+  margin-top: 26px;
+}
+@media (max-width: 820px) {
+  .album-player {
+    grid-template-columns: 100%;
+    padding: clamp(18px, 5vw, 36px);
+    border-radius: 20px;
+  }
+  .album-art {
+    max-width: min(68vw, 280px);
+    margin: auto;
+  }
+  .album-controls {
+    max-width: 440px;
+    margin: auto;
+  }
+  .album-right {
+    margin-top: 24px;
+  }
+  .album-list a {
+    min-height: 46px;
+    padding: 9px;
+    gap: 6px;
+  }
+  .album-links {
+    gap: 0 10px;
+    margin-top: 14px;
+    padding-top: 8px;
+  }
+  .album-links a {
+    font-size: 14px;
+  }
+}
+.album-mini {
+  position: fixed;
+  z-index: 4;
+  inset: auto max(12px, 2vw) max(16px, env(safe-area-inset-bottom)) auto;
+  width: min(330px, calc(100vw - 24px));
+  border-radius: 16px;
+  padding: 10px;
+  background: #111926;
+  box-shadow: 0 12px 40px #10172a47;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #ffffff24;
+}
+.album-mini a {
+  min-width: 0;
+  color: #fffaf1;
+  gap: 12px;
+}
+.album-mini img {
+  border-radius: 6px;
+}
+.album-mini span {
+  min-width: 0;
+}
+.album-mini small,
+.album-mini strong {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.album-mini small {
+  color: #c2cdda;
+}
+.album-mini button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #111926;
+  background: var(--gold);
+  flex: none;
+  width: 44px;
+  height: 44px;
 }
