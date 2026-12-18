@@ -18,6 +18,8 @@ struct ConnectionView: View {
     @State private var current: Station?
     @State private var phase: Phase = .start
     @State private var scan = false
+    @State private var photo = false
+    @State private var code: String?
     @State private var showConfirmation = false
     @State private var forget = false
     @State private var message = ""
@@ -64,15 +66,19 @@ struct ConnectionView: View {
             started = true
             if let station = Station(saved), station.encrypted { connect(station) }
         }
-        .sheet(isPresented: $scan) {
+        .sheet(isPresented: $photo, onDismiss: receive) {
+            PhotoCodePicker { result in
+                code = result
+                photo = false
+            }
+        }
+        .sheet(isPresented: $scan, onDismiss: receive) {
             NavigationStack {
                 Scanner { result in
                     scan = false
-                    pending = result.flatMap { Station($0, qr: true) }
+                    code = result ?? ""
                 }.navigationTitle("Scan the Localune QR").navigationBarTitleDisplayMode(.inline)
                     .toolbar { Button("Cancel") { pending = nil; scan = false } }
-            }.onDisappear {
-                if pending != nil { showConfirmation = true }
             }
         }
         .alert("Check your computer", isPresented: $showConfirmation, presenting: pending) { station in
@@ -109,6 +115,9 @@ struct ConnectionView: View {
             Button { startScan() } label: {
                 Label("Scan QR code", systemImage: "qrcode.viewfinder").frame(maxWidth: .infinity)
             }.buttonStyle(.borderedProminent).controlSize(.large).foregroundStyle(.black)
+            Button { photo = true } label: {
+                Label("Read QR from an image", systemImage: "photo").frame(maxWidth: .infinity)
+            }.buttonStyle(.bordered).controlSize(.large)
             TextField("https://pc.example.ts.net", text: $address)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                 .textFieldStyle(.roundedBorder).accessibilityLabel("Station address")
@@ -119,9 +128,19 @@ struct ConnectionView: View {
                 }
                 confirm(station)
             }.buttonStyle(.bordered).disabled(address.isEmpty)
-            Text("Your camera reads the QR on this device. Sign in directly to your PC. Localune remembers the address until you forget it.")
+            Text("Your camera or selected photo is processed on this device. Sign in directly to your PC. Localune remembers the address until you forget it.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
+    }
+
+    private func receive() {
+        defer { code = nil }
+        guard let code else { return }
+        guard let station = Station(code, qr: true) else {
+            message = "Use one Localune QR code from your computer or enter the address manually."
+            return
+        }
+        confirm(station)
     }
 
     private func startScan() {
