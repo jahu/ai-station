@@ -4,7 +4,7 @@ import asyncio
 import time
 from typing import Annotated
 
-from ai_station_runner.station_release_metadata import update_request
+from ai_station_runner.station_release_metadata import REPOSITORY, update_request
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import inspect, select
@@ -108,7 +108,7 @@ def status(session: DB):
     return {
         "current_version": __version__,
         "channel": "stable",
-        "publisher": "jahu/ai-station",
+        "publisher": REPOSITORY,
         "latest_check": run_dict(latest) if latest else None,
         "release_check_run_id": successful.id if successful else None,
         "update_run": run_dict(updating) if updating else None,

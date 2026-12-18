@@ -1,0 +1,202 @@
+{
+  "title": {
+    "en": "{{NAME}} for business · Commercial licensing and rebranding",
+    "pl": "{{NAME}} dla firm · Licencja komercyjna i rebranding"
+  },
+  "description": {
+    "en": "Discuss a private AI assistant, local content production or a branded deployment of {{NAME}} with its creator, Jacek Gralak.",
+    "pl": "Porozmawiaj z Jackiem Gralakiem o wdrożeniu {{NAME}} w firmie, lokalnym asystencie AI i wersji pod własną marką."
+  },
+  "skip": {
+    "en": "Skip to content",
+    "pl": "Przejdź do treści"
+  },
+  "language": {
+    "en": "Language",
+    "pl": "Język"
+  },
+  "back": {
+    "en": "Home",
+    "pl": "Strona główna"
+  },
+  "about": {
+    "en": "Meet Jacek",
+    "pl": "Poznaj Jacka"
+  },
+  "commercial": {
+    "en": "{{NAME}} for business",
+    "pl": "{{NAME}} dla firm"
+  },
+  "heading": {
+    "en": "Local AI for",
+    "pl": "Lokalne AI dla"
+  },
+  "focus": {
+    "en": "your team.",
+    "pl": "Twojej firmy."
+  },
+  "pitch": {
+    "en": "What takes your team hours every week? Let’s look at one task, the hardware you have and how {{NAME}} could fit your workflow, even under your own brand.",
+    "pl": "Na co Twój zespół traci co tydzień kilka godzin? Wybierzmy jedno zadanie i sprawdźmy, jak uruchomić je na Twoim sprzęcie. Możemy też porozmawiać o wersji {{NAME}} pod Twoją marką."
+  },
+  "creator": {
+    "en": "Creator of {{NAME}}",
+    "pl": "Twórca {{NAME}}"
+  },
+  "contact": {
+    "en": "Tell me about your project",
+    "pl": "Opowiedz mi o projekcie"
+  },
+  "how": {
+    "en": "Your email app will open with a draft. Review it and send it when you’re ready.",
+    "pl": "W programie pocztowym otworzy się szkic. Sprawdź treść i wyślij wiadomość, kiedy zechcesz."
+  },
+  "topic": {
+    "en": "What would you like to discuss?",
+    "pl": "O czym chcesz porozmawiać?"
+  },
+  "deploy": {
+    "en": "Internal deployment",
+    "pl": "Wdrożenie wewnątrz firmy"
+  },
+  "brand": {
+    "en": "A version under our brand",
+    "pl": "Wersja pod naszą marką"
+  },
+  "distribute": {
+    "en": "Licensing for a client project",
+    "pl": "Licencja na projekt dla klienta"
+  },
+  "other": {
+    "en": "Another business use",
+    "pl": "Inne zastosowanie biznesowe"
+  },
+  "company": {
+    "en": "Company",
+    "pl": "Firma"
+  },
+  "optional": {
+    "en": "(optional)",
+    "pl": "(opcjonalnie)"
+  },
+  "project": {
+    "en": "What would you like to do?",
+    "pl": "Co chcesz osiągnąć?"
+  },
+  "example": {
+    "en": "We want 15 support agents to find answers in our product manuals on our own server.",
+    "pl": "Chcemy, żeby 15 osób z obsługi klienta mogło szukać odpowiedzi w instrukcjach na naszym serwerze."
+  },
+  "hint": {
+    "en": "This form stays in your browser. Leave out confidential information.",
+    "pl": "Formularz działa w przeglądarce. Pomiń dane poufne."
+  },
+  "copy": {
+    "en": "Copy message",
+    "pl": "Skopiuj wiadomość"
+  },
+  "greeting": {
+    "en": "Hi Jacek, I’d like to discuss {{NAME}} for our business.",
+    "pl": "Cześć Jacku, chcę porozmawiać o {{NAME}} w naszej firmie."
+  },
+  "success": {
+    "en": "Copied. Paste your message into an email or LinkedIn chat.",
+    "pl": "Skopiowano. Wklej wiadomość do e-maila lub rozmowy na LinkedIn."
+  },
+  "manual": {
+    "en": "Select and copy the text below, then paste it into your email or LinkedIn chat.",
+    "pl": "Skopiuj tekst poniżej i wklej go do e-maila lub rozmowy na LinkedIn."
+  },
+  "draft": {
+    "en": "Your message to Jacek",
+    "pl": "Twoja wiadomość do Jacka"
+  },
+  "send": {
+    "en": "Message Jacek on LinkedIn",
+    "pl": "Napisz do Jacka na LinkedIn"
+  },
+  "ideas": {
+    "en": "Where could you start?",
+    "pl": "Od czego można zacząć?"
+  },
+  "assistant": {
+    "en": "Support with your own manuals",
+    "pl": "Asystent, który zna Twoje instrukcje"
+  },
+  "support": {
+    "en": "Give your support team a chat where they can ask a question about a product and draft a reply using your documentation.",
+    "pl": "Pracownik pyta na czacie o konkretny produkt. Asystent korzysta z firmowej dokumentacji i proponuje odpowiedź dla klienta."
+  },
+  "video": {
+    "en": "Training in two languages",
+    "pl": "Szkolenia w dwóch językach"
+  },
+  "studio": {
+    "en": "Turn a new procedure into a narrated training video. Reuse an approved avatar and voice for the next update.",
+    "pl": "Zamień nową procedurę w film instruktażowy z lektorem. Przy aktualizacji wykorzystaj ten sam zatwierdzony głos i awatar."
+  },
+  "rebrand": {
+    "en": "Your name on the product",
+    "pl": "Produkt pod Twoją marką"
+  },
+  "white_label": {
+    "en": "We can discuss your logo, colors, integrations and the right to supply the app to your clients. We agree on the scope in writing.",
+    "pl": "Możemy omówić Twoje logo, kolory, integracje oraz prawo do przekazywania aplikacji klientom. Zakres ustalimy w umowie."
+  },
+  "licensing": {
+    "en": "When do I need a commercial license?",
+    "pl": "Kiedy potrzebuję licencji komercyjnej?"
+  },
+  "terms": {
+    "en": "You need a separate written agreement for commercial use outside the permissions of",
+    "pl": "Odrębnej pisemnej umowy wymaga użytek komercyjny poza zakresem licencji"
+  },
+  "third_party": {
+    "en": "Models, third-party software and media have separate terms. We’ll review those for your specific project.",
+    "pl": "Modele, oprogramowanie innych dostawców i materiały multimedialne mają własne warunki. Sprawdzimy je dla Twojego projektu."
+  },
+  "read": {
+    "en": "Read the licensing guide",
+    "pl": "Zobacz zasady licencjonowania"
+  },
+  "new_mail": {
+    "en": "Open email draft",
+    "pl": "Otwórz szkic e-maila"
+  },
+  "fallback": {
+    "en": "If your email app didn’t open, copy the message and use the address above or LinkedIn.",
+    "pl": "Jeśli poczta się nie otworzyła, skopiuj wiadomość i użyj adresu powyżej albo LinkedIn."
+  },
+  "direct": {
+    "en": "Send a message to Jacek. He’ll reply by email.",
+    "pl": "Wyślij wiadomość do Jacka. Odpowiedź dostaniesz e-mailem."
+  },
+  "reply": {
+    "en": "Your email",
+    "pl": "Twój e-mail"
+  },
+  "direct_hint": {
+    "en": "Cloudflare checks for spam and delivers your message by email. Please omit confidential information.",
+    "pl": "Cloudflare chroni formularz przed spamem i przekazuje wiadomość e-mailem. Pomiń dane poufne."
+  },
+  "send_now": {
+    "en": "Send message",
+    "pl": "Wyślij wiadomość"
+  },
+  "sending": {
+    "en": "Sending…",
+    "pl": "Wysyłanie…"
+  },
+  "sent": {
+    "en": "Thank you. Your message has been sent to Jacek.",
+    "pl": "Dziękuję. Wiadomość została wysłana do Jacka."
+  },
+  "check": {
+    "en": "Please complete the spam check before sending.",
+    "pl": "Dokończ weryfikację przed wysłaniem wiadomości."
+  },
+  "failed": {
+    "en": "We couldn’t confirm delivery. Your message is still here. Try again or copy it and use the address above.",
+    "pl": "Nie udało się potwierdzić wysyłki. Treść została w formularzu. Spróbuj ponownie albo skopiuj wiadomość i użyj adresu powyżej."
+  }
+}

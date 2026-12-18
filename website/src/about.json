@@ -16,32 +16,32 @@
     "pl": "Jacek Gralak o tym, dlaczego stworzył {{NAME}}, jak połączył różne modele w jednym czacie i co działa na Twoim komputerze."
   },
   "intro": {
-    "en": "I gave {{NAME}} a photo and a sample of my voice. My avatar tells the story of how I started running AI on my own computer.",
-    "pl": "Dałem {{NAME}} zdjęcie i próbkę swojego głosu. Mój awatar opowiada, jak zaczęła się moja przygoda z AI na własnym komputerze."
+    "en": "Why was I paying for several AI subscriptions when I had a perfectly good computer sitting at home?",
+    "pl": "Po co mi kilka abonamentów na AI, skoro mam w domu całkiem mocny komputer?"
   },
   "why": {
-    "en": "Why I built {{NAME}}",
-    "pl": "Dlaczego stworzyłem {{NAME}}"
+    "en": "The app I wished I had",
+    "pl": "Takiej aplikacji mi brakowało"
   },
   "story": {
-    "en": "Every month, I paid for several AI subscriptions. Meanwhile, I had a powerful computer sitting at home. I wanted to see how much of that work I could do on the hardware I already owned.",
-    "pl": "Co miesiąc płaciłem za kilka abonamentów AI, a przecież w domu miałem całkiem mocny komputer. Chciałem sprawdzić, ile z tych rzeczy mogę zrobić na sprzęcie, który już mam."
+    "en": "Take the video on this page. I had a photo, a recording of my voice in Polish and a story I wanted to tell in two languages. Here’s how I’d ask a friend for help.",
+    "pl": "Weźmy choćby film na tej stronie. Miałem zdjęcie, nagranie swojego głosu po polsku i historię, którą chciałem opowiedzieć w dwóch językach. Gdybym poprosił o pomoc znajomego, powiedziałbym po prostu…"
   },
   "example": {
-    "en": "I built {{NAME}} so anyone can describe an idea in one chat. Its orchestrator picks tools, queues jobs and loads each model when it’s needed. You decide what to make and can run the whole process on your own hardware, independently of cloud providers.",
-    "pl": "Dlatego stworzyłem {{NAME}}. Chciałem, żeby każdy mógł opisać swój pomysł w jednym czacie. Orkiestrator dobiera narzędzia, ustawia zadania w kolejce i ładuje modele wtedy, gdy są potrzebne. Całość możesz uruchomić na swoim sprzęcie, niezależnie od dostawców usług w chmurze."
+    "en": "I built {{NAME}} so you can start with the idea, just like you would with a friend. Tell it what you want in one chat. Its orchestrator picks the models, loads them as needed and passes the result from one step to the next. You can run it all on your own computer.",
+    "pl": "Dlatego stworzyłem {{NAME}}. Chciałem, żeby każdy mógł usiąść przy swoim komputerze i własnymi słowami opisać na czacie, co chce zrobić. Orkiestrator dobiera modele, ładuje je do pamięci, kiedy są potrzebne, i przekazuje wyniki między nimi. Wszystko może działać u Ciebie w domu."
   },
   "chat": {
     "en": "See how it works in Chat",
     "pl": "Zobacz, jak to działa na czacie"
   },
   "local": {
-    "en": "What stays on your computer?",
-    "pl": "Co zostaje na Twoim komputerze?"
+    "en": "What stays on my computer?",
+    "pl": "Co zostaje na moim komputerze?"
   },
   "privacy": {
-    "en": "{{NAME}} stores your chats and files on the computer running the app. Local models process them there, too. Downloads and web searches use the internet. If you connect an external AI service, it receives the requests you send to it.",
-    "pl": "{{NAME}} zapisuje rozmowy i pliki na komputerze, na którym działa aplikacja. Tam też przetwarzają je lokalne modele. Pobieranie modeli i wyszukiwanie w sieci wymagają internetu. Gdy wybierasz zewnętrzną usługę AI, Twoje zapytanie trafia do jej dostawcy."
+    "en": "I generated my avatar and cloned my voice locally. When you use local models, your files and chats stay on the computer running {{NAME}}. Web searches and model downloads use the internet. If you connect a cloud service, it receives the requests you send to it.",
+    "pl": "Awatar i klon mojego głosu powstały lokalnie. Gdy korzystasz z lokalnych modeli, Twoje pliki i rozmowy zostają na komputerze, na którym działa {{NAME}}. Do wyszukiwania w sieci i pobierania modeli potrzebujesz internetu. Jeśli podłączysz usługę w chmurze, jej dostawca otrzyma zapytania, które do niej wyślesz."
   },
   "back": {
     "en": "Back to {{NAME}}",
@@ -52,32 +52,32 @@
     "pl": "Zaproponuj zmianę na GitHubie"
   },
   "decisions": {
-    "en": "I had to install several programs and get them to work together. Which language model should write the script? How much context did it need? Which quantization would fit in video memory? I still needed different models for music and animation. I kept thinking about how much easier this should be for someone who just wants to make a film.",
-    "pl": "Musiałem zainstalować kilka programów i połączyć je ze sobą. Który model językowy napisze scenariusz? Jak duże okno kontekstu ustawić? Jaką kwantyzację wybrać, żeby model zmieścił się w pamięci karty? A który model poradzi sobie z muzyką, a który z animacją? Skoro sam miałem z tym problem, to co miał powiedzieć ktoś, kto po prostu chciał zrobić film?"
+    "en": "Getting my computer to do it was another story. I was installing separate programs for speech, animation and music. Before I could hear a single word, I had to figure out which model would fit on my graphics card and how to get one program’s output into the next.",
+    "pl": "Z komputerem było trudniej. Osobny program do głosu, kolejny do animacji, jeszcze inny do muzyki. Zanim usłyszałem pierwsze słowo, już musiałem sprawdzać, który model zmieści się w pamięci mojej karty i jak połączyć ze sobą te wszystkie programy."
   },
   "linkedin": {
     "en": "My LinkedIn profile",
     "pl": "Mój profil na LinkedIn"
   },
   "hook": {
-    "en": "I never filmed this.",
-    "pl": "Tego filmu nigdy nie nagrałem."
+    "en": "It started with a question.",
+    "pl": "Zaczęło się od jednego pytania."
   },
   "avatar": {
-    "en": "AI avatar · Wan 2.2",
-    "pl": "Awatar AI · Wan 2.2"
+    "en": "AI avatar · Cloned voice",
+    "pl": "Awatar AI · Klon głosu"
   },
   "play": {
-    "en": "Bring my photo to life",
-    "pl": "Ożyw moje zdjęcie"
+    "en": "Hear my story",
+    "pl": "Posłuchaj mojej historii"
   },
   "replay": {
     "en": "Play again",
     "pl": "Odtwórz ponownie"
   },
   "duration": {
-    "en": "1:08",
-    "pl": "1:09"
+    "en": "0:43",
+    "pl": "0:45"
   },
   "welcome": {
     "en": "A welcome from Jacek’s AI avatar in English",
@@ -88,15 +88,27 @@
     "pl": "Polski"
   },
   "transcript": {
-    "en": "Read the greeting",
-    "pl": "Przeczytaj powitanie"
+    "en": "Read the transcript",
+    "pl": "Przeczytaj tekst filmu"
   },
   "greeting": {
-    "en": "Hey, I'm Jack. I'm a software developer, although these days my AI agents write almost all of my code for me. One day, I looked at my computer and thought… I've got all this computing power sitting right here at home. So why am I paying for multiple AI subscriptions every month when I could be running my own AI on hardware I already own? Well, it turned out to be a lot more complicated than I expected. Hundreds of models to choose from, dozens of different applications, installation issues, configuration headaches, and hardware requirements to figure out. One tool for images, another for music, and something else entirely for video. And even with my technical background, I found myself getting frustrated. What I really wanted was a single application that I could simply tell what to do, and it would figure out how to make it happen using the hardware I already owned. That's why I built {{NAME}}. I wanted everyone to have their own AI. No subscriptions, no dependence on external services, and no technical expertise required. On your own computer. On your own terms.",
-    "pl": "Cześć, jestem Jacek. Na co dzień programuję, chociaż ostatnio prawie cały kod piszą już za mnie agenci AI. Pewnego dnia spojrzałem na swój komputer i pomyślałem… mam przecież w domu taką moc obliczeniową. To dlaczego co miesiąc płacę za dostęp do kilku różnych usług AI, skoro mógłbym uruchomić własną sztuczną inteligencję na sprzęcie, który już mam? Szybko okazało się, że to wcale nie jest takie proste. Setki modeli do wyboru, dziesiątki różnych aplikacji, problemy z instalacją, konfiguracją i wymaganiami sprzętowymi. Do generowania obrazów jedno narzędzie, do muzyki kolejne, a do tworzenia filmów jeszcze inne. I pomimo mojego doświadczenia technicznego, sam momentami miałem tego dość. Brakowało mi jednej aplikacji, której mógłbym po prostu powiedzieć, co chcę zrobić, a ona sama wiedziałaby, jak to zrobić, wykorzystując sprzęt, który już mam. Dlatego stworzyłem {{NAME}}. Chciałem, żeby każdy mógł mieć własną sztuczną inteligencję. Bez abonamentów, bez uzależnienia od zewnętrznych usług i bez konieczności bycia ekspertem. Na własnym komputerze. Na własnych zasadach."
+    "en": "Hey, I'm Jack! I'm a software developer and an AI expert. I've been working in this field since long before the AI boom. One day, I looked at my computer and thought… I've got all this computing power sitting right here at home. So why am I paying for multiple AI subscriptions every month when I could be running my own AI on hardware I already own? One tool for images, another for music, and something else entirely for video. What I really wanted was a single application that I could simply tell what to do, and it would figure out how to make it happen using the hardware I already owned. That's why I built {{NAME}}. On your own computer. On your own terms.",
+    "pl": "Cześć, jestem Jacek! Jako programista i ekspert od sztucznej inteligencji pracowałem z nią na długo przed tym, zanim stała się modna. Pewnego dnia spojrzałem na swój komputer i pomyślałem… mam przecież w domu taką moc obliczeniową. To dlaczego co miesiąc płacę za dostęp do kilku różnych usług AI, skoro mógłbym uruchomić własną sztuczną inteligencję na sprzęcie, który już mam? Do generowania obrazów jedno narzędzie, do muzyki kolejne, a do tworzenia filmów jeszcze inne. Brakowało mi jednej aplikacji, której mógłbym po prostu powiedzieć, co chcę zrobić, a ona sama wiedziałaby, jak to zrobić, wykorzystując sprzęt, który już mam. Dlatego stworzyłem {{NAME}}. Na własnym komputerze. Na własnych zasadach."
   },
   "try_avatar": {
-    "en": "How I made it",
-    "pl": "Jak zrobić taki film"
+    "en": "Explore AI avatars",
+    "pl": "Zobacz awatary AI"
+  },
+  "request": {
+    "en": "“Here’s my photo and a voice sample. Can you make a short video where I tell my story in Polish and English?”",
+    "pl": "„Tu masz moje zdjęcie i próbkę głosu. Zrobisz mi krótki film, w którym opowiadam swoją historię po polsku i po angielsku?”"
+  },
+  "loading": {
+    "en": "Loading video…",
+    "pl": "Wczytuję film…"
+  },
+  "business": {
+    "en": "For business",
+    "pl": "Dla firm"
   }
 }

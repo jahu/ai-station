@@ -17,10 +17,10 @@ def model_bundle(recipe):
         family="live_identity",
         license="Multiple component licenses",
         license_url=recipe["model_license_url"],
-        source_url="https://github.com/jahu/ai-station/blob/"
+        source_url="https://github.com/localune/localune/blob/"
         + recipe["bridge_revision"]
         + "/docs/plans/live-identity.md",
-        repository="jahu/ai-station",
+        repository="localune/localune",
         revision=recipe["bridge_revision"],
         files=tuple(
             BundleFile(filename=v["filename"], file=file_spec(v))

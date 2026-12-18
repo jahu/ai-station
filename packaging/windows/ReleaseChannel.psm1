@@ -20,8 +20,8 @@ function ConvertTo-StationReleaseOffer {
  [void](ConvertTo-StationReleaseInteger $ReleaseId)
  $current=ConvertTo-StationStableVersion $CurrentVersion
  $raw=$Json|ConvertFrom-Json -ErrorAction Stop
- $api='https://api.github.com/repos/jahu/ai-station'
- $web='https://github.com/jahu/ai-station'
+ $api='https://api.github.com/repos/localune/localune'
+ $web='https://github.com/localune/localune'
  if((ConvertTo-StationReleaseInteger $raw.id) -ne $ReleaseId -or $raw.draft -isnot [bool] -or $raw.draft -or $raw.prerelease -isnot [bool] -or $raw.prerelease -or $raw.tag_name -isnot [string] -or -not $raw.tag_name.StartsWith('v',[StringComparison]::Ordinal)){throw 'Choose the exact published official stable release.'}
  $versionText=$raw.tag_name.Substring(1)
  $version=ConvertTo-StationStableVersion $versionText
@@ -70,7 +70,7 @@ function Get-StationOfficialReleaseOffer {
   [void]$client.DefaultRequestHeaders.TryAddWithoutValidation('Accept','application/vnd.github+json')
   [void]$client.DefaultRequestHeaders.TryAddWithoutValidation('Accept-Encoding','identity')
   [void]$client.DefaultRequestHeaders.TryAddWithoutValidation('X-GitHub-Api-Version','2022-11-28')
-  $address='https://api.github.com/repos/jahu/ai-station/releases/'+$ReleaseId
+  $address='https://api.github.com/repos/localune/localune/releases/'+$ReleaseId
   $response=$client.GetAsync($address,[Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
   if([int]$response.StatusCode -ne 200 -or $response.RequestMessage.RequestUri.AbsoluteUri -cne $address -or @($response.Content.Headers.ContentEncoding|Where-Object {$_ -cne 'identity'}).Count -ne 0){throw 'The official release service did not confirm this observation.'}
   $stream=$response.Content.ReadAsStreamAsync().GetAwaiter().GetResult();$chunk=[byte[]]::new(65536);$deadline=[Diagnostics.Stopwatch]::StartNew()

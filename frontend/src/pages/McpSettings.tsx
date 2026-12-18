@@ -571,7 +571,7 @@ export default function McpSettings() {
             <p role="status">{copyStatus.message}</p>
           )}
           <p>
-            <a href="https://github.com/jahu/ai-station/blob/develop/docs/mcp.md">
+            <a href="https://github.com/localune/localune/blob/develop/docs/mcp.md">
               MCP setup and troubleshooting
             </a>
           </p>

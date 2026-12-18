@@ -1,7 +1,9 @@
 {
   "name": "Localune",
   "version": "0.12.0",
-  "repository": "https://github.com/jahu/ai-station",
+  "published_version": "0.10.0",
+  "repository": "https://github.com/localune/localune",
   "release_branch": "master",
-  "canonical_url": "https://ai-station.dev"
+  "canonical_url": "https://localune.dev",
+  "business_email": "business@localune.dev"
 }

@@ -1,0 +1,14 @@
+{
+  "name": "localune-business",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-24",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "localune.dev/api/business", "zone_name": "localune.dev" },
+    { "pattern": "www.localune.dev/api/business", "zone_name": "localune.dev" }
+  ],
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["business@forms.localune.dev"] }
+  ]
+}

@@ -67,7 +67,7 @@ def test_fixed_official_source_and_frozen_identity(monkeypatch):
     calls = fake_source(monkeypatch)
     value = asyncio.run(source.release_metadata(lambda: None, release_id=123))
     assert value["version"] == "0.5.0"
-    assert calls == ["https://api.github.com/repos/jahu/ai-station/releases/123"]
+    assert calls == ["https://api.github.com/repos/localune/localune/releases/123"]
     with pytest.raises(ValueError, match="identity changed"):
         asyncio.run(source.release_metadata(lambda: None, release_id=124))
 

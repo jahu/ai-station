@@ -42,7 +42,7 @@
           <a href="#help"><span>07</span> {{help_link}} <b aria-hidden="true">↓</b></a>
         </nav>
         <p class="guide-note">
-          {{packages}}
+          <!-- preview --><strong>{{preview_note}}</strong> <!-- end -->{{packages}}
           <a href="{{REPO}}/releases/latest">{{latest}}</a> {{support}}
           <a href="{{RELEASE_NOTES_URL}}">{{release_notes}}</a>
           {{before_install}}
@@ -114,6 +114,7 @@
               <details class="guide-terminal">
                 <summary>{{terminal_question}}</summary>
                 <p>{{terminal}}</p>
+                <!-- preview --><p>{{replace_version}}</p><!-- end -->
                 <pre><code>sudo apt install ./AI-Station-{{VERSION}}-linux-amd64.deb</code></pre>
                 <p>{{linux_dependencies}}</p>
               </details>

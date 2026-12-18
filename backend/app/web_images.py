@@ -96,7 +96,7 @@ async def download_image(url):
                         trust_env=False,
                         follow_redirects=False,
                         headers={
-                            "User-Agent": "AI-Station/1 (+https://github.com/jahu/ai-station)",
+                            "User-Agent": "AI-Station/1 (+https://github.com/localune/localune)",
                             "Accept": "image/png,image/jpeg,image/webp",
                         },
                     ) as client:
