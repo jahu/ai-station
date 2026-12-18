@@ -252,8 +252,8 @@
     "pl": "Poradnik o podcastach"
   },
   "retell_note": {
-    "en": "Paste a YouTube link, add a portrait and a voice sample, then ask for a new take on the story. Here’s the draft before sending.",
-    "pl": "Wklej link do YouTube, dodaj portret i próbkę głosu. Poproś o opowiedzenie historii własnymi słowami. Na ekranie widać szkic przed wysłaniem."
+    "en": "Paste a YouTube link, add a portrait and a voice sample, then ask your avatar to retell the first 30 seconds in Polish.",
+    "pl": "Wklej link do filmu na YouTube, dodaj portret i próbkę głosu. Poproś awatara, żeby własnymi słowami opowiedział po polsku pierwsze 30 sekund filmu."
   },
   "library_note": {
     "en": "Open an image in your Library to see the original prompt, edit the result or turn it into a video.",
@@ -472,8 +472,8 @@
     "pl": "Pierwsza adaptacja The Last Ferry na czacie, przed redakcją tekstu i ponownym nagraniem po polsku"
   },
   "short_alt": {
-    "en": "Unsent YouTube retelling prompt in Chat with instructions for adding a link, portrait and voice",
-    "pl": "Przykładowe polecenie adaptacji filmu z YouTube ze wskazówkami, jak dodać link, portret i głos"
+    "en": "Chat draft with a sample YouTube Shorts link and a request for an avatar to retell the first 30 seconds in Polish",
+    "pl": "Szkic wiadomości z przykładowym linkiem do YouTube Shorts i prośbą o opowiedzenie przez awatara pierwszych 30 sekund filmu po polsku"
   },
   "avatar_alt": {
     "en": "Avatars workspace with a fictional presenter selected and a space for narration",

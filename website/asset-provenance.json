@@ -1582,14 +1582,18 @@
         "capture": "Podcasts tab in a new local conversation."
       },
       "workspaces/youtube.png": {
-        "sha256": "24b6c5a2671fab921911cff4186c9cef53f189d475f3026b1313c8cc31e7a812",
-        "size_bytes": 400528,
+        "sha256": "c1900dc1cf543dc13dbff7a572a5426feec94f54479243f343532075258c511b",
+        "size_bytes": 768279,
         "viewport": [
           1440,
           920
         ],
+        "date": "2026-12-18",
+        "build": "Localune 0.12.0, isolated local API",
+        "device_scale_factor": 1.5,
+        "example_url": "https://www.youtube.com/shorts/Localune01A",
         "route": "#/chat",
-        "capture": "Unsent YouTube example draft without a URL, voice or personal data."
+        "capture": "Unsent Chat draft for a Polish avatar retelling. The illustrative YouTube Shorts URL was typed in the composer. No media attached, no video fetched."
       },
       "workspaces/portrait.png": {
         "sha256": "2a71b229bb2bd1848c8a0a2ad49249aff238eb1a0bcce304b842ddcde94528a3",
