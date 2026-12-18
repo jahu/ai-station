@@ -1,4 +1,4 @@
-# Contributing to AI Station
+# Contributing to Localune
 
 Issues, documentation improvements and pull requests are welcome. For a private
 repository, contributors first need repository access from the maintainer.
@@ -10,7 +10,7 @@ of the pull request.
 
 ## Contributor rights
 
-AI Station uses [PolyForm Noncommercial 1.0.0](LICENSE) and may also be offered
+Localune uses [PolyForm Noncommercial 1.0.0](LICENSE) and may also be offered
 under separate commercial licenses. **You retain copyright to your work.**
 
 Before an external contribution is merged, the maintainer must obtain a separate

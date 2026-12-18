@@ -12,16 +12,33 @@ const galleryLinks = [
   "agents-showcase",
   "market-agent-title",
 ];
+/** @type {HTMLAnchorElement} */
+const gallery = document.querySelector(".all");
 function followExample() {
+  const panel = previousPanels.get(location.hash);
+  if (panel) location.replace(panel);
+  if (location.hash === "#sample-images") location.replace(gallery.href + "#early-images");
   if (galleryLinks.includes(location.hash.slice(1)))
-    location.replace(document.querySelector(".all").href + location.hash);
+    location.replace(gallery.href + location.hash);
 }
+// Keep shared links to demos that now have a single home.
+const previousPanels = new Map([
+  ["#sample-youtube", "#sample-chat"],
+  ["#sample-video", "#sample-route-film"],
+  ["#sample-agents", "#sample-route-data"],
+  ["#sample-music", "#album"],
+  ["#sample-portrait", "#sample-avatar-film"],
+  ["#sample-podcasts", "#sample-route-podcast"],
+]);
 followExample();
 window.addEventListener("hashchange", followExample);
 
+/** @type {HTMLButtonElement} */
 const menu = document.querySelector(".menu");
 const links = document.querySelector("#links");
+/** @type {HTMLDetailsElement} */
 const platform = links.querySelector(".platform");
+/** @type {HTMLDetailsElement} */
 const install = document.querySelector("#install");
 const summary = install.querySelector("summary");
 function menuOpen(open) {
@@ -58,19 +75,26 @@ document.addEventListener("keydown", (event) => {
     summary.focus();
   }
 });
-const hardware = document.querySelector("#hardware");
-document.querySelector(".easy a").addEventListener("click", () => {
-  hardware.open = true;
-});
-function showTarget() {
-  if (location.hash === "#hardware") hardware.open = true;
-  if (location.hash === "#uncensored") document.querySelector("#uncensored").open = true;
-  if (location.hash === "#install") install.open = true;
+// Keep direct links and repeated clicks useful even after a visitor closes a panel.
+function showTarget(hash) {
+  const panel = document.getElementById(hash.slice(1));
+  if (panel instanceof HTMLDetailsElement) panel.open = true;
 }
-showTarget();
-window.addEventListener("hashchange", showTarget);
+showTarget(location.hash);
+window.addEventListener("hashchange", () => showTarget(location.hash));
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const link = event.target.closest('a[href^="#"]');
+  if (link instanceof HTMLAnchorElement) showTarget(link.hash);
+});
 
-function enableTabs(list, preview) {
+function pauseMedia(container) {
+  /** @type {NodeListOf<HTMLMediaElement>} */
+  const players = container.querySelectorAll("audio,video");
+  players.forEach((player) => player.pause());
+}
+
+function enableTabs(list, onChange = null) {
   const tabs = [...list.querySelectorAll("a")];
   const panels = tabs.map((tab) => document.getElementById("sample-" + tab.id));
   list.setAttribute("role", "tablist");
@@ -80,8 +104,9 @@ function enableTabs(list, preview) {
       tab.tabIndex = selected ? 0 : -1;
       tab.setAttribute("aria-selected", String(selected));
       panels[i].hidden = !selected;
-      if (!selected) panels[i].querySelectorAll("audio,video").forEach((player) => player.pause());
+      if (!selected) pauseMedia(panels[i]);
     });
+    onChange?.(panels[index]);
   }
   tabs.forEach((tab, i) => {
     tab.setAttribute("role", "tab");
@@ -109,30 +134,49 @@ function enableTabs(list, preview) {
     });
   });
   select(panels.findIndex((panel) => !panel.hidden));
-  function followTab() {
-    const i = panels.findIndex((panel) => "#" + panel.id === location.hash);
+  function followTab(hash) {
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    const i = panels.findIndex((panel) => panel.contains(target));
     if (i < 0) return;
     select(i);
-    list.closest("section").scrollIntoView();
+    if (target === panels[i]) list.closest("section").scrollIntoView();
+    else target.scrollIntoView();
   }
-  followTab();
-  window.addEventListener("hashchange", followTab);
-  if (preview) {
-    document.querySelectorAll("[data-preview]").forEach((link) => {
-      link.href = "#sample-" + link.dataset.preview;
-      link.addEventListener("click", (event) => {
-        if (!event.metaKey && !event.ctrlKey && link.hash === location.hash) {
-          event.preventDefault();
-          followTab();
-        }
-      });
-    });
-  }
+  followTab(location.hash);
+  window.addEventListener("hashchange", () => followTab(location.hash));
+  // A repeated link to the current fragment does not dispatch hashchange.
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const link = event.target.closest('a[href^="#"]');
+    if (link instanceof HTMLAnchorElement && link.hash === location.hash) followTab(link.hash);
+  });
 }
-enableTabs(document.querySelector(".tabs"), true);
-enableTabs(document.querySelector(".tasks"), false);
-enableTabs(document.querySelector(".demo-modes"), false);
-enableTabs(document.querySelector(".route-tabs"), false);
+enableTabs(document.querySelector(".tasks"));
+enableTabs(document.querySelector(".demo-modes"));
+const podcastRoute = document.getElementById("sample-route-podcast");
+/** @type {HTMLDetailsElement} */
+const runDetails = document.querySelector("#replay");
+enableTabs(document.querySelector(".route-tabs"), (panel) => {
+  runDetails.hidden = panel !== podcastRoute;
+  if (runDetails.hidden) runDetails.open = false;
+});
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#replay" && podcastRoute.hidden) {
+    document.getElementById("route-podcast").click();
+    runDetails.scrollIntoView();
+  }
+});
+if ("IntersectionObserver" in window) {
+  const appear = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("arrive");
+      appear.unobserve(entry.target);
+    }
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".route").forEach((panel) => appear.observe(panel));
+}
 
 // Some static hosts ignore Range and Chrome exposes a zero-length seek window
 // even after downloading the whole file. Only fetch a seekable copy when a
@@ -140,7 +184,8 @@ enableTabs(document.querySelector(".route-tabs"), false);
 const seekCopies = new WeakMap();
 let pendingSeek;
 async function seekMedia(media, seconds, resume) {
-  const request = {};
+  const wasPlaying = !media.paused;
+  const request = { media, wasPlaying };
   pendingSeek = request;
   const ranges = media.seekable;
   const canSeek = Array.from({ length: ranges.length }, (_, i) =>
@@ -148,7 +193,9 @@ async function seekMedia(media, seconds, resume) {
   ).some(Boolean);
   if (seconds && !canSeek && !media.src.startsWith("blob:") && location.protocol !== "file:") {
     if (!seekCopies.has(media)) {
-      const copy = fetch(media.src, { mode: "same-origin" }).then((response) => {
+      // Chrome may hold the cache entry open while it buffers just part of a
+      // song. Waiting for that entry can block seeking for minutes.
+      const copy = fetch(media.src, { mode: "same-origin", cache: "no-store" }).then((response) => {
         if (!response.ok) throw new Error("Media unavailable");
         return response.blob();
       });
@@ -157,6 +204,7 @@ async function seekMedia(media, seconds, resume) {
     try {
       const blob = await seekCopies.get(media);
       if (request !== pendingSeek) return;
+      if (wasPlaying && media.paused) resume = null;
       media.src = URL.createObjectURL(blob);
       seekCopies.delete(media);
     } catch {
@@ -169,10 +217,17 @@ async function seekMedia(media, seconds, resume) {
   media.currentTime = seconds;
   resume?.();
 }
-document.addEventListener("play", () => { pendingSeek = null; }, true);
+// play() updates paused immediately but dispatches its event later. A seek
+// issued in between still belongs to this playback.
+document.addEventListener("play", (event) => {
+  if (pendingSeek?.media !== event.target || !pendingSeek.wasPlaying) pendingSeek = null;
+}, true);
 
+/** @type {HTMLAnchorElement} */
+const watch = document.querySelector(".watch");
 document.querySelectorAll(".film").forEach((frame) => {
   const movie = frame.querySelector("video");
+  /** @type {HTMLButtonElement} */
   const play = frame.querySelector(".play");
   function nativeControls() {
     movie.controls = true;
@@ -180,46 +235,55 @@ document.querySelectorAll(".film").forEach((frame) => {
   }
   movie.controls = false;
   play.hidden = false;
-  function start(seconds) {
+  function start() {
     nativeControls();
     movie.focus({ preventScroll: true });
-    const resume = () => movie.play().catch(nativeControls);
-    if (seconds === undefined) resume();
-    else seekMedia(movie, seconds, resume);
+    movie.play().catch(nativeControls);
   }
-  play.addEventListener("click", () => start());
+  play.addEventListener("click", start);
   if (frame.closest("#sample-trailer")) {
-    document.querySelector(".watch").addEventListener("click", (event) => {
+    watch.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      document.querySelector("#trailer").click();
       frame.scrollIntoView({ block: "center" });
       start();
     });
-  }
-  const jump = frame.parentElement.querySelector("[data-jump]");
-  if (jump) {
-    jump.hidden = false;
-    jump.addEventListener("click", () => start(Number(jump.dataset.jump)));
   }
   movie.addEventListener("ended", () => {
     movie.controls = false;
     play.hidden = false;
   });
 });
-document.querySelector(".open-prompt").addEventListener("click", (event) => {
+/** @type {HTMLAnchorElement} */
+const hostLink = document.querySelector(".open-host");
+hostLink.addEventListener("click", (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  document.querySelector("#avatar-film").click();
-  document.querySelector("#sample-avatar-film details").open = true;
+  document.getElementById("sample-trailer").querySelector("video").pause();
+  document.getElementById("avatar-film").click();
+  document.getElementById("sample-avatar-film").querySelector("details").open = false;
 });
 const tour = document.querySelector("dialog");
 if (typeof tour.showModal === "function") {
-  document.querySelectorAll(".screen, .capture, .proof").forEach((link) => {
+  /** @type {NodeListOf<HTMLAnchorElement>} */
+  const screens = document.querySelectorAll(".screen, .proof");
+  const viewport = tour.querySelector(".tour-image");
+  const hint = tour.querySelector(".pan-hint");
+  function updateHint() {
+    hint.toggleAttribute("hidden", viewport.scrollWidth <= viewport.clientWidth + 1);
+  }
+  tour.querySelector("img").addEventListener("load", () => {
+    updateHint();
+    // On phones, open on the work area with the sidebar a swipe away.
+    viewport.scrollTo((viewport.scrollWidth - viewport.clientWidth) / 2, 0);
+  });
+  new ResizeObserver(updateHint).observe(viewport);
+  screens.forEach((link) => {
     link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      document.querySelectorAll("audio,video").forEach((player) => player.pause());
+      pauseMedia(document);
       const image = tour.querySelector("img");
+      tour.classList.toggle("workspace-view", link.classList.contains("screen"));
       image.src = link.href;
       image.alt = link.querySelector("img")?.alt || link.dataset.title;
       tour.querySelector("a").href = link.href;
@@ -243,49 +307,11 @@ if (typeof tour.showModal === "function") {
   });
 }
 
-// Each movie already contains both sides, so the two faces cannot drift apart.
-function enableSwap(section) {
-  const movies = [...section.querySelectorAll("video")];
-  const choices = [...section.querySelectorAll(".casting a")].map((link, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.append(...link.childNodes);
-    button.setAttribute("aria-pressed", String(!movies[index].hidden));
-    link.replaceWith(button);
-    return button;
-  });
-  let active = movies.find((movie) => !movie.hidden);
-  let position = 0;
-  let resume = false;
-  choices.forEach((choice, index) => {
-    choice.addEventListener("click", () => {
-      const next = movies[index];
-      if (next === active) return;
-      if (active.readyState) {
-        position = active.ended ? 0 : active.currentTime;
-        resume = !active.paused;
-      }
-      next.muted = active.muted;
-      next.volume = active.volume;
-      next.playbackRate = active.playbackRate;
-      active.pause();
-      active.hidden = true;
-      active = next;
-      next.hidden = false;
-      choices.forEach((item) => item.setAttribute("aria-pressed", String(item === choice)));
-      pendingSeek = null;
-      const play = () => next.play().catch(() => {});
-      if (position || next.currentTime) seekMedia(next, position, resume ? play : null);
-      else if (resume) play();
-    });
-  });
-}
-enableSwap(document.querySelector("#video-swap"));
-
 // The three views share a single frame clock, including when visitors scrub.
 function enableLive(stage) {
   const film = stage.querySelector("video");
   const controls = stage.querySelector(".take-controls");
+  /** @type {HTMLButtonElement} */
   const play = controls.querySelector("button");
   const seek = controls.querySelector(".take-seek");
   const rate = controls.querySelector("select");
@@ -395,37 +421,19 @@ function enableLive(stage) {
 }
 enableLive(document.querySelector("#live"));
 
-// Both narrations have their own timing. The printed transcript remains available offline.
-const subtitle = document.querySelector(".spoken-line");
-const episode = document.querySelector("#episode");
-episode.querySelector(".cue-hint").hidden = false;
-episode.querySelectorAll(".track").forEach((track) => {
-  const audio = track.querySelector("audio");
-  const link = document.querySelector(`.comparison-play[data-listen="${audio.dataset.language}"]`);
-  const control = document.createElement("button");
-  control.type = "button";
-  control.className = link.className;
-  control.append(...link.cloneNode(true).childNodes);
-  link.replaceWith(control);
-  const line = document.querySelector(".heard-line");
-  const toggle = track.querySelector(".voice-toggle");
-  function refreshPlayer() {
-    control.setAttribute("aria-pressed", String(!audio.paused));
-    control.querySelector(".solid").toggleAttribute("hidden", !audio.paused);
-    control.querySelector("svg + svg").toggleAttribute("hidden", audio.paused);
-    if (audio.paused && line.lang === audio.dataset.language) line.hidden = true;
-  }
-  refreshPlayer();
-  control.addEventListener("click", () => toggle.click());
-  audio.addEventListener("play", refreshPlayer);
-  audio.addEventListener("pause", refreshPlayer);
-  audio.addEventListener("error", () => control.replaceWith(link));
-  const text = episode.querySelector(`.transcript[lang="${audio.dataset.language}"]`);
+// Seek through the original English recording directly from the podcast example.
+function enableTranscript() {
+  const episode = document.querySelector("#episode");
+  episode.querySelector(".cue-hint").removeAttribute("hidden");
+  const audio = episode.querySelector("audio");
+  /** @type {HTMLButtonElement} */
+  const toggle = episode.querySelector(".voice-toggle");
+  const text = episode.querySelector(".transcript");
   const cues = Array.from(text.querySelectorAll("[data-start]"), (span) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = span.textContent;
-    const start = Number(span.dataset.start);
+    const start = Number(span.getAttribute("data-start"));
     button.addEventListener("click", () => {
       seekMedia(audio, start, () => {
         if (audio.paused) toggle.click();
@@ -438,26 +446,19 @@ episode.querySelectorAll(".track").forEach((track) => {
     if (audio.paused) return;
     const cue = cues.findLast((line) => line.start <= audio.currentTime);
     if (!cue || cue.button.hasAttribute("aria-current")) return;
-    episode.querySelector(".transcript [aria-current]")?.removeAttribute("aria-current");
+    text.querySelector("[aria-current]")?.removeAttribute("aria-current");
     cue.button.setAttribute("aria-current", "true");
-    subtitle.lang = audio.dataset.language;
-    subtitle.textContent = cue.button.textContent;
-    subtitle.hidden = false;
-    line.lang = subtitle.lang;
-    line.textContent = subtitle.textContent;
-    line.hidden = false;
   }
   audio.addEventListener("timeupdate", syncText);
   audio.addEventListener("play", syncText);
-  audio.addEventListener("pause", () => {
-    text.querySelector("[aria-current]")?.removeAttribute("aria-current");
-    if (subtitle.lang === audio.dataset.language) subtitle.hidden = true;
-  });
-});
+  audio.addEventListener("pause", () => text.querySelector("[aria-current]")?.removeAttribute("aria-current"));
+}
+enableTranscript();
 
 // Let visitors inspect the recorded steps even if the script never loads.
 function enableReplay(replay) {
   const controls = replay.querySelector(".playback");
+  /** @type {HTMLButtonElement} */
   const play = controls.querySelector("button");
   const caption = controls.querySelector("p");
   const devices = replay.querySelectorAll("[data-phase]");
@@ -531,3 +532,121 @@ function enableReplay(replay) {
   select(steps.findIndex((step) => step.dataset.step === "allocate"));
 }
 enableReplay(document.querySelector(".replay"));
+
+// A single audio element participates in the same exclusive playback as the films.
+function enableAlbum(album) {
+  const songs = [...album.querySelectorAll(".album-list a")];
+  const audio = album.querySelector("audio");
+  const controls = album.querySelector(".album-controls");
+  const toggle = album.querySelector(".album-toggle");
+  const title = album.querySelector("#album-current");
+  const download = album.querySelector(".album-download");
+  const slider = album.querySelector(".album-wave input");
+  const fill = album.querySelector("#album-elapsed rect");
+  const [elapsed, length] = album.querySelectorAll(".album-times span");
+  const error = album.querySelector(".album-error");
+  const mini = album.querySelector(".album-mini");
+  let offscreen = false;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      offscreen = !entry.isIntersecting;
+      update();
+    }).observe(toggle);
+  }
+  mini.querySelector("button").addEventListener("click", () => audio.pause());
+  let index = 0;
+  let dragging = false;
+  const format = (seconds) =>
+    Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+
+  function position(seconds) {
+    slider.value = seconds;
+    elapsed.textContent = format(seconds);
+    slider.setAttribute("aria-valuetext", elapsed.textContent + " / " + length.textContent);
+    fill.setAttribute("width", String(384 * Math.min(seconds / slider.max, 1)));
+  }
+  function update() {
+    const playing = !audio.paused && !audio.ended;
+    album.classList.toggle("playing", playing);
+    mini.hidden = !offscreen || !playing;
+    const action = playing ? toggle.dataset.pause : toggle.dataset.play;
+    toggle.setAttribute("aria-label", action + " · " + title.textContent);
+  }
+  function failed() {
+    error.textContent = error.dataset.error;
+    audio.controls = true;
+    update();
+  }
+  function play() {
+    error.textContent = "";
+    if (audio.error) audio.load();
+    audio.play().catch((reason) => {
+      if (reason.name !== "AbortError") failed();
+    });
+  }
+  function select(next) {
+    pendingSeek = null;
+    seekCopies.delete(audio);
+    if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
+    songs[index].removeAttribute("aria-current");
+    index = (next + songs.length) % songs.length;
+    const song = songs[index];
+    song.setAttribute("aria-current", "true");
+    title.textContent = song.querySelector("[lang]").textContent;
+    mini.querySelector("strong").textContent = title.textContent;
+    download.href = song.href;
+    download.download = String(index + 1).padStart(2, "0") + " - " + title.textContent + ".mp3";
+    audio.controls = false;
+    audio.preload = "none";
+    audio.src = song.href;
+    slider.max = song.dataset.seconds;
+    const bars = Array.from(song.dataset.wave, (level, i) => {
+      const half = 1 + parseInt(level, 16);
+      return "M" + (4 * i + 2) + " " + (20 - half) + "v" + (2 * half);
+    });
+    album.querySelector("#album-bars").setAttribute("d", bars.join(""));
+    length.textContent = format(slider.max);
+    position(0);
+    update();
+  }
+  function start(next) {
+    select(next);
+    play();
+  }
+  function pauseOrPlay() {
+    if (audio.paused) play();
+    else audio.pause();
+  }
+  songs.forEach((song, i) => {
+    song.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (i === index) pauseOrPlay();
+      else start(i);
+    });
+  });
+  album.querySelector(".album-prev").addEventListener("click", () => start(index - 1));
+  album.querySelector(".album-next").addEventListener("click", () => start(index + 1));
+  toggle.addEventListener("click", pauseOrPlay);
+  audio.addEventListener("error", failed);
+  audio.addEventListener("play", update);
+  audio.addEventListener("pause", update);
+  audio.addEventListener("ended", () => {
+    if (index + 1 < songs.length) start(index + 1);
+    else update();
+  });
+  audio.addEventListener("timeupdate", () => {
+    if (!dragging) position(audio.currentTime);
+  });
+  slider.addEventListener("input", () => {
+    dragging = true;
+    position(slider.valueAsNumber);
+  });
+  slider.addEventListener("change", () => {
+    dragging = false;
+    seekMedia(audio, slider.valueAsNumber, audio.paused ? null : play);
+  });
+  select(0);
+  controls.hidden = download.hidden = false;
+}
+enableAlbum(document.querySelector("#album"));

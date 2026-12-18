@@ -14,7 +14,7 @@ def test_native_mac_job_is_owner_manual_public_only_on_standard_free_labels():
     job = value["jobs"]["macos-native"]
     assert (
         job["if"]
-        == "(inputs.operation == 'macos-native-checks' || inputs.operation == 'macos-native-inference') && github.event.repository.private == false && github.actor == github.repository_owner"
+        == "(inputs.operation == 'macos-native-checks' || inputs.operation == 'macos-native-inference') && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'"
     )
     assert job["runs-on"] == "${{ matrix.os }}"
     assert job["strategy"]["matrix"]["include"] == [

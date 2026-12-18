@@ -51,7 +51,7 @@ it("compares numeric versions and excludes executable release HTML", async () =>
     current_version: "0.9.0",
     release: {
       version: "0.10.0",
-      release_url: "https://github.com/jahu/ai-station/releases/tag/v0.10.0",
+      release_url: "https://github.com/localune/localune/releases/tag/v0.10.0",
       notes: "<script>bad()</script>",
     },
   });
@@ -93,7 +93,7 @@ it("starts the frozen official offer with one click and a stable request identit
     release_check_run_id: "11111111-1111-4111-8111-111111111111",
     release: {
       version: "0.5.0",
-      release_url: "https://github.com/jahu/ai-station/releases/tag/v0.5.0",
+      release_url: "https://github.com/localune/localune/releases/tag/v0.5.0",
       notes: "Faster setup",
       fingerprint,
       packages: { "linux-amd64": { size_bytes: 300 * 1024 ** 2 } },

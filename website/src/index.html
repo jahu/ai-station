@@ -49,7 +49,7 @@
             >
             <a href="#premiere">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-              <span>{{mode_talk}}<small>{{mode_film}} · {{mode_camera}}</small></span></a>
+              <span>{{avatars}}<small>{{avatar_hint}}</small></span></a>
             <a href="#integrations"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -57,18 +57,18 @@
                 /></svg
               ><span>{{connections}}<small>MCP · Hermes Agent</small></span></a
             >
-            <a data-preview="chat" href="{{BASE}}assets/workspaces/chat.png"
+            <a href="#sample-chat"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M20 14a4 4 0 0 1-4 4H9l-5 3V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" /></svg
               ><span>{{chat}}<small>{{chat_hint}}</small></span></a
             >
-            <a data-preview="agents" href="examples/#agents-showcase"
+            <a href="#sample-agent-setup"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="4" y="7" width="16" height="13" rx="4" />
                 <path d="M12 3v4m-3 6v1m6-1v1M2 12v3m20-3v3" /></svg
               ><span>{{agents}}<small>{{agents_hint}}</small></span></a
             >
-            <a data-preview="images" href="examples/#images"
+            <a href="examples/#images"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="4" />
                 <circle cx="9" cy="9" r="1.5" />
@@ -99,15 +99,10 @@
                 <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3" /></svg
               ><span>{{podcasts}}<small>{{podcast_hint}}</small></span></a
             >
-            <a href="#video-swap"
-              ><svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M10 8l6 4-6 4z" /></svg
-              ><span>Video Swap<small>{{swap_hint}}</small></span></a
-            >
-            <a href="#workflows"
+            <a href="#sample-studio"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="m3 7 9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4" /></svg
-              ><span>{{inside}}<small>{{examples}}</small></span></a
+              ><span>Studio<small>{{studio_hint}}</small></span></a
             >
             <a href="#live"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -116,14 +111,12 @@
             >
           </div>
         </details>
-        <a href="#orchestrator">{{engine}}</a>
-        <a href="#video-swap">Video Swap</a>
+        <a class="engine-link" href="#orchestrator">{{engine}}</a>
+        <a href="#tools">{{compare_link}}</a>
         <a href="examples/">{{examples}}</a>
         <a href="{{SETUP_URL}}">{{setup}}</a>
+        <a href="business/">{{business}}</a>
         <a href="#faq">FAQ</a>
-        <a href="{{REPO}}/tree/{{BRANCH}}/docs"
-          >{{docs}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
-        ></a>
       </nav>
       <div class="langs" aria-label="{{language}}" role="group">
         <a lang="en" hreflang="en" href="{{EN_PAGE}}" aria-label="EN · English">EN</a>
@@ -138,15 +131,14 @@
     </header>
     <main id="main" data-demos>
       <section class="intro" aria-labelledby="title">
-        <details class="freedom" id="uncensored">
-          <summary class="release">
-            <strong>Uncensored AI</strong><span>{{freedom}}</span
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-          </summary>
-          <p>{{filters}}</p>
-        </details>
+        <a class="offer" href="#cost">
+          <strong>{{fees}}</strong> {{free}}
+        </a>
         <h1 id="title">{{headline}} <em>{{local_word}}</em> {{studio}}<span>.</span></h1>
-        <p class="lead">{{lead}} <strong>{{lead_auto}}</strong> {{lead_local}}</p>
+        <p class="lead">
+          <strong>{{lead}}</strong> {{lead_local}}
+          <a class="lead-engine" href="#orchestrator">{{lead_auto}}</a>
+        </p>
         <p class="easy">
           {{easy}}
           <a href="#hardware"
@@ -163,6 +155,10 @@
               </svg>
             </summary>
             <div class="downloads">
+              <!-- preview -->
+              <p>{{preview_note}}</p>
+              <!-- end -->
+              <!-- release -->
               <a href="{{WINDOWS_DOWNLOAD_URL}}"
                 ><svg viewBox="0 0 24 24" aria-hidden="true" class="solid">
                   <path
@@ -182,16 +178,17 @@
                 ><span>Ubuntu 24.04<small>{{linux}}</small></span
                 ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#download" /></svg
               ></a>
+              <!-- end -->
+              <a href="{{REPO}}/releases/latest"
+                >{{latest}}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg>
+              </a>
               <a href="{{SETUP_URL}}#source"
                 ><svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="m8 6-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" /></svg
                 ><span>{{from_source}}<small>{{source_tools}}</small></span
                 ><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
               ></a>
-              <a href="{{REPO}}/releases/latest"
-                >{{latest}}
-                <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg>
-              </a>
               <a href="{{SETUP_URL}}"
                 >{{requirements}}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
@@ -206,376 +203,263 @@
           <a id="updates" href="{{RELEASE_NOTES_URL}}" aria-label="{{release}} v{{VERSION}}"
             >{{release}} · v{{VERSION}}</a
           >
-          <span>·</span> Windows &amp; Ubuntu <span>·</span> {{free}}
+          <span>·</span> Windows &amp; Ubuntu
         </p>
       </section>
 
       <section class="preview" id="workspace-preview" aria-label="{{gallery}}">
         <div class="showcase-deck">
-          <a class="wing still" data-preview="images" href="examples/#images"
-            ><img alt="" src="{{BASE}}assets/showcase/maya-edited.webp" /><span>{{edit}} ↗</span></a
+          <a class="wing still" href="examples/#lanterns"
+            ><img alt="" src="{{BASE}}assets/showcase/lanterns.webp" /><span>{{images}} ↗</span></a
           >
-          <a class="wing album" href="#episode"
-            ><img alt="" src="{{BASE}}assets/showcase/ferry-cover.webp" /><span
-              >{{listen_episode}} ↗</span
+          <a class="wing album" href="#album"
+            ><img alt="" src="{{BASE}}assets/borrowed-morning/cover.webp" /><span
+              >{{listen_album}} ↗</span
             ></a
           >
           <div class="stage">
             <div id="sample-trailer">
               <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/cover-{{LANG}}.webp" aria-label="{{trailer_alt}}">
-                  <source src="{{BASE}}assets/launch/localune-{{LANG}}.mp4" type="video/mp4" />
-                  <track kind="captions" label="English" src="{{BASE}}assets/launch/reel-en.vtt" srclang="en" {{DEFAULT_EN}} />
-                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/reel-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
-                  <a href="{{BASE}}assets/launch/localune-{{LANG}}.mp4">{{open_film}}</a>
+                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/guess-{{LANG}}.webp" aria-label="{{trailer_alt}}">
+                  <source src="{{BASE}}assets/launch/guess.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/guess-en.vtt" srclang="en" />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/guess-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/guess.mp4">{{open_film}}</a>
                 </video>
                 <button hidden class="play" aria-label="{{trailer_alt}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg></button>
               </div>
               <div class="caption">
                 <p>{{trailer_credit}}</p>
-                <a class="open-prompt" href="#premiere">{{trailer_more}} ↘</a>
-              </div>
-            </div>
-            <div id="sample-video" hidden>
-              <div class="frame film">
-                <video
-                  controls
-                  playsinline
-                  preload="none"
-                  poster="{{BASE}}assets/showcase/coastal-video-poster.webp"
-                  aria-label="{{harbor_alt}}"
-                >
-                  <source src="{{BASE}}assets/showcase/coastal-with-sound.mp4" type="video/mp4" />
-                  <a href="{{BASE}}assets/showcase/coastal-with-sound.mp4">{{open_film}}</a>
-                </video>
-                <button hidden class="play" aria-label="{{play_harbor}}">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" class="solid">
-                    <use href="#play" />
-                  </svg>
-                </button>
-              </div>
-              <div class="caption">
-                <img
-                  width="58"
-                  height="44"
-                  src="{{BASE}}assets/showcase/coastal-original.webp"
-                  alt="{{image_video}}"
-                />
-                <p>{{harbor}}</p>
-                <a href="examples/#film"
-                  >{{prompts}}
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
-                ></a>
-              </div>
-            </div>
-            <div id="sample-images" hidden>
-              <div class="bar">
-                <h2>{{edit}}</h2>
-                <span>Qwen + LUSTIFY</span>
-              </div>
-              <div class="frame portraits">
-                <img
-                  loading="lazy"
-                  src="{{BASE}}assets/showcase/maya-original.webp"
-                  alt="{{original_alt}}"
-                />
-                <img
-                  loading="lazy"
-                  src="{{BASE}}assets/showcase/maya-edited.webp"
-                  alt="{{edited_alt}}"
-                />
-              </div>
-              <div class="caption">
-                <p>{{jacket}}</p>
-                <a href="examples/#images"
-                  >{{prompts}}
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
-                ></a>
-              </div>
-            </div>
-            <div id="sample-chat" hidden>
-              <div class="bar">
-                <h2>{{start_chat}}</h2>
-                <span>{{workspace}}</span>
-              </div>
-              <a class="frame capture" href="{{BASE}}assets/workspaces/chat.png"
-                ><img loading="lazy" src="{{BASE}}assets/workspaces/chat.png" alt="{{chat_alt}}"
-              /></a>
-              <div class="caption">
-                <p>{{chat_intro}}</p>
-                <a href="{{BASE}}assets/workspaces/chat.png"
-                  >{{fullscreen}}
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
-                ></a>
-              </div>
-            </div>
-            <div id="sample-music" hidden>
-              <div class="bar">
-                <h2>{{original_music}}</h2>
-                <span>ACE-Step 1.5 Turbo</span>
-              </div>
-              <div class="frame record">
-                <strong>First Light</strong>
-                <audio
-                  controls
-                  preload="none"
-                  src="{{BASE}}assets/showcase/first-light.mp3"
-                  aria-label="{{listen_light}}"
-                ></audio>
-              </div>
-              <div class="caption">
-                <p>{{instrumental}}</p>
-                <a href="examples/#music-title"
-                  >{{prompt}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
-                ></a>
-              </div>
-            </div>
-            <div id="sample-agents" hidden>
-              <div class="bar">
-                <h2>{{brief}}</h2>
-                <span>Qwen</span>
-              </div>
-              <a class="frame chart" href="{{BASE}}assets/showcase/market-chart.png"
-                ><img
-                  loading="lazy"
-                  src="{{BASE}}assets/showcase/market-chart.png"
-                  alt="{{chart_alt}}"
-              /></a>
-              <div class="caption">
-                <p>{{comparison}}</p>
-                <a href="examples/#market-agent-title"
-                  >{{report}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
-                ></a>
+                <a class="open-host" href="#sample-avatar-film">{{trailer_more}} ↘</a>
               </div>
             </div>
           </div>
         </div>
-        <nav class="tabs" aria-label="{{examples_by}}">
-          <a id="trailer" href="{{BASE}}assets/launch/localune-{{LANG}}.mp4" aria-current="true"><svg aria-hidden="true"><use href="#play"/></svg>{{trailer_tab}}</a>
-          <a id="chat" href="{{BASE}}assets/workspaces/chat.png"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 14a4 4 0 0 1-4 4H9l-5 3V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z" /></svg
-            >{{chat}}</a
-          >
-          <a id="images" href="examples/#images"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="4" />
-              <circle cx="9" cy="9" r="1.5" />
-              <path d="m5 20 9-9 7 7" /></svg
-            >{{images}}</a
-          >
-          <a id="video" href="examples/#film"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="2" y="5" width="14" height="14" rx="3" />
-              <path d="m16 10 6-4v12l-6-4" /></svg
-            >{{video}}</a
-          >
-          <a id="music" href="examples/#music-title"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="6" cy="18" r="3" />
-              <circle cx="17" cy="16" r="3" />
-              <path d="M9 18V5l11-2v13" /></svg
-            >{{music}}</a
-          >
-          <a id="agents" href="examples/#agents-showcase"
-            ><svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="4" y="7" width="16" height="13" rx="4" />
-              <path d="M12 3v4m-3 6v1m6-1v1M2 12v3m20-3v3" /></svg
-            >{{agents}}</a
-          >
-        </nav>
       </section>
-      <a class="browse all" href="examples/"
-        >{{explore}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
-      ></a>
-      <section id="premiere" aria-labelledby="premiere-heading">
-        <div class="premiere-head">
-          <a class="version" href="{{RELEASE_NOTES_URL}}">{{premiere}} {{NAME}} {{VERSION}} ↗</a>
-          <h2 id="premiere-heading">{{avatar_express}} <em>{{avatar_vocal}}</em></h2>
-          <nav class="demo-modes" aria-label="{{avatar_modes}}">
-            <a id="avatar-film" href="#sample-avatar-film">{{mode_film}}</a>
-            <a id="avatar-mic" href="#sample-avatar-mic">{{mode_camera}}</a>
-            <a id="avatar-talk" href="#sample-avatar-talk">{{mode_talk}}</a>
-          </nav>
-        </div>
-        <div class="take" id="sample-avatar-film">
-          <div class="take-copy">
-            <p class="take-meta">{{film_stats}}</p>
-            <p>{{film_intro}}</p>
-            <a class="byline" href="about/">{{film_byline}} ↗</a>
-            <details>
-              <summary>{{film_prompt_label}}</summary>
-              <blockquote lang="pl">{{film_prompt}}</blockquote>
-              <p>{{film_compute}}</p>
-            </details>
-          </div>
-          <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/voice.webp" aria-label="{{film_play}}">
-                  <source src="{{BASE}}assets/launch/voice.mp4" type="video/mp4" />
-                  <track kind="captions" label="English" src="{{BASE}}assets/launch/voice-en.vtt" srclang="en" {{DEFAULT_EN}} />
-                  <track kind="captions" label="Polski" src="{{BASE}}assets/launch/voice-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
-                  <a href="{{BASE}}assets/launch/voice.mp4">{{open_film}}</a>
-                </video>
-                <button hidden class="play" aria-label="{{film_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:15</button>
-              </div>
-        </div>
-        <div class="take" id="sample-avatar-mic">
-          <div class="take-copy">
-            <p class="take-meta">{{mic_caption}}</p>
-            <p>{{mic_intro}}</p>
-            <p class="byline">{{avatar_safety}}</p>
-            <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
-          </div>
-          <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/microphone.webp" aria-label="{{mic_play}}">
-                  <source src="{{BASE}}assets/launch/microphone.mp4" type="video/mp4" />
-
-                  <a href="{{BASE}}assets/launch/microphone.mp4">{{open_film}}</a>
-                </video>
-                <button hidden class="play" aria-label="{{mic_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:12</button>
-              </div>
-        </div>
-        <div class="take" id="sample-avatar-talk">
-          <div class="take-copy">
-            <p class="take-meta">{{talk_clip}}</p>
-            <p>{{talk_intro}}</p>
-            <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
-          </div>
-          <div class="frame film">
-                <video controls playsinline preload="none" poster="{{BASE}}assets/launch/listening.webp" aria-label="{{talk_play}}">
-                  <source src="{{BASE}}assets/launch/listening.mp4" type="video/mp4" />
-
-                  <a href="{{BASE}}assets/launch/listening.mp4">{{open_film}}</a>
-                </video>
-                <button hidden class="play" aria-label="{{talk_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:13</button>
-              </div>
-        </div>
-        <a class="take-next" href="#orchestrator">{{avatar_how}} ↓</a>
-      </section>
+      <div class="tour-links">
+        <a class="browse" href="#workflows">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M7 21h10"/></svg>
+          {{inside_product}}
+        </a>
+        <a class="browse all" href="examples/">
+          {{explore}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg>
+        </a>
+      </div>
+      <details class="freedom" id="uncensored">
+        <summary class="release">
+          <strong>{{filters_title}}</strong><span>{{freedom}}</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </summary>
+        <p>{{filters}}</p>
+      </details>
       <section id="orchestrator" class="reel" aria-labelledby="flow-heading">
-        <p class="kicker">{{orchestration}}</p>
+        <p class="kicker">{{NAME}} {{engine}}</p>
         <h2 id="flow-heading">{{flow_heading}} <span>{{flow_switch}}</span></h2>
         <p class="flow-intro">{{flow_intro}}</p>
-        <div class="routes">
-          <nav class="route-tabs" aria-label="{{route_examples}}">
-            <a id="route-film" href="#sample-route-film">{{route_film}}</a>
-            <a id="route-podcast" href="#sample-route-podcast">{{route_podcast}}</a>
-            <a id="route-data" href="#sample-route-data">{{route_data}}</a>
-          </nav>
-          <div class="route" id="sample-route-film">
-            <p>{{harbor}}</p>
-            <div class="steps">
-              <div><small>Wan</small>{{motion_step}}</div>
-              <div><small>MMAudio</small>{{sound_step}}</div>
-              <div><small>{{mix}}</small>{{mix_step}}</div>
-              <a data-preview="video" href="examples/#film"
-                ><img src="{{BASE}}assets/showcase/coastal-video-poster.webp" alt="" />{{open_film}}
-                ↗</a
-              >
-            </div>
-          </div>
-          <div class="route" id="sample-route-podcast">
-            <p>{{audio_request}}</p>
-            <div class="steps">
-              <div><small>Whisper</small>{{text_step}}</div>
-              <div><small>{{flow_model}}</small>{{adapt_step}}</div>
-              <div><small>Fish Audio</small>{{voice_step}}</div>
-              <a href="#episode"
-                ><img src="{{BASE}}assets/showcase/ferry-cover.webp" alt="" />{{final_take}} ↗</a
-              >
-            </div>
-          </div>
-          <div class="route" id="sample-route-data">
-            <p>{{market_request}}</p>
-            <div class="steps">
-              <div><small>Qwen3.5</small>{{plan_step}}</div>
-              <div><small>Yahoo Finance</small>{{fetch_step}}</div>
-              <div><small>Python</small>{{chart_step}}</div>
-              <a data-preview="agents" href="examples/#market-agent-title"
-                ><img src="{{BASE}}assets/showcase/market-chart.png" alt="" />{{see_chart}} ↗</a
-              >
-            </div>
-          </div>
-        </div>
-        <p class="compare-heading">{{compare_heading}}</p>
-        <div class="handoffs">
-          <article class="by-hand">
-            <h3>{{manual_tools}}</h3>
-            <ol>
-              <li>
-                <b>{{manual_text}}</b>
-                <p>{{action_text}}</p>
-              </li>
-              <li>
-                <b>{{manual_adapt}}</b>
-                <p>{{action_adapt}}</p>
-              </li>
-              <li>
-                <b>{{manual_voice}}</b>
-                <p>{{action_voice}}</p>
-              </li>
-              <li>
-                <b>{{manual_file}}</b>
-                <p>{{action_file}}</p>
-              </li>
+        <nav class="route-tabs" aria-label="{{route_examples}}">
+          <a id="route-podcast" href="#sample-route-podcast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg>{{route_podcast}}</a>
+          <a id="route-film" href="#sample-route-film"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>{{route_film}}</a>
+          <a id="route-image" href="#sample-route-image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>{{route_image}}</a>
+          <a id="route-song" href="#sample-route-song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>{{route_song}}</a>
+          <a id="route-avatar" href="#sample-route-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{route_avatar}}</a>
+          <a id="route-data" href="#sample-route-data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V7m5 9V4"/></svg>{{route_data}}</a>
+        </nav>
+        <div class="route" id="sample-route-podcast">
+          <div class="route-story" id="episode">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{audio_request}}</p>
+            {{EPISODE}}
+            <details class="transcripts">
+              <summary>{{scripts}}</summary>
+              <p hidden class="cue-hint">{{jump}}</p>
+              <p lang="en" class="transcript">
+                <span data-start="0">At midnight, the empty ferry glides into the harbor.</span>
+                <span data-start="4">No engine hum.</span>
+                <span data-start="5.6">No crew.</span>
+                <span data-start="7">Just the creak of wood on water.</span>
+                <span data-start="9.58">But there, on the deck, is a single cup of coffee.</span>
+                <span data-start="13.9">Still warm.</span>
+                <span data-start="15.45">Still steaming.</span>
+                <span data-start="16.93">You lean in to smell the roast,</span>
+                <span data-start="18.94">and realize the steam isn’t rising from the cup.</span>
+                <span data-start="22.2">It’s rising from you.</span>
+              </p>
+              <a class="proof" data-title="{{script}}" href="{{BASE}}assets/showcase/ferry-script.png">{{script}} ↗</a>
+              <a href="{{REPO}}/blob/{{BRANCH}}/docs/podcasts.md">{{guide}} ↗</a>
+            </details>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h10M5 15h14M5 20h8"/></svg></span>{{text_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h10M8 3v2m3 0c-1 6-4 9-8 11m2-8c1 3 3 5 6 6m1 7 5-12 5 12m-8-4h6"/></svg></span>{{adapt_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg></span>{{voice_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6m-8-10v12m-5-5 5 5 5-5"/></svg></span>{{file_step}}</li>
             </ol>
-          </article>
-          <article class="one-chat">
-            <h3>
-              <img src="{{BASE}}assets/station.svg" alt="" width="27" height="27" />{{one_chat}}
-            </h3>
-            <a
-              id="chat-preview"
-              class="proof chat-shot"
-              href="{{BASE}}assets/showcase/ferry-retold.png"
-              data-title="{{podcasts_alt}}"
-            >
-              <img
-                src="{{BASE}}assets/showcase/ferry-retold.png"
-                width="1280"
-                height="1080"
-                alt="{{podcasts_alt}}"
-                loading="lazy"
-              />
-              <span>{{chat_zoom}} <span aria-hidden="true">↗</span></span>
-            </a>
-            <p class="answer">{{auto_action}}</p>
-            <div class="listen-pair">
-              <img
-                class="jacket"
-                src="{{BASE}}assets/showcase/ferry-cover.webp"
-                width="100"
-                height="100"
-                alt="The Last Ferry"
-              />
-              <div>
-                <a class="comparison-play" data-listen="en" href="#episode"
-                  ><svg class="solid" aria-hidden="true"><use href="#play" /></svg
-                  ><svg hidden viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-width="4" d="M8 4v16M16 4v16" /></svg
-                  ><span>{{listen_en}}</span
-                  ><img alt="" src="{{BASE}}assets/waves/ferry-en.svg" /></a
-                ><a class="comparison-play" data-listen="pl" href="#episode"
-                  ><svg class="solid" aria-hidden="true"><use href="#play" /></svg
-                  ><svg hidden viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-width="4" d="M8 4v16M16 4v16" /></svg
-                  ><span>{{listen_pl}}</span><img alt="" src="{{BASE}}assets/waves/ferry-pl.svg"
-                /></a>
-              </div>
+          </div>
+          <div class="outcome">
+            <img class="outcome-cover" src="{{BASE}}assets/showcase/ferry-cover.webp" loading="lazy" alt="" />
+            <div class="receipt">
+              <p class="delivered">{{podcast_ready}}</p>
+              <h3 lang="en">The Last Ferry</h3>
+              {{POLISH_EPISODE}}
+              <a id="chat-preview" class="proof" data-title="{{podcasts_alt}}" href="{{BASE}}assets/showcase/ferry-retold.png">
+                <img src="{{BASE}}assets/showcase/ferry-retold.png" alt="" width="44" height="30" loading="lazy" />
+                {{initial_chat}} ↗
+              </a>
             </div>
-            <p class="heard-line" hidden></p>
-            <p class="edit-note">{{edit_note}}</p>
-          </article>
+          </div>
         </div>
-        <details class="behind" id="replay" open>
-          <summary>{{inside_run}}</summary>
+        <div class="route" id="sample-route-film">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{harbor}}</p>
+            <a class="proof source-photo" data-title="{{original_photo}}" href="{{BASE}}assets/showcase/coastal-original.webp">
+              <img loading="lazy" src="{{BASE}}assets/showcase/coastal-original.webp" alt="" />
+              {{original_photo}} ↗
+            </a>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></span>{{photo_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg></span>{{motion_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg></span>{{sound_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m4 0h11M3 17h11m4 0h3"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg></span>{{mix_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <div class="frame film">
+              <video controls playsinline preload="none" aria-label="{{film_finished}}"
+                poster="{{BASE}}assets/showcase/coastal-video-poster.webp" src="{{BASE}}assets/showcase/coastal-with-sound.mp4"></video>
+              <button hidden class="play" aria-label="{{open_film}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              </button>
+            </div>
+            <div class="receipt">
+              <p class="delivered">{{film_finished}}</p>
+              <h3>{{film_result}}</h3>
+              <a href="examples/#film">{{prompts}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-image">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{image_request}}</p>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h10M5 15h14M5 20h8"/></svg></span>{{brief_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z"/></svg></span>{{model_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></span>{{render_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6m-8-10v12m-5-5 5 5 5-5"/></svg></span>{{save_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <a class="proof product-shot" data-title="{{image_title}}" href="{{BASE}}assets/showcase/citron.webp">
+              <img src="{{BASE}}assets/showcase/citron.webp" width="1024" height="1024" alt="{{image_alt}}" loading="lazy" />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>
+            </a>
+            <div class="receipt">
+              <p class="delivered">{{image_ready}}</p>
+              <h3>{{image_title}}</h3>
+              <a href="examples/#citron">{{prompts}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-song">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{song_request}}</p>
+            <p class="lyric-preview" lang="en">“We make a little signal<br />Let it travel through the room…”</p>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h10M5 15h14M5 20h8"/></svg></span>{{lyrics_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg></span>{{music_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg></span>{{sing_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6m-8-10v12m-5-5 5 5 5-5"/></svg></span>{{save_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <div class="single-art" aria-hidden="true"></div>
+            <div class="receipt">
+              <p class="delivered">{{song_ready}}</p>
+              {{SONG_PLAYER}}
+              <a href="examples/#little-signals">{{song_prompt}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-avatar">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{news_request}}</p>
+            <a class="proof source-photo" data-title="{{original_photo}}" href="{{BASE}}assets/showcase/maya-original.webp">
+              <img loading="lazy" src="{{BASE}}assets/showcase/maya-original.webp" alt="" />
+              {{original_photo}} ↗
+            </a>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></span>{{photo_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 14l3-4 3 2 4-5"/></svg></span>{{scene_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg></span>{{lips_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg></span>{{export_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <div class="frame film">
+              <video controls playsinline preload="none" aria-label="{{news_alt}}"
+                poster="{{BASE}}assets/showcase/avatar-poster.webp" src="{{BASE}}assets/showcase/studio-avatar.mp4">
+                <track kind="captions" label="English" src="{{BASE}}assets/showcase/avatar-en.vtt" srclang="en" {{DEFAULT_EN}} />
+                <track kind="subtitles" label="Polski" src="{{BASE}}assets/showcase/avatar-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+              </video>
+              <button hidden class="play" aria-label="{{news_play}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              </button>
+            </div>
+            <div class="receipt">
+              <p class="delivered">{{news_ready}}</p>
+              <h3>{{news_title}}</h3>
+              <a href="examples/#workflow-title">{{prompts}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-data">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{market_request}}</p>
+            <p class="symbols">AAPL · MSFT · NVDA</p>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></span>{{fetch_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h2m4 0h2m-8 3h2"/></svg></span>{{dates_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h12M3 19h8"/></svg></span>{{compare_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V7m5 9V4"/></svg></span>{{chart_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <a class="proof chart-result" href="{{BASE}}assets/showcase/market-chart.png" data-title="{{chart_alt}}">
+              <img loading="lazy" src="{{BASE}}assets/showcase/market-chart.png" alt="{{chart_alt}}" />
+            </a>
+            <div class="receipt">
+              <p class="delivered">{{chart_finished}}</p>
+              <h3>{{chart_result}}</h3>
+              <a href="{{BASE}}assets/showcase/market-report.txt">{{report_link}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <details class="behind" id="replay">
+          <summary>
+            <svg class="auto-switch" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9V7a2 2 0 0 1 2-2h10l-3-3m3 3-3 3M21 15v2a2 2 0 0 1-2 2H9l3 3m-3-3 3-3" />
+              <path d="M4 13h3m-3 3h2m13-9v5m-3-3v2m6-3v3"/>
+            </svg>
+            <span class="insight">
+              <strong>{{flow_lead}}</strong>
+              <span>{{flow_overview}}</span>
+            </span>
+            <span class="inspect">{{inside_run}}</span>
+          </summary>
           <div class="replay">
             <div class="record-bar">
               <span><i></i>{{flow_record}}</span>
               <span>{{flow_length}}</span>
             </div>
-            <h3 class="run-title">{{flow_lead}}</h3>
-            <p class="run-overview">{{flow_overview}}</p>
             <dl class="run-stats">
               <div>
                 <dt>{{flow_ram}}</dt>
@@ -689,139 +573,225 @@
             ></a>
           </div>
         </details>
-        <div class="connections" id="integrations">
-          <article>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
-            </svg>
-            <h3>{{memory_heading}}</h3>
-            <p>{{memory_copy}}</p>
-            <a href="{{REPO}}/blob/{{BRANCH}}/docs/memory.md"
-              >{{memory_link}} <svg aria-hidden="true"><use href="#external" /></svg
-            ></a>
-          </article>
-          <article>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="8" rx="2" />
-              <rect x="3" y="13" width="18" height="8" rx="2" />
-              <path d="M7 7h1M7 17h1M13 7h4M13 17h4" />
-            </svg>
-            <h3>{{mcp_heading}}</h3>
-            <p>{{mcp_copy}}</p>
-            <a href="{{SETUP_URL}}#integrations"
-              >{{mcp_link}} <svg aria-hidden="true"><use href="#arrow" /></svg
-            ></a>
-          </article>
-          <article>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m10 14 4-4M7 10l-3 3a5 5 0 0 0 7 7l3-3M17 14l3-3a5 5 0 0 0-7-7l-3 3" />
-            </svg>
-            <h3>{{hermes_heading}}</h3>
-            <p>{{hermes_copy}}</p>
-            <a href="{{SETUP_URL}}#hermes"
-              >{{hermes_link}} <svg aria-hidden="true"><use href="#arrow" /></svg
-            ></a>
-          </article>
-        </div>
-      </section>
-      <section class="reel swap-demo" id="video-swap" aria-labelledby="swap-heading">
-        <div class="swap-copy">
-          <p class="kicker">{{NAME}} Video Swap</p>
-          <h2 id="swap-heading">{{swap_heading}}<span>.</span></h2>
-          <p>{{swap_body}}</p>
-          <div class="casting" aria-label="{{swap_choose}}" role="group">
-            <a href="{{BASE}}assets/showcase/swap-miles.mp4"
-              ><img
-                src="{{BASE}}assets/showcase/swap-miles.webp"
-                alt=""
-                width="58"
-                height="58"
-              />Miles</a
-            >
-            <a href="{{BASE}}assets/showcase/swap-erik.mp4"
-              ><img
-                src="{{BASE}}assets/showcase/swap-erik.webp"
-                alt=""
-                width="58"
-                height="58"
-              />Erik</a
-            >
-          </div>
-          <small>{{swap_caption}}</small>
-        </div>
-        <div class="swap-example">
-          <div class="swap-player">
-            <div class="swap-labels">
-              <span>{{swap_original}}</span><span>{{swap_changed}}</span>
+        <details id="tools" class="tools">
+          <summary id="compare">
+            {{compare_title}}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p class="tool-intro">{{compare_details}}</p>
+          <div class="product-list">
+            <div class="product-row product-labels">
+              <span>{{compare_setup}}</span><span>{{compare_run}}</span>
+              <span><img src="{{BASE}}assets/station.svg" width="24" height="24" alt="" />{{compare_ours}}</span>
             </div>
-            <video
-              controls
-              playsinline
-              preload="none"
-              width="1360"
-              height="680"
-              poster="{{BASE}}assets/showcase/swap-miles-poster.webp"
-              aria-label="{{swap_alt}}"
-              src="{{BASE}}assets/showcase/swap-miles.mp4"
-            >
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-en.vtt"
-                srclang="en"
-                label="English"
-                {{DEFAULT_EN}}
-              />
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-pl.vtt"
-                srclang="pl"
-                label="Polski"
-                {{DEFAULT_PL}}
-              />
-            </video>
-            <video
-              hidden
-              controls
-              playsinline
-              preload="none"
-              width="1360"
-              height="680"
-              poster="{{BASE}}assets/showcase/swap-erik-poster.webp"
-              aria-label="{{swap_alt}}"
-              src="{{BASE}}assets/showcase/swap-erik.mp4"
-            >
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-en.vtt"
-                srclang="en"
-                label="English"
-                {{DEFAULT_EN}}
-              />
-              <track
-                kind="subtitles"
-                src="{{BASE}}assets/showcase/swap-pl.vtt"
-                srclang="pl"
-                label="Polski"
-                {{DEFAULT_PL}}
-              />
-            </video>
+            <article class="product-row">
+              <h4><a href="https://localai.io/docs/models/">LocalAI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{localai_question}}</strong>{{localai_setup}}</p>
+              <p><span>{{NAME}}</span>{{localai_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://lmstudio.ai/docs/app/advanced/per-model">LM Studio <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{lm_question}}</strong>{{lm_setup}}</p>
+              <p><span>{{NAME}}</span>{{lm_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://docs.ollama.com/faq">Ollama <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{ollama_question}}</strong>{{ollama_setup}}</p>
+              <p><span>{{NAME}}</span>{{ollama_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/multi-gpu.md">llama.cpp <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{llama_question}}</strong>{{llama_setup}}</p>
+              <p><span>{{NAME}}</span>{{llama_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://docs.openwebui.com/features/images/comfyui/">Open WebUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{ow_question}}</strong>{{ow_setup}}</p>
+              <p><span>{{NAME}}</span>{{ow_route}}</p>
+            </article>
+            <article class="product-row">
+              <h4><a href="https://docs.comfy.org/interface/features/template">ComfyUI <svg aria-hidden="true"><use href="#external" /></svg></a></h4>
+              <p><strong>{{comfy_question}}</strong>{{comfy_setup}}</p>
+              <p><span>{{NAME}}</span>{{comfy_route}}</p>
+            </article>
           </div>
-          <div class="swap-meta">
-            <span>{{swap_limits}}</span
-            ><span
-              >{{source_credit}} ·
-              <a
-                href="https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm"
-                >Wikitongues</a
-              >
-              · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></span
-            >
+          <p class="comparison-foot">{{compare_scope}}</p>
+        </details>
+      </section>
+      <section id="workflows" aria-labelledby="workflow-heading">
+        <p class="kicker">{{inside_product}}</p>
+        <h2 id="workflow-heading">{{workflow_heading}} <span>{{workflow_focus}}</span></h2>
+        <nav class="tasks" aria-label="{{explore_app}}">
+          <a id="library" href="#sample-library">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M9 4v16M14 5l5 14"/></svg>{{library}}
+          </a>
+          <a id="chat" href="#sample-chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14a4 4 0 0 1-4 4H9l-5 3V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4z"/></svg>{{chat}}
+          </a>
+          <a id="agent-setup" href="#sample-agent-setup">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4m-3 6v1m6-1v1M2 12v3m20-3v3"/></svg>{{agents}}
+          </a>
+          <a id="studio" href="#sample-studio">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 10v10M7 4l3 6m4-6 3 6"/></svg>Studio
+          </a>
+          <a id="avatars" href="#sample-avatars">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{avatar_tab}}
+          </a>
+          <a id="editor" href="#sample-editor">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 18h18M8 3v6m8 6v6M3 12h18m-9-3v6"/></svg>{{editor_tab}}
+          </a>
+        </nav>
+        <div class="workspace" id="sample-library">
+          <p><strong>{{library_lead}}</strong> {{library_note}}</p>
+          <a class="screen" href="{{BASE}}assets/workspaces/library-inspector.png">
+            <img src="{{BASE}}assets/workspaces/library-inspector.png" loading="lazy" width="2100" height="1350" alt="{{inspector_alt}}" />
+            <span><svg aria-hidden="true"><use href="#external" /></svg>{{fullscreen}}</span>
+          </a>
+        </div>
+        <div class="workspace" id="sample-chat">
+          <p><strong>{{chat_lead}}</strong> {{retell_note}}</p>
+          <a class="screen" href="{{BASE}}assets/workspaces/youtube.png">
+            <img src="{{BASE}}assets/workspaces/youtube.png" loading="lazy" width="2160" height="1380" alt="{{short_alt}}" />
+            <span><svg aria-hidden="true"><use href="#external" /></svg>{{fullscreen}}</span>
+          </a>
+        </div>
+        <div class="workspace" id="sample-agent-setup">
+          <p><strong>{{agents_lead}}</strong> {{agents_note}}</p>
+          <a class="screen" href="{{BASE}}assets/workspaces/agents.png">
+            <img src="{{BASE}}assets/workspaces/agents.png" loading="lazy" width="2160" height="1380" alt="{{agents_alt}}" />
+            <span><svg aria-hidden="true"><use href="#external" /></svg>{{fullscreen}}</span>
+          </a>
+        </div>
+        <div class="workspace" id="sample-studio">
+          <p><strong>{{studio_lead}}</strong> {{studio_note}}</p>
+          <a class="screen" href="{{BASE}}assets/workspaces/studio.png">
+            <img src="{{BASE}}assets/workspaces/studio.png" loading="lazy" width="2160" height="1380" alt="{{studio_alt}}" />
+            <span><svg aria-hidden="true"><use href="#external" /></svg>{{fullscreen}}</span>
+          </a>
+        </div>
+        <div class="workspace" id="sample-avatars">
+          <p><strong>{{avatars_lead}}</strong> {{avatars_note}}</p>
+          <a class="screen" href="{{BASE}}assets/workspaces/avatars.png">
+            <img src="{{BASE}}assets/workspaces/avatars.png" loading="lazy" width="2160" height="1380" alt="{{avatars_alt}}" />
+            <span><svg aria-hidden="true"><use href="#external" /></svg>{{fullscreen}}</span>
+          </a>
+        </div>
+        <div class="workspace" id="sample-editor">
+          <p><strong>{{editor_lead}}</strong> {{editor_note}}</p>
+          <a class="screen" href="{{BASE}}assets/workspaces/editor.png">
+            <img src="{{BASE}}assets/workspaces/editor.png" loading="lazy" width="2160" height="1380" alt="{{editor_alt}}" />
+            <span><svg aria-hidden="true"><use href="#external" /></svg>{{fullscreen}}</span>
+          </a>
+        </div>
+        <details id="integrations" class="tools">
+          <summary>
+            {{extra_tools}}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div class="connections">
+            <article>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5" />
+              </svg>
+              <h3>{{memory_heading}}</h3>
+              <p>{{memory_copy}}</p>
+              <a href="{{REPO}}/blob/{{BRANCH}}/docs/memory.md"
+                >{{memory_link}} <svg aria-hidden="true"><use href="#external" /></svg
+              ></a>
+            </article>
+            <article>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="8" rx="2" />
+                <rect x="3" y="13" width="18" height="8" rx="2" />
+                <path d="M7 7h1M7 17h1M13 7h4M13 17h4" />
+              </svg>
+              <h3>{{mcp_heading}}</h3>
+              <p>{{mcp_copy}}</p>
+              <a href="{{SETUP_URL}}#integrations"
+                >{{mcp_link}} <svg aria-hidden="true"><use href="#arrow" /></svg
+              ></a>
+            </article>
+            <article>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m10 14 4-4M7 10l-3 3a5 5 0 0 0 7 7l3-3M17 14l3-3a5 5 0 0 0-7-7l-3 3" />
+              </svg>
+              <h3>{{hermes_heading}}</h3>
+              <p>{{hermes_copy}}</p>
+              <a href="{{SETUP_URL}}#hermes"
+                >{{hermes_link}} <svg aria-hidden="true"><use href="#arrow" /></svg
+              ></a>
+            </article>
           </div>
+        </details>
+      </section>
+      <section id="premiere" aria-labelledby="premiere-heading">
+        <div class="premiere-head">
+          <h2 id="premiere-heading"><em class="feature">{{avatars}}</em>{{avatar_suffix}}</h2>
+          <nav class="demo-modes" aria-label="{{avatar_modes}}">
+            <a id="avatar-film" href="#sample-avatar-film">{{mode_film}}</a>
+            <a id="avatar-mic" href="#sample-avatar-mic">{{mode_camera}}</a>
+            <a id="avatar-talk" href="#sample-avatar-talk">{{mode_talk}}</a>
+          </nav>
+        </div>
+        <div class="take" id="sample-avatar-film">
+          <div class="take-copy">
+            <p class="take-meta">{{film_stats}}</p>
+            <p>{{film_intro}}</p>
+            <details>
+              <summary>{{film_reveal}}</summary>
+              <blockquote>{{film_quote}}</blockquote>
+              <p>{{film_production}}</p>
+              <a class="proof" data-title="{{avatar_alt}}" href="{{BASE}}assets/workspaces/portrait.png">{{avatar_workspace}} ↗</a>
+            </details>
+          </div>
+          <div class="frame film">
+                <video controls playsinline preload="none" loading="lazy" poster="{{BASE}}assets/launch/host.webp" aria-label="{{film_play}}">
+                  <source src="{{BASE}}assets/launch/host.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/host-en.vtt" srclang="en" />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/host-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/host.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{film_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:08</button>
+              </div>
+        </div>
+        <div class="take" id="sample-avatar-mic">
+          <div class="take-copy">
+            <p class="take-meta">{{mic_caption}}</p>
+            <p>{{mic_intro}}</p>
+            <p class="byline">{{avatar_safety}}</p>
+            <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
+          </div>
+          <div class="frame film">
+                <video controls playsinline preload="none" loading="lazy" poster="{{BASE}}assets/launch/microphone.webp" aria-label="{{mic_play}}">
+                  <source src="{{BASE}}assets/launch/microphone.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/microphone-en.vtt" srclang="en" />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/microphone-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/microphone.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{mic_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:05</button>
+              </div>
+        </div>
+        <div class="take" id="sample-avatar-talk">
+          <div class="take-copy">
+            <p class="take-meta">{{talk_clip}}</p>
+            <p>{{talk_intro}}</p>
+            <p class="byline">{{talk_edit}}</p>
+            <a class="take-guide" href="{{TALK_URL}}">{{avatar_setup}} ↗</a>
+          </div>
+          <div class="frame film">
+                <video controls playsinline preload="none" loading="lazy" poster="{{BASE}}assets/launch/listening.webp" aria-label="{{talk_play}}">
+                  <source src="{{BASE}}assets/launch/listening.mp4" type="video/mp4" />
+                  <track kind="captions" label="English" src="{{BASE}}assets/launch/listening-en.vtt" srclang="en" {{DEFAULT_EN}} />
+                  <track kind="subtitles" label="Polski" src="{{BASE}}assets/launch/listening-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+                  <a href="{{BASE}}assets/launch/listening.mp4">{{open_film}}</a>
+                </video>
+                <button hidden class="play" aria-label="{{talk_play}}"><svg class="solid" aria-hidden="true"><use href="#play" /></svg>0:10</button>
+              </div>
         </div>
       </section>
       <section id="demos" class="reel" aria-labelledby="demo-heading">
         <p class="kicker">{{cloning}}</p>
-        <h2 id="demo-heading">{{voices_heading}}<span>.</span></h2>
+        <h2 id="demo-heading">{{voices_heading}} <span class="feature">{{voice_focus}}</span> {{voice_sample}}.</h2>
         <p class="subline">{{voice_how}}</p>
         <div class="voices">{{VOICES}}</div>
         <p class="voice-disclosure">{{disclosure}}</p>
@@ -839,10 +809,10 @@
         </div>
       </section>
       <section class="reel darkroom" id="live" aria-labelledby="live-heading">
-        <p class="kicker"><i></i>{{NAME}} Live</p>
+        <p class="kicker" id="video-swap"><i></i>{{NAME}} Live</p>
         <div class="live-head">
           <div>
-            <h2 id="live-heading">{{live_heading}}<span>.</span></h2>
+            <h2 id="live-heading">{{live_heading}} <span class="feature">{{live_focus}}</span>.</h2>
             <p>{{live_intro}}</p>
           </div>
           <div class="compare-mode" role="group" aria-label="{{live_views}}" hidden>
@@ -867,13 +837,13 @@
           </div>
         </div>
         <div id="live-stage">
-          <div class="take">
+          <div class="live-strip">
             <video
               controls
               playsinline
               muted
               loop
-              preload="none"
+              preload="none" loading="lazy"
               width="1368"
               height="456"
               poster="{{BASE}}assets/showcase/live-take.webp"
@@ -1001,14 +971,14 @@
       </section>
       <section class="reel cinema" id="films" aria-labelledby="films-heading">
         <p class="kicker">{{movies}}</p>
-        <h2 id="films-heading">{{films_heading}}<span>.</span></h2>
+        <h2 id="films-heading">{{films_heading}} <span class="feature">{{film_focus}}</span>.</h2>
         <div class="double">
           <article>
             <div class="frame film">
               <video
                 controls
                 playsinline
-                preload="none"
+                preload="none" loading="lazy"
                 poster="{{BASE}}assets/showcase/text-video-poster.webp"
                 aria-label="{{coast_alt}}"
                 src="{{BASE}}assets/showcase/text-video-with-sound.mp4"
@@ -1031,21 +1001,21 @@
               <video
                 controls
                 playsinline
-                preload="none"
-                poster="{{BASE}}assets/showcase/avatar-poster.webp"
+                preload="none" loading="lazy"
+                poster="{{BASE}}assets/showcase/optimus.webp"
                 aria-label="{{presenter_alt}}"
-                src="{{BASE}}assets/showcase/studio-avatar.mp4"
+                src="{{BASE}}assets/showcase/optimus.mp4"
               >
                 <track
                   kind="captions"
-                  src="{{BASE}}assets/showcase/avatar-en.vtt"
+                  src="{{BASE}}assets/showcase/optimus-en.vtt"
                   srclang="en"
                   label="English"
                   {{DEFAULT_EN}}
                 />
                 <track
                   kind="subtitles"
-                  src="{{BASE}}assets/showcase/avatar-pl.vtt"
+                  src="{{BASE}}assets/showcase/optimus-pl.vtt"
                   srclang="pl"
                   label="Polski"
                   {{DEFAULT_PL}}
@@ -1057,259 +1027,75 @@
             </div>
             <div class="byline">
               <h3>{{talking}}</h3>
-              <span>0:05</span>
+              <span>0:09</span>
             </div>
             <p>{{talking_note}}</p>
-            <a href="examples/#workflow-title"
+            <a href="examples/#optimus"
               >{{making}} <svg aria-hidden="true"><use href="#arrow" /></svg
             ></a>
           </article>
         </div>
       </section>
-      <section id="episode" class="reel episode" aria-labelledby="episode-heading">
-        <div class="sleeve">
-          <img
-            src="{{BASE}}assets/showcase/ferry-cover.webp"
-            width="1024"
-            height="1024"
-            loading="lazy"
-            alt="{{cover_alt}}"
-          />
-          <div class="spoken-line" aria-hidden="true" hidden></div>
-        </div>
-        <div class="episode-copy">
-          <p class="kicker">{{languages}}</p>
-          <h2 id="episode-heading" lang="en">The Last Ferry</h2>
-          <p>{{teaser}}</p>
-          {{EPISODES}}
-          <div class="story-links">
-            <a class="proof" data-title="{{script}}" href="{{BASE}}assets/showcase/ferry-script.png"
-              >{{script}} <svg aria-hidden="true"><use href="#external" /></svg
-            ></a>
-            <a
-              class="proof"
-              data-title="{{adaptation}}"
-              href="{{BASE}}assets/showcase/ferry-audio.png"
-              >{{adaptation}} <svg aria-hidden="true"><use href="#external" /></svg
-            ></a>
-          </div>
-          <details class="transcripts">
-            <summary>{{scripts}}</summary>
-            <p hidden class="cue-hint">{{jump}}</p>
-            <p lang="en" class="transcript">
-              <span data-start="0">At midnight, the empty ferry glides into the harbor.</span>
-              <span data-start="4">No engine hum.</span>
-              <span data-start="5.6">No crew.</span>
-              <span data-start="7">Just the creak of wood on water.</span>
-              <span data-start="9.58">But there, on the deck, is a single cup of coffee.</span>
-              <span data-start="13.9">Still warm.</span>
-              <span data-start="15.45">Still steaming.</span>
-              <span data-start="16.93">You lean in to smell the roast,</span>
-              <span data-start="18.94">and realize the steam isn’t rising from the cup.</span>
-              <span data-start="22.2">It’s rising from you.</span>
-            </p>
-            <p lang="pl" class="transcript">
-              <span data-start="0">Wybija północ.</span>
-              <span data-start="1.45">Do portu wpływa ostatni prom.</span>
-              <span data-start="3.76">Na pokładzie nie ma nikogo.</span>
-              <span data-start="5.66">Pod stopami skrzypią deski.</span>
-              <span data-start="7.63">Na ławce stoi kubek z kawą.</span>
-              <span data-start="9.6">Ktoś tu był.</span>
-              <span data-start="10.63">Jeszcze chwilę temu.</span>
-              <span data-start="11.86">Czujesz zapach kawy. Widzisz parę.</span>
-              <span data-start="14.35">Ale spójrz na swoje dłonie.</span>
-              <span data-start="16.68">To z nich unosi się para.</span>
-            </p>
-          </details>
-        </div>
-      </section>
-      <section id="soundtracks" class="reel soundtracks" aria-labelledby="tracks-heading">
+      <section id="soundtracks" class="reel" aria-labelledby="tracks-heading">
         <p class="kicker">{{music}}</p>
-        <h2 id="tracks-heading">{{tracks_heading}}<span>.</span></h2>
+        <h2 id="tracks-heading">{{tracks_heading}} <span class="feature">{{music_focus}}</span> {{tracks_end}}.</h2>
         <p class="subline">{{tracks_intro}}</p>
-        <div class="double">
-          <article>
-            <div class="frame film">
-              <video
-                controls
-                playsinline
-                preload="none"
-                poster="{{BASE}}assets/showcase/porchlight.webp"
-                aria-label="{{ballad_alt}}"
-                src="{{BASE}}assets/showcase/porchlight.mp4"
-              >
-                <track
-                  kind="captions"
-                  src="{{BASE}}assets/showcase/porchlight-en.vtt"
-                  srclang="en"
-                  label="English"
-                />
-                <track
-                  kind="subtitles"
-                  src="{{BASE}}assets/showcase/porchlight-pl.vtt"
-                  srclang="pl"
-                  label="Polski"
-                />
-              </video>
-              <button hidden class="play" aria-label="{{play_ballad}}">
-                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+        <article class="album-player" id="album" aria-labelledby="album-name">
+          <div class="album-left">
+            <img class="album-art" loading="lazy" width="960" height="960" alt=""
+              src="{{BASE}}assets/borrowed-morning/cover.webp" />
+            <audio preload="none" aria-labelledby="album-current"></audio>
+            <div class="album-mini" hidden>
+              <a href="#album"><img src="{{BASE}}assets/borrowed-morning/cover.webp" width="44" height="44" alt="" />
+                <span lang="en"><small>{{ALBUM_ARTIST}}</small><strong></strong></span></a>
+              <button type="button" aria-label="{{album_pause}}">
+                <svg class="solid" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
               </button>
             </div>
-            <div class="byline">
-              <h3 lang="en">Porch Light</h3>
-              <span>1:18</span>
+            <div class="album-controls" hidden>
+              <p lang="en" aria-live="polite" id="album-current"></p>
+              <div class="album-transport">
+                <button type="button" class="album-prev" aria-label="{{album_prev}}">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="solid"><path d="M5 4h3v16H5zm15 0v16L8 12z"/></svg>
+                </button>
+                <button type="button" class="album-toggle" aria-label="{{album_play}}"
+                  data-play="{{album_play}}" data-pause="{{album_pause}}">
+                  <svg class="solid" aria-hidden="true"><use href="#play"/></svg>
+                  <svg class="solid" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+                </button>
+                <button type="button" class="album-next" aria-label="{{album_next}}">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="solid"><path d="M16 4h3v16h-3zM4 4v16l12-8z"/></svg>
+                </button>
+              </div>
+              <div class="album-wave">
+                <svg aria-hidden="true" viewBox="0 0 384 40" preserveAspectRatio="none">
+                  <path id="album-bars"/>
+                  <clipPath id="album-elapsed"><rect width="0" height="40"/></clipPath>
+                  <use href="#album-bars" clip-path="url(#album-elapsed)"/>
+                </svg>
+                <input type="range" min="0" step="1" value="0" aria-label="{{album_seek}}" />
+              </div>
+              <div class="album-times"><span>0:00</span><span></span></div>
+              <p class="album-error" role="alert" data-error="{{album_error}}"></p>
             </div>
-            <p>{{ballad}}</p>
-            <div class="track-options">
-              <button hidden data-jump="44">
-                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>{{chorus}} · 0:44
-              </button>
-              <details>
-                <summary>{{music_inputs}}</summary>
-                <p lang="en">{{PORCHLIGHT_CAPTION}}</p>
-                <h4>{{song_lyrics}}</h4>
-                <p lang="en" class="lyrics">{{PORCHLIGHT_LYRICS}}</p>
-              </details>
-            </div>
-          </article>
-          <article>
-            <div class="frame film">
-              <video
-                controls
-                playsinline
-                preload="none"
-                poster="{{BASE}}assets/showcase/blackglass.webp"
-                aria-label="{{synthpop_alt}}"
-                src="{{BASE}}assets/showcase/blackglass.mp4"
-              >
-                <track
-                  kind="captions"
-                  src="{{BASE}}assets/showcase/blackglass-en.vtt"
-                  srclang="en"
-                  label="English"
-                />
-                <track
-                  kind="subtitles"
-                  src="{{BASE}}assets/showcase/blackglass-pl.vtt"
-                  srclang="pl"
-                  label="Polski"
-                />
-              </video>
-              <button hidden class="play" aria-label="{{play_synthpop}}">
-                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
-              </button>
-            </div>
-            <div class="byline">
-              <h3 lang="en">Black Glass</h3>
-              <span>1:12</span>
-            </div>
-            <p>{{synthpop}}</p>
-            <div class="track-options">
-              <button hidden data-jump="28">
-                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>{{chorus}} · 0:28
-              </button>
-              <details>
-                <summary>{{music_inputs}}</summary>
-                <p lang="en">{{BLACKGLASS_CAPTION}}</p>
-                <h4>{{song_lyrics}}</h4>
-                <p lang="en" class="lyrics">{{BLACKGLASS_LYRICS}}</p>
-              </details>
-            </div>
-          </article>
-        </div>
-        <p class="visual-credit">{{tracks_credit}}</p>
-      </section>
-      <section id="workflows" aria-labelledby="workflow-heading">
-        <p class="kicker">{{inside_product}}</p>
-        <h2 id="workflow-heading">{{workflow_heading}}<span>.</span></h2>
-        <nav class="tasks" aria-label="{{explore_app}}">
-          <a id="podcasts" href="#sample-podcasts">{{podcasts}}</a>
-          <a id="youtube" href="#sample-youtube">YouTube</a>
-          <a id="portrait" href="#sample-portrait">{{face}}</a>
-          <a id="library" href="#sample-library">{{library}}</a>
-        </nav>
-        <div class="workflow" id="sample-podcasts">
-          <div>
-            <p class="kicker">{{episode}}</p>
-            <h3>{{translate}}</h3>
-            <p>{{translation}}</p>
-            <blockquote>{{translation_prompt}}</blockquote>
-            <a href="#episode"
-              >{{hear_both}} <svg aria-hidden="true"><use href="#arrow" /></svg
-            ></a>
-            <a href="{{REPO}}/blob/{{BRANCH}}/docs/podcasts.md"
-              >{{guide}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
-            ></a>
           </div>
-          <a class="screen" href="{{BASE}}assets/showcase/ferry-retold.png"
-            ><img
-              src="{{BASE}}assets/showcase/ferry-retold.png"
-              loading="lazy"
-              width="1280"
-              height="1080"
-              alt="{{podcasts_alt}}"
-          /></a>
-        </div>
-        <div class="workflow" id="sample-youtube">
-          <div>
-            <p class="kicker">{{short}}</p>
-            <h3>{{retell}}</h3>
-            <p>{{retell_note}}</p>
-            <blockquote>{{retell_prompt}}</blockquote>
-            <a href="{{REPO}}/blob/{{BRANCH}}/docs/avatars.md"
-              >{{avatar_guide}}
-              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
-            ></a>
+          <div class="album-right">
+            <div class="album-info"><span lang="en">{{ALBUM_ARTIST}}</span><span>{{ALBUM_COUNT}} {{album_songs}} · {{ALBUM_DURATION}}</span></div>
+            <h3 lang="en" id="album-name">{{ALBUM_TITLE}}</h3>
+            <ol class="album-list" aria-label="{{album_list}}">{{ALBUM_ROWS}}</ol>
           </div>
-          <a class="screen" href="{{BASE}}assets/workspaces/youtube.png"
-            ><img
-              src="{{BASE}}assets/workspaces/youtube.png"
-              loading="lazy"
-              width="1440"
-              height="920"
-              alt="{{short_alt}}"
-          /></a>
-        </div>
-        <div class="workflow" id="sample-portrait">
-          <div>
-            <p class="kicker">{{presenter}}</p>
-            <h3>{{give_voice}}</h3>
-            <p>{{clone_voice}}</p>
-            <p>{{permission}}</p>
-            <a href="examples/#workflow-title"
-              >{{watch_avatar}}
-              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
-            ></a>
+          <div class="album-links">
+            <a href="{{BASE}}assets/borrowed-morning/lyrics.pdf" target="_blank" rel="noopener">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>
+              {{album_book}} · PDF
+            </a>
+            <a class="album-download" hidden download>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              {{album_download}} · MP3
+            </a>
           </div>
-          <a class="screen" href="{{BASE}}assets/workspaces/portrait.png"
-            ><img
-              src="{{BASE}}assets/workspaces/portrait.png"
-              loading="lazy"
-              width="1440"
-              height="1000"
-              alt="{{avatar_alt}}"
-          /></a>
-        </div>
-        <div class="workflow" id="sample-library">
-          <div>
-            <p class="kicker">{{library_project}}</p>
-            <h3>{{continue}}</h3>
-            <p>{{library_note}}</p>
-            <p>{{search}}</p>
-            <a href="#live"
-              >{{watch_live}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow" /></svg
-            ></a>
-          </div>
-          <a class="screen" href="{{BASE}}assets/workspaces/library.png"
-            ><img
-              src="{{BASE}}assets/workspaces/library.png"
-              loading="lazy"
-              width="1440"
-              height="920"
-              alt="{{library_alt}}"
-          /></a>
-        </div>
-        <p class="source">{{screenshots}}</p>
+        </article>
+        <p class="visual-credit">{{album_credit}}</p>
       </section>
       <section class="benefits" id="local" aria-label="{{why}}">
         <div>
@@ -1346,8 +1132,20 @@
         </div>
       </section>
       <section class="faq" id="faq" aria-labelledby="questions">
-        <h2 id="questions">{{questions}}</h2>
         <div>
+          <h2 id="questions">{{questions}}</h2>
+          <a class="start-link" href="#install">
+            {{download}} {{NAME}} <svg aria-hidden="true"><use href="#arrow" /></svg>
+          </a>
+        </div>
+        <div>
+          <details id="cost">
+            <summary>{{price}}</summary>
+            <p>
+              {{free_for}} <a href="{{LICENSE_URL}}">{{noncommercial}}</a>{{tokens}}
+              <a href="business/">{{commercial}}</a> {{license_note}}
+            </p>
+          </details>
           <details>
             <summary>{{bundled}}</summary>
             <p>{{bundled_note}}</p>
@@ -1363,6 +1161,7 @@
             <summary>{{source_question}}</summary>
             <p>
               {{source_answer}}
+              <!-- end -->
               <a href="{{SETUP_URL}}#source">{{source_steps}}</a>.
             </p>
           </details>
@@ -1377,13 +1176,6 @@
             <summary>{{offline}}</summary>
             <p>{{offline_note}}</p>
           </details>
-          <details>
-            <summary>{{price}}</summary>
-            <p>
-              {{free_for}} <a href="{{LICENSE_URL}}">{{noncommercial}}</a>{{tokens}}
-              <a href="{{COMMERCIAL_URL}}">{{commercial}}</a> {{license_note}}
-            </p>
-          </details>
           <details id="feedback">
             <summary>{{test}}</summary>
             <p>
@@ -1395,6 +1187,15 @@
           </details>
         </div>
       </section>
+      <aside class="enterprise">
+        <div>
+          <h2>{{company_title}}</h2>
+          <p>{{company_note}}</p>
+        </div>
+        <a class="button" href="business/">
+          {{company_cta}} <svg aria-hidden="true"><use href="#arrow" /></svg>
+        </a>
+      </aside>
     </main>
     <footer>
       <div>
@@ -1410,10 +1211,15 @@
         </a>
       </div>
       <nav aria-label="{{footer}}">
+        <a href="{{REPO}}">GitHub</a>
+        <a href="{{REPO}}/tree/{{BRANCH}}/docs"
+          >{{docs}} <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#external" /></svg
+        ></a>
         <a href="{{REPO}}/releases">{{releases}}</a><a href="{{MODELS_URL}}">{{models}}</a
         ><a href="{{MCP_SETUP_URL}}">MCP</a><a href="{{ISSUES_URL}}">{{feedback}}</a
-        ><a href="{{LICENSE_URL}}">{{license}}</a><a href="{{COMMERCIAL_URL}}">{{commercial}}</a>
+        ><a href="{{LICENSE_URL}}">{{license}}</a><a href="business/">{{commercial}}</a>
       </nav>
+      <small>{{copyright}}</small>
     </footer>
     <dialog aria-labelledby="tour-title">
       <form method="dialog">
@@ -1421,7 +1227,10 @@
         <a>{{full_size}}</a>
         <button aria-label="{{close}}">×</button>
       </form>
-      <img alt="" />
+      <div class="tour-image" role="region" aria-labelledby="tour-title" tabindex="0">
+        <img alt="" />
+      </div>
+      <p class="pan-hint" hidden>↔ {{pan_screen}}</p>
     </dialog>
     <svg viewBox="0 0 24 24" class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
       <symbol id="download" viewBox="0 0 24 24">

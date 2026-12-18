@@ -9,6 +9,8 @@
     <title>{{title}}</title>
     <link rel="icon" href="{{BASE}}assets/station.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="{{BASE}}assets/style.css" />
+    <link rel="stylesheet" href="{{BASE}}assets/gallery.css" />
+    <script defer src="{{BASE}}assets/gallery.js"></script>
     <script defer src="{{BASE}}assets/examples.js"></script>
   </head>
   <body>
@@ -38,12 +40,25 @@
           </div>
           <p>{{intro}}</p>
         </div>
+        <div class="project-filters" role="group" aria-label="{{categories}}" hidden>
+          <button type="button" data-kind="all" aria-pressed="true">{{all_projects}}</button>
+          <button type="button" data-kind="images" aria-pressed="false">{{images}}</button>
+          <button type="button" data-kind="video" aria-pressed="false">{{video}}</button>
+          <button type="button" data-kind="music" aria-pressed="false">{{music}}</button>
+          <button type="button" data-kind="avatars" aria-pressed="false">{{avatars}}</button>
+        </div>
+        <div class="projects" id="images">{{PROJECTS}}</div>
+        <dialog class="project-view" aria-label="{{show_prompts}}">
+          <form method="dialog"><button autofocus aria-label="{{close_project}}">×</button></form>
+        </dialog>
+        <details class="archive">
+          <summary>{{older_projects}} <span aria-hidden="true">+</span></summary>
         <nav class="categories" aria-label="{{categories}}">
-          <a href="#images">{{images}}</a><a href="#film">{{video}}</a
+          <a href="#early-images">{{images}}</a><a href="#film">{{video}}</a
           ><a href="#workflow-title">{{avatars}}</a> <a href="#voices">{{voice}}</a
           ><a href="#music-title">{{music}}</a><a href="#agents-showcase">{{agents}}</a>
         </nav>
-        <div class="creation-grid" id="images">
+        <div class="creation-grid" id="early-images">
           <article class="creation-card creation-portrait">
             <a class="creation-image" href="{{BASE}}assets/showcase/maya-original.webp">
               <img
@@ -217,62 +232,6 @@
                   The parked car is silent.</span
                 >
               </p>
-            </details>
-          </div>
-        </article>
-        <article class="creation-film" id="text-to-video" aria-labelledby="text-video-title">
-          <div class="creation-film-player">
-            <video
-              controls
-              playsinline
-              preload="none"
-              poster="{{BASE}}assets/showcase/text-video-poster.webp"
-              aria-label="{{fictional_alt}}"
-            >
-              <source src="{{BASE}}assets/showcase/text-video-with-sound.mp4" type="video/mp4" />
-              {{video_error}}
-              <a href="{{BASE}}assets/showcase/text-video-with-sound.mp4">{{film_download}}</a>.
-            </video>
-          </div>
-          <div class="creation-caption">
-            <p class="eyebrow">{{text_video}}</p>
-            <h2 id="text-video-title">{{text_scene}}</h2>
-            <p>{{text_note}}</p>
-            <div class="creation-meta">
-              <span>1280 × 704</span><span>{{duration}}</span><span>{{frame_rate}}</span>
-            </div>
-            <details>
-              <summary>{{video_prompt}}</summary>
-              <p>
-                <strong>{{clip}}</strong>
-                <span lang="en"
-                  >Photorealistic live-action cinema. A medium close-up portrait of one fictional
-                  adult woman, about thirty years old, standing on a quiet Atlantic coastal path at
-                  golden hour. She wears a textured charcoal wool coat and a soft cream scarf. Her
-                  auburn hair moves naturally in a light sea breeze. She looks out toward the ocean,
-                  then gently turns her head a little toward the camera with a relaxed, subtle
-                  closed-mouth smile. Clear natural eyes, consistent facial identity and
-                  proportions, realistic skin texture and fine hair detail. Soft warm side light,
-                  delicate highlights in her eyes, ocean waves softly out of focus behind her.
-                  Authentic high-end documentary cinematography, restrained film color, shallow
-                  depth of field, an 85mm portrait lens. The camera is stable, with a very gentle
-                  cinematic push-in. Continuous single shot, believable natural movement, crisp
-                  face, realistic cloth and hair. Fully clothed, tasteful editorial portrait.
-                  Maintain the same person and natural facial proportions throughout the continuous
-                  take. After a small head turn, hold the relaxed gaze rather than restarting the
-                  action. Keep the camera movement restrained and the ocean background
-                  coherent.</span
-                >
-              </p>
-              <p>
-                <strong>{{sound}}</strong>
-                <span lang="en"
-                  >A calm coastal ambience matching the video: a light sea breeze brushing nearby
-                  grass and a wool scarf, gentle ocean surf in the distance, one quiet distant gull.
-                  Subtle realistic location sound. No speech, no music, no crowd.</span
-                >
-              </p>
-              <p class="muted">{{video_meta}}</p>
             </details>
           </div>
         </article>
@@ -896,23 +855,13 @@
                 <source src="{{BASE}}assets/showcase/little-signals.mp3" type="audio/mpeg" />
                 <a href="{{BASE}}assets/showcase/little-signals.mp3">{{save_signals}}</a>
               </audio>
-              <details>
+              <details id="little-signals">
                 <summary>{{song_prompt}}</summary>
                 <p>
-                  <span lang="en"
-                    >Energetic instrumental synthwave, driving electronic drums, warm analog
-                    synthesizer chords, sparkling melodic arpeggios, deep rounded bass,
-                    retro-futuristic night-drive atmosphere, polished wide stereo production, 124
-                    BPM. Strong memorable instrumental hook, rhythmic build, clean resolved ending.
-                    No vocals, no speech.</span
-                  >
+                  <span lang="en">{{SIGNALS_PROMPT}}</span>
                 </p>
                 <h4>{{lyrics}}</h4>
-                <p class="music-lyrics" lang="en">
-                  [Verse] Windows open to the light Quiet sparks across the night Every thought can
-                  find a way Turn the dark into the day [Chorus] We make a little signal Let it
-                  travel through the room A thousand small beginnings And a sky about to bloom
-                </p>
+                <p class="music-lyrics" lang="en">{{SIGNALS_LYRICS}}</p>
                 <p>{{signals_meta}}</p>
               </details>
             </article>
@@ -1054,6 +1003,7 @@
             >
           </details>
         </section>
+        </details>
         <aside class="showcase-hardware" aria-label="{{hardware}}">
           <span class="showcase-hardware-mark" aria-hidden="true">✳</span>
           <div>

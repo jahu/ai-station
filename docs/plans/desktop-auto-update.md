@@ -44,7 +44,7 @@ simplify first setup, and publish a separate illustrated installation guide.
 
 ## Release admission and native execution
 
-- Only the fixed official `jahu/ai-station` GitHub stable release channel; no
+- Only the fixed official `localune/localune` GitHub stable release channel; no
   user/agent-supplied URL, executable, command, destination or repository.
 - Freeze release/tag, numeric version, asset identity, byte count and GitHub's
   SHA256 digest. Reject drafts/prereleases, malformed/ambiguous assets, downgrades,

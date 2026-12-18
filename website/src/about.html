@@ -64,7 +64,13 @@
               default
             />
           </video>
-          <button class="bring-to-life" hidden aria-controls="welcome" data-replay="{{replay}}">
+          <button
+            class="bring-to-life"
+            hidden
+            aria-controls="welcome"
+            data-replay="{{replay}}"
+            data-loading="{{loading}}"
+          >
             <img
               class="headshot"
               style="filter: url(#portrait-tone)"
@@ -82,6 +88,22 @@
               <span class="duration">{{duration}}</span>
             </span>
           </button>
+        </div>
+        <div class="bio">
+          <p class="kicker">{{creator}}</p>
+          <h1>Jacek <em>Gralak</em></h1>
+          <p class="intro-line"><strong>{{hook}}</strong> {{intro}}</p>
+          <div class="creator-links">
+            <a
+              class="profile-link"
+              href="https://www.linkedin.com/in/jacekgralak/"
+              rel="me noreferrer"
+              >{{linkedin}} <span aria-hidden="true">↗</span></a
+            >
+            <a class="avatar-link" href="../#sample-avatar-film"
+              >{{try_avatar}} <span aria-hidden="true">→</span></a
+            >
+          </div>
           <span class="avatar-tag">
             <svg
               width="20"
@@ -97,22 +119,6 @@
             </svg>
             {{avatar}}
           </span>
-        </div>
-        <div class="bio">
-          <p class="kicker">{{creator}}</p>
-          <h1>Jacek <em>Gralak</em></h1>
-          <p class="intro-line"><strong>{{hook}}</strong> {{intro}}</p>
-          <div class="creator-links">
-            <a
-              class="profile-link"
-              href="https://www.linkedin.com/in/jacekgralak/"
-              rel="me noreferrer"
-              >{{linkedin}} <span aria-hidden="true">↗</span></a
-            >
-            <a class="avatar-link" href="../#sample-portrait"
-              >{{try_avatar}} <span aria-hidden="true">→</span></a
-            >
-          </div>
           <details class="transcript">
             <summary>{{transcript}}</summary>
             <p>{{greeting}}</p>
@@ -122,6 +128,7 @@
       <article>
         <h2>{{why}}</h2>
         <p>{{story}}</p>
+        <blockquote>{{request}}</blockquote>
         <p>{{decisions}}</p>
         <p>{{example}}</p>
         <a href="../#chat-preview">{{chat}} <span aria-hidden="true">→</span></a>
@@ -129,6 +136,7 @@
         <p>{{privacy}}</p>
         <div class="closing">
           <a href="../"><span aria-hidden="true">←</span> {{back}}</a>
+          <a href="../business/">{{business}} <span aria-hidden="true">→</span></a>
           <a href="{{SUGGEST_URL}}">{{idea}} <span aria-hidden="true">↗</span></a>
         </div>
       </article>

@@ -1,13 +1,13 @@
 Required Notice: Copyright (c) 2026 Jacek Gralak (https://github.com/jahu)
 
 The Localune website uses the PolyForm Noncommercial License 1.0.0 (LICENSE).
-Commercial licensing: https://github.com/jahu/ai-station/blob/master/COMMERCIAL.md
+Commercial licensing: https://github.com/localune/localune/blob/master/COMMERCIAL.md
 
 Geist font: copyright and SIL Open Font License in assets/fonts/OFL.txt.
 Media provenance: asset-provenance.json. Model weights are not distributed here.
 
-Owner-approved local showcase: synthetic images, video,
-speech and screenshots are generated/captured in the dedicated demo account.
+Local showcase media includes synthetic images, video and speech,
+project-supplied portraits and screenshots from the demo account.
 Models retain their own terms; model weights and complete source recordings
 are not redistributed with this website.
 
@@ -75,11 +75,9 @@ Homepage demos, December 2026
 The Last Ferry is fictional. The episode and news bulletin use Chatterbox
 narration. Qwen Image created the studio portrait for the Sonic avatar.
 Juggernaut created the episode cover. The English voice reference and first
-Chat adaptation were built with Fish Audio. The final Polish narration uses
-a revised script and
-a synthetic reference made with Piper pl_PL-gosia-medium (CC0 dataset).
-https://huggingface.co/rhasspy/piper-voices/blob/main/pl/pl_PL/gosia/medium/MODEL_CARD
-No Piper software, voice model or original reference WAV is distributed.
+Chat adaptation were built with Fish Audio. The Chat screenshot and timeline
+document that first adaptation. The orchestrator panel also plays a new
+Polish rendition with Chatterbox narration and original sound design.
 Live and Video Swap use excerpts from Louis speaking Louisiana French & English
 by Wikitongues, CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
 https://commons.wikimedia.org/wiki/File:WIKITONGUES-_Louis_speaking_Louisiana_French_%26_English.webm
@@ -88,33 +86,71 @@ and a synthetic face replacement. The explorer is a fictional OpenAI ImageGen
 portrait. The second reference was made in Localune with Juggernaut.
 The Video Swap excerpt is cropped and subtitled, with the original speech.
 The right half of each comparison uses an AI face replacement based on a
-fictional portrait generated in Localune. Neither speaker nor Wikitongues
+fictional portrait generated in Localune. Offline finishing used GFPGAN v1.4
+(https://github.com/TencentARC/GFPGAN) and tracked source detail around the
+eyes and mouth. The live comparison retains the original renderer output.
+Neither speaker nor Wikitongues
 endorses the product or the edits.
 The five synthetic voice impressions and portraits reuse the examples gallery
 assets under the source terms and credits above. The Polish subtitle track
 is a translation of the original English avatar captions.
+
+Borrowed Morning by November Relay is an original album by a fictional band.
+All twelve tracks feature AI vocals and instruments generated locally in
+Localune with ACE-Step 1.5 Turbo. The sleeve and lyric booklet were prepared
+separately. The edited lyric sheets may differ from the sung words.
 
 Porch Light and Black Glass are original synthetic tracks generated locally
 with ACE-Step 1.5 Turbo. The supplied song lyrics, English and Polish cues
 and sound-reactive visualizations were created for this showcase.
 
 Jacek Gralak supplied the portrait and authorized these AI avatar greetings.
-The navy shirt image is a retouched crop of his photo from Puls Biznesu.
+OpenAI ImageGen edited his Puls Biznesu photograph to refine his silhouette,
+extend the frame and show an open-handed pose.
 https://images.pb.pl/filtered/f95dd90a-2bdb-496e-b6b4-e3b82bb99ba8/5a67db5c-3b23-55ea-93ed-2dd96db866d5.jpg
-Localune synthesized Jacek’s English narration with Fish S2 Pro and his
-Polish narration with Chatterbox Multilingual. It animated the portrait
-with Wan 2.2 S2V at 20 steps, FP8 for Polish and Q4_K for English.
-The middle sequence illustrates the
-workflow with original graphics and an excerpt of the coastal walk from the
-existing Text to Video demo. The voice sample is not included.
+Localune synthesized Jacek’s Polish narration with Chatterbox Multilingual
+and English narration with Fish S2 Pro using a new Polish recording. Local
+S3Gen voice conversion matched the English timbre to the same speaker.
+Localune animated the blue shirt portrait with Wan 2.2 S2V Q4_K at 20 steps.
+Both editions use RIFE frame interpolation and Real-ESRGAN x4plus with bicubic
+scaling. The illustrated sequence was rendered again at 1080 × 1200 using
+original graphics, the Localune logo, the Chat screen and a wave sequence from the
+Text to Video demo. The soundtrack includes the instrumental First Light.
+The private voice recording is not included.
 
 Localune 0.12 trailer and avatar demonstrations
-The trailer is an editorial montage of local generation results, a Localune
-Chat capture and the original visuals for Black Glass and Porch Light.
-The soundtrack is a 25-second excerpt of Black Glass. The titles, editing and
-social layouts were prepared for the launch. The trailer is separate from the
-unaltered 15-second Studio film about sound, generated from one message.
-The AI presenter uses Jacek Gralak’s portrait and synthetic speech. The muted
-microphone demonstration shows a test render driven by synthetic speech.
-The listening example is a silent capture from the virtual camera during
-a test call. No meeting participant audio or private voice reference is included.
+The trailer combines Krea 2 and Wan clips, the Black Glass soundtrack,
+a fictional presenter, an avatar example and an illustrated research workflow.
+The main narration was generated locally using Qwen3-TTS 12Hz 1.7B VoiceDesign.
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign
+Localune animated the speakers using Wan 2.2 S2V. The performance of Morgan
+Freeman is simulated using a project-supplied photograph and a Chatterbox
+voice impression based on the BBC reference credited above. The actor did
+not take part in or endorse this film. The supplied photo is separate from
+the Department of Defense portrait used in the gallery.
+https://commons.wikimedia.org/wiki/File:Morgan_freeman_bbc_radio4_film_programme_12_09_2008_b00dbcdn.flac
+The comparison shows the same shot before and after a prerecorded Localune
+face swap with a fictional character. The prompt sums up the idea for the
+film. Scenes, titles, sound and editing were produced separately.
+The lighthouse keeper, virtual camera speaker and personal assistant
+are fictional. Localune generated the portraits with Krea 2. Qwen3-TTS
+VoiceDesign produced four synthetic voices locally without reference samples.
+FlashHead Lite animated the story and scripted pitch rehearsal. The
+question was mixed into the listening interval. The virtual camera sample
+uses Localune’s LivePortrait and Wav2ARKit renderer with synthetic audio
+in place of microphone input. Each frame was rendered offline.
+No meeting participant audio or private voice reference is included.
+
+At the water’s edge is an original, fictional Atlantic coastline.
+Localune generated the three stills with Krea 2 and animated each with Wan.
+The sound design uses locally generated MMAudio surf and wind.
+The four photographs in the new collection use Krea 2. ACE-Step generated
+the two original instrumental tracks for the Tokyo and astronaut portraits.
+
+Optimus Prime is an unofficial fan demonstration using a supplied still
+and a voice synthesized with Fish S2 Pro. The reference is a short excerpt of the 2007 film
+Transformers featuring Peter Cullen, via Movie Sound Clips.
+https://www.moviesoundclips.net/sound-clip.php?id=2068
+The actor did not perform this dialogue. No affiliation or endorsement by
+the actor or the owners of Transformers is implied. The source recording
+and the input still are not included in the website distribution.

@@ -1,133 +1,82 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:00.919
-Hey, I'm Jack.
+00:00:00.000 --> 00:00:01.183 line:62%
+Hey, I'm Jack!
 
-00:00:00.919 --> 00:00:02.390
-I'm a software developer,
+00:00:01.183 --> 00:00:02.680 line:62%
+I'm a software developer
 
-00:00:02.390 --> 00:00:03.390
-although these days
+00:00:02.680 --> 00:00:04.238 line:62%
+and an AI expert.
 
-00:00:03.390 --> 00:00:05.080
-my AI agents write almost
+00:00:04.238 --> 00:00:05.750 line:62%
+I've been working in this field
 
-00:00:05.080 --> 00:00:06.740
-all of my code for me.
+00:00:05.750 --> 00:00:07.934 line:62%
+since long before the AI boom.
 
-00:00:06.740 --> 00:00:08.177
+00:00:07.934 --> 00:00:08.973
 One day, I looked at
 
-00:00:08.177 --> 00:00:09.436
+00:00:08.973 --> 00:00:10.593
 my computer and thought…
 
-00:00:09.436 --> 00:00:10.855
+00:00:10.593 --> 00:00:11.634 line:62%
 I've got all this computing
 
-00:00:10.855 --> 00:00:12.780
+00:00:11.634 --> 00:00:13.853 line:62%
 power sitting right here at home.
 
-00:00:12.780 --> 00:00:14.260
+00:00:13.853 --> 00:00:14.873
 So why am I paying
 
-00:00:14.260 --> 00:00:15.860
+00:00:14.873 --> 00:00:16.353
 for multiple AI subscriptions
 
-00:00:15.860 --> 00:00:17.140
+00:00:16.353 --> 00:00:18.033
 every month when I could
 
-00:00:17.140 --> 00:00:18.200
+00:00:18.033 --> 00:00:19.234
 be running my own AI
 
-00:00:18.200 --> 00:00:20.090
+00:00:19.234 --> 00:00:21.224
 on hardware I already own?
 
-00:00:20.090 --> 00:00:21.597
-Well, it turned out to be
-
-00:00:21.597 --> 00:00:22.754
-a lot more complicated
-
-00:00:22.754 --> 00:00:23.870
-than I expected.
-
-00:00:23.870 --> 00:00:25.930
-Hundreds of models to choose from,
-
-00:00:25.930 --> 00:00:27.790
-dozens of different applications,
-
-00:00:27.790 --> 00:00:29.180
-installation issues,
-
-00:00:29.180 --> 00:00:30.640
-configuration headaches,
-
-00:00:30.640 --> 00:00:32.060
-and hardware requirements
-
-00:00:32.060 --> 00:00:33.100
-to figure out.
-
-00:00:33.100 --> 00:00:34.760
+00:00:21.224 --> 00:00:22.773
 One tool for images,
 
-00:00:34.760 --> 00:00:35.860
+00:00:22.773 --> 00:00:23.653
 another for music,
 
-00:00:35.860 --> 00:00:36.820
+00:00:23.653 --> 00:00:24.793
 and something else
 
-00:00:36.820 --> 00:00:38.140
+00:00:24.793 --> 00:00:26.473
 entirely for video.
 
-00:00:38.140 --> 00:00:39.338
-And even with my
-
-00:00:39.338 --> 00:00:40.443
-technical background,
-
-00:00:40.443 --> 00:00:42.460
-I found myself getting frustrated.
-
-00:00:42.460 --> 00:00:43.980
+00:00:26.473 --> 00:00:27.473
 What I really wanted
 
-00:00:43.980 --> 00:00:45.269
+00:00:27.473 --> 00:00:28.793
 was a single application
 
-00:00:45.269 --> 00:00:46.532
+00:00:28.793 --> 00:00:30.353
 that I could simply tell
 
-00:00:46.532 --> 00:00:48.067
+00:00:30.353 --> 00:00:31.833
 what to do, and it would
 
-00:00:48.067 --> 00:00:49.750
+00:00:31.833 --> 00:00:33.273
 figure out how to make it happen
 
-00:00:49.750 --> 00:00:51.710
+00:00:33.273 --> 00:00:35.473
 using the hardware I already owned.
 
-00:00:51.710 --> 00:00:53.850
+00:00:35.473 --> 00:00:37.562 line:62%
 That's why I built Localune.
 
-00:00:53.850 --> 00:00:55.220
-I wanted everyone
-
-00:00:55.220 --> 00:00:56.670
-to have their own AI.
-
-00:00:56.670 --> 00:00:57.800
-No subscriptions,
-
-00:00:57.800 --> 00:00:59.980
-no dependence on external services,
-
-00:00:59.980 --> 00:01:02.660
-and no technical expertise required.
-
-00:01:02.660 --> 00:01:04.040
+00:00:38.211 --> 00:00:40.102 line:74%
 On your own computer.
 
-00:01:04.040 --> 00:01:05.548
+00:00:40.102 --> 00:00:42.487 line:74%
 On your own terms.

@@ -6,7 +6,7 @@
 
 Describe what you want. Localune chooses the models and runs them on your computer.
 
-**[Download 0.12.0](https://github.com/jahu/ai-station/releases/tag/v0.12.0)** · **[See it in action](https://ai-station.dev/)** · [Installation guide](https://ai-station.dev/install/) · [Release notes](docs/releases/0.12.0.md)
+**[Latest public release](https://github.com/localune/localune/releases/latest)** · **[See it in action](https://localune.dev/)** · [Installation guide](https://localune.dev/install/) · [Release notes](docs/releases/0.12.0.md)
 
 Linux & Windows · Local inference · Cloud optional · [Free for noncommercial use](LICENSE)
 
@@ -14,7 +14,8 @@ Linux & Windows · Local inference · Cloud optional · [Free for noncommercial 
 
 </div>
 
-Localune is the new name for AI Station. The repository, desktop packages and
+Localune is the new name for AI Station. Development now happens at
+[localune/localune](https://github.com/localune/localune). Desktop packages and
 existing data directories keep their original names. The screenshots here show
 the Localune interface with a dedicated demo account.
 
@@ -30,14 +31,13 @@ conversations and generated work stay on your machine. Local generation has no
 Localune subscription or per-token fee.
 
 This is an early release. **We need testers and honest feedback**, especially on
-installation and everyday use. [Tell us what worked, what broke or what was confusing.](https://github.com/jahu/ai-station/issues/new)
+installation and everyday use. [Tell us what worked, what broke or what was confusing.](https://github.com/localune/localune/issues/new)
 
 ## Get started
 
-| Your computer        | Official installer                                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Windows 10 / 11, x64 | [Download Setup.exe](https://github.com/jahu/ai-station/releases/download/v0.12.0/AI-Station-0.12.0-windows-x64-Setup.exe) |
-| Ubuntu 24.04, x86-64 | [Download .deb](https://github.com/jahu/ai-station/releases/download/v0.12.0/AI-Station-0.12.0-linux-amd64.deb)            |
+[Open the latest public release](https://github.com/localune/localune/releases/latest)
+and download the **Setup.exe** for Windows 10/11 x64 or the **.deb** for Ubuntu
+24.04 x86-64. The published installer may be older than the features shown here.
 
 1. Install and open the desktop app. Older releases use the AI Station name.
 2. Create your account and follow guided setup. Review model sizes and licenses
@@ -52,14 +52,16 @@ needed. Windows 10 requires 21H2/22H2 with KB5020030 or a newer cumulative updat
 assets and `SHA256SUMS`; don't disable Windows security. Linux NVIDIA media has
 real GPU qualification; physical Windows GPU testing is still pending. macOS is
 not supported yet. Models need additional disk space, and available features depend
-on your hardware. [Full installation steps and requirements →](https://ai-station.dev/install/)
+on your hardware. [Full installation steps and requirements →](https://localune.dev/install/)
 
-Already using the desktop app? Open **Settings → Updates → Update and restart**.
-Version 0.4 and older need a one-time installation of the newer desktop client.
+Moving from AI Station? The old updater checks the previous GitHub address.
+Back up your data and install the first Localune build for the new update channel
+manually, keeping your existing installation and data location. For subsequent
+releases use **Settings → Updates → Update and restart**.
 
 ## New in 0.12.0 · A photo, a voice and one message
 
-[Watch the trailer](https://ai-station.dev/#sample-trailer) · [See the original Polish prompt and finished film](https://ai-station.dev/pl/#premiere) · [Release notes](docs/releases/0.12.0.md)
+[Watch the trailer](https://localune.dev/#sample-trailer) · [Explore avatar demos in Polish](https://localune.dev/pl/#premiere) · [Release notes](docs/releases/0.12.0.md)
 
 Attach your portrait and a voice sample in Chat. Ask for a film in your own words.
 
@@ -176,15 +178,15 @@ These examples were created in AI Station on an i7-6900K workstation with
 **Generate, then edit.** Qwen created the portrait; LUSTIFY changed the outfit.
 [Original prompt](website/assets/showcase/portrait-workspace.webp) · [Edit settings](website/assets/showcase/edit-workspace.webp)
 
-[![A locally generated coastal scene, animated with Wan and given its own soundscape](website/assets/showcase/coastal-original.webp)](https://ai-station.dev/examples/#film)
+[![A locally generated coastal scene, animated with Wan and given its own soundscape](website/assets/showcase/coastal-original.webp)](https://localune.dev/examples/#film)
 
 | Try the examples                                                   | What you'll see or hear                                                       |
 |--------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [Film with sound](https://ai-station.dev/examples/#film)           | A generated photograph animated with Wan, with a local MMAudio soundscape.    |
-| [Text to video](https://ai-station.dev/examples/#text-to-video)    | An eight-second coastal film with sound, made from a written description.     |
-| [Speaking avatar](https://ai-station.dev/examples/#workflow-title) | A fictional studio presenter created and animated in one conversation.        |
-| [Music](https://ai-station.dev/examples/#music-title)              | Two original 45-second tracks: a cinematic instrumental and English synthpop. |
-| [Agents](https://ai-station.dev/examples/#agents-showcase)         | Agent ideas and a recorded market-research example with its report and chart. |
+| [Film with sound](https://localune.dev/examples/#film)           | A generated photograph animated with Wan, with a local MMAudio soundscape.    |
+| [Short films](https://localune.dev/#films)                      | A coastal film with a generated soundtrack.     |
+| [Speaking avatar](https://localune.dev/examples/#workflow-title) | A fictional studio presenter created and animated in one conversation.        |
+| [Music](https://localune.dev/#soundtracks)                       | Listen to a full album of twelve original rock ballads. |
+| [Agents](https://localune.dev/examples/#agents-showcase)         | Agent ideas and a recorded market-research example with its report and chart. |
 
 The website also has English speech samples and clearly labeled synthetic voice
 impressions. These are demonstrations, not endorsements or built-in celebrity
@@ -322,8 +324,8 @@ Linux prerequisites: Git, Python 3.12 with venv support, Docker Engine and Compo
 Configure existing model/runtime paths in `.env` as described in the setup guide.
 
 ```bash
-git clone --branch master https://github.com/jahu/ai-station.git
-cd ai-station
+git clone --branch master https://github.com/localune/localune.git
+cd localune
 cp .env.example .env
 ./scripts/bootstrap.sh
 ./scripts/start.sh
@@ -343,7 +345,7 @@ Try it on your hardware. Report what you tried, what you expected and what
 happened — bugs and confusing UX both matter. Please remove private files and
 credentials from public reports.
 
-[Report a bug or suggest an improvement](https://github.com/jahu/ai-station/issues/new) · [Operator QA checklist](docs/qa/README.md)
+[Report a bug or suggest an improvement](https://github.com/localune/localune/issues/new) · [Operator QA checklist](docs/qa/README.md)
 
 | Learn more          | Guides                                                                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

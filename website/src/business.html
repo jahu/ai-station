@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="{{LANG}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="theme-color" content="#fafaff" />
+    {{CANONICAL_META}}
+    <link rel="icon" href="{{BASE}}assets/station.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="{{BASE}}assets/home.css" />
+    <link rel="stylesheet" href="{{BASE}}assets/business.css" />
+    <script defer src="{{BASE}}assets/business.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{{skip}}</a>
+    <header>
+      <a class="brand" href="../"
+        ><img src="{{BASE}}assets/station.svg" width="36" height="36" alt="" />{{NAME}}</a
+      >
+      <a class="return" href="../"><span aria-hidden="true">←</span> {{back}}</a>
+      <div class="langs" aria-label="{{language}}" role="group">
+        <a lang="en" hreflang="en" href="{{EN_PAGE}}" aria-label="EN · English">EN</a>
+        <a lang="pl" hreflang="pl" href="{{PL_PAGE}}" aria-label="PL · Polski">PL</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="consult">
+        <div class="pitch">
+          <p class="kicker">{{commercial}}</p>
+          <h1>{{heading}} <em>{{focus}}</em></h1>
+          <p class="proposition">{{pitch}}</p>
+          <a class="contact" href="https://www.linkedin.com/in/jacekgralak/" rel="noreferrer">
+            <img src="{{BASE}}assets/jacek-gralak.webp" alt="" width="58" height="58" />
+            <span>Jacek Gralak<small>{{creator}} · LinkedIn ↗</small></span>
+          </a>
+        </div>
+        <div class="inquiry">
+          <h2>{{contact}}</h2>
+          <a class="address" href="mailto:{{BUSINESS_EMAIL}}">{{BUSINESS_EMAIL}}</a>
+          <form
+            id="brief"
+            hidden
+            data-direct="{{direct}}"
+            data-direct-hint="{{direct_hint}}"
+            data-send="{{send_now}}"
+            data-sending="{{sending}}"
+            data-sent="{{sent}}"
+            data-check="{{check}}"
+            data-failed="{{failed}}"
+            data-subject="{{commercial}}"
+            data-fallback="{{fallback}}"
+            data-greeting="{{greeting}}"
+            data-success="{{success}}"
+            data-manual="{{manual}}"
+          >
+            <p>{{how}}</p>
+            <label for="topic">{{topic}}</label>
+            <select id="topic">
+              <option>{{deploy}}</option>
+              <option>{{brand}}</option>
+              <option>{{distribute}}</option>
+              <option>{{other}}</option>
+            </select>
+            <div id="contact-details" hidden>
+              <label for="reply">{{reply}}</label>
+              <input id="reply" type="email" autocomplete="email" maxlength="254" />
+            </div>
+            <label for="company">{{company}} <span>{{optional}}</span></label>
+            <input id="company" type="text" autocomplete="organization" maxlength="90" />
+            <label for="project">{{project}}</label>
+            <textarea
+              id="project"
+              rows="4"
+              required
+              maxlength="1200"
+              aria-describedby="hint"
+              placeholder="{{example}}"
+            ></textarea>
+            <small id="hint">{{hint}}</small>
+            <div id="verification" hidden></div>
+            <button type="submit" class="button">
+              <span>{{new_mail}}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+            </button>
+            <button type="submit" class="copy" formnovalidate>
+              {{copy}}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="8" width="13" height="13" rx="3" />
+                <path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1" />
+              </svg>
+            </button>
+            <p class="status" role="status"></p>
+            <textarea id="draft" rows="6" readonly aria-label="{{draft}}" hidden></textarea>
+          </form>
+          <a
+            class="send"
+            href="https://www.linkedin.com/in/jacekgralak/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{send}} <span aria-hidden="true">↗</span></a
+          >
+        </div>
+      </div>
+      <section class="possibilities" aria-labelledby="ideas">
+        <h2 id="ideas">{{ideas}}</h2>
+        <div class="cases">
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2ZM8 8h8M8 12h5"
+              />
+            </svg>
+            <h3>{{assistant}}</h3>
+            <p>{{support}}</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="m10 9 5 3-5 3Z" />
+            </svg>
+            <h3>{{video}}</h3>
+            <p>{{studio}}</p>
+          </article>
+          <article>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m12 2 10 5-10 5L2 7ZM2 12l10 5 10-5M2 17l10 5 10-5" />
+            </svg>
+            <h3>{{rebrand}}</h3>
+            <p>{{white_label}}</p>
+          </article>
+        </div>
+      </section>
+      <aside class="terms">
+        <h2>{{licensing}}</h2>
+        <p>{{terms}} <a href="{{LICENSE_URL}}">PolyForm Noncommercial 1.0.0</a>. {{third_party}}</p>
+        <a href="{{COMMERCIAL_URL}}">{{read}} ↗</a>
+      </aside>
+    </main>
+    <footer><a href="../">← {{back}}</a><a href="../about/">{{about}} →</a></footer>
+  </body>
+</html>

@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import posixpath
 import re
 import shutil
@@ -13,6 +14,64 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
+
+
+def collection(document: str) -> str:
+    """Render the project sheets from the same prompts used to audit the exports."""
+    gallery = json.loads((ROOT / "asset-provenance.json").read_text())["showcase"]
+    signals = gallery["assets"]["showcase/little-signals.mp3"]
+    document = document.replace("{{SIGNALS_PROMPT}}", html.escape(signals["caption"]))
+    document = document.replace("{{SIGNALS_LYRICS}}", html.escape(signals["lyrics"]))
+    cards = []
+    for project in gallery["projects"]:
+        key = project["id"]
+        title = "{{" + project["title"] + "}}"
+        kinds = project["kinds"]
+        category = " · ".join("{{" + kind + "}}" for kind in kinds)
+        path = "{{BASE}}assets/"
+        cover = path + project["cover"]
+        description = "{{" + project["alt"] + "}}"
+        image = f'<img src="{cover}" alt="{description}" loading="lazy" />'
+        if "movie" in project:
+            tracks = ""
+            if "captions" in project:
+                for code, label in [("en", "English"), ("pl", "Polski")]:
+                    src = path + project["captions"][code]
+                    kind = "captions" if code == "en" else "subtitles"
+                    tracks += (
+                        f'<track src="{src}" kind="{kind}" srclang="{code}" label="{label}" '
+                        "{{DEFAULT_" + code.upper() + "}} />"
+                    )
+            media = (
+                f'<video controls playsinline preload="none" poster="{cover}" '
+                f'aria-label="{description}" src="{path}{project["movie"]}">{tracks}</video>'
+            )
+        else:
+            media = f'<a href="{cover}">{image}</a>'
+        if "audio" in project:
+            media += (
+                f'<audio controls preload="none" aria-label="{title}" src="{path}{project["audio"]}"></audio>'
+            )
+        prompts = []
+        for prompt in project["prompts"]:
+            label = "{{" + prompt["label"] + "}}"
+            prompts.append(
+                '<div class="prompt-block">'
+                f"<h3>{label}</h3><span>{html.escape(prompt['settings'])}</span>"
+                f'<p lang="en" dir="ltr">{html.escape(prompt["text"])}</p>'
+                '<button type="button" hidden>{{copy_prompt}}</button></div>'
+            )
+        cards.append(
+            f'<details id="{key}" class="project" data-kinds="{" ".join(kinds)}">'
+            f'<summary>{image}<span class="project-type">{category}</span>'
+            f'<span class="project-name">{title}</span>'
+            '<span class="project-open">{{show_prompts}} <span aria-hidden="true">↗</span></span></summary>'
+            f'<div class="sheet"><div class="project-media">{media}</div>'
+            f'<div class="project-info"><h2>{title}</h2><p>'
+            "{{" + project["note"] + "}}</p>"
+            f"{''.join(prompts)}</div></div></details>"
+        )
+    return document.replace("{{PROJECTS}}", "\n".join(cards))
 
 
 def landing_page(document: str) -> str:
@@ -39,20 +98,49 @@ def landing_page(document: str) -> str:
             .replace("{{TITLE}}", name)
             .replace("{{LABEL}}", "{{imitation}} · " + name)
         )
-    episodes = []
-    for code, title in (("en", "{{english}}"), ("pl", "{{polish}}")):
-        episodes.append(
-            sample.replace("{{KIND}}", "track")
-            .replace("{{AUDIO_LANG}}", code)
+
+    def audio_player(kind: str, language: str, file: str, title: str, label: str) -> str:
+        return (
+            sample.replace("{{KIND}}", kind)
+            .replace("{{AUDIO_LANG}}", language)
             .replace("{{PORTRAIT}}", "")
-            .replace("{{FILE}}", "ferry-" + code)
+            .replace("{{FILE}}", file)
             .replace("{{TITLE}}", title)
-            .replace("{{LABEL}}", "The Last Ferry · " + title)
+            .replace("{{LABEL}}", label)
         )
+
     document = document.replace("{{VOICES}}", "".join(voices))
-    document = document.replace("{{EPISODES}}", "".join(episodes))
+    for slot, kind, lang, title in (
+        ("{{EPISODE}}", "track", "en", "{{english}}"),
+        ("{{POLISH_EPISODE}}", "dub", "pl", "{{polish_track}}"),
+    ):
+        player = audio_player(kind, lang, "ferry-" + lang, title, "The Last Ferry · " + title)
+        document = document.replace(slot, player)
+    song = audio_player("single", "en", "little-signals", "Little Signals", "Little Signals")
+    document = document.replace("{{SONG_PLAYER}}", song)
     manifest = json.loads((ROOT / "asset-provenance.json").read_text())
     demos = manifest["homepage_demos"]
+    album = demos["album"]
+    tracks = album["tracks"]
+    rows = []
+    for index, track in enumerate(tracks, 1):
+        title = html.escape(track["title"])
+        seconds = track["seconds"]
+        path = "{{BASE}}assets/borrowed-morning/" + html.escape(track["file"])
+        rows.append(
+            f'<li><a href="{path}" data-seconds="{seconds}" data-wave="{track["waveform"]}">'
+            f'<span class="album-number">{index:02}</span>'
+            f'<span lang="en">{title}</span>'
+            f'<time datetime="PT{seconds}S">{seconds // 60}:{seconds % 60:02}</time></a></li>'
+        )
+    duration = sum(track["seconds"] for track in tracks)
+    document = (
+        document.replace("{{ALBUM_TITLE}}", html.escape(album["title"]))
+        .replace("{{ALBUM_ARTIST}}", html.escape(album["artist"]))
+        .replace("{{ALBUM_COUNT}}", str(len(tracks)))
+        .replace("{{ALBUM_DURATION}}", f"{duration // 60}:{duration % 60:02}")
+        .replace("{{ALBUM_ROWS}}", "".join(rows))
+    )
     milestones = []
     for item in demos["podcast"]["replay"]["milestones"]:
         stage = item["stage"]
@@ -65,14 +153,7 @@ def landing_page(document: str) -> str:
             f'<span><time datetime="PT{seconds}S">{label}</time>{title}</span>'
             f"<p>{note}</p></li>"
         )
-    document = document.replace("{{MILESTONES}}", "".join(milestones))
-    for key, track in demos["soundtracks"]["tracks"].items():
-        request = track["request"]
-        for field in ("caption", "lyrics"):
-            if field in request:
-                token = "{{" + f"{key}_{field}".upper() + "}}"
-                document = document.replace(token, html.escape(request[field]))
-    return document
+    return document.replace("{{MILESTONES}}", "".join(milestones))
 
 
 def localized_page(document: str, page: str, language: str) -> str:
@@ -87,7 +168,7 @@ def localized_page(document: str, page: str, language: str) -> str:
     )
 
 
-def build(output: Path) -> None:
+def build(output: Path, *, pages_branch: str = "") -> None:
     config = json.loads((ROOT / "site.config.json").read_text())
     name = config["name"].strip()
     repository = config["repository"].rstrip("/")
@@ -97,6 +178,9 @@ def build(output: Path) -> None:
         raise ValueError("Set a nonempty name and an HTTPS GitHub repository URL.")
     if not re.fullmatch(r"[\w./-]+", branch):
         raise ValueError("Invalid release branch.")
+    email = config["business_email"]
+    if not re.fullmatch(r"[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}", email):
+        raise ValueError("Set business_email to a single email address.")
     if canonical:
         url = urlsplit(canonical)
         if (
@@ -110,9 +194,16 @@ def build(output: Path) -> None:
             raise ValueError(
                 "canonical_url must be an HTTPS website URL without credentials, query or fragment."
             )
-    docs = f"{repository}/blob/{branch}/docs"
+    # Production can reach Pages before the corresponding installers are public.
+    # Offline packaging checks still need the exact candidate asset URLs.
+    preview = bool(
+        pages_branch and (pages_branch != branch or config.get("published_version") != config["version"])
+    )
+    ref = pages_branch if re.fullmatch(r"[\w./-]+", pages_branch) else branch
+    docs = f"{repository}/blob/{ref}/docs"
     values = {
         "NAME": name,
+        "BUSINESS_EMAIL": email,
         "VERSION": config["version"],
         "REPO": repository,
         "REPO_DIR": repository.rsplit("/", 1)[1],
@@ -128,14 +219,29 @@ def build(output: Path) -> None:
         "HERMES_URL": f"{docs}/managed-inference.md#hermes-agent",
         "TECHNICAL_SETUP_URL": f"{docs}/getting-started.md",
         "BENCHMARKS_URL": f"{docs}/benchmarks.md",
-        "LICENSE_URL": f"{repository}/blob/{branch}/LICENSE",
-        "COMMERCIAL_URL": f"{repository}/blob/{branch}/COMMERCIAL.md",
+        "LICENSE_URL": f"{repository}/blob/{ref}/LICENSE",
+        "COMMERCIAL_URL": f"{repository}/blob/{ref}/COMMERCIAL.md",
         "ISSUES_URL": f"{repository}/issues/new",
         "SUGGEST_URL": f"{repository}/issues/new?title=Suggestion%3A%20",
     }
+    if preview:
+        for key in ("WINDOWS_DOWNLOAD_URL", "LINUX_DOWNLOAD_URL", "QA_DOWNLOAD_URL", "RELEASE_URL"):
+            values[key] = f"{repository}/releases/latest"
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "assets", output / "assets", dirs_exist_ok=True)
-    for name in ["style.css", "install.css", "home.css", "about.css", "about.js", "app.js", "examples.js"]:
+    for name in [
+        "style.css",
+        "install.css",
+        "home.css",
+        "about.css",
+        "business.css",
+        "business.js",
+        "gallery.css",
+        "about.js",
+        "app.js",
+        "examples.js",
+        "gallery.js",
+    ]:
         shutil.copyfile(ROOT / "src" / name, output / "assets" / name)
     for name in ["LICENSE", "NOTICE", "asset-provenance.json"]:
         shutil.copyfile(ROOT / name, output / name)
@@ -146,12 +252,21 @@ def build(output: Path) -> None:
             ("install/", "install"),
             ("examples/", "examples"),
             ("about/", "about"),
+            ("business/", "business"),
         ):
             routes[prefix + section] = (language, section, source)
     for route, (language, section, source) in routes.items():
         document = (ROOT / "src" / f"{source}.html").read_text()
+        document = re.sub(
+            r"<!-- (preview|release) -->(.*?)<!-- end -->",
+            lambda m: m[2] if preview == (m[1] == "preview") else "",
+            document,
+            flags=re.DOTALL,
+        )
         if source == "index":
             document = landing_page(document)
+        elif source == "examples":
+            document = collection(document)
         document = localized_page(document, "home" if source == "index" else source, language)
         document = document.replace("{{LANG}}", language)
         document = document.replace("{{BASE}}", "../" * route.count("/"))
@@ -202,4 +317,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
     arguments = parser.parse_args()
-    build(arguments.output.resolve())
+    build(arguments.output.resolve(), pages_branch=os.environ.get("CF_PAGES_BRANCH", ""))

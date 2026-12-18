@@ -5,7 +5,7 @@ set -euo pipefail
 umask 077
 
 [[ "${AI_STATION_REAL_MAC_DOCKER_TESTS:-}" == 1 ]]
-[[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == jahu/ai-station ]]
+[[ "${GITHUB_ACTIONS:-}" == true && "${GITHUB_REPOSITORY:-}" == localune/localune ]]
 [[ "${GITHUB_ACTOR:-}" == jahu && "${RUNNER_OS:-}" == macOS && "${RUNNER_ARCH:-}" == X64 ]]
 [[ "$(/usr/bin/uname -m)" == x86_64 && "$(/usr/bin/id -u)" != 0 ]]
 [[ ! -e /Applications/Docker.app && ! -L /Applications/Docker.app ]]

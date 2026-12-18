@@ -1,0 +1,286 @@
+body {
+  background: var(--pale);
+}
+.return {
+  margin-left: auto;
+  margin-right: 28px;
+  color: var(--muted);
+}
+.langs {
+  margin-right: 0;
+}
+main {
+  padding: clamp(32px, 4vw, 70px) 0;
+}
+main::before {
+  height: clamp(700px, 60vw, 990px);
+  background-size: cover;
+  background-position: center bottom;
+  mask-image: linear-gradient(black 68%, transparent);
+}
+.consult,
+.possibilities,
+.terms {
+  width: min(1120px, 91%);
+  margin: 0 auto;
+}
+.consult {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(28px, 6vw, 90px);
+  align-items: center;
+}
+.pitch {
+  padding-bottom: 6%;
+}
+h1 {
+  margin: 20px 0 24px;
+  font-size: clamp(52px, 6.1vw, 80px);
+  line-height: 1;
+  max-width: none;
+}
+h1 em {
+  display: block;
+}
+.proposition {
+  max-width: 24em;
+  font-size: clamp(18px, 1.5vw, 22px);
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  text-wrap: pretty;
+  color: #38364e;
+}
+.contact {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 22px 7px 7px;
+  background: #ffffffec;
+  box-shadow: 0 6px 26px #2c145c1a;
+  border-radius: 44px;
+  margin-top: 32px;
+  font-size: 18px;
+  font-weight: 620;
+}
+.contact img {
+  border-radius: 50%;
+}
+.contact small {
+  display: block;
+  font-size: 14px;
+  font-weight: 510;
+  color: #5239bc;
+}
+.inquiry {
+  background: #fffe;
+  padding: clamp(22px, 3vw, 40px);
+  box-shadow:
+    0 20px 72px #2d196620,
+    0 1px 5px #20143709;
+  border-radius: 30px;
+  border: 1px solid white;
+  backdrop-filter: blur(16px);
+}
+h2,
+h3 {
+  font-weight: 610;
+  letter-spacing: -0.036em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h2 {
+  font-size: clamp(25px, 2.2vw, 33px);
+}
+form > p,
+.cases p,
+.terms p {
+  margin-top: 12px;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+form {
+  display: block;
+  padding: 6px 0 0;
+}
+label {
+  display: block;
+  margin: 16px 0 7px;
+  font-size: 15px;
+  font-weight: 580;
+}
+label span,
+form small {
+  font-weight: 420;
+  color: var(--muted);
+}
+input,
+textarea,
+select {
+  display: block;
+  width: 100%;
+  border: 1px solid #d5d3e6;
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+  padding: 10px 12px;
+  background: #fff;
+}
+textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+textarea::placeholder {
+  color: #69667d;
+}
+form small {
+  display: block;
+  margin-top: 8px;
+}
+form button {
+  width: 100%;
+  margin: 20px auto 0;
+  cursor: pointer;
+}
+#verification:not([hidden]) {
+  margin-top: 16px;
+}
+form .button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+form .button:hover {
+  background: #4f34b4;
+}
+.status:not(:empty) {
+  font-size: 15px;
+  background: #edeaff;
+  border-radius: 12px;
+  margin: 14px 0 10px;
+  padding: 12px;
+}
+.address {
+  display: inline-block;
+  margin-top: 8px;
+  color: #4e2eb4;
+  font-weight: 560;
+}
+.address:hover,
+.copy:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.copy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 8px auto 0;
+  padding: 6px;
+  font-size: 15px;
+  font-weight: 540;
+  color: var(--muted);
+}
+.send {
+  display: block;
+  margin-top: 16px;
+  text-align: center;
+  font-weight: 570;
+  color: #4e2eb4;
+}
+.possibilities {
+  margin: clamp(64px, 8vw, 130px) auto 48px;
+}
+.possibilities h2 {
+  font-size: clamp(32px, 4vw, 56px);
+}
+.cases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(24px, 4vw, 62px);
+  margin-top: 40px;
+}
+.cases svg {
+  background: #ebe7ff;
+  color: #5737c7;
+  border-radius: 13px;
+  width: 50px;
+  height: 50px;
+  padding: 12px;
+}
+.cases h3 {
+  margin-top: 15px;
+  font-size: 23px;
+}
+.terms {
+  border-radius: 24px;
+  padding: clamp(22px, 4vw, 44px);
+  background: #eeecfc;
+}
+.terms p {
+  max-width: 76ch;
+}
+.terms a {
+  color: #4827a8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.terms > a {
+  display: inline-block;
+  margin-top: 18px;
+  font-weight: 560;
+}
+.send:hover,
+.return:hover,
+footer a:hover,
+.contact:hover small {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 840px) {
+  .consult,
+  .cases {
+    grid-template-columns: 1fr;
+  }
+  .consult,
+  .possibilities,
+  .terms {
+    max-width: 560px;
+  }
+  .pitch {
+    padding: 0;
+  }
+  .contact {
+    margin-top: 22px;
+  }
+  .return {
+    display: none;
+  }
+  h1 {
+    font-size: clamp(38px, 10.5vw, 65px);
+  }
+  main::before {
+    height: 620px;
+  }
+  .cases article {
+    padding-left: 60px;
+    position: relative;
+  }
+  .cases svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 42px;
+    height: 42px;
+    padding: 9px;
+  }
+  .cases h3 {
+    margin: 0;
+  }
+  .inquiry {
+    border-radius: 24px;
+  }
+  footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
