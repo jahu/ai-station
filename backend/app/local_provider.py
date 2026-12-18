@@ -14,6 +14,10 @@ _PRIVATE = [
 ]
 
 
+class CompletionLimitReached(ProviderError):
+    """The provider stopped generation at the requested token limit."""
+
+
 def validate_endpoint(raw: str, location: str) -> str:
     raw = (raw or "").strip().rstrip("/")
     try:
@@ -208,7 +212,12 @@ class LocalChatProvider:
                                 continue
                             choice = choices[0]
                             if require_complete and choice.get("finish_reason") not in {None, "stop"}:
-                                raise ProviderError(
+                                error = (
+                                    CompletionLimitReached
+                                    if choice["finish_reason"] == "length"
+                                    else ProviderError
+                                )
+                                raise error(
                                     "The model did not complete its response; retry or use the original"
                                 )
                             done = done or choice.get("finish_reason") is not None

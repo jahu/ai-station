@@ -13,6 +13,7 @@ from app.chat_providers import completion_stream, require_external_permission
 from app.db import utcnow
 from app.events import append_event
 from app.image_schema import ImageRenderIntent
+from app.local_provider import CompletionLimitReached
 from app.mcp_turn_policy import (
     REPLY_SOURCE_UNAVAILABLE,
     controller_reply_sources_visible,
@@ -316,24 +317,13 @@ def pending_soundtrack_detail(pending):
 
 def direct_reply_proposal(context, intent):
     """Only propose the ordinary chat tool. The usual decision validator still applies."""
+    from app.assistant_intents import plain_conversation
+
     if (
         len(intent.outcomes) != 1
         or intent.outcomes[0].kind != "text"
         or intent.outcomes[0].count != 1
-        or "chat.reply" not in context["tools"]
-        or len(context["instruction"]) > 10000
-        or any(
-            context.get(key)
-            for key in (
-                "observations",
-                "inputs_and_results",
-                "sources",
-                "selected_web_query",
-                "selected_data",
-                "reference_text",
-                "recent_work",
-            )
-        )
+        or not plain_conversation(context)
     ):
         return None
     return {
@@ -368,7 +358,7 @@ def invalid_decision_fallback(context):
     )
 
 
-async def infer(session, run, messages, *, json_output=True):
+async def infer(session, run, messages, *, json_output=True, check_conversation=False):
     from copy import deepcopy
 
     from app.models import RuntimeInstance
@@ -389,7 +379,7 @@ async def infer(session, run, messages, *, json_output=True):
         output_limit = (
             4096 if run.executor_type in {"image_edit_reason", "avatar_script", "podcast_script"} else 2048
         )
-        output_tokens = min(output_limit, max(512, context_size // 4))
+        output_tokens = 128 if check_conversation else min(output_limit, max(512, context_size // 4))
         # JSON transport also serves single-message multimodal edit contracts.
         # Only controller decisions carry this second-message context envelope.
         controller_context = json_output and run.executor_type == "assistant_decision"
@@ -441,16 +431,23 @@ async def infer(session, run, messages, *, json_output=True):
                 ),
             )
         ):
+            # A local provider can yield hundreds of tokens per second. Keep
+            # cancellation bounded while avoiding one SQLite writer per token.
+            loop = asyncio.get_running_loop()
+            next_check = loop.time()
             while True:
-                await database_step(session, run, claim, deadline, lambda: None)
+                if loop.time() >= next_check:
+                    await database_step(session, run, claim, deadline, lambda: None)
+                    next_check = loop.time() + 0.25
                 if pending is None:
                     pending = asyncio.create_task(anext(stream))
-                ready, _ = await asyncio.wait([pending], timeout=0.25)
+                ready, _ = await asyncio.wait([pending], timeout=max(0, next_check - loop.time()))
                 if not ready:
                     continue
                 try:
                     token = pending.result()
                 except StopAsyncIteration:
+                    await database_step(session, run, claim, deadline, lambda: None)
                     return text
                 finally:
                     pending = None
@@ -491,8 +488,9 @@ class AssistantDecisionExecutor:
             wrapper_parameters,
         )
         from app.assistant_intents import (
-            PLANNING_SYSTEM,
             IntentPlan,
+            conversation_check,
+            conversation_confirmed,
             parse_plan,
             planning_messages,
             validate_plan,
@@ -502,6 +500,7 @@ class AssistantDecisionExecutor:
         transition(session, run, RunStatus.PREPARING, event_type="executor.preparing")
         transition(session, run, RunStatus.RUNNING, event_type="executor.started")
         queued_context = run.parameters["decision_context"]
+        controller = None
         if run.parent_run_id:
             controller = session.get(Run, run.parent_run_id)
             if controller is not None and "mcp_capabilities" in controller.parameters:
@@ -742,29 +741,46 @@ class AssistantDecisionExecutor:
                     **context,
                     "instruction": image_instruction_without_model_fields(context["instruction"]),
                 }
-                intent_messages = [
-                    {"role": "system", "content": PLANNING_SYSTEM if react else INTENT_SYSTEM},
-                    {
-                        "role": "user",
-                        "content": json.dumps(
-                            {
-                                "instruction": intent_context["instruction"],
-                                "current_time": context.get("current_time"),
-                                "recent_context": context.get("recent_context", []),
-                                "recent_work": context.get("recent_work"),
-                                "saved_user_context": context.get("saved_user_context"),
-                                "available_inputs": context.get("inputs_and_results", []),
-                                "available_sources": context.get("sources", {}),
-                                "outcome_schema": (IntentPlan if react else Intent).model_json_schema(),
-                            },
-                            ensure_ascii=False,
-                        ),
-                    },
-                ]
+                quick = False
                 if react:
-                    intent_messages = planning_messages(intent_context)
+                    check = conversation_check(
+                        context, run.parameters, controller.parameters if controller is not None else None
+                    )
+                    if check:
+                        # The optional short check may run out of tokens on
+                        # reasoning models. Never accept its partial answer.
+                        try:
+                            route = asyncio.run(infer(session, run, check, check_conversation=True))
+                        except CompletionLimitReached:
+                            route = ""
+                        quick = conversation_confirmed(route)
+                    if not quick:
+                        intent_messages = planning_messages(intent_context)
+                else:
+                    intent_messages = [
+                        {"role": "system", "content": INTENT_SYSTEM},
+                        {
+                            "role": "user",
+                            "content": json.dumps(
+                                {
+                                    "instruction": intent_context["instruction"],
+                                    "current_time": context.get("current_time"),
+                                    "recent_context": context.get("recent_context", []),
+                                    "recent_work": context.get("recent_work"),
+                                    "saved_user_context": context.get("saved_user_context"),
+                                    "available_inputs": context.get("inputs_and_results", []),
+                                    "available_sources": context.get("sources", {}),
+                                    "outcome_schema": Intent.model_json_schema(),
+                                },
+                                ensure_ascii=False,
+                            ),
+                        },
+                    ]
                 for attempt in range(2):
-                    text = asyncio.run(infer(session, run, intent_messages))
+                    if quick:
+                        text = route
+                    else:
+                        text = asyncio.run(infer(session, run, intent_messages))
 
                     def record_intent_proposal():
                         # Structured intent candidates belong to this private
@@ -779,7 +795,10 @@ class AssistantDecisionExecutor:
 
                     asyncio.run(database_step(session, run, claim, deadline, record_intent_proposal))
                     try:
-                        plan = parse_plan(text) if react else None
+                        if quick:
+                            plan = IntentPlan(reason="Answer in chat", direct_reply=True)
+                        else:
+                            plan = parse_plan(text) if react else None
                         intent = validate_plan(plan, context) if react else validate_intent(text, context)
                         break
                     except ValueError as exc:
@@ -808,6 +827,10 @@ class AssistantDecisionExecutor:
                             raise ProviderError(
                                 "Could not determine the requested outcomes; no tool was executed. " + detail
                             ) from exc
+                        if quick:
+                            quick = False
+                            intent_messages = planning_messages(intent_context)
+                            continue
                         correction = {
                             "role": "user",
                             "content": "Return a corrected outcome object matching outcome_schema. Validation: "

@@ -4,7 +4,7 @@ import json
 import httpx
 import pytest
 from app.config import clear_settings_cache
-from app.local_provider import LocalChatProvider, local_endpoint
+from app.local_provider import CompletionLimitReached, LocalChatProvider, local_endpoint
 from app.providers import ProviderError
 
 
@@ -49,8 +49,9 @@ def test_translation_requires_a_complete_model_response_without_new_runner_field
     if finish_reason == "stop":
         assert asyncio.run(consume()) == content
     else:
-        with pytest.raises(ProviderError, match="did not complete"):
+        with pytest.raises(ProviderError, match="did not complete") as exc:
             asyncio.run(consume())
+        assert isinstance(exc.value, CompletionLimitReached) == (finish_reason == "length")
     assert "tools" not in requests[0] and "require_complete" not in requests[0]
 
 

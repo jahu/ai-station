@@ -141,3 +141,48 @@ def test_direct_reply_cannot_replace_declared_work():
         IntentPlan.model_validate({**compact, "immediate": []})
     mixed = {**compact, "immediate": [{"kind": "video", "description": "Film"}]}
     assert IntentPlan.model_validate(mixed).canonical().outcomes[0].kind == "video"
+
+
+def test_conversation_check_requires_an_unambiguous_local_turn():
+    from app.assistant_intents import conversation_check
+
+    provider = {"location": "local", "endpoint": "llamacpp:local"}
+    context = {"tools": {"chat.reply": {}}, "instruction": "Explain gravity"}
+    assert conversation_check(context, provider, {})
+    history = [{"role": "assistant", "content": "Earlier text"}]
+    step = {"tool": "chat.reply", "status": "succeeded"}
+    follow = {**context, "recent_context": history, "recent_work": {"steps": [step]}}
+    messages = conversation_check(follow, provider, {})
+    assert json.loads(messages[-1]["content"])["recent_context"] == history
+    for extra in (
+        {"observations": [1]},
+        {"tools": {}},
+        {"selected_web_query": "custom search"},
+        {"sources": {"input:source:1": "example"}},
+        {"inputs_and_results": [{"type": "audio"}]},
+        {"recent_work": {"steps": [step, {**step, "tool": "web.read"}]}},
+        {"recent_work": {"steps": [{**step, "status": "failed"}]}},
+        {"recent_context": [{"role": "user", "content": "x" * 9000}]},
+    ):
+        assert conversation_check({**context, **extra}, provider, {}) is None
+    for scope in (None, {"mcp_capabilities": []}, {"coding": {"project": "test"}}, {"data": {"kind": "csv"}}):
+        assert conversation_check(context, provider, scope) is None
+    assert conversation_check(context, {**provider, "location": "external"}, {}) is None
+    assert conversation_check(context, {**provider, "endpoint": "http://localhost"}, {}) is None
+
+
+def test_only_a_single_explicit_true_can_confirm_a_chat_reply():
+    from app.assistant_intents import conversation_confirmed
+
+    assert conversation_confirmed('  { "chat" : true }\n')
+    for candidate in (
+        "{}",
+        '{"chat":false}',
+        '{"chat":1}',
+        '{"chat":"true"}',
+        '{"chat":true,"tool":"other"}',
+        '{"chat":false,"chat":true}',
+        '{"chat":true} commentary',
+        '{"chat":true',
+    ):
+        assert not conversation_confirmed(candidate)

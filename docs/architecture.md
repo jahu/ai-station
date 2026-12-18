@@ -1809,7 +1809,22 @@ repeated ticks between heartbeats. For a self-contained question the model can
 declare a single text outcome with a compact direct-reply hint. The controller
 freezes that outcome, validates the normal `chat.reply` action and schedules the
 same owned streaming child. Tools, mixed outcomes, explicit sources, MCP scopes
-and follow-up decisions retain the separate action step.
+and follow-ups to tool work retain the separate action step.
+
+For short, self-contained conversations on a managed llama.cpp model, the
+first ReAct decision can ask the same model for a yes/no classification
+before sending the full planning schema. This includes follow-ups to successful
+chat-only turns. The check sends the instruction and recent conversation,
+bounded together at 8,000 characters, and requests up to 128 tokens. Only an
+explicit single positive boolean can propose a text reply. A negative,
+malformed or length-limited result costs one extra inference before normal
+planning. Longer contexts and turns with explicit inputs skip the check.
+The final reply retains the usual memory, authority and streaming path.
+
+During decision inference, workers recheck the claim and cancellation every
+250 ms and at stream completion. Warm chat and decision consumers look up
+active runtimes first. Semantic recall reads matching vectors for current
+owner-scoped entries in batches and verifies content hashes before scoring.
 
 The controller signals a queued reply in the transaction that creates its
 message. The UI discovers the visible child through conversation detail. Chat
