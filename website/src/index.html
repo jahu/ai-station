@@ -259,6 +259,9 @@
         <nav class="route-tabs" aria-label="{{route_examples}}">
           <a id="route-podcast" href="#sample-route-podcast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg>{{route_podcast}}</a>
           <a id="route-film" href="#sample-route-film"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>{{route_film}}</a>
+          <a id="route-image" href="#sample-route-image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>{{route_image}}</a>
+          <a id="route-song" href="#sample-route-song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>{{route_song}}</a>
+          <a id="route-avatar" href="#sample-route-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{route_avatar}}</a>
           <a id="route-data" href="#sample-route-data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16v-4m5 4V7m5 9V4"/></svg>{{route_data}}</a>
         </nav>
         <div class="route" id="sample-route-podcast">
@@ -333,6 +336,86 @@
               <p class="delivered">{{film_finished}}</p>
               <h3>{{film_result}}</h3>
               <a href="examples/#film">{{prompts}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-image">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{image_request}}</p>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h10M5 15h14M5 20h8"/></svg></span>{{brief_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z"/></svg></span>{{model_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></span>{{render_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6m-8-10v12m-5-5 5 5 5-5"/></svg></span>{{save_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <a class="proof product-shot" data-title="{{image_title}}" href="{{BASE}}assets/showcase/citron.webp">
+              <img src="{{BASE}}assets/showcase/citron.webp" width="1024" height="1024" alt="{{image_alt}}" loading="lazy" />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg>
+            </a>
+            <div class="receipt">
+              <p class="delivered">{{image_ready}}</p>
+              <h3>{{image_title}}</h3>
+              <a href="examples/#citron">{{prompts}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-song">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{song_request}}</p>
+            <p class="lyric-preview" lang="en">“We make a little signal<br />Let it travel through the room…”</p>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M5 10h10M5 15h14M5 20h8"/></svg></span>{{lyrics_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg></span>{{music_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg></span>{{sing_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6m-8-10v12m-5-5 5 5 5-5"/></svg></span>{{save_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <div class="single-art" aria-hidden="true"></div>
+            <div class="receipt">
+              <p class="delivered">{{song_ready}}</p>
+              {{SONG_PLAYER}}
+              <a href="examples/#little-signals">{{song_prompt}} ↗</a>
+            </div>
+          </div>
+        </div>
+        <div class="route" id="sample-route-avatar">
+          <div class="route-story">
+            <p class="route-label">{{your_request}}</p>
+            <p class="request">{{news_request}}</p>
+            <a class="proof source-photo" data-title="{{original_photo}}" href="{{BASE}}assets/showcase/maya-original.webp">
+              <img loading="lazy" src="{{BASE}}assets/showcase/maya-original.webp" alt="" />
+              {{original_photo}} ↗
+            </a>
+            <h3 class="route-label"><img src="{{BASE}}assets/station.svg" width="23" height="23" alt="" />{{on_your_behalf}}</h3>
+            <ol class="steps">
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg></span>{{photo_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3M7 14l3-4 3 2 4-5"/></svg></span>{{scene_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-11v14m4-9v4"/></svg></span>{{lips_step}}</li>
+              <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg></span>{{export_step}}</li>
+            </ol>
+          </div>
+          <div class="outcome">
+            <div class="frame film">
+              <video controls playsinline preload="none" aria-label="{{news_alt}}"
+                poster="{{BASE}}assets/showcase/avatar-poster.webp" src="{{BASE}}assets/showcase/studio-avatar.mp4">
+                <track kind="captions" label="English" src="{{BASE}}assets/showcase/avatar-en.vtt" srclang="en" {{DEFAULT_EN}} />
+                <track kind="subtitles" label="Polski" src="{{BASE}}assets/showcase/avatar-pl.vtt" srclang="pl" {{DEFAULT_PL}} />
+              </video>
+              <button hidden class="play" aria-label="{{news_play}}">
+                <svg class="solid" aria-hidden="true"><use href="#play" /></svg>
+              </button>
+            </div>
+            <div class="receipt">
+              <p class="delivered">{{news_ready}}</p>
+              <h3>{{news_title}}</h3>
+              <a href="examples/#workflow-title">{{prompts}} ↗</a>
             </div>
           </div>
         </div>
@@ -1136,6 +1219,7 @@
         ><a href="{{MCP_SETUP_URL}}">MCP</a><a href="{{ISSUES_URL}}">{{feedback}}</a
         ><a href="{{LICENSE_URL}}">{{license}}</a><a href="business/">{{commercial}}</a>
       </nav>
+      <small>{{copyright}}</small>
     </footer>
     <dialog aria-labelledby="tour-title">
       <form method="dialog">

@@ -604,12 +604,12 @@
     "pl": "Wybierz zadanie i zobacz, jak działa orkiestrator"
   },
   "route_film": {
-    "en": "Film",
+    "en": "Movie",
     "pl": "Film"
   },
   "route_data": {
-    "en": "Chart",
-    "pl": "Wykres"
+    "en": "Report",
+    "pl": "Raport"
   },
   "route_podcast": {
     "en": "Podcast",
@@ -644,16 +644,16 @@
     "pl": "Nagrywa głos"
   },
   "market_request": {
-    "en": "“Compare Apple, Microsoft and NVIDIA stock prices on one chart.”",
-    "pl": "„Porównaj ceny akcji Apple, Microsoftu i NVIDII na jednym wykresie.”"
+    "en": "“Compare Apple, Microsoft and NVIDIA stock prices in a short report with a chart.”",
+    "pl": "„Porównaj kursy akcji Apple, Microsoftu i NVIDII. Przygotuj krótki raport z wykresem.”"
   },
   "fetch_step": {
     "en": "Gets prices",
     "pl": "Pobiera ceny"
   },
   "chart_step": {
-    "en": "Plots chart",
-    "pl": "Rysuje wykres"
+    "en": "Builds report",
+    "pl": "Tworzy raport"
   },
   "flow_record": {
     "en": "The Last Ferry · Recorded run",
@@ -1224,12 +1224,12 @@
     "pl": "{{NAME}} pod marką Twojej firmy?"
   },
   "company_note": {
-    "en": "Talk to Jacek about your workflow, hardware and commercial licensing.",
-    "pl": "Porozmawiaj z Jackiem o wdrożeniu, wymaganiach sprzętowych i licencji komercyjnej."
+    "en": "Let’s find the right setup and commercial license for your team.",
+    "pl": "Dopasujemy wdrożenie do Twojego sprzętu i omówimy warunki licencji komercyjnej."
   },
   "company_cta": {
-    "en": "Explore business use",
-    "pl": "Zobacz, jak zacząć"
+    "en": "Talk to us",
+    "pl": "Porozmawiaj z nami"
   },
   "preview_note": {
     "en": "Preview of v{{VERSION}}. Get the latest public Windows or Ubuntu installer on GitHub. Some features may arrive in a later release.",
@@ -1442,5 +1442,109 @@
   "editor_alt": {
     "en": "{{NAME}} video editor showing the car at the harbor, two clips on the timeline and a separate sound effects track",
     "pl": "Edytor wideo {{NAME}} z podglądem auta w porcie, dwoma klipami na osi czasu i osobną ścieżką efektów dźwiękowych"
+  },
+  "copyright": {
+    "en": "© 2026 Jacek Gralak. All rights reserved except as granted by the license.",
+    "pl": "© 2026 Jacek Gralak. Wszelkie prawa zastrzeżone z uwzględnieniem warunków licencji."
+  },
+  "route_image": {
+    "en": "Image",
+    "pl": "Obraz"
+  },
+  "image_request": {
+    "en": "“Create a perfume ad with a blood orange, wet stone and warm afternoon light. Leave the bottle unbranded.”",
+    "pl": "„Zrób zdjęcie do reklamy perfum. Flakon bez logo, czerwona pomarańcza, mokry kamień i ciepłe popołudniowe światło.”"
+  },
+  "image_alt": {
+    "en": "Clear perfume bottle beside a cut blood orange on sunlit stone",
+    "pl": "Przezroczysty flakon perfum i przekrojona czerwona pomarańcza na kamieniu w słońcu"
+  },
+  "image_ready": {
+    "en": "Product photo · 1024 × 1024",
+    "pl": "Zdjęcie produktu · 1024 × 1024"
+  },
+  "image_title": {
+    "en": "Citrus in the sun",
+    "pl": "Cytrusy w słońcu"
+  },
+  "brief_step": {
+    "en": "Reads brief",
+    "pl": "Czyta opis"
+  },
+  "model_step": {
+    "en": "Picks model",
+    "pl": "Dobiera model"
+  },
+  "render_step": {
+    "en": "Creates image",
+    "pl": "Tworzy obraz"
+  },
+  "save_step": {
+    "en": "Saves file",
+    "pl": "Zapisuje plik"
+  },
+  "route_song": {
+    "en": "Song",
+    "pl": "Piosenka"
+  },
+  "song_request": {
+    "en": "“Turn these lyrics into a synthpop song. Give it a female lead, warm synths and a chorus I’ll be singing tomorrow.”",
+    "pl": "„Zrób z tego tekstu piosenkę synthpopową. Kobiecy wokal, ciepłe syntezatory i refren, który zostaje w głowie.”"
+  },
+  "song_ready": {
+    "en": "Synthpop · English vocals · 0:45",
+    "pl": "Synthpop · Wokal po angielsku · 0:45"
+  },
+  "song_prompt": {
+    "en": "See lyrics and prompt",
+    "pl": "Zobacz tekst i prompt"
+  },
+  "lyrics_step": {
+    "en": "Reads lyrics",
+    "pl": "Czyta tekst"
+  },
+  "music_step": {
+    "en": "Composes",
+    "pl": "Komponuje"
+  },
+  "sing_step": {
+    "en": "Sings",
+    "pl": "Dodaje wokal"
+  },
+  "route_avatar": {
+    "en": "Avatar",
+    "pl": "Awatar"
+  },
+  "news_request": {
+    "en": "“Put her in a TV studio overlooking the harbor. Use this recording to make her deliver the news.”",
+    "pl": "„Umieść ją w studiu telewizyjnym z widokiem na port. Niech przeczyta wiadomości głosem z tego nagrania.”"
+  },
+  "news_ready": {
+    "en": "Talking avatar · 0:05",
+    "pl": "Mówiący awatar · 0:05"
+  },
+  "news_title": {
+    "en": "The evening news",
+    "pl": "Wieczorne wiadomości"
+  },
+  "news_play": {
+    "en": "Play the news clip",
+    "pl": "Odtwórz fragment wiadomości"
+  },
+  "scene_step": {
+    "en": "Sets the scene",
+    "pl": "Zmienia tło"
+  },
+  "lips_step": {
+    "en": "Animates face",
+    "pl": "Ożywia twarz"
+  },
+  "export_step": {
+    "en": "Exports video",
+    "pl": "Zapisuje film"
+  },
+  "news_alt": {
+    "en": "A virtual news anchor speaks from a studio overlooking the harbor",
+    "pl": "Wirtualna prezenterka mówi w studiu z widokiem na port"
   }
 }

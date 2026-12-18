@@ -112,8 +112,27 @@ def verify(site: Path, channel: str | None):
             assert not routes.locator("#replay").is_visible()
             routes.locator("#sample-route-film .play").click()
             page.wait_for_function("document.querySelector('#sample-route-film video').currentTime > 0")
-            routes.locator("#route-data").click()
+            routes.locator("#route-image").click()
             assert routes.locator("#sample-route-film video").evaluate("v => v.paused")
+            routes.locator(".product-shot").click()
+            assert page.locator("dialog[open] img").get_attribute("src").endswith("citron.webp")
+            page.keyboard.press("Escape")
+            routes.locator("#route-song").click()
+            routes.locator(".single .voice-toggle").click()
+            page.wait_for_function("document.querySelector('.single audio').currentTime > 0")
+            routes.locator("#route-avatar").click()
+            assert routes.locator(".single audio").evaluate("a => a.paused")
+            routes.locator("#sample-route-avatar .play").click()
+            page.wait_for_function(
+                """lang => {
+                    const v = document.querySelector('#sample-route-avatar video');
+                    const track = Array.from(v.textTracks).find(t => t.language === lang);
+                    return v.currentTime > 0 && track.mode === 'showing' && track.cues?.length > 0;
+                }""",
+                arg=lang,
+            )
+            routes.locator("#route-data").click()
+            assert routes.locator("#sample-route-avatar video").evaluate("v => v.paused")
             routes.locator(".chart-result").click()
             assert page.locator("dialog[open] img").get_attribute("src").endswith("market-chart.png")
             page.keyboard.press("Escape")
@@ -257,6 +276,8 @@ def verify(site: Path, channel: str | None):
             page.wait_for_function("document.querySelector('dialog audio').currentTime > 0")
             page.locator("dialog form button").click()
             page.wait_for_function("document.querySelector('#orbit audio')?.paused")
+            page.goto(f"https://preview.invalid/{prefix}examples/#little-signals")
+            page.locator("#little-signals .music-lyrics").wait_for(state="visible")
             page.goto(f"https://preview.invalid/{prefix}examples/#workflow-title")
             page.locator("#workflow-title").wait_for(state="visible")
             page.goto(f"https://preview.invalid/{prefix}about/")

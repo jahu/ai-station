@@ -79,10 +79,13 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
 - `#orchestrator` shows four actions behind each example request. The podcast
   panel pairs the English source with a new Polish recording and links to the
   original Chat screenshot (`#chat-preview`).
-  The other panels show the harbor film with sound and the stock comparison
-  with its report. The requests are shortened for the illustration.
+  The other panels show the harbor movie, a fragrance campaign photo, Little
+  Signals, the newsroom avatar and a stock report with its chart. Requests
+  are shortened for illustration. The Little Signals player uses the waveform
+  of the full MP3. The gallery reads the song prompt and supplied lyrics
+  directly from the recording entry in `asset-provenance.json`.
   Switching panels pauses the example and closes the technical replay.
-  Without JavaScript all three examples and their direct links remain visible.
+  Without JavaScript all six examples and their direct links remain visible.
   The English recording and its timed transcript share the panel with the Polish player.
   The optional technical replay at `#replay` shows twelve milestones from the first Chat adaptation
   of The Last Ferry. Elapsed times and resource allocations come from

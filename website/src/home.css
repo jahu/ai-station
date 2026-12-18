@@ -687,9 +687,15 @@ footer {
   padding: 0 24px 24px 0;
 }
 footer {
+  flex-wrap: wrap;
   justify-content: space-between;
   padding: 34px 0;
   gap: 22px;
+}
+footer small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 13px;
 }
 footer .brand {
   font-size: 20px;
@@ -923,6 +929,7 @@ body:has(dialog[open]) {
   }
   footer {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: start;
   }
 }
@@ -2193,7 +2200,9 @@ dialog a:hover {
   text-wrap: balance;
 }
 .route-tabs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 2px;
   padding: 5px;
   width: fit-content;
   max-width: 100%;
@@ -2204,14 +2213,25 @@ dialog a:hover {
 .route-tabs a {
   justify-content: center;
   font-size: 16px;
-  padding: 9px clamp(14px, 2vw, 28px);
+  padding: 11px clamp(12px, 1.65vw, 26px);
   color: #464260;
   border-radius: 24px;
+}
+.route-tabs a:hover {
+  text-decoration: none;
+  background: #e4dffd;
 }
 .route-tabs a[aria-selected="true"] {
   color: white;
   background: var(--accent);
   box-shadow: 0 4px 10px #3920b92e;
+}
+@media (max-width: 900px) {
+  .route-tabs {
+    grid-template-columns: repeat(3, 1fr);
+    width: min(100%, 450px);
+    border-radius: 22px;
+  }
 }
 .route {
   --mint: #89fad9;
@@ -2433,6 +2453,91 @@ h3.route-label {
   font-size: 13px;
   color: #eeeaff;
 }
+#sample-route-image .outcome,
+#sample-route-avatar .outcome {
+  align-items: center;
+}
+.product-shot,
+#sample-route-image .receipt {
+  width: min(100%, 330px);
+}
+.product-shot {
+  position: relative;
+  cursor: zoom-in;
+}
+.product-shot img {
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+}
+.product-shot svg {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  background: #16122dbc;
+  border-radius: 50%;
+  color: white;
+}
+#sample-route-avatar .film,
+#sample-route-avatar .receipt {
+  width: min(100%, 260px);
+}
+#sample-route-avatar .film {
+  aspect-ratio: 4 / 5;
+}
+#sample-route-avatar .source-photo img {
+  width: 30px;
+  object-position: center 24%;
+}
+#sample-route-avatar .play {
+  bottom: 12%;
+  width: 52px;
+  height: 52px;
+}
+.lyric-preview {
+  border-left: 2px solid #e8abfa;
+  padding-left: 16px;
+  color: #eadbff;
+  font-size: clamp(16px, 1.45vw, 21px);
+  letter-spacing: -.025em;
+}
+#sample-route-song .outcome {
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  background: radial-gradient(ellipse at 50% 32%, #ae2ba666, transparent 70%);
+}
+.single-art {
+  width: min(76%, 220px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(170deg, #fff5b4 4%, #ff8673 34%, #ff3d97 62%, #9624db 96%);
+  mask-image: repeating-linear-gradient(transparent 0 2%, black 2% 7%);
+}
+#sample-route-song .receipt {
+  width: min(100%, 360px);
+  margin-top: -28px;
+  padding: 22px;
+  background: #211b42ec;
+  box-shadow: 0 18px 34px #06061a40;
+  border: 1px solid #ffffff26;
+  border-radius: 20px;
+}
+.single {
+  --remaining: #aba8ca;
+  --played-color: #ffa7db;
+}
+.single .voice-toggle {
+  width: 44px;
+  height: 44px;
+  background: #ffa7db;
+  color: var(--ink);
+}
+.single .voice-toggle:hover { background: white; }
+.single audio { width: 100%; }
 .chart-result img {
   width: 100%;
   border-radius: 12px;
@@ -2534,11 +2639,12 @@ h3.route-label {
 }
 @media (max-width: 520px) {
   .route-tabs a {
-    padding: 10px;
-    font-size: 14px;
+    padding: 12px 0;
+    gap: 4px;
+    font-size: clamp(13px, 3.6vw, 15px);
   }
-  .route-tabs svg { display: none; }
   .steps { margin: 0 -12px; font-size: 12px; text-wrap: balance; }
+  .steps li { padding-inline: 3px; }
   .receipt p { font-size: 14px; }
   h3.route-label { margin-top: 48px; }
   .route-story { padding-bottom: 16px; }

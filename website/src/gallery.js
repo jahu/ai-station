@@ -102,6 +102,7 @@
     if (!target) return;
     if (archive.contains(target)) {
       archive.open = true;
+      if (target instanceof HTMLDetailsElement) target.open = true;
     } else if (target.matches(".project")) {
       show(target);
     } else return;

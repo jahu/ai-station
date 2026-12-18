@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parent
 def collection(document: str) -> str:
     """Render the project sheets from the same prompts used to audit the exports."""
     gallery = json.loads((ROOT / "asset-provenance.json").read_text())["showcase"]
+    signals = gallery["assets"]["showcase/little-signals.mp3"]
+    document = document.replace("{{SIGNALS_PROMPT}}", html.escape(signals["caption"]))
+    document = document.replace("{{SIGNALS_LYRICS}}", html.escape(signals["lyrics"]))
     cards = []
     for project in gallery["projects"]:
         key = project["id"]
@@ -96,19 +99,25 @@ def landing_page(document: str) -> str:
             .replace("{{LABEL}}", "{{imitation}} · " + name)
         )
 
-    def podcast_player(kind: str, language: str, title: str) -> str:
+    def audio_player(kind: str, language: str, file: str, title: str, label: str) -> str:
         return (
             sample.replace("{{KIND}}", kind)
             .replace("{{AUDIO_LANG}}", language)
             .replace("{{PORTRAIT}}", "")
-            .replace("{{FILE}}", "ferry-" + language)
+            .replace("{{FILE}}", file)
             .replace("{{TITLE}}", title)
-            .replace("{{LABEL}}", "The Last Ferry · " + title)
+            .replace("{{LABEL}}", label)
         )
 
     document = document.replace("{{VOICES}}", "".join(voices))
-    document = document.replace("{{EPISODE}}", podcast_player("track", "en", "{{english}}"))
-    document = document.replace("{{POLISH_EPISODE}}", podcast_player("dub", "pl", "{{polish_track}}"))
+    for slot, kind, lang, title in (
+        ("{{EPISODE}}", "track", "en", "{{english}}"),
+        ("{{POLISH_EPISODE}}", "dub", "pl", "{{polish_track}}"),
+    ):
+        player = audio_player(kind, lang, "ferry-" + lang, title, "The Last Ferry · " + title)
+        document = document.replace(slot, player)
+    song = audio_player("single", "en", "little-signals", "Little Signals", "Little Signals")
+    document = document.replace("{{SONG_PLAYER}}", song)
     manifest = json.loads((ROOT / "asset-provenance.json").read_text())
     demos = manifest["homepage_demos"]
     album = demos["album"]

@@ -157,6 +157,9 @@ class WebsiteTest(unittest.TestCase):
             for route in ("", "pl"):
                 home = (output / route / "index.html").read_text()
                 gallery = (output / route / "examples/index.html").read_text()
+                signals = showcase["assets"]["showcase/little-signals.mp3"]
+                self.assertIn(signals["caption"], unescape(gallery))
+                self.assertIn(signals["lyrics"], unescape(gallery))
                 for key, project in projects.items():
                     sheet = gallery.split(f'<details id="{key}"', 1)[1].split("</details>", 1)[0]
                     self.assertTrue(project["prompts"])
@@ -464,24 +467,42 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn("one message" if lang == "en" else "jedna wiadomość", comparison)
                 self.assertNotIn('class="goal-stage"', document)
                 self.assertNotRegex(comparison, r"Qwen|GPU|Whisper|Fish Audio|MMAudio")
-                for task in ("film", "podcast", "data"):
+                for task in ("film", "podcast", "image", "song", "avatar", "data"):
                     self.assertIn(f'id="route-{task}" href="#sample-route-{task}"', comparison)
                     self.assertIn(f'id="sample-route-{task}"', comparison)
                     example = comparison.split(f'id="sample-route-{task}"', 1)[1]
                     steps = example.split('<ol class="steps">', 1)[1].split("</ol>", 1)[0]
                     self.assertEqual(steps.count("<li>"), 4)
                     self.assertEqual(steps.count("<svg"), 4)
-                self.assertEqual(re.findall(r'data-language="(\w+)"', comparison), ["en", "pl"])
-                for asset in ("ferry-retold.png", "coastal-with-sound.mp4", "market-chart.png"):
+                self.assertEqual(re.findall(r'data-language="(\w+)"', comparison), ["en", "pl", "en"])
+                for asset in (
+                    "ferry-retold.png",
+                    "coastal-with-sound.mp4",
+                    "market-chart.png",
+                    "citron.webp",
+                    "little-signals.mp3",
+                    "studio-avatar.mp4",
+                ):
                     self.assertIn(f"assets/showcase/{asset}", comparison)
+                self.assertIn("assets/waves/little-signals.svg", comparison)
+                self.assertIn('href="examples/#little-signals"', comparison)
+                enterprise = document.split('class="enterprise"', 1)[1].split("</aside>", 1)[0]
+                self.assertIn("Talk to us" if lang == "en" else "Porozmawiaj z nami", enterprise)
+                self.assertNotIn("Jacek" if lang == "en" else "Jackiem", enterprise)
+                footer = document.split("<footer>", 1)[1].split("</footer>", 1)[0]
+                self.assertIn("© 2026 Jacek Gralak", footer)
+                self.assertIn("All rights reserved" if lang == "en" else "Wszelkie prawa zastrzeżone", footer)
                 self.assertIn('class="replay"', detail)
                 self.assertIn(f'hreflang="{lang}" aria-current="page"', document)
                 self.assertIn(f'href="{switch}"', document)
                 self.assertNotIn("{{", document)
                 self.assertNotIn("autoplay", document)
-                self.assertEqual(document.count("data-audio-sample"), 7)
+                self.assertEqual(document.count("data-audio-sample"), 8)
                 self.assertEqual(document.count("-synthetic-en.mp3"), 10)
-                self.assertEqual(document.count("<video"), 8)
+                self.assertEqual(document.count("<video"), 9)
+                video_labels = re.findall(r'<video\b[^>]+aria-label="([^"]+)"', document)
+                self.assertEqual(len(video_labels), len(set(video_labels)))
+                self.assertIn("Optimus Prime", " ".join(video_labels))
                 self.assertIn('href="#soundtracks"', document.split("</header>")[0])
                 songs = document.split('id="soundtracks"', 1)[1].split("</section>", 1)[0]
                 self.assertIn('id="album"', songs)
