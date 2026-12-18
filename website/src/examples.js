@@ -1,8 +1,10 @@
+/* global seekMedia */
 // Progressive enhancement: native audio controls remain usable without JavaScript.
 (() => {
   const showcase = document.querySelector("#showcase, [data-demos]");
   if (!showcase) return;
   const polish = document.documentElement.lang === "pl";
+  /** @type {NodeListOf<HTMLAnchorElement>} */
   const languageLinks = document.querySelectorAll(".langs a, .guide-langs a");
   function syncLanguageLinks() {
     languageLinks.forEach((link) => (link.hash = location.hash));
@@ -10,7 +12,8 @@
   syncLanguageLinks();
   window.addEventListener("hashchange", syncLanguageLinks);
 
-  const players = [...showcase.querySelectorAll("audio, video")];
+  /** @type {NodeListOf<HTMLMediaElement>} */
+  const players = showcase.querySelectorAll("audio, video");
   players.forEach((player) =>
     player.addEventListener("play", () => {
       players.forEach((other) => {
@@ -20,13 +23,15 @@
   );
   showcase.querySelectorAll("[data-audio-sample]").forEach((card) => {
     const audio = card.querySelector("audio");
+    /** @type {HTMLElement} */
     const transport = card.querySelector(".voice-transport");
     const button = card.querySelector(".voice-toggle");
     const name = card.querySelector("h3").textContent;
     const sampleLabel =
-      card.dataset.sampleLabel ||
+      card.getAttribute("data-sample-label") ||
       (polish ? `syntetyczna próbka · ${name}` : `synthetic ${name} sample`);
     const action = card.querySelector(".voice-action");
+    /** @type {HTMLInputElement | HTMLProgressElement} */
     const progress = card.querySelector("progress, .music-seek");
     const time = card.querySelector(".voice-time");
     const error = card.querySelector(".voice-error");
@@ -59,15 +64,15 @@
               : polish
                 ? "Posłuchaj próbki"
                 : "Listen to the sample";
-      progress.value =
-        Number.isFinite(audio.duration) && audio.duration > 0
-          ? audio.currentTime / audio.duration
-          : 0;
-      if (progress.matches("input")) {
+      const fraction = Number.isFinite(audio.duration) && audio.duration > 0
+        ? audio.currentTime / audio.duration
+        : 0;
+      if (progress instanceof HTMLInputElement) {
+        progress.valueAsNumber = fraction;
         progress.setAttribute("aria-valuetext", format(audio.currentTime));
         progress.disabled = !Number.isFinite(audio.duration) || audio.duration <= 0;
-        progress.style.setProperty("--played", `${progress.value * 100}%`);
-      }
+        progress.style.setProperty("--played", `${fraction * 100}%`);
+      } else progress.value = fraction;
       time.textContent = format(
         playing || audio.currentTime > 0
           ? audio.currentTime
@@ -79,10 +84,19 @@
     ["play", "pause", "ended", "timeupdate", "loadedmetadata"].forEach((event) =>
       audio.addEventListener(event, update),
     );
-    if (progress.matches("input"))
+    if (progress instanceof HTMLInputElement)
       progress.addEventListener("input", () => {
-        if (Number.isFinite(audio.duration) && audio.duration > 0)
-          audio.currentTime = Number(progress.value) * audio.duration;
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        const seconds = progress.valueAsNumber * audio.duration;
+        // The homepage can recover from a host that ignores byte ranges.
+        if (typeof seekMedia === "function") {
+          const resume = audio.paused
+            ? null
+            : () => audio.play().catch((reason) => {
+                if (reason.name !== "AbortError") audio.controls = true;
+              });
+          seekMedia(audio, seconds, resume);
+        } else audio.currentTime = seconds;
       });
     button.addEventListener("click", async () => {
       error.textContent = "";

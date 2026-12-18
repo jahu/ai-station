@@ -880,8 +880,8 @@
     "pl": "Zobacz rozmowę"
   },
   "flow_original": {
-    "en": "Technical replay of the first Polish adaptation.",
-    "pl": "Zapis techniczny pierwszej polskiej adaptacji."
+    "en": "The replay shows the first Polish adaptation. The player above features a new recording.",
+    "pl": "Zapis pokazuje pierwszą adaptację. Powyżej usłyszysz nowe nagranie."
   },
   "flow_final": {
     "en": "Hear the English original",
@@ -1676,12 +1676,12 @@
     "pl": "Oddaje MP3"
   },
   "podcast_ready": {
-    "en": "In chat after 6 min 8 sec",
-    "pl": "Na czacie po 6 min 8 s"
+    "en": "Polish edition",
+    "pl": "Wersja polska"
   },
   "polish_track": {
-    "en": "Polish narration",
-    "pl": "Polska narracja"
+    "en": "Listen in Polish",
+    "pl": "Posłuchaj po polsku"
   },
   "original_photo": {
     "en": "Original photo",
@@ -1718,5 +1718,9 @@
   "report_link": {
     "en": "Read the report",
     "pl": "Przeczytaj raport"
+  },
+  "initial_chat": {
+    "en": "First take in Chat · 6 min 8 sec",
+    "pl": "Pierwsza wersja na czacie · 6 min 8 s"
   }
 }

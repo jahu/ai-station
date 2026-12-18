@@ -59,7 +59,21 @@ def verify(site: Path, channel: str | None):
             assert not routes.locator("#replay").evaluate("d => d.open")
             routes.locator(".comparison-play").click()
             page.wait_for_function("document.querySelector('#episode audio').currentTime > 0")
+            dub = routes.locator("#sample-route-podcast .dub")
+            dub.locator(".voice-toggle").click()
+            page.wait_for_function("document.querySelector('.dub audio').currentTime > 0")
+            assert page.locator("#episode audio").evaluate("a => a.paused")
+            dub.locator(".music-seek").evaluate(
+                "input => { input.value = 0.5; input.dispatchEvent(new Event('input')); }"
+            )
+            page.wait_for_function(
+                """() => {
+                    const a = document.querySelector('.dub audio');
+                    return !a.seeking && !a.paused && a.currentTime >= a.duration / 2;
+                }"""
+            )
             routes.locator("#route-podcast").press("ArrowRight")
+            assert dub.locator("audio").evaluate("a => a.paused")
             assert page.locator("#episode audio").evaluate("a => a.paused")
             assert not routes.locator("#replay").is_visible()
             routes.locator("#sample-route-film .play").click()

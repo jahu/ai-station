@@ -77,12 +77,13 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
 - The hero links to `#hardware` for the in-app recommendation steps. A gaming
   card may suffice. Keep the distinction between CPU chat and video requirements.
 - `#orchestrator` shows four actions behind each example request. The podcast
-  panel links the English source to the real Chat screenshot (`#chat-preview`).
+  panel pairs the English source with a new Polish recording and links to the
+  original Chat screenshot (`#chat-preview`).
   The other panels show the harbor film with sound and the stock comparison
   with its report. The requests are shortened for the illustration.
   Switching panels pauses the example and closes the technical replay.
   Without JavaScript all three examples and their direct links remain visible.
-  The podcast and episode section share playback and transcript timing.
+  Only the English source uses the episode player and its timed transcript.
   The optional technical replay at `#replay` shows twelve milestones from the first Chat adaptation
   of The Last Ferry. Elapsed times and resource allocations come from
   `homepage_demos.podcast.replay` in `asset-provenance.json`. The 48-second
@@ -104,9 +105,10 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   See `homepage_demos.live`, `homepage_demos.video_swap` and NOTICE for
   Wikitongues credits, synthetic portraits, edits and capture details.
 - Both locales play the English original of The Last Ferry with the same
-  timed English transcript. The Chat screenshot and timeline document a
-  separate adaptation workflow. When replacing the episode, check the
-  waveform, transcript seek points, MP3 hash and both playback buttons.
+  timed English transcript in `#episode`. The Polish recording in the podcast
+  panel has its own waveform and playback controls on both pages. Check the
+  relevant waveform, transcript seek points, MP3 hash and playback buttons
+  when replacing either recording.
 - `#soundtracks` follows The Last Ferry and opens with `#album`, November Relay’s
   Borrowed Morning. The track links work without JavaScript. One audio element
   plays the 12 stereo MP3s (224 kbps) in order, starting only on request.

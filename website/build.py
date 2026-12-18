@@ -95,16 +95,20 @@ def landing_page(document: str) -> str:
             .replace("{{TITLE}}", name)
             .replace("{{LABEL}}", "{{imitation}} · " + name)
         )
-    episode = (
-        sample.replace("{{KIND}}", "track")
-        .replace("{{AUDIO_LANG}}", "en")
-        .replace("{{PORTRAIT}}", "")
-        .replace("{{FILE}}", "ferry-en")
-        .replace("{{TITLE}}", "{{english}}")
-        .replace("{{LABEL}}", "The Last Ferry · {{english}}")
-    )
+
+    def podcast_player(kind: str, language: str, title: str) -> str:
+        return (
+            sample.replace("{{KIND}}", kind)
+            .replace("{{AUDIO_LANG}}", language)
+            .replace("{{PORTRAIT}}", "")
+            .replace("{{FILE}}", "ferry-" + language)
+            .replace("{{TITLE}}", title)
+            .replace("{{LABEL}}", "The Last Ferry · " + title)
+        )
+
     document = document.replace("{{VOICES}}", "".join(voices))
-    document = document.replace("{{EPISODE}}", episode)
+    document = document.replace("{{EPISODE}}", podcast_player("track", "en", "{{english}}"))
+    document = document.replace("{{POLISH_EPISODE}}", podcast_player("dub", "pl", "{{polish_track}}"))
     manifest = json.loads((ROOT / "asset-provenance.json").read_text())
     demos = manifest["homepage_demos"]
     album = demos["album"]
