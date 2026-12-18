@@ -57,6 +57,20 @@ def active_payload(root, current):
     return retained(root, receipt["package"])[0]
 
 
+def activation_notice(active, current):
+    """A system package upgrade alone cannot migrate an existing desktop."""
+    actual = desktop.manifest(active)
+    compatible(actual)
+    if version_number(actual["version"]) >= version_number(current["version"]):
+        return None
+    return (
+        f"Your desktop is still on {actual['version']}. The system package is {current['version']}. "
+        "Opening your existing version to protect your data. Back up your work and check Settings → Updates. "
+        "If the old update channel is unavailable, see https://localune.dev/install/#upgrade-help. "
+        "Keep your data folder and previous installation intact."
+    )
+
+
 def retained(root, package):
     source = root / "releases" / package["bundle_id"]
     versions.directory(source)

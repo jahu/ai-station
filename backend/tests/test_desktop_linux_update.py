@@ -132,6 +132,21 @@ def test_installed_launcher_follows_verified_active_payload_and_refuses_tamperin
         update.active_payload(root, old)
 
 
+def test_newer_system_package_warns_without_activating_or_downgrading(installation):
+    root, config, _ = installation
+    path = root / "releases" / PACKAGE["bundle_id"]
+    active = bundle(path, PACKAGE | {"version": "0.10.0", "release_version": "0.10.0"})
+    update.ready(root, active, config, OWNER)
+    before = versions.load(root)
+    current = active | {"version": "0.12.0", "release_version": "0.12.0", "bundle_id": "d" * 64}
+    selected = update.active_payload(root, current)
+    notice = update.activation_notice(selected, current)
+    assert "0.10.0" in notice and "0.12.0" in notice and "Back up" in notice
+    assert update.activation_notice(selected, active) is None
+    assert update.activation_notice(selected, PACKAGE) is None
+    assert versions.load(root) == before
+
+
 def test_normal_linux_configuration_has_the_same_frozen_namespace_as_explicit_runner_socket(
     tmp_path, monkeypatch
 ):
