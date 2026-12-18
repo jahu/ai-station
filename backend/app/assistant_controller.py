@@ -736,11 +736,13 @@ def decision_run(session, root, *, replaces=None):
 def discovery_mode(root, tool):
     options = root.parameters.get("web_search") or {}
     if tool == "web.search" and options.get("enabled") and "mcp_capabilities" not in root.parameters:
-        return options.get("discovery")
+        # A previous client with Web on can send a short search query,
+        # but did not opt into opening result pages or loading previews.
+        return options.get("discovery") or ("snippets" if root.metadata_json.get("single_lookup") else None)
     return None
 
 
-def dispatch(session, root, decision):
+def dispatch(session, root, decision, *, selected_passage=None):
 
     steps = list(root.metadata_json.get("controller_steps", []))
     index = len(steps) + 1
@@ -793,6 +795,8 @@ def dispatch(session, root, decision):
         else:
             executor, permissions = "assistant_web", list(TOOLS[name].permissions or ("network_read",))
     else:
+        if name == "chat.reply" and selected_passage and root.metadata_json.get("single_lookup"):
+            root.metadata_json = {**root.metadata_json, "selected_passage": selected_passage}
         params = wrapper_parameters(session, root, name, decision.arguments)
         deadline = datetime.fromisoformat(root.parameters["execution_deadline_at"])
         if name != "video.generate":
@@ -1056,15 +1060,18 @@ def project_controller_results(session, root, *, all_artifacts=False):
         )
         # MCP and older callers expect the same URL/title pair in compact
         # and full results. Enrich only the interactive discovery surface.
-        interactive_search = (
-            discovery_mode(root, step["tool"]) and data.get("provider") == "localune" and data.get("query")
-        )
+        interactive_search = discovery_mode(root, step["tool"])
         cards = []
         for item in links[:6]:
             card = {"url": item["url"], "title": item.get("title") or item["url"]}
             if interactive_search:
+                if item.get("engines"):
+                    card["engines"] = item["engines"]
                 if item.get("snippet"):
                     card["snippet"] = item["snippet"][:700]
+                support = root.metadata_json.get("selected_passage")
+                if support and support["url"] == item["url"]:
+                    card["passage"] = support["quote"]
                 if image := anchor.metadata_json.get("web_previews", {}).get(item["url"]):
                     card["preview"] = image
                 if item.get("origin") in ("page", "snippet"):
@@ -1081,9 +1088,9 @@ def project_controller_results(session, root, *, all_artifacts=False):
                 **(
                     {
                         "search": {
-                            "query": data["query"],
-                            "pages_read": data["pages_read"],
-                            "supplemented": bool(data.get("supplemented")),
+                            "query": step["arguments"]["query"],
+                            "pages_read": data.get("pages_read", 0),
+                            "unavailable": data.get("unavailable"),
                             "partial": bool(data.get("partial")),
                         }
                     }
@@ -1345,7 +1352,7 @@ class AssistantControllerExecutor:
                 state = {**state, "controller_outcomes": [outcome.model_dump() for outcome in value.outcomes]}
                 run.metadata_json = state
             if value.kind == "tool":
-                dispatch(session, run, value)
+                dispatch(session, run, value, selected_passage=decision.metadata_json.get("selected_passage"))
             else:
                 response = message_for(session, run)
                 response.content = value.response

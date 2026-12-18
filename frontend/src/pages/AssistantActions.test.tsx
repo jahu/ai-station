@@ -2139,7 +2139,7 @@ it("shows ordered observed tool results and inspection links in one activity pan
     ],
   });
   const panel = screen.getByRole("region", { name: "Task activity" });
-  expect(within(panel).getByText("Web · Search")).toBeTruthy();
+  expect(within(panel).getByText("Search the web")).toBeTruthy();
   expect(within(panel).getByText("Image · Edit")).toBeTruthy();
   expect(
     within(panel)
@@ -2396,7 +2396,7 @@ it("keeps unique web evidence visible after activity collapses without remote im
         status: "succeeded",
         run_id: "s1",
         reason: "Research",
-        search: { query: "Studio", partial: false, supplemented: false },
+        search: { query: "Studio", partial: false },
         sources: [
           source,
           {
@@ -2444,7 +2444,7 @@ it("shows a transparent search miss without fabricating a card", () => {
         status: "succeeded",
         run_id: "no-hit",
         reason: "Research",
-        search: { query: "Glass", partial: true, supplemented: true },
+        search: { query: "Glass", partial: true },
         sources: [],
         result: {},
       },
@@ -2456,7 +2456,7 @@ it("shows a transparent search miss without fabricating a card", () => {
   expect(within(panel).queryAllByRole("link")).toHaveLength(0);
 });
 
-it("distinguishes an unreadable site from pages with no relevant passages", () => {
+it("distinguishes a search outage from a query without matching results", () => {
   mountResults({
     task_status: "succeeded",
     controller_steps: [
@@ -2470,7 +2470,7 @@ it("distinguishes an unreadable site from pages with no relevant passages", () =
           query: "Glass",
           pages_read: 0,
           partial: false,
-          supplemented: false,
+          unavailable: "provider",
         },
         sources: [],
         result: {},
@@ -2478,8 +2478,56 @@ it("distinguishes an unreadable site from pages with no relevant passages", () =
     ],
   });
   const panel = screen.getByRole("region", { name: "Web sources" });
-  expect(
-    within(panel).getByText(/couldn’t read any public pages/),
-  ).toBeTruthy();
+  expect(within(panel).getByText(/Search service unavailable/)).toBeTruthy();
   expect(within(panel).queryByText(/No matching pages/)).toBeNull();
+});
+
+it("shows the running search query before there are results", () => {
+  mountResults({
+    task_status: "running",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "running",
+        run_id: "r1",
+        reason: "Check public sources",
+        search: { query: "Glass furnace", partial: false },
+        sources: [],
+        result: {},
+      },
+    ],
+  });
+  const status = screen
+    .getByText("Searching the web")
+    .closest('[role="status"]')!;
+  expect(status.textContent).toContain("Glass furnace");
+  expect(screen.queryByText(/No matching pages/)).toBeNull();
+});
+
+it("shows source review and the selected supporting passage", () => {
+  mountResults({
+    task_status: "running",
+    controller_steps: [
+      {
+        index: 1,
+        tool: "web.search",
+        status: "succeeded",
+        run_id: "r1",
+        reason: "Check public sources",
+        search: { query: "Glass furnace", partial: false },
+        sources: [
+          {
+            url: "https://example.org",
+            title: "Glass furnace",
+            passage: "Glass is made with heat.",
+          },
+        ],
+        result: {},
+      },
+    ],
+  });
+  expect(screen.getByText("Reviewing search results")).toBeTruthy();
+  expect(screen.getByText("Selected passage")).toBeTruthy();
+  expect(screen.getByText(/Glass is made with heat/)).toBeTruthy();
 });

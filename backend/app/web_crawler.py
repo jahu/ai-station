@@ -6,7 +6,6 @@ import io
 import re
 from dataclasses import dataclass
 from functools import cache
-from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
@@ -102,7 +101,6 @@ class Page:
     title: str
     text: str
     image: str = ""
-    links: tuple = ()
 
 
 class Extract(HTMLParser):
@@ -113,14 +111,12 @@ class Extract(HTMLParser):
         self.paragraph = None
         self.text = []
         self.meta = {}
-        self.links = []
         self.image = ""
         self.skip = ""
         self.in_title = False
-        self.href = ""
 
     def handle_starttag(self, tag, attrs):
-        if self.skip and not (self.skip == "nav" and tag == "a"):
+        if self.skip:
             return
         a = dict(attrs)
         if tag in {"script", "style", "noscript", "svg", "template", "nav", "footer", "form"}:
@@ -132,8 +128,6 @@ class Extract(HTMLParser):
         elif tag == "meta" and a.get("content"):
             key = (a.get("property") or a.get("name") or "").lower()
             self.meta[key] = a["content"][:1000]
-        elif tag == "a" and "nofollow" not in (a.get("rel") or "").lower():
-            self.href = a.get("href") or ""
         elif tag == "img" and a.get("alt") and not self.image:
             self.image = a.get("src") or ""
 
@@ -147,19 +141,13 @@ class Extract(HTMLParser):
             self.paragraph = None
         if tag == "title":
             self.in_title = False
-        if tag == "a":
-            self.href = ""
 
     def handle_data(self, data):
-        if self.skip == "nav" and self.href and data.strip() and len(self.links) < 120:
-            self.links.append((self.href, " ".join(data.split())[:140]))
         if not self.skip and data.strip():
             value = " ".join(data.split())
             (self.title if self.in_title else self.text).append(value)
             if self.paragraph is not None:
                 self.paragraph.append(value)
-            if self.href and len(self.links) < 120:
-                self.links.append((self.href, value[:140]))
 
     def page(self, url):
         flags = self.meta.get("robots", "").lower()
@@ -173,9 +161,7 @@ class Extract(HTMLParser):
         image = self.meta.get("og:image") or self.meta.get("twitter:image") or self.image
         if "noimageindex" in flags:
             image = ""
-        return Page(
-            url, title[:200], content[:50000], image, tuple(self.links) if "nofollow" not in flags else ()
-        )
+        return Page(url, title[:200], content[:50000], image)
 
 
 class Crawl:
@@ -189,7 +175,7 @@ class Crawl:
         self.slots = asyncio.Semaphore(5)
 
     async def get(self, url, types, cap):
-        if self.requests >= 30:
+        if self.requests >= 18:
             raise ValueError("Search request budget reached")
         self.requests += 1
         return await _get(url, types, cap)
@@ -214,34 +200,6 @@ class Crawl:
                     result.parse(body.decode("utf8", "replace").splitlines())
             policy = self.policies[host]
             return policy.can_fetch(BOT, url) and not policy.crawl_delay(BOT) and not policy.request_rate(BOT)
-
-    async def sitemap(self, page, words):
-        """Read at most one advertised map on a relevant site. Never follow nested maps."""
-        try:
-            async with asyncio.timeout(1.5):
-                policy = self.policies[urlsplit(page.url).hostname]
-                for location in (policy.site_maps() or [])[:3]:
-                    url = clean_url(location, origin=page.url)
-                    if not url or not await self.allowed(url):
-                        continue
-                    status, _, data = await self.get(url, {"text/xml", "application/xml"}, 256 * 1024)
-                    if status != 200:
-                        return []
-                    # Only use literal loc elements. No XML entities, DTD processing or external resources.
-                    links = []
-                    for text in re.findall(
-                        r"<loc>\s*([^<>]{1,512})</loc>", data.decode("utf8", "replace"), re.I
-                    )[:1500]:
-                        target = clean_url(unescape(text.strip()), origin=page.url)
-                        if target and target != page.url and not target.endswith((".xml", ".gz")):
-                            tokens = set(re.findall(r"[^\W_]+", urlsplit(target).path.casefold()))
-                            score = len(tokens.intersection(words))
-                            if score:
-                                links.append((score, target))
-                    return sorted(links, reverse=True)[:3]
-        except (TimeoutError, ValueError, OSError, httpx.InvalidURL, httpx.HTTPError):
-            return []
-        return []
 
     async def read(self, url):
         async with self.slots:

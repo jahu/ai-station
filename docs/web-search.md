@@ -1,19 +1,21 @@
 # Localune Search
 
-In an ordinary **Auto** conversation, turn **Web search** on and ask a question. The interactive assistant can look up a named person, check a previous answer or read a public site. Open **Search options** to enter an exact query. Use `site:example.org annual report` to focus discovery on one publisher. Source cards stay visible below the answer when task activity collapses. They show links, excerpts and available page previews. A thumbnail represents a page and does not establish a person's identity.
+Leave **Web search** on for a public question. The assistant chooses whether it needs sources. While searching, the chat shows the public query. Open **Task activity** to inspect the step, the number of sources and how many pages were read. Source cards distinguish search snippets from page excerpts. Available thumbnails represent the linked page and do not establish anyone’s identity.
+
+In **Search options**, enter an exact query to control the terms or use `site:example.org annual report` to restrict the host. Clear **Read matching pages and include image previews** to use snippets only. Switch Web off before sending sensitive information.
 
 ## What goes online
 
-Localune reads public sites directly. DNS sees candidate hostnames derived from search terms and publishers see anonymous HTTPS requests from your network. Use public search terms only. Disable Web for a private conversation. The search service fallback is optional. When selected, the worker can send the short public query to the configured endpoint if direct discovery lacks a close match. A site filter keeps discovery on that site. Image search, agent runs and legacy API clients have separate contracts below.
+The bundled SearXNG service sends short public queries to external engines. Its default general profile includes DuckDuckGo, Bing, Bing News, Yandex and Wikipedia. A separate account or paid API key is not required for this profile. Individual engines may throttle, challenge or decline requests. Operators can review and change the list in `config/search/settings.yml` and recreate the search service. With page reading on, matched publishers may also receive anonymous HTTPS requests. Only use Web for public information.
 
-## How discovery works
+## Evidence and routing
 
-- The interactive client sends `web_search.enabled` and `discovery` set to `local` or `hybrid`. Only the assistant's validated `web.search` child may use the added scope. Older requests omit it. Web availability alone does not force every message to search.
-- For a simple public question the managed model can select a short lookup drawn from the user's words. One successful search observation allows the normal answer to stream without another tool-selection round. Complex requests still use full planning.
-- The worker considers direct domain names, likely .com, .pl, .org and agency .gov roots, technology domains for single terms, and title-based English and Polish encyclopedia pages. Candidates are leads. It checks robots policies, reads public HTML and follows up to three relevant same-host links from page navigation or advertised sitemaps. With an explicit site filter, one of those links can be an HTML directory. It limits each search to 30 requests across at most five concurrent page readers. Sites that require JavaScript, cookies or authentication may have no usable excerpt.
-- The worker indexes overlapping passages in a fresh SQLite FTS5 database in memory. Term coverage, phrases, titles, a small set of word ending variants and BM25 select the strongest passage per host. A match on a common first name alone is insufficient for a full name. Up to five results are saved. The index is discarded after the search.
-- A page preview comes from a same-host image, with up to three locally re-encoded thumbnails per search. No site markup is rendered as trusted application HTML. Search evidence, the retrieval time and public query are recorded with the Run. Preview bytes are separate from the model's evidence.
-- The index only covers the pages reached during this request. Obscure sites, breaking news, hard-to-guess domains and complex queries can be missed. Try an explicit domain, a more precise query or the optional fallback. A miss cannot establish that a person or publication does not exist.
+- For a plain managed-model turn the compact decision can propose a single public lookup using words from recent user instructions. A non-verbatim query gets one extraction retry. If the retry is invalid the assistant asks for public search terms. Other ambiguous decisions use normal planning. ReAct can refine a query or read a selected source for complex work. The controller enforces the original outcome and tool permissions.
+- The worker considers up to 60 returned candidates. It checks URL safety, the requested site, term coverage, publisher and upstream rank, removes duplicate hosts and excerpts and keeps at most five results. It never guesses a domain from the user's words. Localune does not maintain a web index.
+- With page reads enabled the worker tries the first three matching pages. A denied or slow read can leave a source as a snippet. Preview images are re-encoded locally and excluded from model observations.
+- For a single compact lookup, the model selects a short supporting passage before streaming. The controller checks that the quote occurs in a returned excerpt and binds it to the original URL. The final model receives that passage, while the other hits remain visible for comparison. Matching a quotation checks its provenance. It cannot guarantee that the model interpreted it correctly.
+- If a text lookup has only search observations and no returned source aliases, the controller asks for context before a factual answer. A search-only ReAct turn stops after two empty searches. Ranking cannot guarantee factual accuracy. A model can still misjudge the need for research, miss a source or misread a result. Verify the supporting links for consequential claims.
+- The interactive client sends `web_search.enabled` with `discovery` set to `engines` or `snippets`. Older Web-enabled clients without the field can use the compact lookup in snippet mode. Refresh clients still sending the retired `local` mode. That grant never sends a query to an external search engine.
 
 ## Configured provider and legacy Chat
 
@@ -25,14 +27,7 @@ A private SearXNG container provides the JSON search API without account credent
 
 References: [SearXNG Search API](https://docs.searxng.org/dev/search_api.html), [server configuration](https://docs.searxng.org/admin/settings/settings_server.html), [container installation](https://docs.searxng.org/admin/installation-docker.html). Search engines can throttle requests; such failures remain visible. Normal tests use fake HTTP results and never access the internet.
 
-The default SearXNG profile sends general searches to Yahoo and Mwmbl in parallel through SearXNG. Both may receive the query even when only one supplies matches. Image engines are unchanged. During an avatar call test on 2026-12-15, Yahoo returned HTTP 500 for both Polish and English queries. Mwmbl returned relevant matches for both languages. These engines are enabled in `config/search/settings.yml`.
-`keep_only` does not override an upstream disabled flag, so it is enabled explicitly.
-On 2026-10-15, an actual user question about a Breaking Bad cast member reproduced
-Bing returning dictionary/ranking pages for just “aktor”, and unrelated results
-for an English multiword query. Those responses had no engine error. Bing was
-removed from the default profile; Yahoo returned relevant article results for a
-concise English query in the same pinned SearXNG image. This is availability
-and relevance evidence for those queries, not a permanent provider guarantee.
+The bundled profile uses the same pinned search service for legacy and agent queries. General engines are listed above. Image search retains its separate configured engines.
 
 Results are checked against query terms, ranked before the five-source limit and
 multi-topic queries reject matches to just one generic word. This is a lexical

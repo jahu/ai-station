@@ -7,6 +7,8 @@ export type WebSource = {
   url: string;
   snippet?: string;
   preview?: string;
+  engines?: string[];
+  passage?: string;
   origin?: "page" | "snippet";
 };
 
@@ -29,8 +31,8 @@ export function WebSearchControl({
   compact = false,
   renderPages = false,
   onRenderPages,
-  supplement,
-  onSupplement,
+  readPages,
+  onReadPages,
 }: {
   enabled: boolean;
   query: string;
@@ -40,8 +42,8 @@ export function WebSearchControl({
   compact?: boolean;
   renderPages?: boolean;
   onRenderPages?: (enabled: boolean) => void;
-  supplement?: boolean;
-  onSupplement?: (enabled: boolean) => void;
+  readPages?: boolean;
+  onReadPages?: (enabled: boolean) => void;
 }) {
   const labelId = useId();
   const queryId = useId();
@@ -82,7 +84,7 @@ export function WebSearchControl({
               aria-checked={enabled}
               aria-label="Search the web"
               aria-describedby={labelId}
-              title="Search public sites and read pages with Localune. Open Search options to control fallback."
+              title="Send short public queries to search engines. Open Search options for details."
               disabled={busy}
               tabIndex={index === 0 ? 0 : -1}
               className="web-search-toggle"
@@ -131,21 +133,21 @@ export function WebSearchControl({
             prepares a short query when needed. The full conversation and
             attachments are not sent to search engines.
           </p>
-          {onSupplement && !renderPages && (
+          {onReadPages && !renderPages && (
             <>
               <p className="muted">
-                Localune looks up domains from public query words, reads pages
-                and saves image previews locally.
+                The configured search service sends public queries to multiple
+                engines. The default setup includes DuckDuckGo, Bing, Bing News,
+                Yandex and Wikipedia. Turn Web off for private requests.
               </p>
               <label className="web-render-option">
                 <input
                   type="checkbox"
-                  checked={supplement}
+                  checked={readPages}
                   disabled={busy}
-                  onChange={(e) => onSupplement(e.target.checked)}
+                  onChange={(e) => onReadPages(e.target.checked)}
                 />
-                Use the configured search service if Localune finds no close
-                match
+                Read matching pages and include image previews
               </label>
             </>
           )}
@@ -251,7 +253,18 @@ export function SourceCards({
                   <ExternalLink size={13} aria-hidden="true" />
                 </div>
                 <strong>{source.title}</strong>
-                {source.snippet && <p>{source.snippet}</p>}
+                {source.passage ? (
+                  <p>
+                    <b>Selected passage</b> “{source.passage}”
+                  </p>
+                ) : source.snippet ? (
+                  <p>{source.snippet}</p>
+                ) : null}
+                {!!source.engines?.length && (
+                  <small className="web-result-providers">
+                    Found via {source.engines.join(" · ")}
+                  </small>
+                )}
               </div>
             </a>
           );

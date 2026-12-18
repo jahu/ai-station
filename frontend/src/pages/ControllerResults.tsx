@@ -97,13 +97,19 @@ export default function ControllerResults({
     for (const source of step.sources) {
       if (!links.has(source.url)) links.set(source.url, source);
     }
-  const sources = [...links.values()];
+  const sources = [...links.values()].sort(
+    (a, b) => Number(!!b.passage) - Number(!!a.passage),
+  );
   const queries = [
     ...new Set(
       searches.flatMap((step) => (step.search ? [step.search.query] : [])),
     ),
   ];
-  const noPages = searches.every((step) => step.search?.pages_read === 0);
+  const pendingSearch = steps.find(
+    (step) => step.search && !TERMINAL.has(step.status),
+  );
+  const unavailable = searches.find((step) => step.search?.unavailable)?.search
+    ?.unavailable;
   const partial = searches.some((step) => step.search?.partial);
 
   return (
@@ -248,6 +254,22 @@ export default function ControllerResults({
           ))}
         </section>
       )}
+      {pendingSearch?.search && (
+        <div className="search-progress" role="status">
+          <Globe size={16} aria-hidden="true" />
+          <span>Searching the web</span>
+          <strong>{pendingSearch.search.query}</strong>
+        </div>
+      )}
+      {!finished &&
+        !pendingSearch &&
+        steps.at(-1)?.search &&
+        sources.length > 0 && (
+          <div className="search-progress" role="status">
+            <Globe size={16} aria-hidden="true" />
+            <span>Reviewing search results</span>
+          </div>
+        )}
       {(sources.length > 0 || queries.length > 0) && (
         <section className="chat-public-sources" aria-label="Web sources">
           <h3>
@@ -259,10 +281,11 @@ export default function ControllerResults({
           </h3>
           {sources.length > 0 ? (
             <SourceCards items={sources} active={active} />
-          ) : noPages ? (
+          ) : unavailable ? (
             <p className="muted">
-              Localune couldn’t read any public pages for this search. Try again
-              or include a public website.
+              {unavailable === "refresh"
+                ? "Refresh Localune to use web search."
+                : "Search service unavailable. Try again or share a link."}
             </p>
           ) : (
             <p className="muted">
@@ -270,10 +293,8 @@ export default function ControllerResults({
               public website.
             </p>
           )}
-          {partial && (
-            <p className="muted">
-              The additional search service returned incomplete results.
-            </p>
+          {partial && !unavailable && !sources.length && (
+            <p className="muted">Some engines returned incomplete results.</p>
           )}
         </section>
       )}

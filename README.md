@@ -118,7 +118,7 @@ share installed models and hardware. [Personal memory](docs/memory.md) is option
 
 Localune adds no platform content filter. You can install compatible uncensored models.
 Web search, model downloads and optional external providers use the network.
-[Localune Search](docs/web-search.md) reads public pages and ranks passages on your machine.
+[Localune Search](docs/web-search.md) sends short public queries through SearXNG. It can read matching pages and prepare previews on your machine.
 Try a name or narrow the search with `site:example.org`. The chat shows links, excerpts and available previews.
 
 <details>

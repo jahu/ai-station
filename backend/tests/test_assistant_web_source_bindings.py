@@ -222,3 +222,31 @@ def test_followup_sources_require_real_provenance_and_current_web_permission(rea
         assert [s["tool"] for s in state["controller_steps"]] == ["artifact.read"]
         if tamper != "network_off":
             assert state["controller_steps"][0]["observation"]["tool_data"][0]["sources"] == []
+
+
+@pytest.mark.parametrize("retry", [True, False])
+def test_unverified_text_search_stops_without_a_guessed_answer(react_model, monkeypatch, retry):  # noqa: F811
+    searched = []
+
+    async def empty(query):
+        searched.append(query)
+        return {"query": query, "provider": "fixture", "partial": False, "sources": []}
+
+    monkeypatch.setattr("app.web_search.search", empty)
+    react_model["direct"] = True
+    react_model["actions"] = [
+        action("web_search", query="public reference"),
+        *(
+            [action("web_search", query="second reference")]
+            if retry
+            else [action("unknown_tool"), action("unknown_tool")]
+        ),
+    ]
+    with TestClient(app) as client:
+        queued = submit(client, "Check the latest reference", web_search={"enabled": True})
+        drain()
+        state = root_state(queued)
+        assert state["controller_outcome"] == "clarify", state
+        assert searched == (["public reference", "second reference"] if retry else ["public reference"])
+        assert [step["tool"] for step in state["controller_steps"]] == ["web.search"] * len(searched)
+        assert not react_model["actions"]
