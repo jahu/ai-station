@@ -30,9 +30,12 @@ PY
 )
 xcrun simctl boot "$phone"
 trap 'xcrun simctl shutdown "$phone" || true' EXIT
-xcodebuild -quiet -project Localune.xcodeproj -scheme Localune -configuration Debug \
-    -destination "id=$phone" -derivedDataPath "$RUNNER_TEMP/Simulator" build
 xcrun simctl bootstatus "$phone" -b
+xcodebuild -project Localune.xcodeproj -scheme Localune -destination "id=$phone" \
+    -derivedDataPath "$RUNNER_TEMP/Simulator" -parallel-testing-enabled NO \
+    -only-testing:ConnectionTests test | tee "$RUNNER_TEMP/iphone-tests.log"
+grep -E 'Executed 1 test, with 0 failures' "$RUNNER_TEMP/iphone-tests.log"
+xcrun simctl uninstall "$phone" dev.localune.mobile
 xcrun simctl install "$phone" "$RUNNER_TEMP/Simulator/Build/Products/Debug-iphonesimulator/Localune.app"
 xcrun simctl launch "$phone" dev.localune.mobile
 sleep 10
