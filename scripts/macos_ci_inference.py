@@ -73,17 +73,13 @@ def metal_offload(data, run_id):
     from uuid import UUID
 
     folder = data / "runs" / str(UUID(run_id))
-    chunks = []
-    for name in ("stderr.log", "stdout.log"):
-        path = folder / name
-        if path.resolve(strict=True) != path or not path.is_file():
-            raise ValueError("Invalid native diagnostics")
-        with path.open("rb") as stream:
-            chunk = stream.read(1024**2 + 1)
-        if len(chunk) > 1024**2:
-            raise ValueError("Unexpected native diagnostic size")
-        chunks.append(chunk)
-    logs = b"\n".join(chunks)
+    path = folder / "metal.log"
+    if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError("Invalid native diagnostics")
+    with path.open("rb") as stream:
+        logs = stream.read(1024**2 + 1)
+    if len(logs) > 1024**2:
+        raise ValueError("Unexpected native diagnostic size")
     layers = re.findall(rb"offloaded (\d+)/(\d+) layers to GPU", logs)
     if (
         len(layers) != 1
@@ -151,6 +147,34 @@ def experiment(root, *, opted_in=False, compute="cpu"):
             result["offloaded_layers"] = metal_offload(data, result["run_id"])
     except BaseException:
         proof = root / "proof/proof.json"
+        if compute == "metal":
+            # Never expose raw logs, prompts, addresses or environment details.
+            for path in data.glob("runs/*/metal.log"):
+                if path.resolve() == path and path.is_file() and path.stat().st_nlink == 1:
+                    with path.open("rb") as stream:
+                        sample = stream.read(1024**2).lower()
+                    print(
+                        json.dumps(
+                            {
+                                "observed": [
+                                    key
+                                    for key in (
+                                        "offloaded",
+                                        "mtl0",
+                                        "model buffer size",
+                                        "error",
+                                        "failed",
+                                        "flash attention",
+                                        "unsupported",
+                                        "invalid device",
+                                        "out of memory",
+                                    )
+                                    if key.encode() in sample
+                                ]
+                            }
+                        ),
+                        flush=True,
+                    )
         if proof.is_file() and not proof.is_symlink():
             value = json.loads(proof.read_text())
             print(

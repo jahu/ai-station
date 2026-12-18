@@ -16,7 +16,7 @@ import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from ai_station_runner import darwin_llama as native
 from ai_station_runner.environment_files import read_json
@@ -106,8 +106,18 @@ def ready(manager, body, check, proof):
 class MetalFixtureProcesses(native.DarwinProcessManager):
     """Only for the explicit private diagnostic. Preserve the native process gate."""
 
-    def start(self, *, argv, capture_output=False, **kwargs):
-        return super().start(argv=[*argv, "-lv", "4"], capture_output=True, **kwargs)
+    def start(self, *, argv, run_id, capture_output=False, **kwargs):
+        # The model manager requires suppressed process output during both
+        # handoffs. Only the disposable fixture writes a separate llama.cpp log.
+        folder = self.data_dir / "runs" / str(UUID(run_id))
+        if capture_output or folder.resolve() != folder or folder.exists():
+            raise ValueError("Metal diagnostics require a fresh private fixture")
+        return super().start(
+            argv=[*argv, "-lv", "4", "--log-file", str(folder / "metal.log")],
+            run_id=run_id,
+            capture_output=False,
+            **kwargs,
+        )
 
 
 def owner(request):

@@ -111,11 +111,10 @@ def test_metal_requires_actual_full_offload(tmp_path, line):
     run = str(uuid4())
     logs = tmp_path / "runs" / run
     logs.mkdir(parents=True)
-    (logs / "stdout.log").write_bytes(b"")
-    (logs / "stderr.log").write_text(line)
+    (logs / "metal.log").write_text(line)
     with pytest.raises(ValueError, match="offload"):
         probe.metal_offload(tmp_path, run)
-    (logs / "stderr.log").write_text(line + "\nMTL0 model buffer size = 604.15 MiB\n")
+    (logs / "metal.log").write_text(line + "\nMTL0 model buffer size = 604.15 MiB\n")
     if "29/29" in line:
         assert probe.metal_offload(tmp_path, run) == 29
     else:
@@ -128,3 +127,18 @@ def test_metal_cannot_fall_back_to_intel_cpu(fixture, monkeypatch):
     with pytest.raises(ValueError, match="Apple Silicon"):
         probe.experiment(fixture["root"], opted_in=True, compute="metal")
     assert not fixture["runs"] and not fixture["downloads"]
+
+
+def test_metal_fixture_keeps_output_suppressed(tmp_path, monkeypatch):
+    from uuid import uuid4
+
+    from macos_inference_probe import MetalFixtureProcesses
+
+    monkeypatch.setattr(probe.native.DarwinProcessManager, "start", lambda self, **kw: kw)
+    manager = MetalFixtureProcesses(tmp_path)
+    run_id = str(uuid4())
+    args = manager.start(argv=["fixture"], run_id=run_id, capture_output=False)
+    assert args["capture_output"] is False
+    assert args["argv"][-2:] == ["--log-file", str(tmp_path / "runs" / run_id / "metal.log")]
+    with pytest.raises(ValueError):
+        manager.start(argv=["fixture"], run_id=run_id, capture_output=True)
