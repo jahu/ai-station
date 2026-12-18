@@ -242,6 +242,7 @@ def build(output: Path, *, pages_branch: str = "", demo: Path | None = None) -> 
             values[key] = f"{repository}/releases/latest"
     output.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / "assets", output / "assets", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "android", output / "android", dirs_exist_ok=True)
     for name in [
         "style.css",
         "install.css",
