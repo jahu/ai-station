@@ -20,6 +20,7 @@ def device(**changes):
             registry_id="0000000000000123",
             name="Apple test GPU",
             unified_memory=True,
+            simdgroup_reduction=True,
             recommended_working_set_bytes=12 * 1024**3,
         )
         | changes
@@ -69,6 +70,9 @@ def bridge(monkeypatch):
             return 1000 + args[0]
         if name == "respondsToSelector:":
             return 0 if names[args[0]] in state["missing"] else 1
+        if name == "supportsFamily:":
+            assert len(args) == 1 and args[0] in (1007, 5001)
+            return int(args[0] in state.get("families", {1007}))
         if target >= 3000:
             raw = state.get("name_bytes", state["devices"][target - 3000]["name"].encode())
             if name == "lengthOfBytesUsingEncoding:":
@@ -165,7 +169,8 @@ def test_multiple_discrete_and_unified_devices_are_not_added_to_system_ram(bridg
     report = metal._report(metal._Native().devices())
     assert report["devices"] == state["devices"]
     assert all(
-        set(item) == {"registry_id", "name", "unified_memory", "recommended_working_set_bytes"}
+        set(item)
+        == {"registry_id", "name", "unified_memory", "recommended_working_set_bytes", "simdgroup_reduction"}
         for item in report["devices"]
     )
 
@@ -175,6 +180,7 @@ def test_multiple_discrete_and_unified_devices_are_not_added_to_system_ram(bridg
     [
         ("name", "name"),
         ("hasUnifiedMemory", "unified_memory"),
+        ("supportsFamily:", "simdgroup_reduction"),
         ("recommendedMaxWorkingSetSize", "recommended_working_set_bytes"),
     ],
 )
@@ -245,6 +251,8 @@ def test_a_successful_empty_array_is_distinct_from_failed_inspection(bridge):
         ("name", "x" * 257),
         ("name", 12),
         ("unified_memory", 1),
+        ("simdgroup_reduction", "false"),
+        ("simdgroup_reduction", 1),
         ("unified_memory", "true"),
         ("recommended_working_set_bytes", True),
         ("recommended_working_set_bytes", 0),
@@ -383,3 +391,33 @@ def test_actual_native_mac_metal_observation():
     result = metal.observe()
     assert result["complete"] and result["status"] in {"available", "partial"}
     assert metal._report(result["devices"]) == result
+    # Compare the isolated ctypes observer to the SDK on this Mac, including
+    # virtual devices where the Metal framework exists but GPU families differ.
+    source = """
+    import Metal
+    for device in MTLCopyAllDevices() {
+        let supported = device.supportsFamily(.apple7) || device.supportsFamily(.metal3)
+        print(device.registryID, supported)
+    }
+    """
+    sdk = subprocess.run(
+        ["/usr/bin/xcrun", "swift", "-"],
+        input=source,
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=120,
+    )
+    expected = {int(key): flag == "true" for key, flag in (line.split() for line in sdk.stdout.splitlines())}
+    assert {int(d["registry_id"], 16): d["simdgroup_reduction"] for d in result["devices"]} == expected
+
+
+@pytest.mark.parametrize(
+    "families, expected", [({1007}, True), ({5001}, True), ({1007, 5001}, True), (set(), False)]
+)
+def test_pinned_backend_reduction_support_depends_on_actual_gpu_families(bridge, families, expected):
+    state, _, _ = bridge
+    state["families"] = families
+    report = metal._report(metal._Native().devices())
+    assert report["devices"][0]["simdgroup_reduction"] is expected
+    assert report["status"] == "available"

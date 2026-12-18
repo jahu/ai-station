@@ -117,6 +117,7 @@ def rig(tmp_path, monkeypatch):
                 {
                     "registry_id": "0000000000000123",
                     "unified_memory": True,
+                    "simdgroup_reduction": True,
                     "recommended_working_set_bytes": 64 * 1024**3,
                 }
             ],
@@ -303,7 +304,10 @@ def test_metal_requires_matching_unique_unified_identity_and_advisory_budget(rig
         owner.load(other)
 
 
-@pytest.mark.parametrize("change", ["unknown", "identity", "nonunified", "count", "budget"])
+@pytest.mark.parametrize(
+    "change",
+    ["unknown", "identity", "nonunified", "count", "budget", "missing_simd", "no_simd", "unknown_simd"],
+)
 def test_uncertain_metal_facts_never_fall_back_to_cpu(rig, change):
     body = rig["body"].model_copy(update={"compute": "metal", "metal_registry_id": "0000000000000123"})
     report = rig["hardware"]["metal"]
@@ -312,6 +316,12 @@ def test_uncertain_metal_facts_never_fall_back_to_cpu(rig, change):
         report["complete"] = False
     if change == "identity":
         device["registry_id"] = "0000000000000456"
+    if change == "missing_simd":
+        del device["simdgroup_reduction"]
+    if change == "no_simd":
+        device["simdgroup_reduction"] = False
+    if change == "unknown_simd":
+        device["simdgroup_reduction"] = None
     if change == "nonunified":
         device["unified_memory"] = False
     if change == "count":

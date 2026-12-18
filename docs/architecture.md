@@ -301,7 +301,11 @@ The native observer runs in a fixed isolated child; failed inspection stays
 unavailable and optional unknown properties stay null. Registry identity and the
 actual unified-memory flag distinguish devices without inventing dedicated VRAM.
 Recommended working-set bytes are advisory, separate from RAM/free memory and
-the CUDA GPU list. This supplies facts for native model admission; it grants no
+the CUDA GPU list. The b12032 native model loader additionally requires
+SIMD-group reduction support via the Apple7 or Metal3 GPU family. A virtual
+Metal device can accept all layers and keep nearly all weights on the CPU.
+Unknown or unsupported families block Metal admission before dispatch.
+This supplies facts for native model admission and grants no
 Metal workload/readiness capability before actual runtime/platform qualification.
 
 The Darwin process adapter subclasses the existing ProcessManager
