@@ -1,0 +1,224 @@
+:root {
+  --tour-height: 48px;
+}
+body {
+  padding-top: var(--tour-height);
+}
+.app-shell,
+.account-entry {
+  min-height: calc(100svh - var(--tour-height));
+}
+.sidebar {
+  top: var(--tour-height);
+}
+.chat-workspace-view {
+  height: calc(100dvh - 56px - var(--tour-height));
+}
+.tour-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 45;
+  height: var(--tour-height);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  background: #1a172c;
+  border-bottom: 1px solid #ffffff19;
+  color: #ccc3ec;
+  font-size: 13px;
+  font-weight: 550;
+}
+.tour-bar a,
+.tour-actions a,
+.tour-actions button,
+.tour-close {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tour-bar nav,
+.tour-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tour-bar nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tour-bar nav a,
+.tour-download,
+.tour-actions a,
+.tour-actions button,
+.tour-close {
+  border-radius: 8px;
+  padding: 6px 12px;
+  border: 0;
+}
+.tour-bar a:hover,
+.tour-bar nav a.active,
+.tour-actions button:hover,
+.tour-close:hover {
+  color: white;
+  background: #ffffff14;
+}
+.tour-bar .tour-download,
+.tour-actions a {
+  background: #c2b1ff;
+  color: #160f2f;
+}
+.tour-bar .tour-download:hover,
+.tour-actions a:hover {
+  background: #d7ceff;
+  color: #160f2f;
+}
+.tour-dialog {
+  width: min(440px, 93vw);
+  border: 1px solid #ffffff20;
+  background: #181729;
+  color: #f5f4fa;
+  padding: 0;
+  margin: auto;
+  box-shadow: 0 26px 90px #070516a6;
+  border-radius: 20px;
+  max-height: 88dvh;
+}
+.tour-dialog[data-preview="true"] {
+  width: min(870px, 94vw);
+}
+.tour-dialog::backdrop {
+  background: #07051ac2;
+  backdrop-filter: blur(5px);
+}
+.tour-dialog section {
+  padding: 30px;
+}
+.tour-dialog h2 {
+  font-size: clamp(23px, 3vw, 30px);
+  letter-spacing: -0.04em;
+  line-height: 1.13;
+  margin: 14px 0;
+}
+.tour-dialog p {
+  color: #c3bfd9;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 16px 0 22px;
+}
+.tour-dialog img {
+  width: 100%;
+  border-radius: 12px;
+}
+.tour-actions {
+  flex-wrap: wrap;
+}
+.tour-actions a,
+.tour-actions button {
+  padding: 11px 14px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.tour-actions button,
+.tour-close {
+  color: #e0daff;
+  background: transparent;
+}
+.tour-close {
+  position: absolute;
+  top: 14px;
+  right: 10px;
+}
+@media (max-width: 680px) {
+  .tour-back span {
+    display: none;
+  }
+  .tour-bar {
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .tour-bar nav a,
+  .tour-download {
+    padding: 6px 8px;
+  }
+  .tour-dialog section {
+    padding: 23px;
+  }
+}
+.chat-messages {
+  padding-block: 12px;
+}
+.chat-message {
+  margin-block: 8px;
+}
+.controller-deliverables img,
+.controller-deliverables video {
+  max-height: clamp(160px, 26dvh, 300px);
+}
+.tour-bar .tour-back:hover {
+  background: transparent;
+}
+@media (max-width: 550px) {
+  .tour-bar:has(nav) {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .tour-bar nav {
+    gap: 0;
+    justify-content: space-evenly;
+    flex: 1;
+  }
+  .tour-bar nav a {
+    padding: 7px 4px;
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  .tour-bar:has(nav) .tour-download {
+    font-size: 0;
+    gap: 0;
+  }
+  .tour-bar .tour-back {
+    padding: 4px;
+  }
+  .tour-bar .tour-back span {
+    display: none;
+  }
+  .artifact-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace,
+  .artifact-card {
+    min-width: 0;
+  }
+}
+/* Each example opens at the question. Keep the finished artwork unobstructed. */
+.chat-jump-latest,
+.chat-message .assistant-images:empty {
+  display: none;
+}
+.chat-transcript {
+  overflow-anchor: none;
+}
+.chat-message .controller-deliverables {
+  margin-top: 8px;
+}
+.chat-message .message-heading {
+  margin-bottom: 5px;
+}
+@media (max-width: 550px) {
+  .chat-message.user {
+    padding: 9px 14px;
+  }
+}
+.artifact-preview audio,
+.controller-deliverables audio {
+  width: 100%;
+  min-width: 0;
+}

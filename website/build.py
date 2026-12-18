@@ -10,6 +10,7 @@ import os
 import posixpath
 import re
 import shutil
+import subprocess
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -168,7 +169,17 @@ def localized_page(document: str, page: str, language: str) -> str:
     )
 
 
-def build(output: Path, *, pages_branch: str = "") -> None:
+def compile_demo() -> Path:
+    """The Pages build runs from the full repository. Never bundle station data."""
+    frontend = ROOT.parent / "frontend"
+    npm = shutil.which("npm") or "npm"
+    if os.environ.get("CF_PAGES") or not (frontend / "node_modules/.bin/vite").exists():
+        subprocess.run([npm, "ci", "--no-audit", "--no-fund"], cwd=frontend, check=True)
+    subprocess.run([npm, "run", "build:demo"], cwd=frontend, check=True)
+    return frontend / "dist/demo"
+
+
+def build(output: Path, *, pages_branch: str = "", demo: Path | None = None) -> None:
     config = json.loads((ROOT / "site.config.json").read_text())
     name = config["name"].strip()
     repository = config["repository"].rstrip("/")
@@ -247,6 +258,21 @@ def build(output: Path, *, pages_branch: str = "") -> None:
         shutil.copyfile(ROOT / "src" / name, output / "assets" / name)
     for name in ["LICENSE", "NOTICE", "asset-provenance.json"]:
         shutil.copyfile(ROOT / name, output / name)
+    if demo:
+        shutil.copytree(demo, output / "try", dirs_exist_ok=True)
+        shutil.copyfile(demo / "station.svg", output / "station.svg")
+        polish = output / "pl/try"
+        polish.mkdir(parents=True, exist_ok=True)
+        polish.joinpath("index.html").write_text(
+            (demo / "index.html").read_text()
+            .replace('<html lang="en"', '<html lang="pl"')
+            .replace("Try Localune · Interactive demo", "Wypróbuj Localune · Demo interaktywne")
+        )
+        (output / "_headers").write_text("".join(
+            f"{path}\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n"
+            "  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n"
+            for path in ("/try/*", "/pl/try/*")
+        ))
     routes = {}
     for language, prefix in (("en", ""), ("pl", "pl/")):
         for section, source in (
@@ -267,6 +293,12 @@ def build(output: Path, *, pages_branch: str = "") -> None:
         )
         if source == "index":
             document = landing_page(document)
+            document = re.sub(
+                r"<!-- demo -->(.*?)<!-- end demo -->",
+                lambda match: match[1] if demo else "",
+                document,
+                flags=re.DOTALL,
+            )
         elif source == "examples":
             document = collection(document)
         document = localized_page(document, "home" if source == "index" else source, language)
@@ -318,5 +350,11 @@ def build(output: Path, *, pages_branch: str = "") -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist")
+    parser.add_argument("--static-only", action="store_true", help="Skip the optional React demo")
     arguments = parser.parse_args()
-    build(arguments.output.resolve(), pages_branch=os.environ.get("CF_PAGES_BRANCH", ""))
+    include_demo = not arguments.static_only and (ROOT.parent / "frontend/demo/index.html").is_file()
+    build(
+        arguments.output.resolve(),
+        pages_branch=os.environ.get("CF_PAGES_BRANCH", ""),
+        demo=compile_demo() if include_demo else None,
+    )

@@ -2,7 +2,7 @@
 
 The public site is **https://localune.dev**, hosted on Cloudflare Pages from
 `master`. The landing page and installation guide use `site.config.json` for
-release filenames and links. The site describes **0.12.0**.
+release filenames and links. The site describes **0.12.1**.
 Update the configuration and the version link below the download buttons together when preparing a
 release, then verify the compiled output against the GitHub release assets.
 See [the release checklist](../docs/release-policy.md#public-release-information).
@@ -12,14 +12,17 @@ creator portrait, voice, avatars, camera excerpts and profile link. Future
 photographs, generated imagery and Library exports require owner review;
 see [the showcase plan](../docs/plans/public-showcase.md).
 
-A standalone, static product website. It lives alongside the application so its
-claims and screenshots can be reviewed together. It has **no application runtime,
-API, database, npm dependencies or hosting account dependency**. Moving this
-directory to a separate Git repository does not require application files.
+The output is static. The full repository also builds an interactive demo from
+the same React components as the installed app. It has no connection to a station,
+model or database. The sample sign-in unlocks a browser-only tour. Chat and Library
+use fixed examples from the public showcase. Other tools open a preview or an
+installation prompt. Drafts stay in memory and disappear on reload.
 
 ## Build and preview
 
-Use Python 3.12+ from the application repository.
+Use Python 3.12+, Node 22 and npm from the repository root. The build installs
+the locked frontend dependencies when needed and runs `npm run build:demo`.
+Serve the full build at the root of a domain so both languages share assets.
 
 ```bash
 python3 website/test_site.py
@@ -30,7 +33,10 @@ python3 -m http.server 8766 --bind 127.0.0.1 --directory website/dist
 Open **http://127.0.0.1:8766**. Stop the preview with Ctrl+C. The Localune app
 on port 8765 is independent and is not restarted or exposed by this preview.
 
-From a standalone website checkout, use `python3 build.py` and serve `dist`.
+For the standalone site without the tour, run `python3 website/build.py --static-only`
+with a clean output directory. A checkout of just the website automatically uses
+this mode and needs only Python. To check the full tour with Playwright and Chrome
+while the preview is running, run `python3 website/check_demo.py http://127.0.0.1:8766`.
 
 ## Rename, change repository or add a domain
 
@@ -148,8 +154,8 @@ enhance the pages. The static build needs no analytics, external fonts or app en
 
 Cloudflare Pages builds the production `master` branch with
 `python3 website/build.py` and publishes **website/dist/** from the repository
-root. Set `SKIP_DEPENDENCY_INSTALL=1`: this static site uses Python’s standard
-library and must not auto-install the monorepo as a Python package. The owner
+root. Set `SKIP_DEPENDENCY_INSTALL=1` to avoid installing the monorepo as a Python package.
+The build script runs `npm ci` in `frontend/` on Pages. The owner
 approves and merges promotions to `master`; Pages then rebuilds automatically.
 When `CF_PAGES_BRANCH` differs from `release_branch`, the preview links to
 GitHub's latest public release for downloads, with a warning that the installers

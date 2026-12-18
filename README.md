@@ -92,9 +92,11 @@ Normal tests use fake executors. Real integrations are opt-in.
 
 </details>
 
+[Localune 0.12.1](docs/releases/0.12.1.md) brings faster chat, progressive replies and web search with the supporting passage beside the answer.
+
 ## From chat to the cutting room
 
-In [0.12.0](docs/releases/0.12.0.md), attach a portrait and a voice sample to make a narrated film.
+Attach a portrait and a voice sample to make a narrated film.
 Open **Studio** to change the order of the shots, adjust the narration and music, or export the finished MP4.
 
 [![Localune Studio editing The Getaway, with a coastal driving scene, preview controls and a multitrack timeline](website/assets/workspaces/editor.png)](https://localune.dev/#sample-editor)

@@ -1,3 +1,4 @@
+import { artifactUrl } from "../lib/artifact-url";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { SourceCards } from "./ChatWebSearch";
@@ -149,14 +150,14 @@ export default function ControllerResults({
             <figure key={artifact.id}>
               {artifact.type === "image" && (
                 <a
-                  href={`/api/artifacts/${artifact.id}/file`}
+                  href={artifactUrl(artifact.id, "file")}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={`Open ${artifact.title || `image ${index + 1}`} in full size`}
                   tabIndex={active ? 0 : -1}
                 >
                   <img
-                    src={`/api/artifacts/${artifact.id}/file`}
+                    src={artifactUrl(artifact.id, "file")}
                     alt={artifact.title || `Generated image ${index + 1}`}
                     loading="lazy"
                   />
@@ -166,7 +167,7 @@ export default function ControllerResults({
                 <video
                   controls
                   preload="metadata"
-                  src={`/api/artifacts/${artifact.id}/file`}
+                  src={artifactUrl(artifact.id, "file")}
                   aria-label={
                     studio ? "Generated Studio film" : "Generated avatar video"
                   }
@@ -177,7 +178,7 @@ export default function ControllerResults({
                 <audio
                   controls
                   preload="metadata"
-                  src={`/api/artifacts/${artifact.id}/file`}
+                  src={artifactUrl(artifact.id, "file")}
                   aria-label={
                     artifact.metadata?.operation === "podcast.adapt"
                       ? "Generated podcast"
@@ -196,7 +197,7 @@ export default function ControllerResults({
                 {artifact.type === "audio" &&
                   artifact.metadata?.operation === "podcast.adapt" && (
                     <a
-                      href={`/api/artifacts/${artifact.id}/file`}
+                      href={artifactUrl(artifact.id, "file")}
                       download="podcast.mp3"
                       tabIndex={active ? 0 : -1}
                     >

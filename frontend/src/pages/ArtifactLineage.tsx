@@ -1,3 +1,4 @@
+import { artifactUrl } from "../lib/artifact-url";
 import { Link } from "react-router-dom";
 import { useId } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -17,16 +18,12 @@ function LineagePreview({ artifact }: { artifact: Artifact }) {
     );
   if (artifact.type === "image") {
     return (
-      <img
-        src={`/api/artifacts/${artifact.id}/thumbnail`}
-        alt=""
-        loading="lazy"
-      />
+      <img src={artifactUrl(artifact.id, "thumbnail")} alt="" loading="lazy" />
     );
   }
   const parentThumb =
     artifact.type === "video" && artifact.parent_artifact_ids[0]
-      ? `/api/artifacts/${artifact.parent_artifact_ids[0]}/thumbnail`
+      ? artifactUrl(artifact.parent_artifact_ids[0], "thumbnail")
       : "";
   return (
     <div className={`artifact-placeholder artifact-kind-${artifact.type}`}>
