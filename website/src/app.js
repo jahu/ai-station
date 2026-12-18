@@ -155,6 +155,7 @@ enableTabs(document.querySelector(".route-tabs"), false);
 const seekCopies = new WeakMap();
 let pendingSeek;
 async function seekMedia(media, seconds, resume) {
+  const wasPlaying = !media.paused;
   const request = {};
   pendingSeek = request;
   const ranges = media.seekable;
@@ -163,7 +164,9 @@ async function seekMedia(media, seconds, resume) {
   ).some(Boolean);
   if (seconds && !canSeek && !media.src.startsWith("blob:") && location.protocol !== "file:") {
     if (!seekCopies.has(media)) {
-      const copy = fetch(media.src, { mode: "same-origin" }).then((response) => {
+      // Chrome may hold the cache entry open while it buffers just part of a
+      // song. Waiting for that entry can block seeking for minutes.
+      const copy = fetch(media.src, { mode: "same-origin", cache: "no-store" }).then((response) => {
         if (!response.ok) throw new Error("Media unavailable");
         return response.blob();
       });
@@ -172,6 +175,7 @@ async function seekMedia(media, seconds, resume) {
     try {
       const blob = await seekCopies.get(media);
       if (request !== pendingSeek) return;
+      if (wasPlaying && media.paused) resume = null;
       media.src = URL.createObjectURL(blob);
       seekCopies.delete(media);
     } catch {
