@@ -223,21 +223,32 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         // The browser opens after package retention, bridge, database and API
         // startup, each with its own bounded operation. Include that whole path.
         let deadline = Date().addingTimeInterval(900)
-        while browser.state != .runningForeground && Date() < deadline {
+        // The native status dialog intentionally takes focus immediately
+        // after webbrowser.open. Wait for that handoff, then select the
+        // existing browser like a user. Never supply an alternate setup URL.
+        let background = helper.dialogs.firstMatch.buttons["Run in background"]
+        while Date() < deadline {
             if helper.state != .notRunning {
                 let close = helper.dialogs.firstMatch.buttons["Close"]
                 if close.exists {
-                    close.click() // Acknowledge the product's actual startup error before cleanup.
+                    close.click()
                     XCTFail("The installed app displayed a startup error before browser readiness")
                     return
                 }
+                if background.exists && background.isHittable { break }
             }
-            _ = browser.wait(for: .runningForeground, timeout: 1)
+            Thread.sleep(forTimeInterval: 1)
         }
-        XCTAssertEqual(browser.state, .runningForeground)
+        XCTAssertTrue(background.isHittable)
+        background.click()
+        XCTAssertNotEqual(browser.state, .notRunning)
+        browser.activate()
+        XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
         let page = browser.webViews.firstMatch
-        let username = page.textFields["Username"]
-        XCTAssertTrue(username.waitForExistence(timeout: 60))
+        let submit = page.buttons["Create your account"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 60))
+        XCTAssertEqual(page.textFields.count, 1)
+        let username = page.textFields.firstMatch
         XCTAssertTrue(username.isEnabled)
         XCTAssertEqual(page.secureTextFields.count, 2)
         username.click()
@@ -251,7 +262,8 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         page.secureTextFields.element(boundBy: 0).typeText("synthetic private desktop acceptance password")
         page.secureTextFields.element(boundBy: 1).click()
         page.secureTextFields.element(boundBy: 1).typeText("synthetic private desktop acceptance password")
-        page.buttons["Create your account"].click()
+        XCTAssertTrue(submit.isEnabled)
+        submit.click()
         XCTAssertTrue(page.buttons["Sign out"].waitForExistence(timeout: 30))
         // First sign-in may open the ordinary conversation. Follow the same
         // visible Models navigation as a user instead of assuming a redirect.

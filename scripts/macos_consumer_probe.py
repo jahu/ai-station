@@ -106,6 +106,12 @@ def startup_errors(state, *, log_name="desktop.log"):
             raise ValueError("The owned startup log is not a private regular file")
         stream.seek(max(0, info.st_size - 65536))
         tail = stream.read(65536).decode(errors="replace")
+    if log_name == "commands.private.log":
+        # Xcode text may include the private setup URL or field contents.
+        # Export only bounded source coordinates from this fixed test suite.
+        sites = re.findall(r"NativeAcceptanceTests[.]swift:(\d{1,5}):(?:\d{1,5}:)?\s+error:", tail)
+        if sites:
+            result["failed_ui_lines"] = [int(site) for site in sites[-8:]]
     observed = []
     for line in tail.splitlines():
         if line.startswith('{"desktop_service_stage": '):
@@ -1272,6 +1278,12 @@ def main():
         ]
         save()  # Preserve the fault before bounded process cleanup can block.
         print(json.dumps({"experiment_failed_at": stage, **failure(error)}), flush=True)
+        if gui:
+            try:
+                trace = startup_errors(root, log_name="commands.private.log")
+                proof["failed_ui_lines"] = trace.get("failed_ui_lines", [])
+            except (OSError, ValueError):
+                proof["ui_line_inspection_unavailable"] = True
         try:
             proof["supervisor_startup_errors"] = startup_errors(state)
         except (OSError, ValueError):

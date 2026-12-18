@@ -895,3 +895,15 @@ def test_compose_diagnostics_only_report_current_fixed_conditions(tmp_path):
     detail = probe.startup_errors(tmp_path)
     assert detail["compose_signals"] == ["deadline", "port"]
     assert "PRIVATE" not in json.dumps(detail)
+
+
+def test_ui_line_reporting_drops_assertion_text_and_paths(tmp_path):
+    (tmp_path / "commands.private.log").write_text(
+        "/PRIVATE/NativeAcceptanceTests.swift:240: error: PRIVATE_USER\n"
+        "NativeAcceptanceTests.swift:312:14: error: PRIVATE_TOKEN\n"
+        "NativeAcceptanceTests.swift:123456: error: PRIVATE\n"
+        "Other.swift:44: error: PRIVATE_ADDRESS\n"
+    )
+    detail = probe.startup_errors(tmp_path, log_name="commands.private.log")
+    assert detail["failed_ui_lines"] == [240, 312]
+    assert "PRIVATE" not in json.dumps(detail)
