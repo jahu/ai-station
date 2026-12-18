@@ -750,6 +750,15 @@ def enqueue(
         },
     )
     session.add(response)
+    if (
+        controller is not None
+        and (run.parameters.get("controller_tool_context") or {}).get("tool") == "chat.reply"
+    ):
+        from app.events import append_event
+
+        # The browser is still following the controller. Signal the handoff in
+        # the same transaction so it can discover the visible reply immediately.
+        append_event(session, controller.id, "assistant.reply_queued", {"run_id": run.id})
     if user.run_id is None:
         user.run_id = run.id
         link_attachments(session, user, run)

@@ -1803,6 +1803,21 @@ app-owned configured adapter reuses the operator's existing Python/cache offline
 independent external speech scripts remain untouched.
 
 
+Idle workers check the interactive queue every 150 ms using a read snapshot.
+The check only wakes the ordinary scheduler. A blocked candidate cannot trigger
+repeated ticks between heartbeats. For a self-contained question the model can
+declare a single text outcome with a compact direct-reply hint. The controller
+freezes that outcome, validates the normal `chat.reply` action and schedules the
+same owned streaming child. Tools, mixed outcomes, explicit sources, MCP scopes
+and follow-up decisions retain the separate action step.
+
+The controller signals a queued reply in the transaction that creates its
+message. The UI discovers the visible child through conversation detail. Chat
+SSE checks authority and events in one fresh read snapshot per batch. The UI
+replays ordered deltas over a matching partial message, rendering once per
+animation frame. Periodic and terminal snapshots reconcile gaps, redacted
+events and final state. A new account or Run cannot inherit another stream.
+
 Streaming Chat retries short SQLite persistence checkpoints independently of its
 one provider stream. Every update verifies the original worker/claim and a
 nonterminal Run in the same transaction. Received batches remain in memory until

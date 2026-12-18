@@ -30,6 +30,9 @@ def react_model(monkeypatch, historical_image_edit_protocol):
         if first.startswith("Infer the user's requested outcomes"):
             schema = json.loads(params["messages"][1]["content"])["outcome_schema"]
             assert "automations" in schema["properties"]
+            if state.get("direct"):
+                yield json.dumps({"direct_reply": True, "reason": "Explain the subject"})
+                return
             yield json.dumps(
                 {
                     "reason": "Fulfil the request",
@@ -177,6 +180,29 @@ def test_agent_only_creates_no_unsolicited_preview(react_model, implemented_medi
             assert not list(db.scalars(select(Run).where(Run.executor_type == "photo_pipe")))
             agent = db.scalar(select(Agent))
             assert agent and not agent.enabled and agent.interval_seconds == 1800
+
+
+def test_self_contained_reply_uses_one_planning_pass_and_a_real_chat_child(react_model):
+    react_model["direct"] = True
+    with TestClient(app) as api:
+        result = submit(api, "Explain tides")
+        drain()
+        assert root_state(result)["controller_outcome"] == "replied"
+        assert len(react_model["calls"]) == 2
+        messages = api.get("/api/chat/conversations/" + result["conversation_id"]).json()["messages"]
+        assert messages[-1]["content"] == "The cabinet has four shelves."
+        events = api.get(f"/api/runs/{messages[-1]['run_id']}/events").json()
+        assert any(row["event_type"] == "chat.delta" for row in events)
+
+
+def test_direct_reply_hint_never_shortcuts_a_source_request(react_model):
+    react_model["direct"] = True
+    react_model["actions"] = [action("ask_user", question="Which section?")]
+    with TestClient(app) as api:
+        result = submit(api, "Discuss https://example.com/")
+        drain()
+        assert root_state(result)["controller_outcome"] == "clarify"
+        assert not react_model["actions"]
 
 
 def test_ordinary_answer_still_streams_through_chat(react_model):

@@ -19,45 +19,40 @@ def worker_id() -> str:
     return os.environ.get("AI_STATION_WORKER_ID") or f"{socket.gethostname()}-{uuid.uuid4()}"
 
 
-def wait_for_chat(factory, seconds):
-    """Wake idle slots on queued speech replies without keeping a writer open.
+def wait_for_chat(factory, seconds, observed=frozenset()):
+    """Wake idle slots on new interactive work without claiming it here.
 
-    This is only a wake-up hint. The normal tick still owns admission, queue
-    order, ownership, leases and dispatch. Maintenance never waits longer.
+    A blocked queue must not repeatedly trigger maintenance. Remember the IDs
+    that already woke this slot until a normal tick works or the heartbeat
+    expires. Every probe releases its read snapshot before sleeping.
     """
     from sqlalchemy import select
 
     from app.models import Run
 
     deadline = time.monotonic() + seconds
-    calls = (
-        select(1)
-        .where(
-            Run.status == "running",
-            Run.executor_type == "live_identity",
-            Run.parameters["mode"].as_string() == "conversation",
-            Run.metadata_json["live_ready"].as_boolean().is_(True),
-        )
-        .limit(1)
+    queued = select(Run.id).where(
+        Run.status == "queued",
+        Run.executor_type.in_(
+            ("chat", "assistant_controller", "assistant_decision", "assistant_tool_setup", "orchestrator")
+        ),
     )
-    queued = select(1).where(Run.status == "queued", Run.executor_type == "chat").limit(1)
-    with factory() as probe:
-        read_projection(probe)
-        live = probe.scalar(calls)
-    while live and time.monotonic() < deadline:
+    while time.monotonic() < deadline:
         time.sleep(min(0.15, max(0, deadline - time.monotonic())))
         with factory() as probe:
             read_projection(probe)
-            if probe.scalar(queued):
-                return
-    if not live:
-        time.sleep(max(0, deadline - time.monotonic()))
+            pending = frozenset(probe.scalars(queued))
+        if pending - observed:
+            return pending
+        observed = pending
+    return frozenset()
 
 
 def worker_loop(identity: str) -> None:
     """One slot owns its sessions and renews only its own Run leases."""
     settings = get_settings()
     factory = control_session_factory()
+    observed = frozenset()
     while True:
         session = factory()
         worked = False
@@ -65,8 +60,9 @@ def worker_loop(identity: str) -> None:
             worked = tick(session, identity) is not None
             if not worked:
                 session.rollback()
-                wait_for_chat(factory, settings.heartbeat_seconds)
+                observed = wait_for_chat(factory, settings.heartbeat_seconds, observed)
                 continue
+            observed = frozenset()
         except Exception as exc:
             session.rollback()
             if not sqlite_busy(exc):

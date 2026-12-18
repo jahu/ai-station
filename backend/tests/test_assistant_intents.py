@@ -130,3 +130,14 @@ def test_planning_schema_keeps_constraints_and_does_not_repeat_tool_titles():
                 k: v for k, v in field.items() if k != "title"
             }
     assert list(json.loads(messages[-1]["content"]))[-1] == "instruction"
+
+
+def test_direct_reply_cannot_replace_declared_work():
+    from app.assistant_intents import IntentPlan
+
+    compact = {"reason": "Explain tides", "direct_reply": True}
+    assert IntentPlan.model_validate(compact).canonical().outcomes[0].kind == "text"
+    with pytest.raises(ValueError):
+        IntentPlan.model_validate({**compact, "immediate": []})
+    mixed = {**compact, "immediate": [{"kind": "video", "description": "Film"}]}
+    assert IntentPlan.model_validate(mixed).canonical().outcomes[0].kind == "video"
