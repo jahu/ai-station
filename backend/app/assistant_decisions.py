@@ -314,6 +314,36 @@ def pending_soundtrack_detail(pending):
     return None
 
 
+def direct_reply_proposal(context, intent):
+    """Only propose the ordinary chat tool. The usual decision validator still applies."""
+    if (
+        len(intent.outcomes) != 1
+        or intent.outcomes[0].kind != "text"
+        or intent.outcomes[0].count != 1
+        or "chat.reply" not in context["tools"]
+        or len(context["instruction"]) > 10000
+        or any(
+            context.get(key)
+            for key in (
+                "observations",
+                "inputs_and_results",
+                "sources",
+                "selected_web_query",
+                "selected_data",
+                "reference_text",
+                "recent_work",
+            )
+        )
+    ):
+        return None
+    return {
+        "kind": "tool",
+        "reason": intent.reason,
+        "tool": "chat.reply",
+        "arguments": {"instruction": context["instruction"]},
+    }
+
+
 def invalid_decision_fallback(context):
     """A bad terminal sentence cannot erase already verified requested results."""
     from app.assistant_controller import missing_outcomes
@@ -460,7 +490,13 @@ class AssistantDecisionExecutor:
             withdrawn_observations,
             wrapper_parameters,
         )
-        from app.assistant_intents import PLANNING_SYSTEM, IntentPlan, planning_messages, validate_plan
+        from app.assistant_intents import (
+            PLANNING_SYSTEM,
+            IntentPlan,
+            parse_plan,
+            planning_messages,
+            validate_plan,
+        )
         from app.models import Run
 
         transition(session, run, RunStatus.PREPARING, event_type="executor.preparing")
@@ -690,10 +726,14 @@ class AssistantDecisionExecutor:
             run.parameters = {**run.parameters, "decision_context": context}
             run.metadata_json = {**run.metadata_json, "intent": intent.model_dump()}
             append_event(session, run.id, "assistant.intent.inferred", intent.model_dump())
+            if plan is not None and plan.direct_reply and capabilities is None:
+                return direct_reply_proposal(context, intent)
+            return None
 
         session.commit()
         react = run.parameters.get("controller_protocol") == "llamaindex-react-v1"
         try:
+            direct = None
             context = run.parameters["decision_context"]
             if not context.get("outcomes"):
                 from app.assistant_image_profiles import image_instruction_without_model_fields
@@ -739,7 +779,8 @@ class AssistantDecisionExecutor:
 
                     asyncio.run(database_step(session, run, claim, deadline, record_intent_proposal))
                     try:
-                        intent = (validate_plan if react else validate_intent)(text, context)
+                        plan = parse_plan(text) if react else None
+                        intent = validate_plan(plan, context) if react else validate_intent(text, context)
                         break
                     except ValueError as exc:
                         from app.assistant_intents import validation_diagnostic
@@ -778,7 +819,9 @@ class AssistantDecisionExecutor:
                             if react
                             else [*intent_messages[:2], rejected, correction]
                         )
-                asyncio.run(database_step(session, run, claim, deadline, lambda: save_intent(intent)))
+                direct = asyncio.run(
+                    database_step(session, run, claim, deadline, lambda: save_intent(intent))
+                )
             else:
 
                 def narrow():
@@ -801,7 +844,10 @@ class AssistantDecisionExecutor:
             for attempt in range(2):
                 proposed = None
                 try:
-                    if react:
+                    if direct is not None and attempt == 0:
+                        proposed = direct
+                        text = json.dumps(proposed, ensure_ascii=False)
+                    elif react:
                         from app.assistant_react import take_action
 
                         async def invoke(body):

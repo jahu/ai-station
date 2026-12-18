@@ -7,6 +7,7 @@ machine coordination use separate services, never a silent unscoped fallback.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 from sqlalchemy import and_, event, inspect, select
 from sqlalchemy.orm import Session, UserDefinedOption, with_loader_criteria
@@ -295,6 +296,16 @@ def _filter(execute):
         for option in execute.user_defined_options
     ):
         return
+    execute.statement = execute.statement.options(*_owner_options(scope))
+
+
+@lru_cache(maxsize=32)
+def _owner_options(scope: DataScope) -> tuple:
+    """Reuse only SQL expressions for an identical frozen scope, never results.
+
+    Account and backup predicates still read current rows in the transaction.
+    Building the entire ownership tree on every SELECT stalls chat checkpoints.
+    """
     options = [
         with_loader_criteria(model, _criterion(model, scope), include_aliases=True)
         for model in (*ROOTS, *PARENTS)
@@ -323,7 +334,7 @@ def _filter(execute):
             ),
         ]
     )
-    execute.statement = execute.statement.options(*options)
+    return tuple(options)
 
 
 def _owner(session: ScopedSession, row) -> str:
