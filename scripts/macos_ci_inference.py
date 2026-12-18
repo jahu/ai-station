@@ -80,15 +80,29 @@ def metal_offload(data, run_id):
         logs = stream.read(1024**2 + 1)
     if len(logs) > 1024**2:
         raise ValueError("Unexpected native diagnostic size")
-    layers = re.findall(rb"offloaded (\d+)/(\d+) layers to GPU", logs)
-    if (
-        len(layers) != 1
-        or layers[0][0] != layers[0][1]
-        or not int(layers[0][0])
-        or not re.search(rb"(?:MTL0|Metal)[^\n]{0,80}model buffer size\s*=\s*[1-9]", logs, re.I)
-    ):
+    logs = re.sub(rb"\x1b\[[0-9;]*m", b"", logs)
+    layers = re.findall(rb"offloaded\s+(\d+)/(\d+) layers to GPU", logs)
+    weights = re.findall(
+        rb"\b(MTL0|Metal)(?:_Mapped|_Private)?\s+model buffer size\s*=\s*(\d+(?:\.\d+)?) MiB", logs, re.I
+    )
+    # This fixed Qwen fixture has 28 repeating layers and an output layer.
+    # A second log line is only admissible if it confirms the same full count.
+    print(
+        json.dumps(
+            {
+                "layer_counts": [[int(a), int(b)] for a, b in layers[:8]],
+                "metal_buffers_mib": [float(x) for _, x in weights[:8]],
+                "reported_buffer_types": [
+                    x.decode("ascii")
+                    for x in re.findall(rb"([A-Za-z0-9_]{1,24})\s+model buffer size", logs)[:8]
+                ],
+            }
+        ),
+        flush=True,
+    )
+    if set(layers) != {(b"29", b"29")} or not any(float(x) > 0 for _, x in weights):
         raise ValueError("No complete Metal offload proof")
-    return int(layers[0][0])
+    return 29
 
 
 def experiment(root, *, opted_in=False, compute="cpu"):
