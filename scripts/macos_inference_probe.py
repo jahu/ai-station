@@ -115,7 +115,7 @@ class MetalFixtureProcesses(native.DarwinProcessManager):
         # Metal on unified memory reports zero-sized views for mapped
         # tensors. Require an actual allocation in this small fixture only.
         return super().start(
-            argv=[*argv, "--no-mmap", "-lv", "4", "--log-file", str(folder / "metal.log")],
+            argv=[*argv, "--load-mode", "none", "-lv", "4", "--log-file", str(folder / "metal.log")],
             run_id=run_id,
             capture_output=False,
             **kwargs,

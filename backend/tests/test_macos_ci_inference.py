@@ -139,7 +139,7 @@ def test_metal_fixture_keeps_output_suppressed(tmp_path, monkeypatch):
     run_id = str(uuid4())
     args = manager.start(argv=["fixture"], run_id=run_id, capture_output=False)
     assert args["capture_output"] is False
-    assert "--no-mmap" in args["argv"]
+    assert args["argv"][1:3] == ["--load-mode", "none"]
     assert args["argv"][-2:] == ["--log-file", str(tmp_path / "runs" / run_id / "metal.log")]
     with pytest.raises(ValueError):
         manager.start(argv=["fixture"], run_id=run_id, capture_output=True)
