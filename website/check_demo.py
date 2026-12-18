@@ -15,7 +15,17 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
 
     def check_request(request):
         url = urlsplit(request.url)
-        if url.path.startswith("/api/") or "demo-test-input" in request.url:
+        if b"demo-test-input" in (request.post_data_buffer or b"") or "demo-test-input" in request.url:
+            problems.append(f"Unexpected draft in request to {url.path}")
+        # Production Pages may send performance metrics as the landing page unloads.
+        if (
+            url.netloc == "localune.dev"
+            and request.method == "POST"
+            and url.path == "/cdn-cgi/rum"
+            and not url.query
+        ):
+            return
+        if url.path.startswith("/api/"):
             problems.append(f"Unexpected request to {url.path}")
         if request.method != "GET" and url.netloc == urlsplit(base).netloc:
             problems.append(f"{request.method} {url.path}")
@@ -73,9 +83,11 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
         page.locator(".tour-dialog[open] img").evaluate("img => img.decode()")
         page.keyboard.press("Escape")
         page.get_by_text("New conversation", exact=True).first.click()
+        page.get_by_role("button", name="Send message", exact=True).wait_for()
     for key in ("Enter", "click"):
         draft = page.locator(".shared-chat-composer textarea").last
         draft.fill("demo-test-input " + key)
+        expect(draft).to_have_value("demo-test-input " + key)
         if key == "Enter":
             draft.press(key)
         else:
