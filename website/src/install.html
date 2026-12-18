@@ -35,11 +35,12 @@
         <nav class="guide-choices" aria-label="{{steps}}">
           <a href="#windows"><span>01</span> Windows 10 &amp; 11 <b aria-hidden="true">↓</b></a>
           <a href="#ubuntu"><span>02</span> Ubuntu <b aria-hidden="true">↓</b></a>
-          <a href="#source"><span>03</span> {{source_link}} <b aria-hidden="true">↓</b></a>
-          <a href="#first-start"><span>04</span> {{first_link}} <b aria-hidden="true">↓</b></a>
-          <a href="#updates"><span>05</span> {{update_link}} <b aria-hidden="true">↓</b></a>
-          <a href="#integrations"><span>06</span> MCP &amp; Hermes <b aria-hidden="true">↓</b></a>
-          <a href="#help"><span>07</span> {{help_link}} <b aria-hidden="true">↓</b></a>
+          <a href="#android"><span>03</span> Android <b aria-hidden="true">↓</b></a>
+          <a href="#source"><span>04</span> {{source_link}} <b aria-hidden="true">↓</b></a>
+          <a href="#first-start"><span>05</span> {{first_link}} <b aria-hidden="true">↓</b></a>
+          <a href="#updates"><span>06</span> {{update_link}} <b aria-hidden="true">↓</b></a>
+          <a href="#integrations"><span>07</span> MCP &amp; Hermes <b aria-hidden="true">↓</b></a>
+          <a href="#help"><span>08</span> {{help_link}} <b aria-hidden="true">↓</b></a>
         </nav>
         <p class="guide-note">
           <!-- preview --><strong>{{preview_note}}</strong> <!-- end -->{{packages}}
@@ -135,6 +136,39 @@
               </p>
             </li>
           </ol>
+        </div>
+      </section>
+      <section id="android" class="guide-section" aria-labelledby="android-title">
+        <div class="guide-section-title">
+          <p class="eyebrow">Android 10+ · 0.2.0 beta</p>
+          <h2 id="android-title">{{phone_heading}}</h2>
+          <a class="button primary" href="{{BASE}}assets/android/localune-0.2.0.apk" download
+            >{{phone_get}} <span aria-hidden="true">↓</span></a>
+          <p class="guide-note"><a href="#mobile-privacy">{{phone_privacy}}</a></p>
+        </div>
+        <div class="guide-steps">
+          <div class="guide-prerequisite">
+            <h3>{{phone_need}}</h3>
+            <p>{{phone_intro}}</p>
+          </div>
+          <ol>
+            <li><h3>{{phone_install}}</h3><p>{{phone_install_text}}</p></li>
+            <li><h3>{{phone_network}}</h3><p>{{phone_network_text}}</p>
+              <p><a href="{{REPO}}/blob/{{BRANCH}}/docs/private-network-access.md">{{phone_help}}</a></p>
+            </li>
+            <li><h3>{{phone_pair}}</h3><p>{{phone_pair_text}}</p></li>
+          </ol>
+          <details class="guide-terminal">
+            <summary>{{phone_verify}}</summary>
+            <p>SHA-256</p>
+            <code class="apk-hash">6c409b816ef5e6254daac79e1bb58f27f412dc6c8aca88c98491dc86522ac1ae</code>
+          </details>
+          <div id="mobile-privacy">
+            <h3>{{phone_privacy}}</h3>
+            <p>{{phone_data}}</p>
+            <p>{{phone_retention}}</p>
+            <p><a href="mailto:{{BUSINESS_EMAIL}}">{{BUSINESS_EMAIL}}</a></p>
+          </div>
         </div>
       </section>
       <section id="source" class="guide-section" aria-labelledby="source-title">

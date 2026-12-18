@@ -47,6 +47,7 @@ def website(tmp_path):
     root.mkdir()
     shutil.copytree(source / "src", root / "src")
     (root / "assets/install").mkdir(parents=True)
+    shutil.copytree(source / "assets/android", root / "assets/android")
     # The guide needs its actual capture and icon, not the large media showcase.
     for name in ("station.svg", "install/first-account.png"):
         shutil.copyfile(source / "assets" / name, root / "assets" / name)

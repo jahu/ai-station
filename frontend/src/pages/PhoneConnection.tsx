@@ -24,7 +24,7 @@ function Code({ address }: { address: string }) {
       style={{ maxWidth: "100%", height: "auto" }}
       shapeRendering="crispEdges"
       role="img"
-      aria-label="Localune Android connection QR"
+      aria-label="Localune phone connection QR"
     >
       <rect width={side} height={side} fill="white" />
       <path d={path} fill="black" />
@@ -42,7 +42,7 @@ export default function PhoneConnection({
   return (
     <div className="panel mb-4" style={{ padding: 18 }}>
       <h3 className="flex items-center gap-2">
-        <Smartphone size={18} /> Connect Android
+        <Smartphone size={18} /> Connect a phone
       </h3>
       {current ? (
         <>

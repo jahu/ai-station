@@ -10,6 +10,9 @@ on:
         options:
           - checks
           - release-pr
+          - platform-checks
+          - macos-package
+          - windows-probe
           - macos-native-checks
           - macos-native-inference
           - macos-desktop-transport
@@ -257,6 +260,179 @@ jobs:
           if [ -f .native-mac/bridge-native-db-proof/result.json ]; then
             cat .native-mac/bridge-native-db-proof/result.json
           fi
+  mac-build-inputs:
+    if: inputs.operation == 'macos-package' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: backend:host-runner:scripts
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Assemble native components and verify the installed Runner
+        run: |
+          set -euo pipefail
+          python -m venv .venv
+          source .venv/bin/activate
+          python -m pip install -q --require-hashes -r packaging/macos/checks.lock
+          python -m pip install -q --require-hashes -r packaging/macos/build-tools.lock
+          mkdir -m 700 .native-mac .native-mac/inputs
+          python scripts/macos_desktop_python.py --architecture "$ARCH" --cache "$PWD/.native-mac/inputs" --output "$PWD/.native-mac/python" --download-inputs
+          python scripts/macos_application_python.py --architecture "$ARCH" --python-layer "$PWD/.native-mac/python" --output "$PWD/.native-mac/application-python"
+          .native-mac/application-python/bin/python3.12 -IB scripts/macos_application_probe.py "$ARCH"
+          python scripts/build_macos_native.py --architecture "$ARCH" --output "$PWD/.native-mac/native-interface"
+          .native-mac/native-interface/ai-station-native --native-ui-smoke
+          COPYFILE_DISABLE=1 tar -C .native-mac -czf "$RUNNER_TEMP/components.tar.gz" native-interface application-python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-components-${{ matrix.arch }}
+          path: ${{ runner.temp }}/components.tar.gz
+          retention-days: 1
+          compression-level: 0
+  mac-package:
+    if: inputs.operation == 'macos-package' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    needs: mac-build-inputs
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            platform: linux/arm64
+          - os: ubuntu-24.04
+            arch: x86_64
+            platform: linux/amd64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONPATH: backend:host-runner:scripts
+      ARCH: ${{ matrix.arch }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-components-${{ matrix.arch }}
+          path: ${{ runner.temp }}
+      - name: Assemble unsigned QA application with the real local image
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          source .venv/bin/activate
+          python -m pip install -q -r requirements.lock
+          mkdir -m 700 "$RUNNER_TEMP/native"
+          tar -xzf "$RUNNER_TEMP/components.tar.gz" --no-same-owner -C "$RUNNER_TEMP/native"
+          version=$(python -c 'import tomllib; print(tomllib.load(open("host-runner/pyproject.toml","rb"))["project"]["version"])')
+          tag="ai-station:mac-qa-${GITHUB_SHA:0:16}"
+          python scripts/build_control_plane_image.py --builder default --platform "$PLATFORM" --tag "$tag" --output "$RUNNER_TEMP/image" || { tail -60 "$RUNNER_TEMP/image/build.log"; exit 1; }
+          python scripts/build_macos_package.py --architecture "$ARCH" --python-layer "$RUNNER_TEMP/native/application-python" --native-interface "$RUNNER_TEMP/native/native-interface" --image "$tag" --image-build "$RUNNER_TEMP/image/build.json" --version "$version" --output "$RUNNER_TEMP/Localune.app"
+          cd "$RUNNER_TEMP"
+          tar -czf Localune-QA.tar.gz Localune.app
+          sha256sum Localune-QA.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-unsigned-qa-${{ matrix.arch }}
+          path: ${{ runner.temp }}/Localune-QA.tar.gz
+          retention-days: 1
+          compression-level: 0
+  mac-package-check:
+    if: inputs.operation == 'macos-package' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    needs: mac-package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+          - os: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-unsigned-qa-${{ matrix.arch }}
+          path: ${{ runner.temp }}
+      - name: Verify the assembled app on the target architecture
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          shasum -a 256 Localune-QA.tar.gz
+          tar -xzf Localune-QA.tar.gz
+          "Localune.app/Contents/MacOS/AI Station" --package-check | tee check.json
+          python3 -c 'import json; result=json.load(open("check.json")); assert result["package_verified"] and not result["workloads_started"]'
+  iphone:
+    if: inputs.operation == 'platform-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record actual Metal availability
+        run: python3 host-runner/ai_station_runner/darwin_metal.py
+      - name: Build for iPhone and launch the simulator
+        run: bash ios/check.sh
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: iphone-simulator
+          path: |
+            ${{ runner.temp }}/Localune.png
+            ${{ runner.temp }}/Localune-pl.png
+            ${{ runner.temp }}/Localune-simulator.zip
+            ${{ runner.temp }}/Localune-unsigned-device.zip
+          if-no-files-found: error
+          retention-days: 3
+  windows-platform:
+    if: (inputs.operation == 'platform-checks' || inputs.operation == 'windows-probe') && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Observe Windows graphics adapters and verify desktop contracts
+        shell: powershell
+        run: |
+          & ./qa/platforms/Test-LocaluneGPU.ps1
+          Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion
+          if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) { nvidia-smi -L }
+          else { Write-Output 'No NVIDIA device probe available. CUDA inference not tested.' }
+          foreach ($test in @('WindowsCompatibility','WindowsSupport','WslExecutable','StartupFailure','DesktopProcess','InstallFiles','UpdateCoordinator','GuestUpdate','NativeGuest','ReleaseChannel','UpdateBridge','AutomaticUpdate','NativeUpdateCompletion','NativeUpdateButtons','NativeStopRequest')) {
+            & (Join-Path $PSHOME 'powershell.exe') -NoLogo -NoProfile -STA -NonInteractive -ExecutionPolicy Bypass -File "./packaging/windows/tests/$test.Tests.ps1"
+            if ($LASTEXITCODE -ne 0) { throw "Native contract failed $test" }
+          }
+      - name: Package the opt-in test for a real Windows workstation
+        uses: actions/upload-artifact@v4
+        with:
+          name: Localune-Windows-GPU
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            qa/platforms/Check-GPU.cmd
+            qa/platforms/Test-LocaluneGPU.ps1
+            qa/platforms/cuda.py
+            qa/platforms/README.md
+            packaging/windows/NativeWsl.psm1
+            packaging/windows/InstallState.psm1
+            packaging/windows/InstallFiles.psm1
+            packaging/windows/PrivateStore.psm1
   release-pr:
     if: inputs.operation == 'release-pr'
     runs-on: ubuntu-latest

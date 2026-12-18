@@ -26,4 +26,5 @@
     <string name="license">About this app</string>
     <string name="close">Close</string>
     <string name="reload">Reload</string>
+    <string name="privacy">Privacy · Your camera and the selected photo are used on this phone to read the station address. Login and chats go to your chosen PC. The app remembers the address and stores website data. Sign out, then use Forget computer to remove local access. Localune adds no mobile analytics. External services depend on your PC settings. Contact business@localune.dev.</string>
 </resources>

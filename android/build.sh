@@ -6,6 +6,12 @@ cd "$(dirname "$0")"
 : "${ANDROID_HOME:?Set ANDROID_HOME to an Android SDK with platform 36 and build-tools 36.0.0}"
 tools="$ANDROID_HOME/build-tools/36.0.0"
 platform="$ANDROID_HOME/platforms/android-36/android.jar"
+extra=()
+if [[ $# != 0 ]]; then
+    [[ $# == 2 && $1 == --distribution && $2 =~ ^build/distribution[.][a-zA-Z0-9]{8}$ ]]
+    [[ -z ${LOCALUNE_LAN_IP:-} && -z ${LOCALUNE_LAN_CA:-} && -d "$2" && ! -L "$2" ]]
+    extra=(--rename-manifest-package dev.localune.mobile)
+fi
 mkdir -p build
 work=$(mktemp -d build/tmp.XXXXXXXX)
 trap 'rm -rf -- "$work"' EXIT
@@ -49,7 +55,7 @@ XML
     apk=build/Localune-Android-private.apk
 fi
 "$tools/aapt2" compile --dir "$work/res" -o "$work/resources"
-"$tools/aapt2" link -I "$platform" --manifest "$work/AndroidManifest.xml" --java "$work" -A assets -o "$work/app.apk" "$work"/resources/*.flat
+"$tools/aapt2" link "${extra[@]}" -I "$platform" --manifest "$work/AndroidManifest.xml" --java "$work" -A assets -o "$work/app.apk" "$work"/resources/*.flat
 javac --release 11 -encoding UTF-8 -cp "$platform:$core" -d "$work/classes" "$work"/dev/localune/companion/R.java src/dev/localune/companion/*.java
 javac --release 11 -encoding UTF-8 -cp "$work/classes:$core" -d "$work/tests" test/*.java
 java -ea -cp "$work/classes:$work/tests:$core" dev.localune.companion.ConnectionTest
@@ -57,6 +63,10 @@ jar --create --file "$work/app.jar" -C "$work/classes" .
 "$tools/d8" --min-api 29 --lib "$platform" --output "$work/dex" "$work/app.jar" "$core"
 (cd "$work/dex"; zip -q -0 ../app.apk classes*.dex)
 "$tools/zipalign" -f -p 4 "$work/app.apk" "$work/aligned.apk"
+if (( $# )); then
+    mv "$work/app.apk" "$work/aligned.apk" "$2/"
+    exit 0
+fi
 # Local preview identity. Never use the debug key as a distribution signing key.
 key="${XDG_STATE_HOME:-$HOME/.local/state}/localune-android/preview.jks"
 if [[ ! -f "$key" ]]; then
