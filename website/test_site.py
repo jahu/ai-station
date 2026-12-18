@@ -260,6 +260,13 @@ class WebsiteTest(unittest.TestCase):
                         self.assertNotIn("<script", document)
                         self.assertIn('id="integrations"', document)
                         self.assertIn('id="hermes"', document)
+                        self.assertIn('href="#upgrade-help"', document)
+                        self.assertIn('id="upgrade-help" open', document)
+                        self.assertIn("0.10.0", document)
+                        self.assertIn("Quick setup → Images", document)
+                        self.assertIn("Queue generate", document)
+                        self.assertIn("/discussions/categories/q-a", document)
+                        self.assertIn("/issues/new?template=first-run.yml", document)
                         self.assertIn("AI_STATION_INFERENCE_TOKEN", document)
                         self.assertIn("http://127.0.0.1:8765/mcp", document)
                     else:

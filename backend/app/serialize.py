@@ -235,21 +235,45 @@ def model_dict(row: ModelFile) -> dict:
     }
 
 
-def runtime_dict(row: RuntimeInstance) -> dict:
+def runtime_dicts(rows: list[RuntimeInstance]) -> list[dict]:
+    """Project one catalog page without loading a private Run for every metadata key."""
+    from itertools import batched
+
+    from sqlalchemy import select
     from sqlalchemy.orm import object_session
 
-    from app.data_access import ScopedSession, accessible_run_id
+    from app.data_access import ScopedSession
+    from app.models import Run
+
+    if not rows:
+        return []
+    session = object_session(rows[0])
+    if session is None or any(object_session(row) is not session for row in rows):
+        raise ValueError("Runtime projections require one attached session")
+    visible = None
+    if isinstance(session, ScopedSession) and not session.scope.inspect_all:
+        candidates = {
+            value
+            for row in rows
+            if row.runtime_key == "llama.cpp"
+            for key, value in row.metadata_json.items()
+            if key.endswith("_run_id") and isinstance(value, str) and value
+        }
+        visible = set()
+        # The scoped ORM applies the same Run ownership rule as a single lookup.
+        # Keep each IN clause within SQLite's parameter limit, even on old stations.
+        for batch in batched(candidates, 500):
+            visible.update(session.scalars(select(Run.id).where(Run.id.in_(batch))))
+    return [_runtime_dict(row, session, visible) for row in rows]
+
+
+def _runtime_dict(row: RuntimeInstance, session, visible: set[str] | None) -> dict:
     from app.runtime_coordination import account_runtime_observation
 
     metadata = dict(row.metadata_json)
-    session = object_session(row)
-    if (
-        isinstance(session, ScopedSession)
-        and row.runtime_key == "llama.cpp"
-        and not session.scope.inspect_all
-    ):
+    if visible is not None and row.runtime_key == "llama.cpp":
         for key, value in list(metadata.items()):
-            if key.endswith("_run_id") and isinstance(value, str) and accessible_run_id(row, value) is None:
+            if key.endswith("_run_id") and isinstance(value, str) and value not in visible:
                 del metadata[key]
         for key in ("observation", "health"):
             if isinstance(metadata.get(key), dict):

@@ -21,7 +21,7 @@ from app.permissions import require
 from app.providers import ProviderError
 from app.runner_client import RunnerClient
 from app.runs import create_run, create_task, mark_failed, run_dict, transition
-from app.serialize import runtime_dict
+from app.serialize import runtime_dicts
 from app.state import TERMINAL, RunStatus
 
 router = APIRouter(prefix="/api/runtimes", tags=["runtimes"])
@@ -61,13 +61,16 @@ def runtimes(session: DB, limit: int = Query(50, ge=1, le=200), offset: int = Qu
         .order_by(RuntimeInstance.updated_at.desc(), RuntimeInstance.id)
         .limit(limit)
         .offset(offset)
-    )
+    ).all()
     latest = session.scalar(
         select(Run).where(Run.executor_type == "runtime_observation").order_by(Run.created_at.desc()).limit(1)
     )
     cutoff = utcnow() - timedelta(minutes=5)
+    items = runtime_dicts(rows)
+    for item, row in zip(items, rows, strict=True):
+        item["stale"] = row.updated_at < cutoff
     return {
-        "items": [{**runtime_dict(row), "stale": row.updated_at < cutoff} for row in rows],
+        "items": items,
         "total": session.scalar(select(func.count()).select_from(RuntimeInstance)),
         "latest_scan": run_dict(latest) if latest else None,
     }

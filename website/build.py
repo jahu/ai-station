@@ -221,8 +221,10 @@ def build(output: Path, *, pages_branch: str = "") -> None:
         "BENCHMARKS_URL": f"{docs}/benchmarks.md",
         "LICENSE_URL": f"{repository}/blob/{ref}/LICENSE",
         "COMMERCIAL_URL": f"{repository}/blob/{ref}/COMMERCIAL.md",
-        "ISSUES_URL": f"{repository}/issues/new",
-        "SUGGEST_URL": f"{repository}/issues/new?title=Suggestion%3A%20",
+        "ISSUES_URL": f"{repository}/issues/new/choose",
+        "QUESTIONS_URL": f"{repository}/discussions/categories/q-a",
+        "FIRST_RUN_URL": f"{repository}/issues/new?template=first-run.yml",
+        "SUGGEST_URL": f"{repository}/discussions/categories/ideas",
     }
     if preview:
         for key in ("WINDOWS_DOWNLOAD_URL", "LINUX_DOWNLOAD_URL", "QA_DOWNLOAD_URL", "RELEASE_URL"):

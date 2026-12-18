@@ -1,0 +1,42 @@
+name: First installation or upgrade
+description: Help us understand what happened from download to your first result.
+title: "[Setup] "
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Remove passwords, tokens, private URLs, personal paths and files. Never share your setup link.
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and Localune version
+      placeholder: Ubuntu 24.04, DEB 0.12.0, app shows 0.10.0
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: How far did you get?
+      options:
+        - Download or installer
+        - First launch or account
+        - Upgrade
+        - Hardware check or model setup
+        - First prompt
+        - First result
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What happened?
+      description: What did you try, what did you expect, and what did you see? Include the exact error if safe.
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: GPU, VRAM and system memory, if known
+  - type: input
+    id: timing
+    attributes:
+      label: Approximate time to first result, including downloads

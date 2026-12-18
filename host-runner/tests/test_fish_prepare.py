@@ -297,6 +297,7 @@ def test_fish_recommendation_checks_ram_gpu_and_resource_support(
         fish_speech_enabled=False,
     )
     monkeypatch.setattr(fish_prepare, "get_settings", lambda: settings)
+    monkeypatch.setattr(fish_prepare, "disk_usage", lambda _: SimpleNamespace(free=512 * 1024**3))
     monkeypatch.setattr(fish_prepare, "QUALIFIED", True)
     monkeypatch.setattr(fish_prepare, "available", lambda: scope)
     monkeypatch.setattr(fish_prepare, "driver_supported", lambda _: True)
