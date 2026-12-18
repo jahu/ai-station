@@ -144,14 +144,7 @@ def landing_page(document: str) -> str:
             f'<span><time datetime="PT{seconds}S">{label}</time>{title}</span>'
             f"<p>{note}</p></li>"
         )
-    document = document.replace("{{MILESTONES}}", "".join(milestones))
-    for key, track in demos["soundtracks"]["tracks"].items():
-        request = track["request"]
-        for field in ("caption", "lyrics"):
-            if field in request:
-                token = "{{" + f"{key}_{field}".upper() + "}}"
-                document = document.replace(token, html.escape(request[field]))
-    return document
+    return document.replace("{{MILESTONES}}", "".join(milestones))
 
 
 def localized_page(document: str, page: str, language: str) -> str:

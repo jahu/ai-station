@@ -25,7 +25,6 @@ class Page(HTMLParser):
         self.ids = set()
         self.headings = 0
         self.cues = []
-        self.previews = []
         self.controls = []
         self.feed(path.read_text())
 
@@ -33,8 +32,6 @@ class Page(HTMLParser):
         fields = dict(attrs)
         if "data-start" in fields:
             self.cues.append(float(fields["data-start"]))
-        if preview := fields.get("data-preview"):
-            self.previews.append(f"sample-{preview}")
         if controls := fields.get("aria-controls"):
             self.controls.extend(controls.split())
         if tag == "h1":
@@ -133,7 +130,8 @@ class WebsiteTest(unittest.TestCase):
                 self.assertEqual(len(data), record["size_bytes"])
                 self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
                 dimensions = [int.from_bytes(data[i : i + 4], "big") for i in (16, 20)]
-                self.assertEqual(dimensions, record["viewport"])
+                scale = record.get("device_scale_factor", 1)
+                self.assertEqual(dimensions, [n * scale for n in record["viewport"]])
 
     def test_gallery_matches_recorded_artifacts(self):
         manifest = json.loads((build.ROOT / "asset-provenance.json").read_text())
@@ -375,10 +373,12 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn(f'poster="{base}assets/launch/guess-{lang}.webp"', trailer)
                 self.assertIn('preload="none"', trailer)
                 self.assertIn('href="#sample-trailer"', doc)
-                self.assertIn(f'id="trailer" href="{base}assets/launch/guess.mp4"', doc)
+                self.assertIn(f'href="{base}assets/launch/guess.mp4"', trailer)
                 premiere = doc.split('id="premiere"', 1)[1].split("</section>", 1)[0]
                 guest = "Morgan Freeman" if lang == "en" else "Morgana Freemana"
-                self.assertIn(guest, doc.split('id="sample-video"', 1)[0])
+                self.assertIn(guest, doc.split('id="sample-trailer"', 1)[1].split("</section>", 1)[0])
+                self.assertNotIn('class="version"', premiere)
+                self.assertNotIn("New in Localune" if lang == "en" else "Nowości w Localune", premiere)
                 for label in ("FlashHead Lite", "Qwen3-TTS", "Teams", "Zoom"):
                     self.assertIn(label, premiere)
                 for label in ("launch/voice-", "Jacek", "Jacka", "Gralak", "Machu Picchu"):
@@ -451,14 +451,18 @@ class WebsiteTest(unittest.TestCase):
                 word = "local" if lang == "en" else "lokalne"
                 self.assertIn(f"<em>{word}</em>", document)
                 self.assertIn('class="wing still"', document)
-                section = document.split('id="orchestrator"', 1)[1].split('id="integrations"', 1)[0]
+                section = document.split('id="orchestrator"', 1)[1].split("</section>", 1)[0]
                 comparison, detail = section.split('<details class="behind"')
                 hero = document.split('class="intro"', 1)[1].split("</section>", 1)[0]
                 self.assertIn('href="#hardware"', hero)
                 self.assertIn('id="hardware"', document)
                 self.assertIn("AI or IT" if lang == "en" else "AI ani IT", hero)
                 self.assertIn("gaming graphics card" if lang == "en" else "karta do gier", hero)
-                self.assertIn("One message" if lang == "en" else "Jedna wiadomość", comparison)
+                self.assertIn(
+                    "You decide what to create" if lang == "en" else "Ty decydujesz, co stworzyć", comparison
+                )
+                self.assertIn("one message" if lang == "en" else "jedna wiadomość", comparison)
+                self.assertNotIn('class="goal-stage"', document)
                 self.assertNotRegex(comparison, r"Qwen|GPU|Whisper|Fish Audio|MMAudio")
                 for task in ("film", "podcast", "data"):
                     self.assertIn(f'id="route-{task}" href="#sample-route-{task}"', comparison)
@@ -467,7 +471,7 @@ class WebsiteTest(unittest.TestCase):
                     steps = example.split('<ol class="steps">', 1)[1].split("</ol>", 1)[0]
                     self.assertEqual(steps.count("<li>"), 4)
                     self.assertEqual(steps.count("<svg"), 4)
-                self.assertEqual(re.findall(r'data-listen="(\w+)"', comparison), ["en"])
+                self.assertEqual(re.findall(r'data-language="(\w+)"', comparison), ["en", "pl"])
                 for asset in ("ferry-retold.png", "coastal-with-sound.mp4", "market-chart.png"):
                     self.assertIn(f"assets/showcase/{asset}", comparison)
                 self.assertIn('class="replay"', detail)
@@ -477,20 +481,24 @@ class WebsiteTest(unittest.TestCase):
                 self.assertNotIn("autoplay", document)
                 self.assertEqual(document.count("data-audio-sample"), 7)
                 self.assertEqual(document.count("-synthetic-en.mp3"), 10)
-                self.assertEqual(document.count("<video"), 11)
+                self.assertEqual(document.count("<video"), 8)
                 self.assertIn('href="#soundtracks"', document.split("</header>")[0])
-                songs = document.split('id="episode"', 1)[1].split('id="workflows"', 1)[0]
-                self.assertIn('id="soundtracks"', songs)
-                tracks = manifest["homepage_demos"]["soundtracks"]["tracks"]
-                self.assertEqual(songs.count("<video"), len(tracks))
-                for name, metadata in tracks.items():
-                    self.assertIn(f"showcase/{name}.mp4", songs)
-                    self.assertIn(f"showcase/{name}.webp", songs)
-                    caption = metadata["request"]["caption"]
-                    self.assertIn(caption, unescape(songs))
-                    if not metadata["request"]["instrumental"]:
-                        self.assertIn(metadata["request"]["lyrics"], unescape(songs))
-                        self.assertIn(f"{name}-{lang}.vtt", songs)
+                songs = document.split('id="soundtracks"', 1)[1].split("</section>", 1)[0]
+                self.assertIn('id="album"', songs)
+                self.assertNotIn("<video", songs)
+                for name in ("porchlight", "blackglass"):
+                    self.assertNotIn(f"showcase/{name}", document)
+                self.assertNotIn('id="episode-heading"', document)
+                self.assertEqual(
+                    document.count(
+                        'src="' + ("../" if lang == "pl" else "") + 'assets/showcase/coastal-with-sound.mp4"'
+                    ),
+                    1,
+                )
+                workspaces = document.split('id="workflows"', 1)[1].split("</section>", 1)[0]
+                self.assertEqual(workspaces.count('class="screen"'), 3)
+                self.assertIn("assets/workspaces/library-inspector.png", workspaces)
+                self.assertNotIn("ferry-retold", workspaces)
                 header = document.split("</header>")[0]
                 self.assertNotIn('href="#video-swap"', header)
                 self.assertIn('href="#orchestrator"', header)
@@ -502,7 +510,7 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn('id="cost"', document)
                 self.assertNotIn("15-second", document)
                 self.assertNotIn("15-sekundową", document)
-                platforms = document.split('id="compare"', 1)[1].split("</section>", 1)[0]
+                platforms = detail.split('<details id="tools"', 1)[1].split("</details>", 1)[0]
                 for label in (
                     "LM Studio",
                     "Open WebUI",
@@ -511,15 +519,10 @@ class WebsiteTest(unittest.TestCase):
                     "llama.cpp",
                     "ComfyUI",
                     "KV",
-                    'href="#orchestrator"',
+                    'id="compare"',
                 ):
                     self.assertIn(label, platforms)
-                self.assertIn('<details id="tools"', platforms)
                 self.assertEqual(platforms.count('<article class="product-row">'), 6)
-                for goal in ("film", "reel", "photo", "music"):
-                    self.assertIn(f'id="goal-{goal}"', platforms)
-                    self.assertIn(f'id="sample-goal-{goal}"', platforms)
-                self.assertEqual(platforms.count('class="goal-flow"'), 4)
                 self.assertNotIn("swap-demo", document)
                 self.assertNotIn("enableSwap", (output / "assets/app.js").read_text())
                 for render in manifest["homepage_demos"]["video_swap"]["renders"]:
@@ -528,25 +531,22 @@ class WebsiteTest(unittest.TestCase):
                 live = document.split('id="live"', 1)[1].split("</section>", 1)[0]
                 self.assertIn('id="video-swap"', live)
                 for section, en, pl in (
-                    ("premiere", "talking avatar", "mówiącego awatara"),
+                    ("premiere", "AI avatars", "Awatary AI"),
                     ("demo", "voice", "głos"),
                     ("live", "in real time", "na żywo"),
                     ("films", "film", "filmu"),
-                    ("episode", "podcast", "podcast"),
                     ("tracks", "music", "album muzyczny"),
                 ):
                     heading = document.split(f'id="{section}-heading">', 1)[1].split("</h2>", 1)[0]
                     self.assertIn(f'class="feature">{en if lang == "en" else pl}<', heading)
                 self.assertRegex(document, rf'srclang="{lang}"[^>]+default')
                 page = Page(path)
-                self.assertTrue(page.previews)
-                self.assertTrue(set(page.previews + page.controls) <= page.ids)
-                episode = document.split('id="episode"', 1)[1].split("</section>", 1)[0]
+                self.assertTrue(set(page.controls) <= page.ids)
+                episode, dub = comparison.split('id="episode"', 1)[1].split('<div class="outcome">', 1)
                 self.assertEqual(episode.count("<audio"), 1)
                 self.assertIn('data-language="en"', episode)
                 self.assertIn('lang="en" class="transcript"', episode)
                 self.assertNotIn("ferry-pl", episode)
-                dub = comparison.split('id="sample-route-podcast"', 1)[1].split("</article>", 1)[0]
                 self.assertIn('class="dub" data-audio-sample', dub)
                 self.assertIn('data-language="pl"', dub)
                 self.assertIn("assets/waves/ferry-pl.svg", dub)

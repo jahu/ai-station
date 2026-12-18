@@ -73,7 +73,7 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   fails, it selects a read-only draft for manual copying. There is no submission
   endpoint or storage. Direct email and LinkedIn links work without JavaScript.
 - **Platform** links to the product demos, the orchestrator and integrations.
-  Without JavaScript the preview links lead to images or the examples gallery.
+  Without JavaScript the workspace images and examples are ordinary links.
 - The hero links to `#hardware` for the in-app recommendation steps. A gaming
   card may suffice. Keep the distinction between CPU chat and video requirements.
 - `#orchestrator` shows four actions behind each example request. The podcast
@@ -83,7 +83,7 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   with its report. The requests are shortened for the illustration.
   Switching panels pauses the example and closes the technical replay.
   Without JavaScript all three examples and their direct links remain visible.
-  Only the English source uses the episode player and its timed transcript.
+  The English recording and its timed transcript share the panel with the Polish player.
   The optional technical replay at `#replay` shows twelve milestones from the first Chat adaptation
   of The Last Ferry. Elapsed times and resource allocations come from
   `homepage_demos.podcast.replay` in `asset-provenance.json`. The 48-second
@@ -105,30 +105,31 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   See `homepage_demos.live`, `homepage_demos.video_swap` and NOTICE for
   Wikitongues credits, synthetic portraits, edits and capture details.
 - Both locales play the English original of The Last Ferry with the same
-  timed English transcript in `#episode`. The Polish recording in the podcast
-  panel has its own waveform and playback controls on both pages. Check the
+  timed transcript in `#episode`, inside the orchestrator. The Polish recording
+  has its own waveform and playback controls on both pages. Check the
   relevant waveform, transcript seek points, MP3 hash and playback buttons
   when replacing either recording.
-- `#soundtracks` follows The Last Ferry and opens with `#album`, November Relay’s
+- `#soundtracks` features one album at `#album`, November Relay’s
   Borrowed Morning. The track links work without JavaScript. One audio element
   plays the 12 stereo MP3s (224 kbps) in order, starting only on request.
   Scrolling away reveals a floating pause button and a link back to the album.
   When replacing a recording, update the duration, hash, byte count and waveform
   (96 hexadecimal amplitude levels) in `homepage_demos.album`. Check the booklet,
   track download, keyboard seeking, automatic advance and stop after track 12.
-- Porch Light and Black Glass follow the album. Both tracks were generated
-  locally. The animations were rendered separately to the audio. Check playback
-  from the start and both chorus shortcuts on a cold load. With Playwright and
-  Chrome installed, run `python website/check_media.py --channel chrome` to
-  exercise both languages when a host ignores byte ranges. The expanded
-  inputs preserve the English prompts and requested lyrics in both languages.
-  The sung arrangement differs from the submitted lyrics. See
-  `homepage_demos.soundtracks` for the requests, seeds and original WAV hashes.
+- The gallery includes `examples/#porchlight` and `examples/#blackglass`. Both
+  tracks were generated locally. The animations were rendered separately to
+  the audio. The project sheets display the original prompts and supplied
+  lyrics, which may differ from the sung arrangements. See `showcase.projects`
+  for seeds and WAV hashes. With Playwright and Chrome installed, run
+  `python website/check_media.py --channel chrome` to exercise both languages
+  on a host that ignores byte ranges.
 - The homepage and gallery share `src/examples.js` for exclusive media
   playback and keyboard seeking. For local seeking tests use an HTTP server
   with byte-range support. Python's basic HTTP server is sufficient for layout.
-- **Inside the app** links to four workflows with expandable screenshots.
-  Each workflow stays readable without scripts.
+- **Inside Localune** at `#workflows` opens with the Library inspector and
+  includes the Chat and YouTube views. Wide screenshots can be panned in the
+  dialog on small screens. All three are direct links without JavaScript.
+  Memory and integration details are available at `#integrations`.
 - The full gallery at `examples/` uses `src/examples.html` and `src/examples.js`.
   Published home page fragments for the film, music, avatar and agent examples
   still work through a small redirect. Link directly to the new paths in new copy.
@@ -164,9 +165,9 @@ models, secrets or private workstation endpoints belong in the public output.
   desktop landscape. See `asset-provenance.json` for hashes and capture details.
 - The installation and workspace previews use an isolated build with demo
   data for setup, Chat starters, drafts and the avatar in progress. The Library
-  search, gallery inspector views, gallery conversation and Live sessions
-  show real work in the dedicated Localune demo account. The owner approved
-  these captures on 2026-12-15.
+  and gallery inspector views, gallery conversation and Live sessions show real
+  work in the dedicated Localune demo account. The new Library screenshot
+  captures a previously featured portrait edit at 1.5× device scale.
 - Keep supported systems, unsigned Windows installer status and pending Windows
   GPU qualification visible. macOS remains unsupported. The FAQ links to the
   QA workbook, issue tracker and feedback form.
@@ -202,7 +203,7 @@ Use the compiled output and include a GitHub Pages-style subpath. Application
 tests are independent; do not claim a new full app qualification for a site-only
 change.
 
-Gallery music examples use the same exclusive playback and keyboard seeking.
+The archived gallery music examples use exclusive playback and keyboard seeking.
 Both are complete 45-second tracks, exported from real demo-owned
 ACE-Step Runs as 320 kbps stereo MP3s. Prompts and settings are visible; the
 owner-selected synthpop recording includes a synthetic vocal and its supplied lyrics.
@@ -252,7 +253,7 @@ Polish subtitles are on by default at `/pl/`. English captions are selectable
 in the native player. Keep `guess.mp4`, the localized posters and the WebVTT
 tracks together. The prompt at the end summarizes the idea behind the edit.
 
-The Video tab plays the harbor film. The three portrait examples at
+The Film tab in the orchestrator plays the harbor film. The three portrait examples at
 `#premiere` use fictional characters with synthetic English voices.
 The lighthouse keeper and pitch rehearsal use FlashHead Lite. The virtual
 camera example uses the microphone renderer with synthetic speech as input,

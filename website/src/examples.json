@@ -950,5 +950,29 @@
   "dialogue": {
     "en": "Dialogue",
     "pl": "Tekst wypowiedzi"
+  },
+  "porchlight": {
+    "en": "Porch Light",
+    "pl": "Porch Light"
+  },
+  "porchlight_alt": {
+    "en": "Porch Light, a rock ballad with a sunset over a cabin in the mountains.",
+    "pl": "Porch Light, rockowa ballada. Nad górskim domem zachodzi słońce."
+  },
+  "porchlight_note": {
+    "en": "A rock ballad about the long way home. The sunset animation follows the music.",
+    "pl": "Ballada rockowa o długiej drodze do domu. Animacja zachodu słońca podąża za muzyką."
+  },
+  "blackglass": {
+    "en": "Black Glass",
+    "pl": "Black Glass"
+  },
+  "blackglass_alt": {
+    "en": "Black Glass, a dark synthpop song. A red eclipse reflects in the water behind a tower of black glass.",
+    "pl": "Black Glass, mroczny synthpop. W tafli wody za wieżą z czarnego szkła odbija się czerwone zaćmienie."
+  },
+  "blackglass_note": {
+    "en": "Dark synthpop with an English vocal. The eclipse moves with the beat.",
+    "pl": "Mroczny synthpop z angielskim wokalem. Zaćmienie pulsuje w rytm muzyki."
   }
 }

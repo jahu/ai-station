@@ -114,6 +114,7 @@
       "gpus": ["NVIDIA RTX 3060 12 GB", "NVIDIA RTX 3060 12 GB"]
     },
     "media_disclosure": "Locally generated fictional scenes/characters and clearly identified synthetic English voice experiments. Separate licensed real portrait thumbnails identify the reference speakers; they are not generated outputs or endorsements. Public content is safe for work; source recordings are not redistributed.",
+    "music_export": "Full stereo audio generated through the local Music workspace API. AAC 224 kbps, H.264 at 24 fps. Original procedural animations rendered separately from three frequency bands of the audio. The requested lyrics are shown as input. Optional English and Polish cues follow the audible phrases approximately.",
     "projects": [
       {
         "id": "lanterns",
@@ -327,9 +328,111 @@
             "text": "human skin, human mouth, lips, visible teeth, opening visor, changes in identity, changed colors, deformed face, new mask, face morph, melted metal, extra eyes, extra limbs, fast action, big motion, fire, blasts, shaky camera, cut, flicker, still image, low detail, blur, titles, text, subtitles, logo"
           }
         ]
+      },
+      {
+        "id": "porchlight",
+        "title": "porchlight",
+        "alt": "porchlight_alt",
+        "note": "porchlight_note",
+        "kinds": [
+          "music"
+        ],
+        "cover": "showcase/porchlight.webp",
+        "movie": "showcase/porchlight.mp4",
+        "captions": {
+          "en": "showcase/porchlight-en.vtt",
+          "pl": "showcase/porchlight-pl.vtt"
+        },
+        "prompts": [
+          {
+            "label": "score_prompt",
+            "settings": "ACE-Step 1.5 Turbo · 1:18 · Seed 114729",
+            "text": "Cinematic slow-burning rock power ballad in E minor, 76 BPM, 4/4. Close raspy male lead singing in English, clean electric guitar arpeggios in an intimate verse. Huge soaring melodic chorus with layered distorted guitars, warm bass and thunderous live drums. Soulful sustained electric guitar solo answers the vocal. Analog studio recording with a wide clear mix and an emotional ringing final chord."
+          },
+          {
+            "label": "lyrics",
+            "settings": "English",
+            "text": "[Intro]\n[Verse]\nThe last bus left at a quarter to three\nYou wrote your number on a paper sleeve\nI held it tight in the pouring rain\nTill the ink ran blue down a windowpane\n[Pre-Chorus]\nI still know the road\nI still know the way\n[Chorus]\nLeave the porch light on\nLet it burn till dawn\nI've been out here chasing thunder\nI've been gone too long\nLeave the porch light on\nI'm coming home\n[Guitar Solo]\n[Outro]\nLeave the porch light on\nI'm coming home"
+          }
+        ],
+        "generation": {
+          "instrumental": false,
+          "duration_seconds": 78,
+          "seed": 114729,
+          "run_id": "e4ae5b1b-b228-4342-a99e-f2f1e3b59687",
+          "artifact_id": "387329d9-aa2a-4441-a8e7-ca5370762a3b",
+          "wav_sha256": "0f9eccf1d8d92e41638365a4b431cf6211db91f8bfd68cad4b03241a418fa6f4"
+        }
+      },
+      {
+        "id": "blackglass",
+        "title": "blackglass",
+        "alt": "blackglass_alt",
+        "note": "blackglass_note",
+        "kinds": [
+          "music"
+        ],
+        "cover": "showcase/blackglass.webp",
+        "movie": "showcase/blackglass.mp4",
+        "captions": {
+          "en": "showcase/blackglass-en.vtt",
+          "pl": "showcase/blackglass-pl.vtt"
+        },
+        "prompts": [
+          {
+            "label": "score_prompt",
+            "settings": "ACE-Step 1.5 Turbo · 1:12 · Seed 799240",
+            "text": "Moody melodic darkwave synth-pop song in F minor, 106 BPM. Seductive low male baritone vocal in English over an infectious syncopated octave synth bass line and crisp punchy drum machine backbeat. A sparse intimate verse opens into a big memorable melancholic chorus with a haunting bright synth motif, sweeping lush pads, and layered male backing vocals. Gritty warm analog production, very clear vocals, gothic atmosphere, final sustained synthesizer chord."
+          },
+          {
+            "label": "lyrics",
+            "settings": "English",
+            "text": "[Intro]\n[Verse]\nI pull the curtains\nYou lock the door\nYou know my number\nWhat are you waiting for\n[Pre-Chorus]\nPut your hand against the light\nI can almost feel it\n[Chorus]\nBlack glass\nYou only love me through black glass\nOne touch\nAnd all the little lights go out\nBlack glass\nYou only love me through black glass\n[Instrumental Break]\n[Outro]\nOne touch\nAnd all the little lights go out"
+          }
+        ],
+        "generation": {
+          "instrumental": false,
+          "seed": 799240,
+          "duration_seconds": 72,
+          "run_id": "f75670c8-625f-4f86-a3a1-6829b1d3bf65",
+          "artifact_id": "dfdeb442-167e-4be6-b6ad-1b47708622f4",
+          "wav_sha256": "12946f14338de21507237f7f0fa8f99a11f45dbbf143ef985e0f50c24fdc5e85"
+        }
       }
     ],
     "assets": {
+      "showcase/porchlight-en.vtt": {
+        "sha256": "38e7daa98bc4478eec958bbf243c60460fa59c2ddd2c42c19c4271f8d4aa454b",
+        "size_bytes": 653
+      },
+      "showcase/porchlight-pl.vtt": {
+        "sha256": "9d00ed02d22f83d38a4459225bea0304a8e47bf848d9657df615440722b87b01",
+        "size_bytes": 682
+      },
+      "showcase/porchlight.mp4": {
+        "sha256": "ffda1cedea0e57c50cc676d2359bd465a7fff8243c7b00b50fef0b02b750db39",
+        "size_bytes": 11071580
+      },
+      "showcase/porchlight.webp": {
+        "sha256": "17ae724905bc5c12880e3e4485092d9a750a3185af6f3e68d85751599199cf81",
+        "size_bytes": 59126
+      },
+      "showcase/blackglass-en.vtt": {
+        "sha256": "14122277690d9e72ad77df150fd01fdf19d9a86707aeefe20939e14c7b849c5b",
+        "size_bytes": 530
+      },
+      "showcase/blackglass-pl.vtt": {
+        "sha256": "ca0ab28fdf17acc1a4cc92e3e44504ed1e867c831f82512a7bdaf96b2a309dfb",
+        "size_bytes": 530
+      },
+      "showcase/blackglass.mp4": {
+        "sha256": "1dbff2ebe277ffddc2a9ffbc5f77450f99480176cf6b09a54335f4bbf6bfff02",
+        "size_bytes": 12542868
+      },
+      "showcase/blackglass.webp": {
+        "sha256": "c28c575939d6beda8a3e383614339dad478c56ba05bc51f49d96e668152acee4",
+        "size_bytes": 55430
+      },
       "showcase/avatar-pl.vtt": {
         "sha256": "f8b88b0377983ea4ca66929247c188d278566d95c514e06c6bcdf1be1ad1804b",
         "size_bytes": 141
@@ -1446,6 +1549,18 @@
     "method": "Full Chrome viewports. Setup and drafts use an isolated local API with temporary storage. The Library uses a dedicated non-administrator demo account. No DOM changes, retouching or operator data.",
     "publication": "Owner approved website publication for Localune 0.12.0 on 2026-12-15.",
     "assets": {
+      "workspaces/library-inspector.png": {
+        "sha256": "6184b8f135fa15e68cef58760b2ccb6b9ad818c906d0e50f95f46b2141dcfd60",
+        "size_bytes": 1033743,
+        "viewport": [
+          1400,
+          900
+        ],
+        "device_scale_factor": 1.5,
+        "date": "2026-12-18",
+        "route": "#/library/:id",
+        "capture": "Live Chrome capture of the demo account inspecting the existing Maya portrait edit. PNG."
+      },
       "workspaces/chat.png": {
         "sha256": "9bf8e38c706e4ed9dbf2e9a889b2fb73048b0302dbfe8bc0a4ee055b0837c312",
         "size_bytes": 446837,
@@ -1541,7 +1656,7 @@
       "replay": {
         "task_id": "47566f19-5a97-4f3c-b7ac-3dad465043ce",
         "duration_seconds": 368,
-        "explanation": "Rounded elapsed times from the Chat controller start. The replay shows twelve recorded milestones for four seconds each. RAM is host memory. The queue event reports 22935.2 MiB available against 24576 MiB requested. The speech allocation and later model reload both use GPU 0 and GPU 1. The episode player uses the later Chatterbox recording.",
+        "explanation": "Rounded elapsed times from the Chat controller start. The replay shows twelve recorded milestones for four seconds each. RAM is host memory. The queue event reports 22935.2 MiB available against 24576 MiB requested. The speech allocation and later model reload both use GPU 0 and GPU 1. The Polish player uses the later Chatterbox recording.",
         "milestones": [
           {
             "stage": "plan",
@@ -1656,12 +1771,12 @@
         ]
       },
       "script_run_id": "375f6b84-3212-4be7-9e4b-cbc2b652b1d2",
-      "script": "Original English fiction written in local Chat. The episode section uses English narration and a timed English transcript on both pages.",
+      "script": "Original English fiction written in local Chat. The podcast panel pairs the English narration and timed transcript with the Polish rendition on both pages.",
       "voice": "English reference generated by Fish Audio. No public figure references.",
       "english_run_id": "27274c42-fb68-489f-a9e1-3810a6635275",
       "english": "Chatterbox narration converted from WAV to MP3 for playback and supplied as the full podcast input.",
       "adaptation_run_id": "cf0242d6-b718-43eb-9b95-abd18b0c2910",
-      "polish": "ferry-retold.png and the orchestrator timeline document the first Polish adaptation. The orchestrator panel plays a separate recording made on 2026-12-18 in Localune with Chatterbox Multilingual using the same synthetic reference as the English original. The revised translation, pauses, stereo harbor ambience, bell and musical accents were prepared separately.",
+      "polish": "ferry-retold.png and the orchestrator timeline document the first Polish adaptation. The podcast panel plays a separate recording made on 2026-12-18 in Localune with Chatterbox Multilingual using the same synthetic reference as the English original. The revised translation, pauses, stereo harbor ambience, bell and musical accents were prepared separately.",
       "polish_narration_run_id": "55f522cf-3437-4a93-a840-2b46cdb19df9",
       "polish_script": "O północy do portu bezszelestnie wpływa pusty prom. Silniki milczą. Na pokładzie ani żywej duszy. Słychać tylko skrzypienie desek. A na ławce stoi filiżanka kawy. Wciąż ciepła. Wciąż paruje. Pochylasz się, żeby poczuć jej zapach. I nagle dociera do ciebie, że ta para wcale nie unosi się znad kawy. Unosi się z ciebie.",
       "cover_run_id": "7251bb41-942a-46ce-a17e-a04697595f30",
@@ -1740,38 +1855,6 @@
       "showcase/live-explorer.webp": {
         "sha256": "ff128a9658662abb53a08afb6699ef64066394fcc430c8c1a44b096c6a1d38a5",
         "size_bytes": 240326
-      },
-      "showcase/porchlight-en.vtt": {
-        "sha256": "38e7daa98bc4478eec958bbf243c60460fa59c2ddd2c42c19c4271f8d4aa454b",
-        "size_bytes": 653
-      },
-      "showcase/porchlight-pl.vtt": {
-        "sha256": "9d00ed02d22f83d38a4459225bea0304a8e47bf848d9657df615440722b87b01",
-        "size_bytes": 682
-      },
-      "showcase/porchlight.mp4": {
-        "sha256": "ffda1cedea0e57c50cc676d2359bd465a7fff8243c7b00b50fef0b02b750db39",
-        "size_bytes": 11071580
-      },
-      "showcase/porchlight.webp": {
-        "sha256": "17ae724905bc5c12880e3e4485092d9a750a3185af6f3e68d85751599199cf81",
-        "size_bytes": 59126
-      },
-      "showcase/blackglass-en.vtt": {
-        "sha256": "14122277690d9e72ad77df150fd01fdf19d9a86707aeefe20939e14c7b849c5b",
-        "size_bytes": 530
-      },
-      "showcase/blackglass-pl.vtt": {
-        "sha256": "ca0ab28fdf17acc1a4cc92e3e44504ed1e867c831f82512a7bdaf96b2a309dfb",
-        "size_bytes": 530
-      },
-      "showcase/blackglass.mp4": {
-        "sha256": "1dbff2ebe277ffddc2a9ffbc5f77450f99480176cf6b09a54335f4bbf6bfff02",
-        "size_bytes": 12542868
-      },
-      "showcase/blackglass.webp": {
-        "sha256": "c28c575939d6beda8a3e383614339dad478c56ba05bc51f49d96e668152acee4",
-        "size_bytes": 55430
       }
     },
     "video_swap": {
@@ -1935,36 +2018,6 @@
           "sha256": "fccf84cd150b70e02789040fbbaf65599f47a0359718746c032dda05161eb5cc"
         }
       ]
-    },
-    "soundtracks": {
-      "model": "ACE-Step 1.5 Turbo",
-      "export": "Full stereo audio generated through the local Music workspace API. AAC 224 kbps, H.264 at 24 fps. Original procedural animations rendered separately from three frequency bands of the audio. The requested lyrics are shown as input. Optional English and Polish cues follow the audible phrases approximately.",
-      "tracks": {
-        "porchlight": {
-          "request": {
-            "caption": "Cinematic slow-burning rock power ballad in E minor, 76 BPM, 4/4. Close raspy male lead singing in English, clean electric guitar arpeggios in an intimate verse. Huge soaring melodic chorus with layered distorted guitars, warm bass and thunderous live drums. Soulful sustained electric guitar solo answers the vocal. Analog studio recording with a wide clear mix and an emotional ringing final chord.",
-            "lyrics": "[Intro]\n[Verse]\nThe last bus left at a quarter to three\nYou wrote your number on a paper sleeve\nI held it tight in the pouring rain\nTill the ink ran blue down a windowpane\n[Pre-Chorus]\nI still know the road\nI still know the way\n[Chorus]\nLeave the porch light on\nLet it burn till dawn\nI've been out here chasing thunder\nI've been gone too long\nLeave the porch light on\nI'm coming home\n[Guitar Solo]\n[Outro]\nLeave the porch light on\nI'm coming home",
-            "instrumental": false,
-            "duration_seconds": 78,
-            "seed": 114729
-          },
-          "run_id": "e4ae5b1b-b228-4342-a99e-f2f1e3b59687",
-          "artifact_id": "387329d9-aa2a-4441-a8e7-ca5370762a3b",
-          "wav_sha256": "0f9eccf1d8d92e41638365a4b431cf6211db91f8bfd68cad4b03241a418fa6f4"
-        },
-        "blackglass": {
-          "request": {
-            "caption": "Moody melodic darkwave synth-pop song in F minor, 106 BPM. Seductive low male baritone vocal in English over an infectious syncopated octave synth bass line and crisp punchy drum machine backbeat. A sparse intimate verse opens into a big memorable melancholic chorus with a haunting bright synth motif, sweeping lush pads, and layered male backing vocals. Gritty warm analog production, very clear vocals, gothic atmosphere, final sustained synthesizer chord.",
-            "instrumental": false,
-            "lyrics": "[Intro]\n[Verse]\nI pull the curtains\nYou lock the door\nYou know my number\nWhat are you waiting for\n[Pre-Chorus]\nPut your hand against the light\nI can almost feel it\n[Chorus]\nBlack glass\nYou only love me through black glass\nOne touch\nAnd all the little lights go out\nBlack glass\nYou only love me through black glass\n[Instrumental Break]\n[Outro]\nOne touch\nAnd all the little lights go out",
-            "seed": 799240,
-            "duration_seconds": 72
-          },
-          "run_id": "f75670c8-625f-4f86-a3a1-6829b1d3bf65",
-          "artifact_id": "dfdeb442-167e-4be6-b6ad-1b47708622f4",
-          "wav_sha256": "12946f14338de21507237f7f0fa8f99a11f45dbbf143ef985e0f50c24fdc5e85"
-        }
-      }
     }
   },
   "creator": {

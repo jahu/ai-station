@@ -31,13 +31,25 @@ def verify(site: Path, channel: str | None):
             for width in (320, 390, 1280):
                 page.set_viewport_size({"width": width, "height": 800})
                 assert page.locator("h2 .feature").evaluate_all(
-                    """labels => labels.length === 7 && labels.every(label => {
+                    """labels => labels.length === 5 && labels.every(label => {
                         const h = label.parentElement;
                         const rect = label.getBoundingClientRect();
                         return h.scrollWidth <= h.clientWidth + 1 &&
                             rect.left >= 0 && rect.right <= innerWidth;
                     })"""
                 )
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.locator("#sample-library .screen").click()
+            page.wait_for_function(
+                """() => {
+                    const image = document.querySelector('dialog[open] .tour-image');
+                    return image && image.scrollWidth > 2 * image.clientWidth;
+                }"""
+            )
+            page.locator(".tour-image").evaluate("panel => panel.scrollBy(300, 0)")
+            assert page.locator(".tour-image").evaluate("panel => panel.scrollLeft > 0")
+            page.keyboard.press("Escape")
+            page.set_viewport_size({"width": 1280, "height": 800})
             page.locator(".offer").click()
             assert page.locator("#cost").evaluate("panel => panel.open")
             page.locator(".start-link").click()
@@ -46,18 +58,22 @@ def verify(site: Path, channel: str | None):
             page.locator('#links a[href="#tools"]').click()
             assert page.locator(".product-row:visible").count() == 7
             page.locator("#tools summary").click()
-            choices = page.locator(".goal-tabs")
-            choices.locator("#goal-film").focus()
-            for goal in ("reel", "photo", "music", "film"):
+            assert page.locator(".workspace:visible").get_attribute("id") == "sample-library"
+            page.locator("#sample-library .screen").click()
+            assert page.locator("dialog[open] img").get_attribute("src").endswith("library-inspector.png")
+            page.keyboard.press("Escape")
+            page.locator("#library").focus()
+            for view in ("chat", "youtube", "library"):
                 page.keyboard.press("ArrowRight")
-                assert choices.locator(f"#goal-{goal}").get_attribute("aria-selected") == "true"
-                panel = page.locator(".goal-panel:visible")
-                assert panel.get_attribute("id") == f"sample-goal-{goal}"
-                assert panel.locator("li").count() >= 3
+                assert page.locator(".workspace:visible").get_attribute("id") == f"sample-{view}"
+            page.evaluate("location.hash = 'integrations'")
+            page.locator("#integrations article").first.wait_for(state="visible")
+            assert page.locator("#integrations article:visible").count() == 3
+            page.locator("#integrations summary").click()
             routes = page.locator("#orchestrator")
             assert routes.locator(".route:visible").count() == 1
             assert not routes.locator("#replay").evaluate("d => d.open")
-            routes.locator(".comparison-play").click()
+            routes.locator("#episode .voice-toggle").click()
             page.wait_for_function("document.querySelector('#episode audio').currentTime > 0")
             dub = routes.locator("#sample-route-podcast .dub")
             dub.locator(".voice-toggle").click()
@@ -178,17 +194,7 @@ def verify(site: Path, channel: str | None):
             assert album.locator("#album-current").text_content() == "Borrowed Morning"
             album.locator(".album-toggle").click()
             page.wait_for_function("!document.querySelector('#album audio').paused")
-            for i, seconds in enumerate([44, 28]):
-                page.locator(f'[data-jump="{seconds}"]').click()
-                page.wait_for_function(
-                    """([i,t]) => {
-                        const v = document.querySelectorAll('#soundtracks video')[i];
-                        return !v.paused && v.currentTime >= t && v.currentTime < t + 3;
-                    }""",
-                    arg=[i, seconds],
-                    timeout=10000,
-                )
-            assert audio.evaluate("a => a.paused")
+            page.evaluate("location.hash = 'episode'")
             page.locator(".transcripts summary").click()
             page.locator('.transcript[lang="en"] button').last.click()
             page.wait_for_function(
@@ -198,6 +204,7 @@ def verify(site: Path, channel: str | None):
                 }""",
                 timeout=10000,
             )
+            assert audio.evaluate("a => a.paused")
             assert page.evaluate(
                 """() => [...document.querySelectorAll('.double .byline')].every(
                     node => getComputedStyle(node).color === getComputedStyle(node.parentNode).color
@@ -217,7 +224,16 @@ def verify(site: Path, channel: str | None):
             page.keyboard.press("Escape")
             page.wait_for_function("document.querySelector('#optimus video')?.paused")
             page.locator('[data-kind="music"]').click()
-            assert page.locator(".project:visible").count() == 2
+            assert page.locator(".project:visible").count() == 4
+            for name in ("porchlight", "blackglass"):
+                page.locator(f"#{name} summary").click()
+                player = page.locator("dialog video")
+                player.evaluate("v => v.play()")
+                page.wait_for_function("document.querySelector('dialog video').currentTime > 0")
+                assert player.evaluate("v => v.currentSrc").endswith(f"{name}.mp4")
+                assert page.locator("dialog .prompt-block").count() == 2
+                page.keyboard.press("Escape")
+                page.wait_for_function(f"document.querySelector('#{name} video')?.paused")
             page.locator("#orbit summary").click()
             page.locator("dialog audio").evaluate("a => a.play()")
             page.wait_for_function("document.querySelector('dialog audio').currentTime > 0")

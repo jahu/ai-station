@@ -15,9 +15,20 @@ const galleryLinks = [
 /** @type {HTMLAnchorElement} */
 const gallery = document.querySelector(".all");
 function followExample() {
+  const panel = previousPanels.get(location.hash);
+  if (panel) location.replace(panel);
+  if (location.hash === "#sample-images") location.replace(gallery.href + "#early-images");
   if (galleryLinks.includes(location.hash.slice(1)))
     location.replace(gallery.href + location.hash);
 }
+// Keep shared links to demos that now have a single home.
+const previousPanels = new Map([
+  ["#sample-video", "#sample-route-film"],
+  ["#sample-agents", "#sample-route-data"],
+  ["#sample-music", "#album"],
+  ["#sample-portrait", "#sample-avatar-film"],
+  ["#sample-podcasts", "#sample-route-podcast"],
+]);
 followExample();
 window.addEventListener("hashchange", followExample);
 
@@ -82,7 +93,7 @@ function pauseMedia(container) {
   players.forEach((player) => player.pause());
 }
 
-function enableTabs(list, preview, onChange = null) {
+function enableTabs(list, onChange = null) {
   const tabs = [...list.querySelectorAll("a")];
   const panels = tabs.map((tab) => document.getElementById("sample-" + tab.id));
   list.setAttribute("role", "tablist");
@@ -122,53 +133,39 @@ function enableTabs(list, preview, onChange = null) {
     });
   });
   select(panels.findIndex((panel) => !panel.hidden));
-  function followTab() {
-    const i = panels.findIndex((panel) => "#" + panel.id === location.hash);
+  function followTab(hash) {
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    const i = panels.findIndex((panel) => panel.contains(target));
     if (i < 0) return;
     select(i);
-    list.closest("section").scrollIntoView();
+    if (target === panels[i]) list.closest("section").scrollIntoView();
+    else target.scrollIntoView();
   }
-  followTab();
-  window.addEventListener("hashchange", followTab);
-  if (preview) {
-    /** @type {NodeListOf<HTMLAnchorElement>} */
-    const previews = document.querySelectorAll("[data-preview]");
-    previews.forEach((link) => {
-      link.href = "#sample-" + link.dataset.preview;
-      link.addEventListener("click", (event) => {
-        if (!event.metaKey && !event.ctrlKey && link.hash === location.hash) {
-          event.preventDefault();
-          followTab();
-        }
-      });
-    });
-  }
+  followTab(location.hash);
+  window.addEventListener("hashchange", () => followTab(location.hash));
+  // A repeated link to the current fragment does not dispatch hashchange.
+  document.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const link = event.target.closest('a[href^="#"]');
+    if (link instanceof HTMLAnchorElement && link.hash === location.hash) followTab(link.hash);
+  });
 }
-enableTabs(document.querySelector(".tabs"), true);
-enableTabs(document.querySelector(".tasks"), false);
-enableTabs(document.querySelector(".goal-tabs"), false);
-enableTabs(document.querySelector(".demo-modes"), false);
-// The technical replay and the shared English recording belong to the podcast.
+enableTabs(document.querySelector(".tasks"));
+enableTabs(document.querySelector(".demo-modes"));
 const podcastRoute = document.getElementById("sample-route-podcast");
 /** @type {HTMLDetailsElement} */
 const runDetails = document.querySelector("#replay");
-enableTabs(document.querySelector(".route-tabs"), false, (panel) => {
+enableTabs(document.querySelector(".route-tabs"), (panel) => {
   runDetails.hidden = panel !== podcastRoute;
-  if (runDetails.hidden) {
-    runDetails.open = false;
-    if (podcastRoute.querySelector('.comparison-play[aria-pressed="true"]')) {
-      pauseMedia(document.getElementById("episode"));
-    }
+  if (runDetails.hidden) runDetails.open = false;
+});
+window.addEventListener("hashchange", () => {
+  if (location.hash === "#replay" && podcastRoute.hidden) {
+    document.getElementById("route-podcast").click();
+    runDetails.scrollIntoView();
   }
 });
-function followPodcastLink() {
-  if (!["#chat-preview", "#replay"].includes(location.hash)) return;
-  if (podcastRoute.hidden) {
-    document.getElementById("route-podcast").click();
-    document.getElementById(location.hash.slice(1)).scrollIntoView();
-  }
-}
-window.addEventListener("hashchange", followPodcastLink);
 if ("IntersectionObserver" in window) {
   const appear = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -237,28 +234,19 @@ document.querySelectorAll(".film").forEach((frame) => {
   }
   movie.controls = false;
   play.hidden = false;
-  function start(seconds) {
+  function start() {
     nativeControls();
     movie.focus({ preventScroll: true });
-    const resume = () => movie.play().catch(nativeControls);
-    if (seconds === undefined) resume();
-    else seekMedia(movie, seconds, resume);
+    movie.play().catch(nativeControls);
   }
-  play.addEventListener("click", () => start());
+  play.addEventListener("click", start);
   if (frame.closest("#sample-trailer")) {
     watch.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      document.getElementById("trailer").click();
       frame.scrollIntoView({ block: "center" });
       start();
     });
-  }
-  /** @type {HTMLButtonElement} */
-  const jump = frame.parentElement.querySelector("[data-jump]");
-  if (jump) {
-    jump.hidden = false;
-    jump.addEventListener("click", () => start(Number(jump.dataset.jump)));
   }
   movie.addEventListener("ended", () => {
     movie.controls = false;
@@ -276,13 +264,21 @@ hostLink.addEventListener("click", (event) => {
 const tour = document.querySelector("dialog");
 if (typeof tour.showModal === "function") {
   /** @type {NodeListOf<HTMLAnchorElement>} */
-  const screens = document.querySelectorAll(".screen, .capture, .proof");
+  const screens = document.querySelectorAll(".screen, .proof");
+  const viewport = tour.querySelector(".tour-image");
+  const hint = tour.querySelector(".pan-hint");
+  function updateHint() {
+    hint.toggleAttribute("hidden", viewport.scrollWidth <= viewport.clientWidth + 1);
+  }
+  tour.querySelector("img").addEventListener("load", updateHint);
+  new ResizeObserver(updateHint).observe(viewport);
   screens.forEach((link) => {
     link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       pauseMedia(document);
       const image = tour.querySelector("img");
+      tour.classList.toggle("workspace-view", link.classList.contains("screen"));
       image.src = link.href;
       image.alt = link.querySelector("img")?.alt || link.dataset.title;
       tour.querySelector("a").href = link.href;
@@ -291,6 +287,7 @@ if (typeof tour.showModal === "function") {
         link.dataset.title ||
         document.getElementById(panel.getAttribute("aria-labelledby")).textContent.trim();
       tour.showModal();
+      viewport.scrollTo(0, 0);
     });
   });
   tour.addEventListener("click", (event) => {
@@ -420,35 +417,14 @@ function enableLive(stage) {
 }
 enableLive(document.querySelector("#live"));
 
-// The example and episode section share playback and transcript timing.
-/** @type {HTMLElement} */
-const subtitle = document.querySelector(".spoken-line");
-const episode = document.querySelector("#episode");
-episode.querySelector(".cue-hint").removeAttribute("hidden");
-episode.querySelectorAll(".track").forEach((track) => {
-  const audio = track.querySelector("audio");
-  const link = document.querySelector(`.comparison-play[data-listen="${audio.dataset.language}"]`);
-  const control = document.createElement("button");
-  control.type = "button";
-  control.className = link.className;
-  control.append(...link.cloneNode(true).childNodes);
-  link.replaceWith(control);
-  /** @type {HTMLElement} */
-  const line = document.querySelector(".heard-line");
+// Seek through the original English recording directly from the podcast example.
+function enableTranscript() {
+  const episode = document.querySelector("#episode");
+  episode.querySelector(".cue-hint").removeAttribute("hidden");
+  const audio = episode.querySelector("audio");
   /** @type {HTMLButtonElement} */
-  const toggle = track.querySelector(".voice-toggle");
-  function refreshPlayer() {
-    control.setAttribute("aria-pressed", String(!audio.paused));
-    control.querySelector(".solid").toggleAttribute("hidden", !audio.paused);
-    control.querySelector("svg + svg").toggleAttribute("hidden", audio.paused);
-    if (audio.paused && line.lang === audio.dataset.language) line.hidden = true;
-  }
-  refreshPlayer();
-  control.addEventListener("click", () => toggle.click());
-  audio.addEventListener("play", refreshPlayer);
-  audio.addEventListener("pause", refreshPlayer);
-  audio.addEventListener("error", () => control.replaceWith(link));
-  const text = episode.querySelector(`.transcript[lang="${audio.dataset.language}"]`);
+  const toggle = episode.querySelector(".voice-toggle");
+  const text = episode.querySelector(".transcript");
   const cues = Array.from(text.querySelectorAll("[data-start]"), (span) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -466,22 +442,14 @@ episode.querySelectorAll(".track").forEach((track) => {
     if (audio.paused) return;
     const cue = cues.findLast((line) => line.start <= audio.currentTime);
     if (!cue || cue.button.hasAttribute("aria-current")) return;
-    episode.querySelector(".transcript [aria-current]")?.removeAttribute("aria-current");
+    text.querySelector("[aria-current]")?.removeAttribute("aria-current");
     cue.button.setAttribute("aria-current", "true");
-    subtitle.lang = audio.dataset.language;
-    subtitle.textContent = cue.button.textContent;
-    subtitle.hidden = false;
-    line.lang = subtitle.lang;
-    line.textContent = subtitle.textContent;
-    line.hidden = false;
   }
   audio.addEventListener("timeupdate", syncText);
   audio.addEventListener("play", syncText);
-  audio.addEventListener("pause", () => {
-    text.querySelector("[aria-current]")?.removeAttribute("aria-current");
-    if (subtitle.lang === audio.dataset.language) subtitle.hidden = true;
-  });
-});
+  audio.addEventListener("pause", () => text.querySelector("[aria-current]")?.removeAttribute("aria-current"));
+}
+enableTranscript();
 
 // Let visitors inspect the recorded steps even if the script never loads.
 function enableReplay(replay) {
