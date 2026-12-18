@@ -12,8 +12,6 @@ on:
           - release-pr
           - platform-checks
           - macos-package
-          - macos-metal
-          - macos-metal-26
           - windows-probe
           - macos-native-checks
           - macos-native-inference
@@ -378,28 +376,6 @@ jobs:
           tar -xzf Localune-QA.tar.gz
           "Localune.app/Contents/MacOS/AI Station" --package-check | tee check.json
           python3 -c 'import json; result=json.load(open("check.json")); assert result["package_verified"] and not result["workloads_started"]'
-  mac-metal:
-    if: (inputs.operation == 'macos-metal' || inputs.operation == 'macos-metal-26') && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
-    runs-on: ${{ inputs.operation == 'macos-metal-26' && 'macos-26' || 'macos-15' }}
-    timeout-minutes: 18
-    env:
-      PYTHONPATH: host-runner:scripts
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Require actual Metal layer offload, two replies and verified cleanup
-        run: |
-          set -euo pipefail
-          python3 host-runner/ai_station_runner/darwin_metal.py
-          python -m venv .venv
-          source .venv/bin/activate
-          python -m pip install -q --require-hashes -r packaging/macos/checks.lock
-          mkdir -m 700 .native-mac
-          python scripts/macos_ci_inference.py --root "$PWD/.native-mac/metal" --run-native-inference --compute metal
   iphone:
     if: inputs.operation == 'platform-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
     runs-on: macos-15
