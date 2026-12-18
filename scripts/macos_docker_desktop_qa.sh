@@ -122,13 +122,12 @@ rm "$qa_root/mounted"
 # app and checksum evidence are retained; do not carry a second multi-GB copy
 # into the actual image/package/model experiment.
 rm "$qa_root/Docker.dmg"
-# A fresh headless installation has no Launch Services registration yet. Open
-# this exact installed app first; the vendor CLI locates it by bundle identity.
+# Launch once through Launch Services. A second CLI startup can wait on
+# the same cold VM. Only a verified engine response admits the next step.
 publish_stage start_desktop
-/usr/bin/open -a /Applications/Docker.app
-desktop_cli desktop start --timeout 240
-# The vendor CLI returns success immediately when the GUI is already running;
-# this does not imply its desktop-linux context or daemon is ready yet.
+/usr/bin/env -i HOME="$HOME" USER="$qa_user" LOGNAME="$qa_user" \
+    PATH=/usr/bin:/bin:/usr/sbin:/sbin LANG=C /usr/bin/open -a /Applications/Docker.app
+publish_stage waiting_for_linux_engine
 /usr/bin/env -i HOME="$HOME" USER="$qa_user" LOGNAME="$qa_user" \
     PATH=/usr/bin:/bin:/usr/sbin:/sbin LANG=C \
     "$qa_python" -IB scripts/macos_desktop_qa_ready.py | /usr/bin/tee "$qa_root/engine-ready.json"

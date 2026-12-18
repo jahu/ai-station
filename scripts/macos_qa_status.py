@@ -15,6 +15,7 @@ PREREQUISITE_STAGES = {
     "verify_desktop_signature",
     "install_desktop",
     "start_desktop",
+    "waiting_for_linux_engine",
     "desktop_engine_ready",
 }
 
