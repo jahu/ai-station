@@ -1,4 +1,21 @@
-# Optional Chat web search
+# Localune Search
+
+In an ordinary **Auto** conversation, turn **Web search** on and ask a question. The interactive assistant can look up a named person, check a previous answer or read a public site. Open **Search options** to enter an exact query. Use `site:example.org annual report` to focus discovery on one publisher. Source cards stay visible below the answer when task activity collapses. They show links, excerpts and available page previews. A thumbnail represents a page and does not establish a person's identity.
+
+## What goes online
+
+Localune reads public sites directly. DNS sees candidate hostnames derived from search terms and publishers see anonymous HTTPS requests from your network. Use public search terms only. Disable Web for a private conversation. The search service fallback is optional. When selected, the worker can send the short public query to the configured endpoint if direct discovery lacks a close match. A site filter keeps discovery on that site. Image search, agent runs and legacy API clients have separate contracts below.
+
+## How discovery works
+
+- The interactive client sends `web_search.enabled` and `discovery` set to `local` or `hybrid`. Only the assistant's validated `web.search` child may use the added scope. Older requests omit it. Web availability alone does not force every message to search.
+- For a simple public question the managed model can select a short lookup drawn from the user's words. One successful search observation allows the normal answer to stream without another tool-selection round. Complex requests still use full planning.
+- The worker considers direct domain names, likely .com, .pl, .org and agency .gov roots, technology domains for single terms, and title-based English and Polish encyclopedia pages. Candidates are leads. It checks robots policies, reads public HTML and follows up to three relevant same-host links from page navigation or advertised sitemaps. With an explicit site filter, one of those links can be an HTML directory. It limits each search to 30 requests across at most five concurrent page readers. Sites that require JavaScript, cookies or authentication may have no usable excerpt.
+- The worker indexes overlapping passages in a fresh SQLite FTS5 database in memory. Term coverage, phrases, titles, a small set of word ending variants and BM25 select the strongest passage per host. A match on a common first name alone is insufficient for a full name. Up to five results are saved. The index is discarded after the search.
+- A page preview comes from a same-host image, with up to three locally re-encoded thumbnails per search. No site markup is rendered as trusted application HTML. Search evidence, the retrieval time and public query are recorded with the Run. Preview bytes are separate from the model's evidence.
+- The index only covers the pages reached during this request. Obscure sites, breaking news, hard-to-guess domains and complex queries can be missed. Try an explicit domain, a more precise query or the optional fallback. A miss cannot establish that a person or publication does not exist.
+
+## Configured provider and legacy Chat
 
 Web search starts enabled in the unified assistant. The switch saves the current account’s preference across conversations and devices; turning it off keeps it off. This does not force a search for every instruction: known non-research actions retain their existing routing and permissions. Each request still records its own search selection and network permission; API requests that omit search remain offline. It runs in the existing worker before local inference and records its query, results, timestamps and failures as Run events plus a JSON artifact. A visible Sources panel links the actual retrieved results independently of model-generated citations. The Search the web toggle is a keyboard sequence with a unique Search name; Space or Enter selects it and does not send. There is no inspectable search-toggle Run. Arrow keys, Home and End move through those cards; Enter opens the selected public URL. This is search, not browser automation. Regeneration reuses the user's explicit search intent. Cancellation closes the search request; an unavailable search service fails the Run rather than pretending the answer is current.
 
@@ -8,7 +25,7 @@ A private SearXNG container provides the JSON search API without account credent
 
 References: [SearXNG Search API](https://docs.searxng.org/dev/search_api.html), [server configuration](https://docs.searxng.org/admin/settings/settings_server.html), [container installation](https://docs.searxng.org/admin/installation-docker.html). Search engines can throttle requests; such failures remain visible. Normal tests use fake HTTP results and never access the internet.
 
-The default profile sends general searches to Yahoo and Mwmbl in parallel through SearXNG. Both may receive the query even when only one supplies matches. Image engines are unchanged. During an avatar call test on 2026-12-15, Yahoo returned HTTP 500 for both Polish and English queries. Mwmbl returned relevant matches for both languages. These engines are enabled in `config/search/settings.yml`.
+The default SearXNG profile sends general searches to Yahoo and Mwmbl in parallel through SearXNG. Both may receive the query even when only one supplies matches. Image engines are unchanged. During an avatar call test on 2026-12-15, Yahoo returned HTTP 500 for both Polish and English queries. Mwmbl returned relevant matches for both languages. These engines are enabled in `config/search/settings.yml`.
 `keep_only` does not override an upstream disabled flag, so it is enabled explicitly.
 On 2026-10-15, an actual user question about a Breaking Bad cast member reproduced
 Bing returning dictionary/ranking pages for just “aktor”, and unrelated results

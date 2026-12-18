@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
+import { SourceCards } from "./ChatWebSearch";
+import { Globe, ChevronDown } from "lucide-react";
 import type { Artifact } from "../api";
 import { Button } from "../components/ui/button";
 import type { ActionResult, AssistantOptions } from "./AssistantActions";
@@ -86,6 +87,24 @@ export default function ControllerResults({
   const expanded = choice?.finished === finished ? choice.expanded : !finished;
   const id = useId();
   const artifacts = deliverables(result);
+  const links = new Map<string, (typeof steps)[number]["sources"][number]>();
+  const searches = steps.filter(
+    (step) =>
+      step.status === "succeeded" &&
+      ["web.search", "web.read", "web.image_search"].includes(step.tool),
+  );
+  for (const step of searches)
+    for (const source of step.sources) {
+      if (!links.has(source.url)) links.set(source.url, source);
+    }
+  const sources = [...links.values()];
+  const queries = [
+    ...new Set(
+      searches.flatMap((step) => (step.search ? [step.search.query] : [])),
+    ),
+  ];
+  const noPages = searches.every((step) => step.search?.pages_read === 0);
+  const partial = searches.some((step) => step.search?.partial);
 
   return (
     <>
@@ -227,6 +246,35 @@ export default function ControllerResults({
               </figcaption>
             </figure>
           ))}
+        </section>
+      )}
+      {(sources.length > 0 || queries.length > 0) && (
+        <section className="chat-public-sources" aria-label="Web sources">
+          <h3>
+            <Globe size={15} aria-hidden="true" />
+            Sources <span>{sources.length}</span>
+            {queries.length > 0 && (
+              <small title={queries.join(" · ")}>{queries.join(" · ")}</small>
+            )}
+          </h3>
+          {sources.length > 0 ? (
+            <SourceCards items={sources} active={active} />
+          ) : noPages ? (
+            <p className="muted">
+              Localune couldn’t read any public pages for this search. Try again
+              or include a public website.
+            </p>
+          ) : (
+            <p className="muted">
+              No matching pages found. Try a more specific name or include a
+              public website.
+            </p>
+          )}
+          {partial && (
+            <p className="muted">
+              The additional search service returned incomplete results.
+            </p>
+          )}
         </section>
       )}
       {drafts}
