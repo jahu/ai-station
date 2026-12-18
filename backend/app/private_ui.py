@@ -98,6 +98,7 @@ def valid_run(session, run, *, locked=False):
 def status(session: DB):
     from app.data_access import ScopedSession
     from app.operator_auth import configured
+    from app.private_access import access_origins
 
     policy = read(session)
     rid = policy.get("pending_run_id")
@@ -115,6 +116,8 @@ def status(session: DB):
         ready = False
     if not ready:
         return {**result, "available": False, "state": "password_required", "serving": False}
+    # Only advertise accepted origins. A tailnet node may exist before Serve is enabled.
+    result["access_urls"] = sorted(access_origins(session))
     # SQLite reads use BEGIN IMMEDIATE. Release that transaction before native
     # I/O so an unavailable service cannot stall unrelated API/worker requests.
     session.commit()

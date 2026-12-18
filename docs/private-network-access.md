@@ -1,6 +1,8 @@
 # Private access from a phone or another computer
 
-The same workspace can be used from multiple devices. This remains a single-owner application: sign in with the operator password, without a separate username. Conversations, runs and artifacts remain on the workstation.
+Use the [Android companion preview](../android/README.md) or a browser. In accounts mode, sign in with your Localune username, password and any required second factor. A station administrator can display its configured address under **Settings → Private access → Connect Android**. Scanning the QR selects an address and grants no account privileges. Conversations, runs and artifacts remain on the workstation.
+
+The following manual instructions describe legacy operator installations. For the built-in Tailscale workflow, see [private remote access](plans/private-tailnet-access.md).
 
 ## Home network
 

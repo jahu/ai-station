@@ -1,0 +1,29 @@
+<resources>
+    <string name="head">Your AI, on your phone.</string>
+    <string name="intro">Your PC runs the models. Use your chats and Library here, even away from home.</string>
+    <string name="pair">Connect a computer</string>
+    <string name="guide">On your PC, open Settings → Private access in Localune. Connect to the same home network or sign in to Tailscale on both devices.</string>
+    <string name="scan">Scan QR code</string>
+    <string name="photo">Read QR from an image</string>
+    <string name="manual">Enter address</string>
+    <string name="back">Back</string>
+    <string name="invalid">Use a Localune connection QR or enter a private HTTP(S) IP address or a Tailscale HTTPS address.</string>
+    <string name="camera">Point the camera at the Localune QR code on your computer.</string>
+    <string name="denied">Camera unavailable. Choose a QR image or enter the address.</string>
+    <string name="trust">Is this your computer?</string>
+    <string name="warning">This HTTP connection is unencrypted. People on the network may read your password and chats. Use only a trusted home network. For encrypted access choose Tailscale HTTPS.</string>
+    <string name="secure">Check the address on your computer before signing in. The QR does not contain your password.</string>
+    <string name="connect">Connect</string>
+    <string name="checking">Checking your station…</string>
+    <string name="offline">Cannot reach Localune. Check the address, the PC and the Wi-Fi or Tailscale connection. For HTTPS, check the certificate too.</string>
+    <string name="retry">Try again</string>
+    <string name="station">Connection</string>
+    <string name="forget">Forget computer</string>
+    <string name="confirm">Remove the saved address, cookies and local web data from this phone? Chats and files on the PC will stay intact.</string>
+    <string name="blocked">This link is outside your Localune station.</string>
+    <string name="local">Localune runs on your PC. No cloud account needed on home Wi-Fi.</string>
+    <string name="tail">Connect to Tailscale</string>
+    <string name="license">About this app</string>
+    <string name="close">Close</string>
+    <string name="reload">Reload</string>
+</resources>

@@ -1,0 +1,29 @@
+<resources>
+    <string name="head">Twoje AI w telefonie.</string>
+    <string name="intro">Modele działają na Twoim PC. Korzystaj z czatów i biblioteki także poza domem.</string>
+    <string name="pair">Połącz z komputerem</string>
+    <string name="guide">Na komputerze otwórz w Localune Settings → Private access. Połącz oba urządzenia z domową siecią lub zaloguj je do Tailscale.</string>
+    <string name="scan">Skanuj kod QR</string>
+    <string name="photo">Odczytaj kod ze zdjęcia</string>
+    <string name="manual">Wpisz adres</string>
+    <string name="back">Wróć</string>
+    <string name="invalid">Użyj kodu połączenia Localune albo wpisz prywatny adres IP z HTTP(S) lub adres HTTPS z Tailscale.</string>
+    <string name="camera">Skieruj aparat na kod QR Localune na komputerze.</string>
+    <string name="denied">Aparat niedostępny. Wybierz zdjęcie kodu lub wpisz adres.</string>
+    <string name="trust">Czy to Twój komputer?</string>
+    <string name="warning">Połączenie HTTP nie jest szyfrowane. Osoby w sieci mogą odczytać hasło i rozmowy. Używaj go tylko w zaufanej sieci domowej. Szyfrowanie zapewni HTTPS przez Tailscale.</string>
+    <string name="secure">Przed logowaniem porównaj adres z tym na komputerze. Kod QR nie zawiera hasła.</string>
+    <string name="connect">Połącz</string>
+    <string name="checking">Łączę ze stacją…</string>
+    <string name="offline">Nie można połączyć z Localune. Sprawdź adres, komputer oraz połączenie Wi-Fi lub Tailscale. Przy HTTPS sprawdź też certyfikat.</string>
+    <string name="retry">Spróbuj ponownie</string>
+    <string name="station">Połączenie</string>
+    <string name="forget">Zapomnij komputer</string>
+    <string name="confirm">Usunąć zapisany adres, pliki cookie i lokalne dane z telefonu? Czaty i pliki na komputerze pozostaną bez zmian.</string>
+    <string name="blocked">Ten link prowadzi poza Twoją stację Localune.</string>
+    <string name="local">Localune działa na Twoim PC. W domu wystarczy Wi-Fi.</string>
+    <string name="tail">Połącz z Tailscale</string>
+    <string name="license">O aplikacji</string>
+    <string name="close">Zamknij</string>
+    <string name="reload">Odśwież</string>
+</resources>

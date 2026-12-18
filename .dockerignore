@@ -12,3 +12,6 @@ ai-station-data
 .pytest_cache
 .ruff_cache
 reference
+
+# The phone client and workstation-specific APKs do not ship in the control plane.
+android/
