@@ -17,3 +17,11 @@ On Windows the report is saved beside the script as Localune-GPU-*.json. It cont
 | runtime, model | Check Docker inside the station, free disk space and network access to GHCR and Hugging Face. |
 | create, start, health | Check the NVIDIA container runtime and selected-device support. Keep the single GPU restriction. |
 | inference, proof, cleanup | Keep the local report for diagnosis. Avoid rerunning after cleanup failure until the owned container has been checked. |
+
+## Apple Silicon hardware
+
+Use a fresh disposable Mac with a real Metal GPU, an unprivileged account, Xcode Command Line Tools, native Python 3.12 and no active station. From a reviewed checkout run `bash qa/platforms/check-metal.sh --run-native-inference`. A virtual GPU may fail the capability check before any downloads. The script creates an isolated directory and fetches hash-pinned dependencies, the SDK and the Qwen3 fixture. It never uses your normal model store.
+
+A pass requires two replies across owner exit, confirmed stop and socket cleanup, a full layer count and substantial Metal model allocations. Check the command exit status and the **last** line of report.jsonl. A nested native CPU-compatible proof alone cannot establish GPU offload. This experiment forces allocations for measurement and does not qualify the public installer or benchmark its normal memory mapping.
+
+Keep only the bounded report.jsonl. Never upload the private workspace. Check the saved stop and socket facts before cleanup. On failure inspect local processes before removing any files. On a rented machine, export the report and terminate the disposable host as soon as the lease allows. A disconnected terminal does not terminate a lease.

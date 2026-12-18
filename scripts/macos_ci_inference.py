@@ -1,8 +1,9 @@
-"""Explicit developer CPU inference fixture on native Mac; no consumer capability."""
+"""Explicit developer inference fixture on native Mac; no consumer capability."""
 
 import argparse
 import json
 import platform
+import re
 import signal
 import time
 from pathlib import Path
@@ -14,6 +15,7 @@ from macos_inference_probe import private_directory, run
 ROOT = Path(__file__).resolve().parent.parent
 SAFE_FIELDS = {
     "status",
+    "offloaded_layers",
     "platform",
     "architecture",
     "os_version",
@@ -67,9 +69,71 @@ def fixture():
     return value
 
 
-def experiment(root, *, opted_in=False):
+def metal_offload(data, run_id):
+    from uuid import UUID
+
+    folder = data / "runs" / str(UUID(run_id))
+    path = folder / "metal.log"
+    if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError("Invalid native diagnostics")
+    with path.open("rb") as stream:
+        logs = stream.read(1024**2 + 1)
+    if len(logs) > 1024**2:
+        raise ValueError("Unexpected native diagnostic size")
+    logs = re.sub(rb"\x1b\[[0-9;]*m", b"", logs)
+    layers = re.findall(rb"offloaded\s+(\d+)/(\d+) layers to GPU", logs)
+    weights = re.findall(
+        rb"\b(MTL0|Metal)(?:_Mapped|_Private)?\s+model buffer size\s*=\s*(\d+(?:\.\d+)?) MiB", logs, re.I
+    )
+    # This fixed Qwen fixture has 28 repeating layers and an output layer.
+    # A second log line is only admissible if it confirms the same full count.
+    print(
+        json.dumps(
+            {
+                "layer_counts": [[int(a), int(b)] for a, b in layers[:8]],
+                "requested_mmap": False,
+                "cpu_buffers_mib": sorted(
+                    (
+                        float(x)
+                        for x in re.findall(
+                            rb"\bCPU(?:_REPACK)?\s+model buffer size\s*=\s*(\d+(?:\.\d+)?) MiB", logs
+                        )
+                    ),
+                    reverse=True,
+                )[:8],
+                "simdgroup_reduction": [
+                    x == b"true" for x in re.findall(rb"simdgroup reduction\s*=\s*(true|false)", logs)[:4]
+                ],
+                "simdgroup_matrix": [
+                    x == b"true" for x in re.findall(rb"simdgroup matrix mul[.]\s*=\s*(true|false)", logs)[:4]
+                ],
+                "metal_buffers_mib": sorted((float(x) for _, x in weights), reverse=True)[:8],
+                "metal_working_buffers_mib": [
+                    float(x)
+                    for x in re.findall(
+                        rb"\b(?:MTL0|Metal)\s+(?:KV|compute) buffer size\s*=\s*(\d+(?:\.\d+)?) MiB",
+                        logs,
+                        re.I,
+                    )[:8]
+                ],
+                "reported_buffer_types": [
+                    x.decode("ascii")
+                    for x in re.findall(rb"([A-Za-z0-9_]{1,24})\s+model buffer size", logs)[:8]
+                ],
+            }
+        ),
+        flush=True,
+    )
+    if set(layers) != {(b"29", b"29")} or not any(float(x) >= 450 for _, x in weights):
+        raise ValueError("No complete Metal offload proof")
+    return 29
+
+
+def experiment(root, *, opted_in=False, compute="cpu"):
     if not opted_in or platform.system() != "Darwin" or platform.machine() not in {"arm64", "x86_64"}:
-        raise RuntimeError("Explicit native Mac CPU inference opt-in is required")
+        raise RuntimeError("Explicit native Mac inference opt-in is required")
+    if compute not in {"cpu", "metal"} or (compute == "metal" and platform.machine() != "arm64"):
+        raise ValueError("Metal requires native Apple Silicon")
     root = Path(root)
     private_directory(root.parent)
     frozen = fixture()
@@ -81,7 +145,7 @@ def experiment(root, *, opted_in=False):
 
     def check():
         if time.monotonic() > deadline:
-            raise TimeoutError("Native CPU fixture input deadline exceeded")
+            raise TimeoutError("Native fixture input deadline exceeded")
 
     fetch(data, {"inputs": [*sdk["inputs"], frozen["model"]]}, check)
     memory = native.collect(data).get("memory") or {}
@@ -112,13 +176,43 @@ def experiment(root, *, opted_in=False):
             data,
             root / "proof",
             frozen["model"]["sha256"],
-            "cpu",
+            compute,
             frozen["context_size"],
             opted_in=True,
             cross_process=True,
         )
+        if compute == "metal":
+            result["offloaded_layers"] = metal_offload(data, result["run_id"])
     except BaseException:
         proof = root / "proof/proof.json"
+        if compute == "metal":
+            # Never expose raw logs, prompts, addresses or environment details.
+            for path in data.glob("runs/*/metal.log"):
+                if path.resolve() == path and path.is_file() and path.stat().st_nlink == 1:
+                    with path.open("rb") as stream:
+                        sample = stream.read(1024**2).lower()
+                    print(
+                        json.dumps(
+                            {
+                                "observed": [
+                                    key
+                                    for key in (
+                                        "offloaded",
+                                        "mtl0",
+                                        "model buffer size",
+                                        "error",
+                                        "failed",
+                                        "flash attention",
+                                        "unsupported",
+                                        "invalid device",
+                                        "out of memory",
+                                    )
+                                    if key.encode() in sample
+                                ]
+                            }
+                        ),
+                        flush=True,
+                    )
         if proof.is_file() and not proof.is_symlink():
             value = json.loads(proof.read_text())
             print(
@@ -135,6 +229,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--run-native-inference", action="store_true")
+    parser.add_argument("--compute", choices=("cpu", "metal"), default="cpu")
     args = parser.parse_args()
 
     def interrupted(*_):
@@ -142,7 +237,7 @@ def main():
 
     previous = signal.signal(signal.SIGTERM, interrupted)
     try:
-        experiment(args.root, opted_in=args.run_native_inference)
+        experiment(args.root, opted_in=args.run_native_inference, compute=args.compute)
     except KeyboardInterrupt:
         print(json.dumps({"status": "interrupted"}))
         return 130

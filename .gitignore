@@ -26,3 +26,4 @@ data/
 .tools/
 .native-mac/
 /host-runner/build/
+/.localune-metal.*/

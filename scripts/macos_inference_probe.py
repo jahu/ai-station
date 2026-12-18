@@ -16,7 +16,7 @@ import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from ai_station_runner import darwin_llama as native
 from ai_station_runner.environment_files import read_json
@@ -103,6 +103,25 @@ def ready(manager, body, check, proof):
         time.sleep(0.1)
 
 
+class MetalFixtureProcesses(native.DarwinProcessManager):
+    """Only for the explicit private diagnostic. Preserve the native process gate."""
+
+    def start(self, *, argv, run_id, capture_output=False, **kwargs):
+        # The model manager requires suppressed process output during both
+        # handoffs. Only the disposable fixture writes a separate llama.cpp log.
+        folder = self.data_dir / "runs" / str(UUID(run_id))
+        if capture_output or folder.resolve() != folder or folder.exists():
+            raise ValueError("Metal diagnostics require a fresh private fixture")
+        # Metal on unified memory reports zero-sized views for mapped
+        # tensors. Require an actual allocation in this small fixture only.
+        return super().start(
+            argv=[*argv, "--load-mode", "none", "-lv", "4", "--log-file", str(folder / "metal.log")],
+            run_id=run_id,
+            capture_output=False,
+            **kwargs,
+        )
+
+
 def owner(request):
     """Fixed isolated child: publish a handoff, then exit without stopping its model."""
     if platform.system() != "Darwin" or os.geteuid() == 0:
@@ -114,7 +133,10 @@ def owner(request):
         raise ValueError("Invalid native owner fixture")
     root, sockets = private_directory(value["data_root"]), private_directory(value["socket_root"])
     body = native.NativeLoad.model_validate(value["load"])
-    manager = native.NativeLlamaManager(root, sockets)
+    if body.compute == "metal":
+        manager = native.NativeLlamaManager(root, sockets, processes=MetalFixtureProcesses(root))
+    else:
+        manager = native.NativeLlamaManager(root, sockets)
     proof = {}
     deadline = time.monotonic() + 720
 
