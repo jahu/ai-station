@@ -73,7 +73,7 @@ class WebsiteTest(unittest.TestCase):
                 for asset in re.findall(r'url\(["\']?([^)"\']+)', sheet.read_text()):
                     self.assertTrue((sheet.parent / asset).is_file(), asset)
 
-    def test_business_inquiry_is_local_and_offers_direct_contact(self):
+    def test_business_inquiry_supports_delivery_and_static_contact_without_url_fields(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             build.build(output)
@@ -94,6 +94,10 @@ class WebsiteTest(unittest.TestCase):
                 self.assertNotIn("name=", form)
                 self.assertIn('id="project"', form)
                 self.assertIn('id="draft"', form)
+                self.assertIn('id="reply" type="email"', form)
+                self.assertIn('id="verification" hidden', form)
+                self.assertIn("Send message" if lang == "en" else "Wyślij wiadomość", form)
+                self.assertNotIn("gmail.com", form)
                 self.assertIn('role="status"', form)
 
     def test_preview_does_not_send_visitors_to_draft_installers(self):

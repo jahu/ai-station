@@ -9,6 +9,78 @@ from build import build
 from playwright.sync_api import sync_playwright
 
 
+def verify_contact(browser, site, prefix):
+    """Exercise production delivery without contacting Cloudflare or sending real mail."""
+    page = browser.new_page(viewport={"width": 390, "height": 850})
+    posted = []
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+    def respond(route):
+        url = urlsplit(route.request.url)
+        if url.hostname == "challenges.cloudflare.com":
+            route.fulfill(
+                content_type="application/javascript",
+                body="""window.turnstile = {
+                    render(el, options) {
+                        this.options = options;
+                        window.solve = () => options.callback('proof');
+                        return 'widget';
+                    },
+                    reset() { this.options['expired-callback'](); }
+                };""",
+            )
+            return
+        if url.hostname != "localune.dev":
+            route.abort()
+            return
+        if url.path == "/api/business":
+            if route.request.method == "GET":
+                route.fulfill(json={"sitekey": "public"})
+            else:
+                posted.append(route.request.post_data_json)
+                ok = len(posted) == 2
+                route.fulfill(status=200 if ok else 503, json={"ok": ok})
+            return
+        path = (site / url.path.lstrip("/")).resolve()
+        if path.is_dir():
+            path /= "index.html"
+        if path.is_relative_to(site) and path.is_file():
+            route.fulfill(path=path)
+        else:
+            route.abort()
+
+    page.route("**/*", respond)
+    page.goto(f"https://localune.dev/{prefix}business/")
+    page.locator("#reply").wait_for(state="visible")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#topic").select_option(index=1)
+    page.locator("#company").fill("Demo")
+    page.locator("#project").fill("A private test")
+    button = page.locator("#brief .button")
+    button.click()
+    assert not posted
+    page.locator("#reply").fill("reply@example.com")
+    button.click()
+    assert not posted
+    for status in ("failed", "sent"):
+        page.evaluate("window.solve()")
+        button.click()
+        page.wait_for_function(
+            "(state) => document.querySelector('.status').textContent === document.querySelector('#brief').dataset[state]",
+            arg=status,
+        )
+        expected = "A private test" if status == "failed" else ""
+        assert page.locator("#project").input_value() == expected
+    assert (
+        posted
+        == [dict(topic=1, company="Demo", project="A private test", email="reply@example.com", token="proof")]
+        * 2
+    )
+    assert not errors, errors
+    page.close()
+
+
 def verify(site: Path, channel: str | None):
     def respond(route):
         url = urlsplit(route.request.url)
@@ -24,6 +96,7 @@ def verify(site: Path, channel: str | None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=channel, args=["--mute-audio"])
         for lang, prefix in [("en", ""), ("pl", "pl/")]:
+            verify_contact(browser, site, prefix)
             page = browser.new_page(reduced_motion="reduce")
             page.route("**/*", respond)
             page.goto("https://preview.invalid/" + prefix)

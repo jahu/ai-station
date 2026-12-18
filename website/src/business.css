@@ -141,6 +141,13 @@ form button {
   margin: 20px auto 0;
   cursor: pointer;
 }
+#verification:not([hidden]) {
+  margin-top: 16px;
+}
+form .button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
 form .button:hover {
   background: #4f34b4;
 }

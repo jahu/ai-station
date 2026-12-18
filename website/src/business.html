@@ -42,6 +42,13 @@
           <form
             id="brief"
             hidden
+            data-direct="{{direct}}"
+            data-direct-hint="{{direct_hint}}"
+            data-send="{{send_now}}"
+            data-sending="{{sending}}"
+            data-sent="{{sent}}"
+            data-check="{{check}}"
+            data-failed="{{failed}}"
             data-subject="{{commercial}}"
             data-fallback="{{fallback}}"
             data-greeting="{{greeting}}"
@@ -56,6 +63,10 @@
               <option>{{distribute}}</option>
               <option>{{other}}</option>
             </select>
+            <div id="contact-details" hidden>
+              <label for="reply">{{reply}}</label>
+              <input id="reply" type="email" autocomplete="email" maxlength="254" />
+            </div>
             <label for="company">{{company}} <span>{{optional}}</span></label>
             <input id="company" type="text" autocomplete="organization" maxlength="90" />
             <label for="project">{{project}}</label>
@@ -68,14 +79,15 @@
               placeholder="{{example}}"
             ></textarea>
             <small id="hint">{{hint}}</small>
+            <div id="verification" hidden></div>
             <button type="submit" class="button">
-              {{new_mail}}
+              <span>{{new_mail}}</span>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="2" y="4" width="20" height="16" rx="3" />
                 <path d="m3 6 9 7 9-7" />
               </svg>
             </button>
-            <button type="submit" class="copy">
+            <button type="submit" class="copy" formnovalidate>
               {{copy}}
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="8" y="8" width="13" height="13" rx="3" />

@@ -65,13 +65,12 @@ without a domain removes an old generated sitemap. No fabricated domain is used.
   video with WebVTT captions and a matching transcript. The player has native
   controls with JavaScript disabled. Use the blue shirt portrait in both locales.
   Keep the private voice reference and intermediate audio outside the site.
-- **For business** explains licensing and possible rebranding. The form composes
-  a message locally and opens a draft addressed to `business_email` from
-  `site.config.json`. Delivery depends on the visitor sending it in their email
-  client and a working mailbox at that domain. Verify delivery before launch.
-  The form can also copy the draft for webmail or LinkedIn. If clipboard access
-  fails, it selects a read-only draft for manual copying. There is no submission
-  endpoint or storage. Direct email and LinkedIn links work without JavaScript.
+- **For business** explains licensing and possible rebranding. On both live
+  hosts the form uses Turnstile and a [dedicated Worker](contact/README.md)
+  to send inquiries directly. The Worker has no database or application access.
+  If the endpoint or challenge script cannot load, the page offers an email
+  draft, copying and LinkedIn, as on static previews. Failed sends preserve
+  the draft. The email and LinkedIn links work without JavaScript.
 - **Platform** links to the product demos, the orchestrator and integrations.
   Without JavaScript the workspace images and examples are ordinary links.
 - The hero links to `#hardware` for the in-app recommendation steps. A gaming

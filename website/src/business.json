@@ -166,5 +166,37 @@
   "fallback": {
     "en": "If your email app didn’t open, copy the message and use the address above or LinkedIn.",
     "pl": "Jeśli poczta się nie otworzyła, skopiuj wiadomość i użyj adresu powyżej albo LinkedIn."
+  },
+  "direct": {
+    "en": "Send a message to Jacek. He’ll reply by email.",
+    "pl": "Wyślij wiadomość do Jacka. Odpowiedź dostaniesz e-mailem."
+  },
+  "reply": {
+    "en": "Your email",
+    "pl": "Twój e-mail"
+  },
+  "direct_hint": {
+    "en": "Cloudflare checks for spam and delivers your message by email. Please omit confidential information.",
+    "pl": "Cloudflare chroni formularz przed spamem i przekazuje wiadomość e-mailem. Pomiń dane poufne."
+  },
+  "send_now": {
+    "en": "Send message",
+    "pl": "Wyślij wiadomość"
+  },
+  "sending": {
+    "en": "Sending…",
+    "pl": "Wysyłanie…"
+  },
+  "sent": {
+    "en": "Thank you. Your message has been sent to Jacek.",
+    "pl": "Dziękuję. Wiadomość została wysłana do Jacka."
+  },
+  "check": {
+    "en": "Please complete the spam check before sending.",
+    "pl": "Dokończ weryfikację przed wysłaniem wiadomości."
+  },
+  "failed": {
+    "en": "We couldn’t confirm delivery. Your message is still here. Try again or copy it and use the address above.",
+    "pl": "Nie udało się potwierdzić wysyłki. Treść została w formularzu. Spróbuj ponownie albo skopiuj wiadomość i użyj adresu powyżej."
   }
 }
