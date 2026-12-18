@@ -255,15 +255,19 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         XCTAssertTrue(page.buttons["Sign out"].waitForExistence(timeout: 30))
         // First sign-in may open the ordinary conversation. Follow the same
         // visible Models navigation as a user instead of assuming a redirect.
-        if !page.staticTexts["Set up your models"].exists {
-            page.links["Models"].click()
+        if !page.staticTexts["What would you like to create?"].exists {
+            let expand = page.buttons["Expand navigation"]
+            if expand.exists && expand.isHittable { expand.click() }
+            let models = page.links["Models"]
+            XCTAssertTrue(models.waitForExistence(timeout: 30))
+            models.click()
             let setupModels = page.links.matching(NSPredicate(
-                format: "label BEGINSWITH %@", "Set up a local model"
+                format: "label BEGINSWITH %@", "Quick setup"
             )).firstMatch
             XCTAssertTrue(setupModels.waitForExistence(timeout: 30))
             setupModels.click()
         }
-        XCTAssertTrue(page.staticTexts["Set up your models"].waitForExistence(timeout: 30))
+        XCTAssertTrue(page.staticTexts["What would you like to create?"].waitForExistence(timeout: 30))
     }
 }
 
@@ -321,7 +325,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         let send = page.buttons["Send"]
         XCTAssertTrue(send.isEnabled)
         send.click()
-        let copy = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy AI Station ")).firstMatch
+        let copy = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy Localune ")).firstMatch
         let answer = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             copy.exists && copy.isEnabled
         }, object: nil)
@@ -331,7 +335,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
 
     func testStopStreamingAnswer() throws {
         let page = try existingPage()
-        let copies = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy AI Station "))
+        let copies = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy Localune "))
         let previousAnswers = copies.count
         XCTAssertGreaterThan(previousAnswers, 0, "The real first answer must precede this follow-up")
         let message = page.textViews["Message"]
