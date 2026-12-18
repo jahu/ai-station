@@ -298,6 +298,7 @@ def test_avatar_recommendation_checks_ram_gpu_and_resource_support(
         sonic_whole_enabled=False,
     )
     monkeypatch.setattr(avatar_prepare, "get_settings", lambda: settings)
+    monkeypatch.setattr(avatar_prepare, "disk_usage", lambda _: SimpleNamespace(free=512 * 1024**3))
     monkeypatch.setattr(avatar_prepare, "QUALIFIED", True)
     monkeypatch.setattr(avatar_prepare, "available", lambda: scope)
     monkeypatch.setattr(avatar_prepare, "driver_supported", lambda _: True)

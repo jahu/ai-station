@@ -182,7 +182,12 @@ time.sleep(60)
         until = time.monotonic() + 3
         while time.monotonic() < until:
             status = Path(f"/proc/{child}/stat")
-            if not status.exists() or status.read_text().split(") ", 1)[1][0] == "Z":
+            try:
+                state = status.read_text().rsplit(") ", 1)[1][0]
+            except (FileNotFoundError, ProcessLookupError):
+                # Linux may reap the child between opening and reading /proc.
+                break
+            if state == "Z":
                 break
             time.sleep(0.02)
         else:

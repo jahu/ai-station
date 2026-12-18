@@ -270,6 +270,7 @@ def test_video_recommendation_checks_ram_gpu_and_resource_support(
         wan_vae="",
     )
     monkeypatch.setattr(svi_prepare, "get_settings", lambda: settings)
+    monkeypatch.setattr(svi_prepare, "disk_usage", lambda _: SimpleNamespace(free=512 * 1024**3))
     monkeypatch.setattr(svi_environment, "QUALIFIED", True)
     monkeypatch.setattr(svi_prepare, "available", lambda: scope)
     monkeypatch.setattr(svi_prepare, "driver_supported", lambda _: True)

@@ -251,6 +251,7 @@ def test_music_recommendation_checks_ram_gpu_and_resource_support(
         host_data_dir=lambda: tmp_path, music_python="", music_source_dir="", music_model_dir=""
     )
     monkeypatch.setattr(music_prepare, "get_settings", lambda: settings)
+    monkeypatch.setattr(music_prepare, "disk_usage", lambda _: SimpleNamespace(free=512 * 1024**3))
     monkeypatch.setattr(music_prepare, "QUALIFIED", True)
     monkeypatch.setattr(music_prepare, "available", lambda: scope)
     monkeypatch.setattr(music_prepare.platform, "libc_ver", lambda: ("glibc", "2.39"))
