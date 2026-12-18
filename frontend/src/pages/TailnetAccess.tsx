@@ -1,3 +1,4 @@
+import PhoneConnection from "./PhoneConnection";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../api";
@@ -23,6 +24,7 @@ type Access = {
   enabled: boolean;
   origin?: string;
   approved_origin?: string;
+  access_urls?: string[];
   node_id?: string;
   node_online?: boolean;
   serving: boolean;
@@ -136,6 +138,15 @@ export default function TailnetAccess({ configured }: { configured: boolean }) {
     value.node_online &&
     value.origin === value.approved_origin
   );
+  const addresses = (value?.access_urls ?? []).filter(
+    (address) => address !== value?.approved_origin || connected,
+  );
+  if (
+    connected &&
+    value.approved_origin &&
+    !addresses.includes(value.approved_origin)
+  )
+    addresses.unshift(value.approved_origin);
   const url = interactive?.runId === run?.id ? interactive?.url : undefined;
   const needConsent =
     run?.metadata?.private_access_outcome === "https_consent_required";
@@ -179,6 +190,9 @@ export default function TailnetAccess({ configured }: { configured: boolean }) {
         </span>
       </div>
       <div className="operator-access-body">
+        {configured && value && !status.isError && (
+          <PhoneConnection addresses={addresses} />
+        )}
         <p>
           Use Localune on your phone away from home. Connect your devices to the
           same Tailscale account, then sign in with your Localune password.

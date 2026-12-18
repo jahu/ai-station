@@ -257,3 +257,19 @@ def test_unreachable_native_dispatch_is_inspected_without_secret_error_leaks(ope
         assert run.status not in {"failed", "canceled", "succeeded"}
         assert run.metadata_json["dispatch_attempted"]
         assert "DO-NOT-LOG" not in str([e.payload for e in session.scalars(select(RunEvent))])
+
+
+def test_phone_addresses_only_include_allowed_origins(operator, monkeypatch):
+    from app.config import clear_settings_cache
+
+    client, _, service = operator
+    assert service["origin"] == ORIGIN
+    assert client.get("/api/private-access").json()["access_urls"] == []
+    monkeypatch.setenv("AI_STATION_LAN_HOST", "192.168.10.5")
+    clear_settings_cache()
+    try:
+        assert client.get("/api/private-access").json()["access_urls"] == ["http://192.168.10.5:8765"]
+        assert TestClient(app).get("/api/private-access").status_code == 401
+    finally:
+        monkeypatch.delenv("AI_STATION_LAN_HOST")
+        clear_settings_cache()
