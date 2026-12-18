@@ -47,3 +47,8 @@ xcodebuild -quiet -project Localune.xcodeproj -scheme Localune -configuration Re
 file "$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/Localune.app/Localune" | grep arm64
 ditto -c -k --keepParent "$RUNNER_TEMP/Simulator/Build/Products/Debug-iphonesimulator/Localune.app" "$RUNNER_TEMP/Localune-simulator.zip"
 ditto -c -k --keepParent "$RUNNER_TEMP/Device/Build/Products/Release-iphoneos/Localune.app" "$RUNNER_TEMP/Localune-unsigned-device.zip"
+xcrun simctl terminate "$phone" dev.localune.mobile
+xcodebuild -project Localune.xcodeproj -scheme Localune -destination "id=$phone" \
+    -derivedDataPath "$RUNNER_TEMP/Simulator" -parallel-testing-enabled NO \
+    -only-testing:ConnectionTests test | tee "$RUNNER_TEMP/iphone-tests.log"
+grep -E 'Executed 1 test, with 0 failures' "$RUNNER_TEMP/iphone-tests.log"
