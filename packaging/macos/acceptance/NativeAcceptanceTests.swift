@@ -298,6 +298,14 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         XCTAssertNotEqual(browser.state, .notRunning, "The product must have opened the browser")
         browser.activate() // Only the already-running product browser; no replacement URL or app.
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
+        // A sign-up may leave a password manager prompt over the workspace.
+        // Never save the throwaway credentials. Only dismiss a recognized prompt.
+        let save = browser.buttons["Save Password"]
+        let later = browser.buttons["Not Now"]
+        if save.exists && later.exists && later.isHittable {
+            later.click()
+        }
+        print("QA browser prompts", browser.sheets.count, browser.popovers.count, browser.dialogs.count)
         let page = browser.webViews.firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 30))
         return page
@@ -344,6 +352,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
                 if let string = value as? String { return Int(string) }
                 return nil
             }
+            print("QA target", checkbox.frame, "viewport", page.frame)
             XCTAssertEqual(state(), 0, "A fresh license must start unchecked")
             for attempt in 0..<2 {
                 if attempt > 0 {
