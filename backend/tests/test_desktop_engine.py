@@ -189,9 +189,11 @@ def test_supervisor_bootstrap_and_shutdown_keep_exact_engine(
         )
         return httpx.Response(200, json=payload)
 
-    monkeypatch.setattr(
-        launch.httpx, "Client", lambda **kwargs: original_client(transport=httpx.MockTransport(reply))
-    )
+    def startup_client(**options):
+        assert options == {"timeout": 15, "trust_env": False, "follow_redirects": False}
+        return original_client(transport=httpx.MockTransport(reply), **options)
+
+    monkeypatch.setattr(launch.httpx, "Client", startup_client)
     if failure in {"up", "down"}:
         with pytest.raises(launch.subprocess.CalledProcessError):
             launch.main()

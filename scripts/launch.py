@@ -386,7 +386,10 @@ def main() -> None:
                 project_owner.capture()
             port = "5173" if args.dev else env.get("AI_STATION_PORT", "8765")
             url = f"http://127.0.0.1:{port}"
-            with httpx.Client(timeout=3, trust_env=False, follow_redirects=False) as client:
+            # Compose checks inside the VM. The first request on the Mac
+            # additionally traverses Docker Desktop's new forwarded port.
+            timeout = 15 if engine.identity is not None else 3
+            with httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False) as client:
                 report_stage("checking_api")
                 client.get(url).raise_for_status()
                 api_url = f"http://127.0.0.1:{env.get('AI_STATION_PORT', '8765')}"
