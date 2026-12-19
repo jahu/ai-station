@@ -223,11 +223,13 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         // The browser opens after package retention, bridge, database and API
         // startup, each with its own bounded operation. Include that whole path.
         let deadline = Date().addingTimeInterval(900)
-        // The native status dialog intentionally takes focus immediately
-        // after webbrowser.open. Wait for that handoff, then select the
-        // existing browser like a user. Never supply an alternate setup URL.
-        let background = helper.dialogs.firstMatch.buttons["Run in background"]
+        // StationDelegate requests --background. The normal .app has no
+        // running dialog after setup. Wait for the launcher's readiness file
+        // without ever reading its URL, and attach only to a running browser.
+        let ready = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/AI Station/desktop-ready.json")
         while Date() < deadline {
+            if FileManager.default.fileExists(atPath: ready.path) && browser.state != .notRunning { break }
             if helper.state != .notRunning {
                 let close = helper.dialogs.firstMatch.buttons["Close"]
                 if close.exists {
@@ -235,12 +237,10 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
                     XCTFail("The installed app displayed a startup error before browser readiness")
                     return
                 }
-                if background.exists && background.isHittable { break }
             }
             Thread.sleep(forTimeInterval: 1)
         }
-        XCTAssertTrue(background.isHittable)
-        background.click()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: ready.path))
         XCTAssertNotEqual(browser.state, .notRunning)
         browser.activate()
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
