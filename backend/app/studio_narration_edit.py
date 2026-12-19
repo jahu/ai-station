@@ -194,7 +194,7 @@ def apply_proofreading(plan, text, options):
     return updated
 
 
-async def proofread(plan, options, session, run, database, consume):
+async def proofread(plan, options, session, run, database, consume, *, names=None):
     """One local language pass for short, newly written scripts. No tools or page input."""
     if (
         plan.audio not in {"voice", "voice_music"}
@@ -210,6 +210,13 @@ async def proofread(plan, options, session, run, database, consume):
         },
         {"role": "user", "content": json.dumps({"lines": lines}, ensure_ascii=False)},
     ]
+    if names:
+        messages[0]["content"] += (
+            " The selected site names are provided as spelling references. Correct misspelled site names and use a natural spoken form for the brand. Address the listener directly, avoid reading first-person interface labels as your own call to action."
+        )
+        messages[1]["content"] = json.dumps(
+            {"selected_names": list(names.values()), "lines": lines}, ensure_ascii=False
+        )
     try:
         text = await consume(session, run, messages, database, max_tokens=2048)
         edited = apply_proofreading(plan, text, options)

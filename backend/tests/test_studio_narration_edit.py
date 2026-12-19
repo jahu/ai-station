@@ -189,3 +189,21 @@ def test_local_speech_review_keeps_the_closer_take(monkeypatch, old, new, expect
         None, SimpleNamespace(id="test"), None, plan(), None, voices, None, pending
     )
     assert voices == {"0": expected}
+
+
+def test_selected_names_correct_only_unique_typos_in_new_copy():
+    from app.studio_copy import ground_names, selected_names
+
+    draft = plan()
+    draft.scenes[1].narration = "Visit mirrorr.co.uk today."
+    draft.scenes[1].title = "MIRROR.co.uk"
+    draft.scenes[1].body = "minor.co.uk miror.net mirrow.co.uk"
+    draft.scenes[1].points = ["miror.co.uk", "keep@miror.co.uk"]
+    names = selected_names([{"url": "https://Mirror.co.uk/learn"}])
+    new = ground_names(draft, {}, names, "Also compare mirrow.co.uk.")
+    assert new.scenes[1].narration == "Visit Mirror.co.uk today."
+    assert new.scenes[1].title == draft.scenes[1].title
+    assert new.scenes[1].body == draft.scenes[1].body
+    assert new.scenes[1].points == ["Mirror.co.uk", "keep@miror.co.uk"]
+    names["minor.co.uk"] = "Minor.co.uk"
+    assert ground_names(draft, {}, names, "").scenes[1].points == draft.scenes[1].points

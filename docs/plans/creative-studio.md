@@ -810,3 +810,9 @@ insert alongside the animated graphics. The director sees whether the station
 can generate video. One planning correction can request a missed insert.
 The director can still return a valid graphics-only cut. Inspect the final
 edit for factual accuracy, pronunciation, delivery and visual continuity.
+
+For original narration with selected pages, the language pass sees the
+selected site names. A separate spelling check can repair a single insertion,
+deletion or substitution in a host label with one matching source. It leaves
+different suffixes, ambiguous matches and addresses supplied in the brief
+alone. This check edits generated copy only and never follows a link.
