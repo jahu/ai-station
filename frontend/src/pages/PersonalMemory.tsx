@@ -11,6 +11,7 @@ type Settings = {
   use: boolean;
   learn: boolean;
   revision: number;
+  confirm_web_search?: boolean;
   local_provider?: string;
   local_model?: string;
   recent_runs: {
@@ -67,6 +68,7 @@ export default function PersonalMemory({
     mutationFn: (values: {
       use: boolean;
       learn: boolean;
+      confirm_web_search?: boolean;
       local_provider?: string;
       local_model?: string;
     }) =>
@@ -108,8 +110,8 @@ export default function PersonalMemory({
     <div className="personal-memory-body">
       <p className="muted">
         Let Localune remember useful details between conversations — your name,
-        preferences and lasting decisions. Personal memories stay private to
-        your account.
+        preferences and lasting decisions. You control how Chat uses your saved
+        details.
       </p>
       <ErrorNotice
         error={
@@ -152,6 +154,28 @@ export default function PersonalMemory({
               <small>
                 Use your local model to save and update useful details after
                 successful replies. Off by default.
+              </small>
+            </span>
+          </label>
+          <label className="personal-memory-choice">
+            <input
+              type="checkbox"
+              checked={data.confirm_web_search ?? false}
+              disabled={change.isPending || !data.use}
+              onChange={(event) =>
+                change.mutate({
+                  use: data.use,
+                  learn: data.learn,
+                  confirm_web_search: event.target.checked,
+                })
+              }
+            />
+            <span>
+              <strong>Ask before using memories in web searches</strong>
+              <small>
+                {data.confirm_web_search
+                  ? "Review the proposed query in Chat before sending it to external search engines."
+                  : "When Web is on, Chat can automatically include relevant saved details, such as your city, in queries sent to external search engines."}
               </small>
             </span>
           </label>

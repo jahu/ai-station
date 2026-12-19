@@ -2318,6 +2318,16 @@ Chat models receive enabled recalled context as part of the ordinary request.
 Consent is rechecked before publication, semantic work uses owned bounded CPU
 processes, and a failed optional memory Run cannot invalidate a completed reply.
 
+In unified Chat with Web enabled, personal recall can supply search terms by
+default. The account option `confirm_web_search` requires preview for generated
+search terms outside the user's words when personal context was supplied. The
+controller checks this before scheduling a search, including ordinary ReAct
+search proposals. The worker revalidates the memory snapshot before execution.
+The confirmation control sends the displayed phrase as an explicit query on a
+new turn. A bare affirmation grants no search permission. Explicit queries,
+disabled memory, Web opt-out and separate integration permissions retain their
+existing scope.
+
 ## Meeting devices in the Host Runner
 
 Meeting mode requires explicit opt-in by an administrator on the localhost

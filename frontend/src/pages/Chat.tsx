@@ -133,6 +133,7 @@ type Message = ActionResult & {
   error_message: string;
   metadata: {
     personal_memory?: MemoryRecall;
+    proposed_web_query?: string;
     personal_memory_capture?: {
       run_id?: string;
       status: string;
@@ -763,6 +764,7 @@ const MessageMarkdown = memo(function MessageMarkdown({
 
 function Transcript({
   messages: saved,
+  onConfirmSearch,
   streamRunId,
   orchestrator,
   options,
@@ -778,6 +780,7 @@ function Transcript({
   conversationContext,
 }: {
   streamRunId?: string;
+  onConfirmSearch?: (query: string) => void;
   conversationContext: { conversationId: string; settingsVersion: number };
   onRepeatAnalysis?: (source: AnalysisAgentSource) => void;
   messages: Message[];
@@ -926,6 +929,28 @@ function Transcript({
                       : "")}
                 </MessageMarkdown>
               </div>
+              {message.role === "assistant" &&
+                message.metadata.proposed_web_query && (
+                  <div className="memory-search-review">
+                    <code dir="auto">
+                      {message.metadata.proposed_web_query}
+                    </code>
+                    {i === visible.length - 1 &&
+                      !message.metadata.superseded && (
+                        <Button
+                          type="button"
+                          disabled={busy || !onConfirmSearch}
+                          onClick={() =>
+                            onConfirmSearch?.(
+                              message.metadata.proposed_web_query!,
+                            )
+                          }
+                        >
+                          Search once
+                        </Button>
+                      )}
+                  </div>
+                )}
               {message.role === "user" &&
                 message.metadata.agent_control?.agent_name && (
                   <p className="muted" style={{ overflowWrap: "anywhere" }}>
@@ -1712,6 +1737,28 @@ function ConversationView({
         />
       )}
       <Transcript
+        onConfirmSearch={
+          webEnabled &&
+          web.ready &&
+          !draft &&
+          !webQuery &&
+          !attachments.length &&
+          !continuing &&
+          options.action === "auto" &&
+          !options.data &&
+          !options.image_artifact_ids.length &&
+          !options.audio_artifact_id &&
+          !web.renderPages
+            ? (query) => {
+                const turn = prepareTurn();
+                send.mutate({
+                  ...turn,
+                  content: query,
+                  web_search: { ...turn.web_search, query },
+                });
+              }
+            : undefined
+        }
         streamRunId={
           conversation.active_run?.stream_run_id ?? conversation.active_run?.id
         }
