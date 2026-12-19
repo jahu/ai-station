@@ -11,7 +11,7 @@
     <string name="camera">Point the camera at the Localune QR code on your computer.</string>
     <string name="denied">Camera unavailable. Choose a QR image or enter the address.</string>
     <string name="trust">Is this your computer?</string>
-    <string name="warning">This HTTP connection is unencrypted. People on the network may read your password and chats. Use only a trusted home network. For encrypted access choose Tailscale HTTPS.</string>
+    <string name="warning">This HTTP connection is unencrypted. People on the network may read your password and chats. Use only a trusted home network. For encrypted access choose Tailscale HTTPS. Dictation and live camera require HTTPS. Connect using the Tailscale HTTPS address in Private access.</string>
     <string name="secure">Check the address on your computer before signing in. The QR does not contain your password.</string>
     <string name="connect">Connect</string>
     <string name="checking">Checking your station…</string>
@@ -26,5 +26,11 @@
     <string name="license">About this app</string>
     <string name="close">Close</string>
     <string name="reload">Reload</string>
-    <string name="privacy">Privacy · Your camera and the selected photo are used on this phone to read the station address. Login and chats go to your chosen PC. The app remembers the address and stores website data. Sign out, then use Forget computer to remove local access. Localune adds no mobile analytics. External services depend on your PC settings. Contact business@localune.dev.</string>
+    <string name="privacy">Privacy · The camera scans QR codes locally. If you allow it, your HTTPS station can also receive microphone audio for dictation and calls, or video from your camera for live features. Login and chats go to your chosen PC. The app remembers the address and stores website data. Sign out, then use Forget computer to remove local access. Localune adds no mobile analytics. External services depend on your PC settings. Contact business@localune.dev.</string>
+    <string name="media_prompt">Allow %1$s to use your %2$s?</string>
+    <string name="audio">microphone</string>
+    <string name="video">camera</string>
+    <string name="both">microphone and camera</string>
+    <string name="allow">Allow</string>
+    <string name="media_denied">Access denied. Check Localune permissions in Android settings and try again.</string>
 </resources>

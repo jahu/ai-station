@@ -56,6 +56,10 @@ final class StationAddress {
     }
   }
 
+  boolean trustedCapture(String page, String requester) {
+    return encrypted && accepts(page) && (origin.equals(requester) || (origin + "/").equals(requester));
+  }
+
   boolean accepts(String url) {
     // Require an authority boundary. Hostname prefixes and user info never match.
     return url != null && (url.equals(origin) || url.startsWith(origin + "/"));

@@ -52,7 +52,7 @@ final class StationWeb {
 
   @SuppressLint("SetJavaScriptEnabled")
   @SuppressWarnings("deprecation")
-  static WebView open(Context context, StationAddress station, Consumer<WebView> error) {
+  static WebView open(Context context, StationAddress station, MediaAccess media, Consumer<WebView> error) {
     WebView view = new WebView(context);
     view.setBackgroundColor(Color.rgb(16, 15, 29));
     WebSettings settings = view.getSettings();
@@ -66,8 +66,14 @@ final class StationWeb {
     settings.setDomStorageEnabled(true);
     settings.setJavaScriptEnabled(true);
     CookieManager.getInstance().setAcceptThirdPartyCookies(view, false);
+    // Navigation invalidates pending grants even when the new document has the same origin.
     view.setWebViewClient(
         new WebViewClient() {
+          @Override
+          public void onPageStarted(WebView w, String url, android.graphics.Bitmap icon) {
+            media.navigation(w);
+          }
+
           @Override
           public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
             if (station.accepts(request.getUrl().toString())) return false;

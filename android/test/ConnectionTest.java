@@ -26,6 +26,12 @@ public class ConnectionTest {
       StationAddress s = StationAddress.parse(decoded, true);
       assert s != null && s.origin.equals(StationAddress.parse(value, false).origin);
       assert s.accepts(s.origin + "/#/chat/123");
+      assert s.trustedCapture(s.origin + "/#/chat", s.origin + "/") == s.encrypted;
+      assert s.trustedCapture(s.origin, s.origin) == s.encrypted;
+      assert !s.trustedCapture(s.origin, s.origin + ".other/");
+      assert !s.trustedCapture(s.origin + "@other/", s.origin);
+      assert !s.trustedCapture(s.origin, s.origin + "/path");
+      assert !s.trustedCapture(null, s.origin);
       assert !s.accepts(s.origin + ".example.org/") && !s.accepts(s.origin + "@example.org");
       assert StationAddress.parse(value, true) == null;
     }

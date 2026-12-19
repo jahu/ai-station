@@ -77,7 +77,9 @@ class WebsiteTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             build.build(output)
-            apk, = (output / "assets/android").glob("*.apk")
+            # Released desktop notes link directly to the previous APK.
+            self.assertTrue((output / "assets/android/localune-0.2.0.apk").is_file())
+            apk = output / "assets/android/localune-0.3.0.apk"
             digest = hashlib.sha256(apk.read_bytes()).hexdigest()
             for prefix in ("", "pl/"):
                 guide = output / prefix / "install/index.html"

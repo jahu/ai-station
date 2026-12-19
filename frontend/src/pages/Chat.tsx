@@ -11,6 +11,7 @@ import CreationContextNotice, {
 } from "./CreationContextNotice";
 import { browserTimezone } from "./AgentCronFields";
 import { copyText } from "../lib/clipboard";
+import { useTranscriptPosition } from "./useTranscriptPosition";
 import { useReplyStream, withReplay } from "./useReplyStream";
 import { accountStorageKey } from "../lib/account-storage";
 import { useConversationAttachmentUpload } from "./attachment-upload";
@@ -61,7 +62,6 @@ import {
   Fragment,
   memo,
   useMemo,
-  useEffect,
   useDeferredValue,
   useId,
   useRef,
@@ -800,10 +800,6 @@ function Transcript({
 }) {
   const headingId = useId();
   const labelId = useId();
-  const end = useRef<HTMLDivElement>(null);
-  const viewport = useRef<HTMLElement>(null);
-  const followLatest = useRef(true);
-  const [readingEarlier, setReadingEarlier] = useState(false);
   const replay = useReplyStream(
     conversationContext.conversationId,
     streamRunId,
@@ -821,10 +817,11 @@ function Transcript({
   );
   const selected = visible[index];
   const navigate = useNavigate();
-  useEffect(() => {
-    if (followLatest.current && viewport.current)
-      viewport.current.scrollTop = viewport.current.scrollHeight;
-  }, [messages]);
+  const { viewport, answer, onScroll, jump, readingEarlier } =
+    useTranscriptPosition(
+      conversationContext.conversationId,
+      visible.at(-1)?.id,
+    );
   const handleKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     if (
@@ -846,12 +843,7 @@ function Transcript({
       ref={viewport}
       className="chat-transcript"
       aria-labelledby={headingId}
-      onScroll={(event) => {
-        const panel = event.currentTarget;
-        followLatest.current =
-          panel.scrollHeight - panel.scrollTop - panel.clientHeight < 80;
-        setReadingEarlier(!followLatest.current);
-      }}
+      onScroll={onScroll}
     >
       <h2 id={headingId} className="sr-only">
         Messages
@@ -908,7 +900,14 @@ function Transcript({
                   <p>{message.metadata.reasoning_text}</p>
                 </details>
               )}
-              <div className="markdown">
+              <div
+                className="markdown"
+                ref={
+                  message.role === "assistant" && i === visible.length - 1
+                    ? answer
+                    : undefined
+                }
+              >
                 <MessageMarkdown>
                   {(message.metadata.user_text ?? message.content) ||
                     (message.role === "assistant"
@@ -1167,19 +1166,9 @@ function Transcript({
             </article>
           );
         })}
-        <div ref={end} />
       </div>
       {readingEarlier && (
-        <Button
-          className="chat-jump-latest"
-          variant="secondary"
-          onClick={() => {
-            followLatest.current = true;
-            setReadingEarlier(false);
-            if (viewport.current)
-              viewport.current.scrollTop = viewport.current.scrollHeight;
-          }}
-        >
+        <Button className="chat-jump-latest" variant="secondary" onClick={jump}>
           Jump to latest
         </Button>
       )}
@@ -1336,66 +1325,69 @@ function ConversationView({
       !attachments.some((item) => item.kind === "image"),
     conversation.max_tokens,
   );
+  // Freeze the visible draft and attachments at the submit event, even
+  // when an upload finished before the mutation observer's next effect.
+  function prepareTurn() {
+    submittedDraft.current = draft;
+    return {
+      content:
+        draft.trim() ||
+        gitContent ||
+        (options.action === "runtime.load"
+          ? "Load the selected local GGUF"
+          : options.action === "runtime.stop"
+            ? "Unload the selected owned llama.cpp instance"
+            : options.action === "system.inspect"
+              ? "Inspect current workstation telemetry and activity"
+              : options.action === "github.inspect"
+                ? "Read the selected GitHub repository"
+                : ""),
+      conversation_id: conversation.id,
+      expected_settings_version: conversation.settings_version ?? 1,
+      ...(selected.data?.updated_at
+        ? { expected_provider_version: selected.data.updated_at }
+        : {}),
+      attachments,
+      execution_mode: "assistant",
+      schedule_timezone: browserTimezone(),
+      ...(continuing && context
+        ? {
+            continuation: {
+              task_id: context.task_id,
+              expected_run_id: context.expected_run_id,
+              external_ai:
+                context.external &&
+                externalConsentFor === context.expected_run_id,
+            },
+          }
+        : {}),
+      ...(thinking.enabled && !continuing
+        ? { reasoning: { enabled: true, budget: 256 } }
+        : {}),
+      ...(assistantTurn ? options : {}),
+      ...(["project.create", "project.create_code"].includes(options.action) &&
+      !options.data
+        ? {
+            project_defaults: {
+              auto_install_dependencies: true,
+              auto_validate: true,
+            },
+          }
+        : {}),
+      web_search: {
+        enabled: webEnabled,
+        query: webQuery,
+        ...(webEnabled && options.action === "auto" && !web.renderPages
+          ? { discovery: readSearchPages ? "engines" : "snippets" }
+          : {}),
+        ...(webEnabled && web.renderPages && !webQuery.trim()
+          ? { render_pages: true }
+          : {}),
+      },
+    };
+  }
   const send = useMutation({
-    mutationFn: async () => {
-      submittedDraft.current = draft;
-      const values = {
-        content:
-          draft.trim() ||
-          gitContent ||
-          (options.action === "runtime.load"
-            ? "Load the selected local GGUF"
-            : options.action === "runtime.stop"
-              ? "Unload the selected owned llama.cpp instance"
-              : options.action === "system.inspect"
-                ? "Inspect current workstation telemetry and activity"
-                : options.action === "github.inspect"
-                  ? "Read the selected GitHub repository"
-                  : ""),
-        conversation_id: conversation.id,
-        expected_settings_version: conversation.settings_version ?? 1,
-        ...(selected.data?.updated_at
-          ? { expected_provider_version: selected.data.updated_at }
-          : {}),
-        attachments,
-        execution_mode: "assistant",
-        schedule_timezone: browserTimezone(),
-        ...(continuing && context
-          ? {
-              continuation: {
-                task_id: context.task_id,
-                expected_run_id: context.expected_run_id,
-                external_ai:
-                  context.external &&
-                  externalConsentFor === context.expected_run_id,
-              },
-            }
-          : {}),
-        ...(thinking.enabled && !continuing
-          ? { reasoning: { enabled: true, budget: 256 } }
-          : {}),
-        ...(assistantTurn ? options : {}),
-        ...(["project.create", "project.create_code"].includes(
-          options.action,
-        ) && !options.data
-          ? {
-              project_defaults: {
-                auto_install_dependencies: true,
-                auto_validate: true,
-              },
-            }
-          : {}),
-        web_search: {
-          enabled: webEnabled,
-          query: webQuery,
-          ...(webEnabled && options.action === "auto" && !web.renderPages
-            ? { discovery: readSearchPages ? "engines" : "snippets" }
-            : {}),
-          ...(webEnabled && web.renderPages && !webQuery.trim()
-            ? { render_pages: true }
-            : {}),
-        },
-      };
+    mutationFn: async (values: ReturnType<typeof prepareTurn>) => {
       const body = JSON.stringify(values);
       if (pendingRequest.current?.body !== body)
         pendingRequest.current = {
@@ -1848,7 +1840,7 @@ function ConversationView({
             id="chat-draft"
             value={draft}
             onChange={setDraft}
-            onSend={() => send.mutate()}
+            onSend={() => send.mutate(prepareTurn())}
             canSend={canSend && dataReady && contextReady && web.ready}
             busy={busy}
             sendKey={preferences.data?.send_key}

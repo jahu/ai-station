@@ -255,7 +255,9 @@ def test_unverified_text_search_stops_without_a_guessed_answer(react_model, monk
         assert not react_model["actions"]
 
 
-@pytest.mark.parametrize("outcome", ["retry", "first", "empty", "no_quote", "repeat"])
+@pytest.mark.parametrize(
+    "outcome", ["retry", "indirect", "stale", "listing_only", "first", "empty", "no_quote", "repeat"]
+)
 def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
     react_model,  # noqa: F811
     monkeypatch,
@@ -279,19 +281,48 @@ def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
             return json.dumps({"lookup": original if outcome == "repeat" else repaired})
         assert "exact passage" in system
         assert json.loads(messages[-1]["content"])["query"] == calls[-1]
-        return json.dumps({"quote": "Unsupported invented fact." if outcome == "no_quote" else quote})
+        if outcome == "listing_only" or (outcome == "indirect" and calls[-1] == original):
+            return "{ }"
+        if outcome == "stale" and calls[-1] == original:
+            return json.dumps(
+                dict(
+                    answer="supporting excerpt",
+                    quote=quote,
+                    requested_day="2026-03-26",
+                    reported_day="2026-03-25",
+                )
+            )
+        return json.dumps(
+            {
+                "answer": "supporting excerpt",
+                "quote": "Unsupported invented fact." if outcome == "no_quote" else quote,
+            }
+        )
 
     async def discover(query, *, mode):
         assert mode == "snippets"
         calls.append(query)
-        hit = (query == repaired and outcome in {"retry", "no_quote"}) or (
-            query == original and outcome == "first"
+        listing = outcome == "listing_only" or (outcome == "indirect" and query == original)
+        hit = (
+            listing
+            or outcome == "stale"
+            or (query == repaired and outcome in {"retry", "indirect", "no_quote"})
+            or (query == original and outcome == "first")
         )
         return {
             "query": query,
             "provider": "fixture",
             "partial": not hit,
-            "sources": [{"id": 1, "url": URL, "title": "Reference", "snippet": quote}] if hit else [],
+            "sources": [
+                {
+                    "id": 1,
+                    "url": URL,
+                    "title": "Reference",
+                    "snippet": "Find out more here." if listing else quote,
+                }
+            ]
+            if hit
+            else [],
         }, {}
 
     monkeypatch.setattr("app.assistant_decisions.infer", infer)
@@ -302,7 +333,7 @@ def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
         state = root_state(queued)
     assert calls == ([original] if outcome in {"first", "repeat"} else [original, repaired])
     steps = [step["tool"] for step in state["controller_steps"]]
-    if outcome in {"retry", "first"}:
+    if outcome in {"retry", "first", "indirect", "stale"}:
         assert steps == ["web.search"] * len(calls) + ["chat.reply"]
         assert state["selected_passage"] == {"url": URL, "title": "Reference", "quote": quote}
         final = json.loads(react_model["calls"][-1]["messages"][-1]["content"])
@@ -323,3 +354,67 @@ def test_reformulation_rejects_repeated_or_unsafe_queries(query):
     from app.assistant_intents import reformulated_query
 
     assert reformulated_query(json.dumps({"lookup": query}), "Same query") is None
+
+
+@pytest.mark.parametrize("stage", ["before", "after", "no_answer"])
+def test_missing_detail_or_listing_stops_before_factual_reply(react_model, monkeypatch, stage):  # noqa: F811
+    question = "Which departure station?"
+    listing = "Check our online timetable for all departures today."
+    calls = []
+
+    monkeypatch.setattr(
+        "app.assistant_intents.conversation_check", lambda *_: [{"role": "system", "content": "route"}]
+    )
+
+    async def infer(session, run, messages, **options):
+        if messages[0]["content"] == "route" and stage != "before":
+            return json.dumps({"lookup": "next departure"})
+        if stage == "no_answer":
+            return json.dumps({"quote": listing})
+        return json.dumps({"clarify": question})
+
+    async def discover(query, *, mode):
+        calls.append(query)
+        return {
+            "query": query,
+            "provider": "fixture",
+            "partial": False,
+            "sources": [{"id": 1, "url": URL, "title": "Schedule", "snippet": listing}],
+        }, {}
+
+    monkeypatch.setattr("app.assistant_decisions.infer", infer)
+    monkeypatch.setattr("app.web_discovery.discover", discover)
+    with TestClient(app) as client:
+        queued = submit(client, "When is the next departure?", web_search={"enabled": True})
+        drain()
+        state = root_state(queued)
+    assert state["controller_outcome"] == "clarify"
+    assert "selected_passage" not in state
+    assert calls == ([] if stage == "before" else ["next departure"])
+    assert [s["tool"] for s in state["controller_steps"]] == ["web.search"] * len(calls)
+    assert not react_model["calls"]
+
+
+def test_lookup_question_must_be_only_one_plain_question():
+    from app.assistant_decisions import lookup_clarification
+
+    assert lookup_clarification('{"clarify":"¿Qué fecha?"}').response == "¿Qué fecha?"
+    for bad in ["What? What?", "Visit https://example.com?", "An answer.", "", "Ask\nnow?", "<tag>?"]:
+        assert lookup_clarification(json.dumps({"clarify": bad})) is None
+    assert lookup_clarification('{"clarify":"Which city?", "tool":"web.search"}') is None
+
+
+def test_followup_can_join_public_words_across_turns_without_importing_assistant_text():
+    from app.assistant_intents import lookup_query
+
+    context = {
+        "tools": {"web.search": {}},
+        "instruction": "Z Gdyni",
+        "recent_context": [
+            {"role": "user", "content": "Kiedy odpływa następny prom?"},
+            {"role": "assistant", "content": "Czy z Oslo?"},
+        ],
+    }
+    policy = {"web_search": {"enabled": True}}
+    assert lookup_query('{"lookup":"następny prom? Z Gdyni"}', context, policy) == "następny prom Z Gdyni"
+    assert lookup_query('{"lookup":"prom Oslo"}', context, policy) is None
