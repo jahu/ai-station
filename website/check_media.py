@@ -101,8 +101,17 @@ def verify(site: Path, channel: str | None):
             page.route("**/*", respond)
             page.goto("https://preview.invalid/" + prefix)
             page.evaluate("document.fonts.ready")
-            for width in (320, 390, 1280):
-                page.set_viewport_size({"width": width, "height": 800})
+            for width, height in ((320, 640), (390, 844), (1280, 720)):
+                page.set_viewport_size({"width": width, "height": height})
+                assert page.locator("#sample-trailer .play").evaluate(
+                    """button => {
+                        const play = button.getBoundingClientRect();
+                        const frame = button.closest('.frame').getBoundingClientRect();
+                        return play.width >= 76 && play.top >= 0 && play.bottom <= innerHeight &&
+                            Math.abs(play.left + play.right - frame.left - frame.right) < 4 &&
+                            Math.abs(play.top + play.bottom - frame.top - frame.bottom) < 4;
+                    }"""
+                ), (lang, width, height)
                 assert page.locator("h2 .feature").evaluate_all(
                     """labels => labels.length === 5 && labels.every(label => {
                         const h = label.parentElement;

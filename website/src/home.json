@@ -1,7 +1,7 @@
 {
   "title": {
-    "en": "{{NAME}} — All your local AI in one chat",
-    "pl": "{{NAME}} — Całe lokalne AI w jednym czacie"
+    "en": "{{NAME}} — Turn your home PC into an AI studio",
+    "pl": "{{NAME}} — Zmień domowy komputer w studio AI"
   },
   "skip": {
     "en": "Skip to content",
@@ -32,28 +32,28 @@
     "pl": "Co nowego"
   },
   "headline": {
-    "en": "All your",
-    "pl": "Całe"
+    "en": "Turn your home PC",
+    "pl": "Zmień domowy komputer"
   },
-  "local_word": {
-    "en": "local",
-    "pl": "lokalne"
+  "headline_focus": {
+    "en": "AI studio",
+    "pl": "studio AI"
   },
-  "studio": {
-    "en": "AI in one chat",
-    "pl": "AI w jednym czacie"
+  "headline_join": {
+    "en": "into an",
+    "pl": "w"
   },
   "lead": {
-    "en": "Why pay for five AI subscriptions?",
-    "pl": "Po co Ci pięć abonamentów?"
+    "en": "{{NAME}} is an AI app for Windows and Ubuntu.",
+    "pl": "{{NAME}} to aplikacja na Windows i Ubuntu."
   },
   "lead_auto": {
-    "en": "The Orchestrator picks the models for you.",
-    "pl": "Orkiestrator sam dobierze modele."
+    "en": "{{NAME}} picks the models for you.",
+    "pl": "Aplikacja sama dobiera modele."
   },
   "lead_local": {
-    "en": "Make films, clone your voice and write music on your own PC.",
-    "pl": "Twórz filmy, klonuj głos i komponuj muzykę na własnym komputerze."
+    "en": "Create videos, make music and get answers in one chat, all on your own hardware.",
+    "pl": "Twórz filmy, komponuj muzykę i rozmawiaj z AI na własnym sprzęcie."
   },
   "easy": {
     "en": "No AI or IT experience needed.",
@@ -64,8 +64,8 @@
     "pl": "Twoja karta do gier może wystarczyć"
   },
   "try_now": {
-    "en": "Try Localune Now",
-    "pl": "Wypróbuj Localune"
+    "en": "Try the demo",
+    "pl": "Wypróbuj demo"
   },
   "download": {
     "en": "Download",
@@ -88,7 +88,7 @@
     "pl": "Wymagania i instalacja"
   },
   "watch": {
-    "en": "Play the film · 51s",
+    "en": "Watch the film · 51 sec",
     "pl": "Obejrzyj film · 51 s"
   },
   "free": {
