@@ -113,7 +113,7 @@ def passage(text, words, title=""):
         # A nearby date and a separate value are useful evidence for a
         # specific period. The reader still has to verify which date it is.
         dated = False
-        for match in re.finditer(r"(?<![\d:])(?:[12]?\d|3[01])(?:[./-]\d{1,2}| [^\W\d_]{3,})", window):
+        for match in re.finditer(r"(?<![\d:])(?:0?[1-9]|[12]\d|3[01])(?:[./-]\d{1,2}| [^\W\d_]{3,})", window):
             pos = match.start()
             near = set(normalize(window[max(0, pos - 80) : pos]).split())
             if len(hits & near) >= 2 and any(c.isdigit() for c in window[match.end() : match.end() + 100]):
