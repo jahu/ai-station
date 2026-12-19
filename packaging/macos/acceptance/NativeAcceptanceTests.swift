@@ -298,6 +298,20 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         return page
     }
 
+    private func reveal(_ element: XCUIElement, on page: XCUIElement) {
+        // The app scrolls the workspace, not the entire document. Drive
+        // actual wheel events over its content before clicking a control.
+        for _ in 0..<12 {
+            let frame = element.frame
+            let viewport = page.frame
+            if !frame.isEmpty && viewport.contains(frame) && element.isHittable { return }
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)).hover()
+            page.scroll(byDeltaX: 0, deltaY: frame.midY < viewport.midY ? 180 : -180)
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        XCTAssertTrue(element.isHittable)
+    }
+
     private func acceptVisibleLicense(_ text: String, on page: XCUIElement, for button: XCUIElement) {
         // WebKit exposes a checkbox name through different AX attributes
         // across releases. Its visible HTML label is also a click target.
@@ -309,12 +323,15 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         let checkbox = page.checkBoxes.matching(names).firstMatch
         if checkbox.exists {
             XCTAssertTrue(checkbox.isEnabled)
+            reveal(checkbox, on: page)
             checkbox.click()
         } else {
             let caption = page.staticTexts.matching(names).firstMatch
             XCTAssertTrue(caption.waitForExistence(timeout: 15))
+            reveal(caption, on: page)
             caption.click()
         }
+        reveal(button, on: page)
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             button.isEnabled
         }, object: nil)
@@ -333,6 +350,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         XCTAssertTrue(page.staticTexts["Native engine available"].waitForExistence(timeout: 30))
         let choice = page.radioButtons["Choose Q4_K_M"]
         XCTAssertTrue(choice.waitForExistence(timeout: 30))
+        reveal(choice, on: page)
         choice.click()
         let download = page.buttons["Download 2.33 GiB"] // Fixed reviewed 2,497,281,312-byte model.
         acceptVisibleLicense("and want to download these files.", on: page, for: download)

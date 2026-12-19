@@ -19,6 +19,7 @@ on:
           - macos-native-inference
           - macos-desktop-transport
           - macos-native-ui-checks
+          - macos-setup-ui
 permissions:
   contents: read
 jobs:
@@ -266,6 +267,20 @@ jobs:
               print(json.dumps({key: value.get(key) for key in
                   ('status', 'source_head', 'platform', 'image_id', 'error_type')}))
           PY
+  macos-setup-ui:
+    if: inputs.operation == 'macos-setup-ui' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-fund --no-audit && npm run build
+        working-directory: frontend
+      - run: python3 -IBS scripts/macos_setup_ui_fixture.py
   macos-native-ui:
     # Stock native source, system UI automation; no model/Docker/OS mutation.
     if: inputs.operation == 'macos-native-ui-checks' && github.event.repository.private == false && github.actor == 'jahu' && github.repository == 'localune/localune'
