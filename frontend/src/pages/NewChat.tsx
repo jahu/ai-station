@@ -172,59 +172,62 @@ export default function NewChat({
       !options.image_artifact_ids.length &&
       !attachments.some((item) => item.kind === "image"),
   );
-  const send = useMutation({
-    mutationFn: async () => {
-      submittedDraft.current = draft;
-      const providerVersion = workTaskId
-        ? activeProvider?.updated_at
-        : (selection?.version ?? provider?.updated_at);
-      const values = {
-        selection: {
-          execution_mode: mode,
-          provider: activeProvider?.key ?? "local-openai-compatible",
-          model,
-          ...(workTaskId && workspace.data
-            ? { title: workspace.data.title.slice(0, 300) }
-            : {}),
-        },
-        ...(providerVersion
-          ? { expected_provider_version: providerVersion }
-          : {}),
+  // Freeze the visible draft and attachments at the submit event, even
+  // when an upload finished before the mutation observer's next effect.
+  function prepareTurn() {
+    submittedDraft.current = draft;
+    const providerVersion = workTaskId
+      ? activeProvider?.updated_at
+      : (selection?.version ?? provider?.updated_at);
+    return {
+      selection: {
         execution_mode: mode,
-        schedule_timezone: browserTimezone(),
-        ...(thinking.enabled
-          ? { reasoning: { enabled: true, budget: 256 } }
-          : {}),
-        content: draft.trim(),
-        attachments,
-        ...options,
-        ...(["project.create", "project.create_code"].includes(
-          options.action,
-        ) && !options.data
-          ? {
-              project_defaults: {
-                auto_install_dependencies: true,
-                auto_validate: true,
-              },
-            }
-          : {}),
+        provider: activeProvider?.key ?? "local-openai-compatible",
+        model,
         ...(workTaskId && workspace.data
-          ? {
-              continuation: {
-                task_id: workspace.data.task_id,
-                expected_run_id: expectedWorkRun,
-                external_ai: shareCode,
-              },
-            }
+          ? { title: workspace.data.title.slice(0, 300) }
           : {}),
-        web_search: {
-          enabled: webEnabled,
-          query: webQuery,
-          ...(webEnabled && web.renderPages && !webQuery.trim()
-            ? { render_pages: true }
-            : {}),
-        },
-      };
+      },
+      ...(providerVersion
+        ? { expected_provider_version: providerVersion }
+        : {}),
+      execution_mode: mode,
+      schedule_timezone: browserTimezone(),
+      ...(thinking.enabled
+        ? { reasoning: { enabled: true, budget: 256 } }
+        : {}),
+      content: draft.trim(),
+      attachments,
+      ...options,
+      ...(["project.create", "project.create_code"].includes(options.action) &&
+      !options.data
+        ? {
+            project_defaults: {
+              auto_install_dependencies: true,
+              auto_validate: true,
+            },
+          }
+        : {}),
+      ...(workTaskId && workspace.data
+        ? {
+            continuation: {
+              task_id: workspace.data.task_id,
+              expected_run_id: expectedWorkRun,
+              external_ai: shareCode,
+            },
+          }
+        : {}),
+      web_search: {
+        enabled: webEnabled,
+        query: webQuery,
+        ...(webEnabled && web.renderPages && !webQuery.trim()
+          ? { render_pages: true }
+          : {}),
+      },
+    };
+  }
+  const send = useMutation({
+    mutationFn: async (values: ReturnType<typeof prepareTurn>) => {
       const body = JSON.stringify(values);
       if (pendingRequest.current?.body !== body)
         pendingRequest.current = { body, id: await chatRequestId("new", body) };
@@ -389,7 +392,7 @@ export default function NewChat({
         id="new-chat-message"
         value={draft}
         onChange={setDraft}
-        onSend={() => send.mutate()}
+        onSend={() => send.mutate(prepareTurn())}
         canSend={canSend}
         busy={busy}
         sendKey={preferences.data?.send_key}

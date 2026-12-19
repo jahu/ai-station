@@ -210,7 +210,9 @@ def test_lookup_streams_without_preview_bytes(monkeypatch, managed_model, site, 
             yield json.dumps({"lookup": QUERY})
         elif "exact passage" in messages[0]["content"]:
             calls.append("support")
-            yield json.dumps({"quote": "Elena Cloudsmith makes hand-blown glass"})
+            yield json.dumps(
+                {"answer": "makes hand-blown glass", "quote": "Elena Cloudsmith makes hand-blown glass"}
+            )
         else:
             assert "selected_passage" in str(messages)
             assert "hand-blown glass" in str(messages) and "base64" not in str(messages)

@@ -327,6 +327,24 @@ def missing_search_evidence(context):
     )
 
 
+def lookup_clarification(text):
+    """Only a short, plain question can leave the lookup path without evidence."""
+    try:
+        value = json.loads(text)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(value, dict) or set(value) != {"clarify"}:
+        return None
+    question = value["clarify"]
+    if (
+        not isinstance(question, str)
+        or not any(c.isalpha() for c in question)
+        or not re.fullmatch(r"[\w ,’'¿،、–().-]{2,179}[?？؟]", question.strip())
+    ):
+        return None
+    return Decision(kind="clarify", reason="Missing information for lookup", response=question.strip())
+
+
 def unverifiable_answer():
     return Decision(
         kind="clarify",
@@ -787,6 +805,9 @@ class AssistantDecisionExecutor:
             run.parameters = {**run.parameters, "decision_context": context}
             run.metadata_json = {**run.metadata_json, "intent": intent.model_dump()}
             append_event(session, run.id, "assistant.intent.inferred", intent.model_dump())
+            if quick and clarification_request:
+                root.metadata_json = {**root.metadata_json, "lookup_needs_detail": True}
+                return clarification_request.model_dump()
             if rejected_lookup:
                 return Decision(
                     kind="clarify",
@@ -814,6 +835,7 @@ class AssistantDecisionExecutor:
         react = run.parameters.get("controller_protocol") == "llamaindex-react-v1"
         try:
             direct = initial = lookup = None
+            clarification_request = None
             rejected_lookup = False
             context = run.parameters["decision_context"]
             if not context.get("outcomes"):
@@ -835,6 +857,8 @@ class AssistantDecisionExecutor:
                             route = asyncio.run(infer(session, run, check, check_conversation=True))
                         except CompletionLimitReached:
                             route = ""
+                        if lookup_allowed(context, controller.parameters):
+                            clarification_request = lookup_clarification(route)
                         lookup = lookup_query(route, context, controller.parameters)
                         if (
                             not lookup
@@ -851,7 +875,11 @@ class AssistantDecisionExecutor:
                             if not lookup:
                                 rejected_lookup = True
                                 route = "{}"
-                        quick = rejected_lookup or bool(lookup) or conversation_confirmed(route)
+                        quick = (
+                            rejected_lookup
+                            or bool(clarification_request or lookup)
+                            or conversation_confirmed(route)
+                        )
                         if not quick:
                             initial = standalone_action(
                                 route, standalone_tools(context, controller.parameters)
@@ -1026,7 +1054,7 @@ class AssistantDecisionExecutor:
                         selection, candidates, current["observations"][-1]["arguments"]["query"]
                     )
                     if not passage:
-                        direct = unverifiable_answer().model_dump()
+                        direct = (lookup_clarification(selection) or unverifiable_answer()).model_dump()
                 elif retry_subject:
                     try:
                         rewritten = asyncio.run(
