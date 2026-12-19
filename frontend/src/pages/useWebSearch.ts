@@ -11,13 +11,14 @@ export type ChatPreferences = {
   web_search_enabled: boolean;
 };
 
-export function useWebSearch(defaultAllowed: boolean) {
+export function useWebSearch(defaultAllowed: boolean, automatic = false) {
   const cache = useQueryClient();
   const preferences = useQuery({
     queryKey: ["chat-preferences"],
     queryFn: () => api<ChatPreferences>("/chat/preferences"),
   });
   const [override, setEnabled] = useState<boolean | null>(null);
+  const [readPages, setReadPages] = useState(true);
   const [renderPages, setRenderPages] = useState(false);
   const save = useMutation({
     mutationFn: async (enabled: boolean) => {
@@ -37,6 +38,21 @@ export function useWebSearch(defaultAllowed: boolean) {
     setEnabled,
     renderPages,
     setRenderPages,
+    readPages,
+    onReadPages: automatic ? setReadPages : undefined,
+    // Both composers must submit the same scope shown in Search options.
+    request(enabled: boolean, query: string) {
+      return {
+        enabled,
+        query,
+        ...(enabled && automatic && !renderPages
+          ? { discovery: readPages ? "engines" : "snippets" }
+          : {}),
+        ...(enabled && renderPages && !query.trim()
+          ? { render_pages: true }
+          : {}),
+      };
+    },
     onToggle: (enabled: boolean) => {
       setEnabled(enabled);
       if (!enabled) setRenderPages(false);
