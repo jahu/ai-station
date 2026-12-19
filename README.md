@@ -94,7 +94,9 @@ Normal tests use fake executors. Real integrations are opt-in.
 
 </details>
 
-[Localune 0.13.0](docs/releases/0.13.0.md) adds phone pairing. In **Settings → Private access**, choose a reachable address and scan its QR code with the Android app. Sign in to continue the same chat on your phone.
+[Localune 0.13.1](docs/releases/0.13.1.md) keeps the first line of a reply in view as sources arrive. It also improves web searches when you answer a follow-up question.
+
+**Using Android?** In **Settings → Private access**, choose a reachable address and scan its QR code with the Android app. Sign in to continue the same chat on your phone.
 
 ## From chat to the cutting room
 
