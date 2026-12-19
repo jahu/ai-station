@@ -509,10 +509,10 @@ class StartupBudget:
         with self.lock:
             if self.application_started is None:
                 return self.started + 180
-            from desktop_engine import MAC_COMPOSE_WAIT_SECONDS
+            from desktop_engine import MAC_COMPOSE_WAIT_SECONDS, MAC_SETUP_CONSOLE_SECONDS
 
             # Bound Runner launch, three forwarded reads and console bootstrap.
-            return self.application_started + MAC_COMPOSE_WAIT_SECONDS + 120
+            return self.application_started + MAC_COMPOSE_WAIT_SECONDS + 90 + MAC_SETUP_CONSOLE_SECONDS
 
 
 def supervise(

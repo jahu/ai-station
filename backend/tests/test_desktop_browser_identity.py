@@ -26,10 +26,10 @@ def test_native_attestation_does_not_consume_the_existing_application_readiness_
     # Measured package preflight delayed the actual Runner by about 72s;
     # Compose began at about 88s and needs its own bounded Mac health window.
     budget.observe('{"desktop_service_stage": "starting_runner"}\n', 172)
-    assert budget.deadline == 592
-    assert 188 + 300 + 3 * 15 + 30 < budget.deadline
+    assert budget.deadline == 652
+    assert 188 + 300 + 3 * 15 + 90 < budget.deadline
     budget.observe('{"desktop_service_stage": "starting_runner"}\n', 250)
-    assert budget.deadline == 592  # A duplicate must never reset the clock.
+    assert budget.deadline == 652  # A duplicate must never reset the clock.
 
 
 @pytest.mark.parametrize(

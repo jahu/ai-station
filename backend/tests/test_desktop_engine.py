@@ -167,6 +167,8 @@ def test_supervisor_bootstrap_and_shutdown_keep_exact_engine(
     original_run = launch.subprocess.run
 
     def execute(argv, **kwargs):
+        if "app.bootstrap_setup" in argv:
+            assert kwargs["timeout"] == 90
         result = original_run(argv, **kwargs)
         if failure in {"up", "down"} and failure in argv:
             raise launch.subprocess.CalledProcessError(7, argv)

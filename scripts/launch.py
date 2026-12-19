@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # Installed desktop Python is isolated: import only this verified bundle's
 # supervisor helper, never ambient script/module search paths.
 sys.path.insert(0, str(ROOT / "scripts"))
-from desktop_engine import MAC_COMPOSE_WAIT_SECONDS  # noqa: E402
+from desktop_engine import MAC_COMPOSE_WAIT_SECONDS, MAC_SETUP_CONSOLE_SECONDS  # noqa: E402
 from desktop_engine import select as select_engine  # noqa: E402
 
 # Bind-mounted application data must survive shutdown. Never pass --volumes/-v/--rmi.
@@ -162,7 +162,9 @@ def start_native_connection(env):
     return NativeConnection(env).start()
 
 
-def local_entry_url(client, run, url: str, api_url: str, *, instance_id: str = "") -> str:
+def local_entry_url(
+    client, run, url: str, api_url: str, *, instance_id: str = "", native_mac: bool = False
+) -> str:
     """Ask only the owned container console for pending first-admin setup."""
     if instance_id:
         if not re.fullmatch(r"[a-f0-9]{32}", instance_id):
@@ -202,7 +204,7 @@ def local_entry_url(client, run, url: str, api_url: str, *, instance_id: str = "
         capture_output=True,
         text=True,
         stdin=subprocess.DEVNULL,
-        timeout=30,
+        timeout=MAC_SETUP_CONSOLE_SECONDS if native_mac else 30,
     ).stdout.strip()
 
 
@@ -395,7 +397,12 @@ def main() -> None:
                 api_url = f"http://127.0.0.1:{env.get('AI_STATION_PORT', '8765')}"
                 report_stage("preparing_browser_entry")
                 url = local_entry_url(
-                    client, run, url, api_url, instance_id=env.get("AI_STATION_DESKTOP_INSTANCE_ID", "")
+                    client,
+                    run,
+                    url,
+                    api_url,
+                    instance_id=env.get("AI_STATION_DESKTOP_INSTANCE_ID", ""),
+                    native_mac=engine.identity is not None,
                 )
             if args.desktop:
                 report_stage("ready")
