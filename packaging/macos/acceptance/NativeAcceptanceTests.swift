@@ -335,29 +335,33 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         if checkbox.exists {
             XCTAssertTrue(checkbox.isEnabled)
             reveal(checkbox, on: page)
-            checkbox.click()
-            let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                button.isEnabled || (checkbox.value as? NSNumber)?.intValue == 1
-                    || (checkbox.value as? String) == "1"
-            }, object: nil)
-            if XCTWaiter.wait(for: [checked], timeout: 5) != .completed {
-                // A background browser can consume the first click for focus.
-                // Use the visible label once, only for a confirmed unchecked field.
-                XCTAssertTrue(checkbox.exists && checkbox.isEnabled)
+            // WebKit can expose the whole label as one checkbox, with no
+            // separate static text. After the sign-up form the first click
+            // sometimes leaves its value at zero. Recheck before retrying.
+            func state() -> Int? {
                 let value = checkbox.value
-                XCTAssertTrue((value as? NSNumber)?.intValue == 0 || (value as? String) == "0",
-                              "Unable to confirm an unchecked control after the click")
-                let caption = page.staticTexts.matching(names).firstMatch
-                XCTAssertTrue(caption.exists)
-                reveal(caption, on: page)
-                XCTAssertFalse(button.isEnabled)
-                caption.click()
+                if let number = value as? NSNumber { return number.intValue }
+                if let string = value as? String { return Int(string) }
+                return nil
             }
-            let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                (checkbox.value as? NSNumber)?.intValue == 1 || (checkbox.value as? String) == "1"
-            }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed,
-                           "The visible checkbox never became checked")
+            XCTAssertEqual(state(), 0, "A fresh license must start unchecked")
+            for attempt in 0..<2 {
+                if attempt > 0 {
+                    guard state() == 0 && !button.isEnabled else { break }
+                    reveal(checkbox, on: page)
+                }
+                let center = checkbox.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                center.hover()
+                XCTAssertTrue(checkbox.isHittable && checkbox.isEnabled)
+                guard state() == 0 else { break }
+                center.click()
+                let deadline = Date().addingTimeInterval(4)
+                while state() == 0 && Date() < deadline {
+                    Thread.sleep(forTimeInterval: 0.25)
+                }
+                if state() == 1 { break }
+            }
+            XCTAssertEqual(state(), 1, "The visible checkbox never became checked")
         } else {
             let caption = page.staticTexts.matching(names).firstMatch
             XCTAssertTrue(caption.waitForExistence(timeout: 15))
