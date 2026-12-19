@@ -526,15 +526,18 @@ def test_pending_question_survives_side_turns_and_stops_after_search(
             assert "pending_lookup" not in db.get(Run, following.json()["id"]).parameters
 
 
-def test_page_heading_can_supply_subject_for_dated_table_below_introduction():
+@pytest.mark.parametrize(
+    "date_label", ["01.01.2027", "09/02/2027", "07 March", "1.1.2027", "20.12.2026", "31-12-2026"]
+)
+def test_page_heading_can_supply_subject_for_dated_table_below_introduction(date_label):
     title = "Harbor ferry schedule"
     text = (
         "Harbor ferry schedule and destination guide. "
         + "Service updates. " * 85
-        + "Harbor ferry 20.12.2026 departure 13:15 platform 6. "
+        + f"Harbor ferry {date_label} departure 13:15 platform 6. "
         + "Travel information. " * 50
     )
     excerpt = passage(text, keywords(title), title)
-    assert "20.12.2026 departure 13:15" in excerpt and len(excerpt) <= 700
+    assert f"{date_label} departure 13:15" in excerpt and len(excerpt) <= 700
     assert excerpt in text
     assert passage("Unrelated information. " * 80, keywords(title), title) is None
