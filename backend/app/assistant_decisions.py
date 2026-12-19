@@ -532,6 +532,8 @@ class AssistantDecisionExecutor:
             lookup_query,
             parse_plan,
             planning_messages,
+            reformulated_query,
+            reformulation_request,
             retry_lookup,
             standalone_action,
             standalone_tools,
@@ -649,6 +651,17 @@ class AssistantDecisionExecutor:
                         },
                     )
                     value.arguments = bound
+                # A planner's paraphrase can smuggle an unsupported verdict into the answer.
+                if (
+                    value.tool == "chat.reply"
+                    and "mcp_capabilities" not in root.parameters
+                    and context["observations"]
+                    and all(row["tool"] in {"web.search", "web.read"} for row in context["observations"])
+                    and len(declared) == 1
+                    and declared[0]["kind"] == "text"
+                    and len(context["instruction"]) <= 10000
+                ):
+                    value.arguments = {**value.arguments, "instruction": context["instruction"]}
                 arguments = TOOLS[value.tool].arguments.model_validate(value.arguments).model_dump()
                 for observed in context["observations"]:
                     if observed["tool"] != value.tool:
@@ -942,6 +955,7 @@ class AssistantDecisionExecutor:
                 )
             else:
                 candidates = []
+                retry_subject = None
 
                 def narrow():
                     run.parameters = {
@@ -959,28 +973,44 @@ class AssistantDecisionExecutor:
                     ):
                         return clarification.model_dump()
 
-                    # Only a single validated text lookup may finish with the normal
-                    # streaming answer. The validator handles missing evidence.
-                    if controller is not None and controller.metadata_json.get("single_lookup"):
-                        if (
-                            len(observations) == 1
-                            and observations[0]["tool"] == "web.search"
-                            and observations[0]["arguments"]
-                            == {"query": controller.metadata_json["single_lookup"]}
-                            and len(current["outcomes"]) == 1
-                            and current["outcomes"][0]["kind"] == "text"
-                            and "chat.reply" in current["tools"]
-                        ):
-                            if not missing_search_evidence(current):
-                                step = controller.metadata_json["controller_steps"][0]
-                                for result in step["observation"]["tool_data"]:
-                                    candidates.extend(result.get("sources", []))
-                            return {
-                                "kind": "tool",
-                                "tool": "chat.reply",
-                                "arguments": {"instruction": current["instruction"]},
-                                "reason": "Answer from the search results",
-                            }
+                    # A second compact search has the same evidence checks as the first.
+                    nonlocal retry_subject
+                    if (
+                        controller is None
+                        or not controller.metadata_json.get("single_lookup")
+                        or len(observations) not in (1, 2)
+                        or not all(item["tool"] == "web.search" for item in observations)
+                        or observations[0]["arguments"]
+                        != {"query": controller.metadata_json["single_lookup"]}
+                        or len(current["outcomes"]) != 1
+                        or current["outcomes"][0]["kind"] != "text"
+                        or "chat.reply" not in current["tools"]
+                    ):
+                        return None
+                    results = controller.metadata_json["controller_steps"][-1]["observation"]["tool_data"]
+                    if not missing_search_evidence(current):
+                        for result in results:
+                            candidates.extend(result.get("sources", []))
+                    elif (
+                        len(observations) == 1
+                        and observations[0]["status"] == "succeeded"
+                        and results
+                        and all(not row.get("unavailable") for row in results)
+                        and lookup_allowed(current, controller.parameters)
+                        and controller.parameters["web_search"].get("discovery") != "local"
+                        and not current.get("selected_web_query")
+                    ):
+                        retry_subject = observations[0]["arguments"]["query"]
+                    if not candidates:
+                        return (
+                            search_clarification(controller, current) or unverifiable_answer()
+                        ).model_dump()
+                    return {
+                        "kind": "tool",
+                        "tool": "chat.reply",
+                        "arguments": {"instruction": current["instruction"]},
+                        "reason": "Answer from the search results",
+                    }
 
                 direct = asyncio.run(database_step(session, run, claim, deadline, narrow))
                 if candidates:
@@ -993,9 +1023,25 @@ class AssistantDecisionExecutor:
                     except CompletionLimitReached:
                         selection = ""
                     passage = verified_passage(
-                        selection, candidates, current["observations"][0]["arguments"]["query"]
+                        selection, candidates, current["observations"][-1]["arguments"]["query"]
                     )
                     if not passage:
+                        direct = unverifiable_answer().model_dump()
+                elif retry_subject:
+                    try:
+                        rewritten = asyncio.run(
+                            infer(session, run, reformulation_request(retry_subject), check_conversation=True)
+                        )
+                    except CompletionLimitReached:
+                        rewritten = ""
+                    if query := reformulated_query(rewritten, retry_subject):
+                        direct = {
+                            "kind": "tool",
+                            "tool": "web.search",
+                            "arguments": {"query": query},
+                            "reason": "Retry with clearer search terms after inconclusive results",
+                        }
+                    else:
                         direct = unverifiable_answer().model_dump()
             messages = [
                 {"role": "system", "content": SYSTEM},

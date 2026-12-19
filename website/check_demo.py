@@ -15,7 +15,17 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
 
     def check_request(request):
         url = urlsplit(request.url)
-        if url.path.startswith("/api/") or "demo-test-input" in request.url:
+        if b"demo-test-input" in (request.post_data_buffer or b"") or "demo-test-input" in request.url:
+            problems.append(f"Unexpected draft in request to {url.path}")
+        # Production Pages may send performance metrics as the landing page unloads.
+        if (
+            url.netloc == "localune.dev"
+            and request.method == "POST"
+            and url.path == "/cdn-cgi/rum"
+            and not url.query
+        ):
+            return
+        if url.path.startswith("/api/"):
             problems.append(f"Unexpected request to {url.path}")
         if request.method != "GET" and url.netloc == urlsplit(base).netloc:
             problems.append(f"{request.method} {url.path}")
@@ -25,8 +35,13 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
     form = page.locator(".account-form")
     expect(form.locator("input").first).to_have_value("demo")
     expect(form.locator("input[type=password]")).to_have_value("localune-demo")
+    assert page.locator(".account-entry").evaluate(
+        "login => login.getBoundingClientRect().width === document.documentElement.clientWidth"
+    )
     form.locator("button[type=submit]").click()
-    page.locator(".controller-deliverables img").evaluate("img => img.decode()")
+    page.wait_for_url("**/#/chat")
+    expect(page.locator(".shared-chat-composer textarea").last).to_have_value("")
+    expect(page.locator(".tour-dialog")).not_to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     nav = page.locator(".tour-bar nav")
 
@@ -51,6 +66,16 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
             })
         }""")
 
+    if width < 720:
+        page.get_by_role("button", name="Expand navigation").click()
+    page.locator('.sidebar a[href="#/studio"]').click()
+    page.locator('a[href="#/studio/materials/brass"]').first.click()
+    expect(page.get_by_text("3 shots", exact=True)).to_be_visible()
+    for img in page.locator('main img[src^="/assets/"]').all():
+        img.evaluate("img => img.decode()")
+    expect(page.locator(".tour-dialog")).not_to_be_visible()
+    navigate("chat/tokyo")
+    page.locator(".controller-deliverables img").evaluate("img => img.decode()")
     for path, kind in (("music", "audio"), ("film", "video"), ("ferry", "audio")):
         navigate("chat/" + path)
         play(".controller-deliverables " + kind)
@@ -69,13 +94,37 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
     navigate("chat/tokyo")
     dialog = page.locator(".tour-dialog")
     if width > 900:
-        page.locator('a[href="#/studio"]').first.click()
-        page.locator(".tour-dialog[open] img").evaluate("img => img.decode()")
-        page.keyboard.press("Escape")
-        page.get_by_text("New conversation", exact=True).first.click()
+        def workspace(path):
+            page.locator(f'.sidebar a[href="#/{path}"]').click()
+            expect(page.locator(".tour-dialog")).not_to_be_visible()
+
+        workspace("audio")
+        for tab in ("Music", "Transcription", "Sound effects", "Create speech"):
+            page.locator("main").get_by_role("button", name=tab, exact=True).first.click()
+        workspace("video")
+        page.get_by_text("Edit a film", exact=True).first.click()
+        expect(page.get_by_text("Arrange clips", exact=True)).to_be_visible()
+        workspace("agents")
+        page.locator('a[href="#/agents/morning"]').first.click()
+        expect(page.get_by_text("Definition", exact=True)).to_be_visible()
+        workspace("settings")
+        for tab in page.locator(".settings-navigation a").all():
+            tab.click()
+            expect(page.locator(".settings-content")).not_to_be_empty()
+        workspace("images")
+        page.locator(".creative-artifact img").first.evaluate("img => img.decode()")
+        page.get_by_role("button", name="Edit this image").click()
+        field = page.locator("main textarea").first
+        field.fill("demo-test-input private draft")
+        page.wait_for_timeout(900)
+        expect(page.locator(".tour-dialog")).not_to_be_visible()
+        workspace("chat")
+        expect(page.locator(".tour-dialog")).not_to_be_visible()
+        page.get_by_role("button", name="Send message", exact=True).wait_for()
     for key in ("Enter", "click"):
         draft = page.locator(".shared-chat-composer textarea").last
         draft.fill("demo-test-input " + key)
+        expect(draft).to_have_value("demo-test-input " + key)
         if key == "Enter":
             draft.press(key)
         else:
@@ -86,6 +135,9 @@ def exercise(browser: Browser, base: str, prefix: str, width: int) -> None:
         expect(dialog).not_to_be_visible()
     page.get_by_text("Sign out", exact=True).click()
     expect(form).to_be_visible()
+    form.locator("button[type=submit]").click()
+    page.wait_for_url("**/#/chat")
+    expect(page.locator(".shared-chat-composer textarea").last).to_have_value("")
     assert not problems, problems
     page.close()
     print(f"PASS {prefix} at {width}px")
@@ -98,7 +150,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         chrome = pw.chromium.launch(channel="chrome")
         try:
-            for language, viewport in (("/", 1440), ("/pl/", 360), ("/pl/", 320)):
+            for language, viewport in (("/", 1920), ("/pl/", 360), ("/pl/", 320)):
                 exercise(chrome, args.url.rstrip("/"), language, viewport)
         finally:
             chrome.close()

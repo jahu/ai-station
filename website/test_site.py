@@ -73,6 +73,20 @@ class WebsiteTest(unittest.TestCase):
             self.assertEqual((output / "try/app.js").read_text(), "// sample")
             self.assertFalse((output / "pl/try/app.js").exists())
 
+    def test_android_distribution_matches_the_guide(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            build.build(output)
+            apk, = (output / "assets/android").glob("*.apk")
+            digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+            for prefix in ("", "pl/"):
+                guide = output / prefix / "install/index.html"
+                self.assertIn("install/#android", Page(output / prefix / "index.html").links)
+                self.assertIn("mobile-privacy", Page(guide).ids)
+                self.assertIn(digest, guide.read_text())
+                self.assertIn("assets/android/" + apk.name, guide.read_text())
+            self.assertIn("Content-Disposition: attachment", (output / "_headers").read_text())
+
     def test_examples_and_install_guide_work_under_a_subpath(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "site"

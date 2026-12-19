@@ -250,3 +250,36 @@ it("requires inspection instead of offering another unsafe setup", async () => {
     screen.queryByRole("button", { name: "Start private connection" }),
   ).toBeNull();
 });
+
+it("offers the QR for LAN and a live, approved tailnet only", async () => {
+  const local = "http://192.168.10.5:8765";
+  mount({
+    ...base,
+    access_urls: [local, origin],
+    enabled: true,
+    serving: true,
+    node_online: true,
+    origin,
+    approved_origin: origin,
+  });
+  expect(
+    await screen.findByRole("img", { name: /phone connection QR/ }),
+  ).toBeTruthy();
+  const select = screen.getByRole("combobox") as HTMLSelectElement;
+  expect(select.value).toBe(local);
+  expect(screen.getByText(/HTTP is unencrypted/)).toBeTruthy();
+  fireEvent.change(select, { target: { value: origin } });
+  expect(screen.getByText("Private HTTPS via Tailscale")).toBeTruthy();
+});
+
+it("hides the QR if the approved node stops serving", async () => {
+  mount({
+    ...base,
+    enabled: true,
+    origin,
+    approved_origin: origin,
+    access_urls: [origin],
+  });
+  await screen.findByText("Connect a phone");
+  expect(screen.queryByRole("img", { name: /phone connection QR/ })).toBeNull();
+});

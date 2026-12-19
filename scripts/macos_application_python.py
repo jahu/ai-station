@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -18,7 +19,23 @@ from macos_desktop_python import CPU, fingerprint, install, native_file, recipe
 ROOT = Path(__file__).resolve().parent.parent
 SITE = "lib/python3.12/site-packages/"
 PACKAGE = "ai_station_runner/"
-DIST = "ai_station_runner-0.1.0.dist-info/"
+
+
+def runner_version(project_file):
+    project = tomllib.loads(project_file.read_text(encoding="utf-8"))["project"]
+    version = project.get("version")
+    if (
+        project.get("name") != "ai-station-runner"
+        or not isinstance(version, str)
+        or not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:[.](?:0|[1-9][0-9]*)){2}", version)
+    ):
+        raise ValueError("Expected the reviewed Host Runner release identity")
+    return version
+
+
+RUNNER_VERSION = runner_version(ROOT / "host-runner/pyproject.toml")
+DIST = f"ai_station_runner-{RUNNER_VERSION}.dist-info/"
+WHEEL_NAME = f"ai_station_runner-{RUNNER_VERSION}-py3-none-any.whl"
 
 
 def base_layer(path, architecture):
@@ -101,7 +118,7 @@ def build_wheel(source, wheels, work):
         if ignored.is_symlink() or not ignored.is_file() or ignored.read_bytes() != b"*":
             raise ValueError("Unexpected wheel output marker")
     found = [path for path in wheels.iterdir() if path.name != ".gitignore"]
-    if len(found) != 1 or found[0].name != "ai_station_runner-0.1.0-py3-none-any.whl":
+    if len(found) != 1 or found[0].name != WHEEL_NAME or found[0].is_symlink() or not found[0].is_file():
         raise ValueError("The Host Runner must build as one regular pure-Python wheel")
     return found[0]
 
@@ -148,7 +165,7 @@ def prepare(output, layer, architecture, *, allow_dirty=False):
         install(
             target / "bin/python3.12",
             work,
-            [{"name": "ai-station-runner", "version": "0.1.0", "sha256": digest(wheel)}],
+            [{"name": "ai-station-runner", "version": RUNNER_VERSION, "sha256": digest(wheel)}],
             architecture,
             original["minimum_os"],
         )

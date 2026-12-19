@@ -1,5 +1,7 @@
 """Real ReAct-shaped URL selections bind only to already supplied source aliases."""
 
+import json
+
 import pytest
 from app.api import app
 from app.db import session_factory
@@ -60,6 +62,7 @@ def test_search_page_read_and_streaming_answer_accept_an_exact_observed_url(reac
             "chat.reply",
         ]
         assert state["controller_steps"][1]["arguments"]["sources"] == ["step:1:source:1"]
+        assert state["controller_steps"][2]["arguments"]["instruction"] == "Research and explain the subject"
         assert all(s["observation"]["status"] == "succeeded" for s in state["controller_steps"])
         assert fetched == [URL] and searched == ["public reference"]
         final = react_model["calls"][-1]["messages"]
@@ -250,3 +253,73 @@ def test_unverified_text_search_stops_without_a_guessed_answer(react_model, monk
         assert searched == (["public reference", "second reference"] if retry else ["public reference"])
         assert [step["tool"] for step in state["controller_steps"]] == ["web.search"] * len(searched)
         assert not react_model["actions"]
+
+
+@pytest.mark.parametrize("outcome", ["retry", "first", "empty", "no_quote", "repeat"])
+def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
+    react_model,  # noqa: F811
+    monkeypatch,
+    outcome,
+):
+    calls = []
+    original = "publik refernce"
+    repaired = "public reference"
+    quote = "A supporting excerpt about the reference."
+    instruction = f"Check {original} without publishing my private notes."
+    monkeypatch.setattr(
+        "app.assistant_intents.conversation_check", lambda *_: [{"role": "system", "content": "route"}]
+    )
+
+    async def infer(session, run, messages, **options):
+        system = messages[0]["content"]
+        if system == "route":
+            return json.dumps({"lookup": original})
+        if "short corrected query" in system:
+            assert json.loads(messages[-1]["content"]) == {"query": original}
+            return json.dumps({"lookup": original if outcome == "repeat" else repaired})
+        assert "exact passage" in system
+        assert json.loads(messages[-1]["content"])["query"] == calls[-1]
+        return json.dumps({"quote": "Unsupported invented fact." if outcome == "no_quote" else quote})
+
+    async def discover(query, *, mode):
+        assert mode == "snippets"
+        calls.append(query)
+        hit = (query == repaired and outcome in {"retry", "no_quote"}) or (
+            query == original and outcome == "first"
+        )
+        return {
+            "query": query,
+            "provider": "fixture",
+            "partial": not hit,
+            "sources": [{"id": 1, "url": URL, "title": "Reference", "snippet": quote}] if hit else [],
+        }, {}
+
+    monkeypatch.setattr("app.assistant_decisions.infer", infer)
+    monkeypatch.setattr("app.web_discovery.discover", discover)
+    with TestClient(app) as client:
+        queued = submit(client, instruction, web_search={"enabled": True})
+        drain()
+        state = root_state(queued)
+    assert calls == ([original] if outcome in {"first", "repeat"} else [original, repaired])
+    steps = [step["tool"] for step in state["controller_steps"]]
+    if outcome in {"retry", "first"}:
+        assert steps == ["web.search"] * len(calls) + ["chat.reply"]
+        assert state["selected_passage"] == {"url": URL, "title": "Reference", "quote": quote}
+        final = json.loads(react_model["calls"][-1]["messages"][-1]["content"])
+        assert final["original_request"] == instruction
+        assert final["station_observations"] == [
+            {"tool": "web.search", "selected_passage": state["selected_passage"]}
+        ]
+    else:
+        assert state["controller_outcome"] == "clarify"
+        assert steps == ["web.search"] * len(calls)
+
+
+@pytest.mark.parametrize(
+    "query",
+    ["same QUERY", "site:example.org", "https://example.org", "a@b.org", "invented 2026", "go " * 13, "123"],
+)
+def test_reformulation_rejects_repeated_or_unsafe_queries(query):
+    from app.assistant_intents import reformulated_query
+
+    assert reformulated_query(json.dumps({"lookup": query}), "Same query") is None

@@ -139,13 +139,15 @@ function Unavailable() {
   );
 }
 
-export default function App() {
+export default function App({
+  defaultNavigationOpen = false,
+}: { defaultNavigationOpen?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const firstPath = useRef(true);
-  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [navigationOpen, setNavigationOpen] = useState(defaultNavigationOpen);
   const isChat =
     location.pathname === "/" ||
     location.pathname === "/chat" ||

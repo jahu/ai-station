@@ -634,5 +634,65 @@
   "ubuntu_update": {
     "en": "Already using 0.10.0? Read the upgrade note before installing.",
     "pl": "Korzystasz z 0.10.0? Przed instalacją przeczytaj uwagę o aktualizacji."
+  },
+  "phone_heading": {
+    "en": "Your PC does the work. Take the chat with you.",
+    "pl": "Komputer pracuje. Czat zabierasz ze sobą."
+  },
+  "phone_get": {
+    "en": "Download APK",
+    "pl": "Pobierz APK"
+  },
+  "phone_privacy": {
+    "en": "{{NAME}} mobile privacy policy",
+    "pl": "Polityka prywatności aplikacji {{NAME}}"
+  },
+  "phone_need": {
+    "en": "Already running {{NAME}}?",
+    "pl": "Masz już {{NAME}} na komputerze?"
+  },
+  "phone_intro": {
+    "en": "Pick up a conversation and open your Library on your phone. Leave your computer on with {{NAME}} running. You need a station account and private network access.",
+    "pl": "Wróć do rozmowy i otwórz bibliotekę na telefonie. Zostaw włączony komputer z uruchomionym {{NAME}}. Potrzebujesz konta na stacji i dostępu przez sieć prywatną."
+  },
+  "phone_install": {
+    "en": "Install on your phone",
+    "pl": "Zainstaluj na telefonie"
+  },
+  "phone_install_text": {
+    "en": "Open this page on Android and download the APK. If prompted, allow this browser to install it, then turn that permission back off.",
+    "pl": "Otwórz tę stronę na Androidzie i pobierz APK. Jeśli system o to poprosi, zezwól przeglądarce na instalację. Po instalacji wyłącz to uprawnienie."
+  },
+  "phone_network": {
+    "en": "Connect privately",
+    "pl": "Połącz urządzenia"
+  },
+  "phone_network_text": {
+    "en": "Use Tailscale HTTPS on both devices, or a home address already configured on the PC. HTTPS needs a trusted certificate. Plain HTTP exposes passwords and chats on the network. Never forward the port to the internet.",
+    "pl": "Skorzystaj z HTTPS przez Tailscale na obu urządzeniach lub ze skonfigurowanego adresu w sieci domowej. HTTPS wymaga zaufanego certyfikatu. Przy HTTP hasło i rozmowy są przesyłane bez szyfrowania. Nie wystawiaj portu do internetu."
+  },
+  "phone_help": {
+    "en": "Private network setup",
+    "pl": "Konfiguracja sieci prywatnej"
+  },
+  "phone_pair": {
+    "en": "Scan and sign in",
+    "pl": "Zeskanuj kod i zaloguj się"
+  },
+  "phone_pair_text": {
+    "en": "On your PC, open Settings → Private access. Scan the QR in {{NAME}} on your phone and check the address. With desktop versions through 0.12.1, enter the private address manually. Sign in with your station account.",
+    "pl": "Na komputerze otwórz Settings → Private access. W aplikacji zeskanuj kod QR i sprawdź adres. W wydaniach do 0.12.1 włącznie wpisz adres prywatny ręcznie. Zaloguj się swoim kontem ze stacji."
+  },
+  "phone_verify": {
+    "en": "Verify the APK",
+    "pl": "Sprawdź sumę kontrolną APK"
+  },
+  "phone_data": {
+    "en": "{{NAME}} reads QR codes from the camera or a selected image on your phone. It sends login details and chats to the computer you choose. Its operator controls the data and any enabled third-party services, including web search. The companion adds no ads or analytics.",
+    "pl": "{{NAME}} odczytuje kody QR z aparatu lub wybranego zdjęcia na telefonie. Dane logowania i rozmowy wysyła do wybranego przez Ciebie komputera. Administrator stacji zarządza danymi i włączonymi usługami zewnętrznymi, w tym wyszukiwaniem w sieci. Aplikacja nie dodaje reklam ani analityki."
+  },
+  "phone_retention": {
+    "en": "The phone keeps the station address, cookies and website data. Sign out, then choose Forget computer to clear them. To remove conversations or files, delete them on the station or contact its administrator. For privacy questions contact Jacek Gralak.",
+    "pl": "Telefon przechowuje adres, ciasteczka i dane strony. Wyloguj się i wybierz Zapomnij komputer, aby je usunąć. Rozmowy lub pliki usuń na stacji albo poproś o to jej administratora. Pytania dotyczące prywatności przyjmuje Jacek Gralak."
   }
 }

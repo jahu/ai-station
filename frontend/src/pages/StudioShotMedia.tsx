@@ -1,3 +1,4 @@
+import { artifactUrl } from "../lib/artifact-url";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -173,12 +174,12 @@ export default function StudioShotMedia({
                 controls
                 playsInline
                 preload="metadata"
-                src={`/api/artifacts/${source.id}/file`}
+                src={artifactUrl(source.id, "file")}
                 aria-label={`Shot ${scene + 1} shared footage`}
               />
             ) : (
               <img
-                src={`/api/artifacts/${source.id}/file`}
+                src={artifactUrl(source.id, "file")}
                 loading="lazy"
                 alt={`Shared visual for shot ${scene + 1}`}
               />
@@ -203,7 +204,7 @@ export default function StudioShotMedia({
               controls
               preload="metadata"
               playsInline
-              src={`/api/artifacts/${source.id}/file`}
+              src={artifactUrl(source.id, "file")}
               aria-label={`Shot ${scene + 1} generated footage`}
               onLoadStart={() => setPlaybackError(false)}
               onLoadedMetadata={(event) => {
@@ -215,7 +216,7 @@ export default function StudioShotMedia({
             />
           ) : (
             <img
-              src={`/api/artifacts/${source.id}/file`}
+              src={artifactUrl(source.id, "file")}
               loading="lazy"
               alt={`Generated shot ${scene + 1}`}
             />

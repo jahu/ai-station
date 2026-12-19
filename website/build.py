@@ -273,6 +273,13 @@ def build(output: Path, *, pages_branch: str = "", demo: Path | None = None) -> 
             "  Referrer-Policy: no-referrer\n  X-Frame-Options: DENY\n"
             for path in ("/try/*", "/pl/try/*")
         ))
+    with (output / "_headers").open("a" if demo else "w") as headers:
+        headers.write(
+            "/assets/android/*.apk\n"
+            "  Content-Type: application/vnd.android.package-archive\n"
+            "  Content-Disposition: attachment\n"
+            "  X-Content-Type-Options: nosniff\n"
+        )
     routes = {}
     for language, prefix in (("en", ""), ("pl", "pl/")):
         for section, source in (

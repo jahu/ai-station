@@ -63,3 +63,18 @@ def test_reference_bound_does_not_truncate_the_user_request_or_final_task():
     task = json.loads(result[-1]["content"])
     assert len(task["station_observations"]) == 16000
     assert task["original_request"] == "Read the results" and task["reply_task"]
+
+
+def test_repaired_lookup_uses_only_bound_evidence_for_the_original_request():
+    question = {"role": "user", "content": "Did the launch really happen?"}
+    quote = {"title": "Observatory", "url": "https://example.org/", "quote": "The launch was delayed."}
+    observations = [
+        {"tool": "web.search", "tool_data": [{"sources": []}]},
+        {"tool": "web.search", "selected_passage": quote, "tool_data": [{"snippet": "Other text"}]},
+    ]
+    reply = final_answer_context([question], observations)
+    frame = json.loads(reply[-1]["content"])
+    assert frame["original_request"] == question["content"]
+    assert frame["station_observations"] == [{"tool": "web.search", "selected_passage": quote}]
+    assert "selected quote" in frame["reply_task"]
+    assert "Other text" not in reply[-1]["content"]

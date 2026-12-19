@@ -267,11 +267,20 @@
   overflow-wrap: anywhere;
   line-height: 1.8;
 }
-.guide-choices a:last-child {
-  grid-column: 1 / -1;
+#android .guide-section-title .guide-note {
+  margin-top: 16px;
 }
 .guide-section-title,
 .guide-steps {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+#mobile-privacy {
+  margin-top: 2rem;
+  scroll-margin-top: 6rem;
+}
+.apk-hash {
+  overflow-wrap: anywhere;
+  white-space: normal;
 }

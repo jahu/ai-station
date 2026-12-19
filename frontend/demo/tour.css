@@ -91,9 +91,6 @@ body {
   border-radius: 20px;
   max-height: 88dvh;
 }
-.tour-dialog[data-preview="true"] {
-  width: min(870px, 94vw);
-}
 .tour-dialog::backdrop {
   background: #07051ac2;
   backdrop-filter: blur(5px);
@@ -112,10 +109,6 @@ body {
   font-size: 14px;
   line-height: 1.6;
   margin: 16px 0 22px;
-}
-.tour-dialog img {
-  width: 100%;
-  border-radius: 12px;
 }
 .tour-actions {
   flex-wrap: wrap;
@@ -221,4 +214,20 @@ body {
 .controller-deliverables audio {
   width: 100%;
   min-width: 0;
+}
+main.account-entry {
+  max-width: none;
+  min-height: calc(100dvh - var(--tour-height));
+}
+
+@media (max-width: 720px) {
+  .conversation-app.navigation-expanded .sidebar {
+    top: calc(56px + var(--tour-height));
+  }
+}
+@media (max-width: 385px) {
+  .tour-bar nav a {
+    padding-inline: 3px;
+    font-size: 10px;
+  }
 }

@@ -14,9 +14,11 @@ see [the showcase plan](../docs/plans/public-showcase.md).
 
 The output is static. The full repository also builds an interactive demo from
 the same React components as the installed app. It has no connection to a station,
-model or database. The sample sign-in unlocks a browser-only tour. Chat and Library
-use fixed examples from the public showcase. Other tools open a preview or an
-installation prompt. Drafts stay in memory and disappear on reload.
+model or database. The sample sign-in unlocks a browser-only tour. The tour opens on a new chat.
+Visitors can explore sample conversations and media, switch creation modes,
+edit drafts, inspect a storyboard, open an agent and browse example workstation
+settings. Drafts stay in memory and disappear on sign-out or reload. Generation,
+file input and actions requiring an installed station open an installation prompt.
 
 ## Build and preview
 
