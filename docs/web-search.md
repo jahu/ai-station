@@ -10,6 +10,10 @@ The bundled SearXNG service sends short public queries to external engines. Its 
 
 ## Evidence and routing
 
+If the assistant asks for a missing detail, type the public term you want to search for. The local model can suggest a possible match from enabled memory. The compact lookup only accepts words you typed. A short side conversation can leave the question open for up to six user turns. Turning Web off, adding an attachment or running another tool ends this carryover.
+
+During page reading, the assistant can find a dated entry below an introduction. When the evidence selection specifies a requested day, a missing or conflicting reported date prevents that passage from supporting an answer.
+
 - For a plain managed-model turn the compact decision can propose a single public lookup using words from recent user instructions. A non-verbatim query gets one extraction retry. If the retry is invalid the assistant asks for public search terms. Other ambiguous decisions use normal planning. ReAct can refine a query or read a selected source for complex work. The controller enforces the original outcome and tool permissions.
 - The worker considers up to 60 returned candidates. It checks URL safety, the requested site, term coverage, publisher and upstream rank, removes duplicate hosts and excerpts and keeps at most five results. It never guesses a domain from the user's words. Localune does not maintain a web index.
 - With page reads enabled the worker tries the first three matching pages. A denied or slow read can leave a source as a snippet. Preview images are re-encoded locally and excluded from model observations.
