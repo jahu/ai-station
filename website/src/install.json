@@ -680,8 +680,8 @@
     "pl": "Zeskanuj kod i zaloguj się"
   },
   "phone_pair_text": {
-    "en": "On your PC, open Settings → Private access. Scan the QR in {{NAME}} on your phone and check the address. With desktop versions through 0.12.1, enter the private address manually. Sign in with your station account.",
-    "pl": "Na komputerze otwórz Settings → Private access. W aplikacji zeskanuj kod QR i sprawdź adres. W wydaniach do 0.12.1 włącznie wpisz adres prywatny ręcznie. Zaloguj się swoim kontem ze stacji."
+    "en": "On desktop 0.13.0, open Settings → Private access → Connect a phone. Choose the address and scan the QR code in {{NAME}} on Android. On older versions, enter the private address manually. Check the address and sign in with your station account.",
+    "pl": "Na komputerze w wersji 0.13.0 otwórz Settings → Private access → Connect a phone. Wybierz adres i zeskanuj kod QR w aplikacji {{NAME}} na Androidzie. W starszych wersjach wpisz prywatny adres ręcznie. Sprawdź adres i zaloguj się na konto stacji."
   },
   "phone_verify": {
     "en": "Verify the APK",
