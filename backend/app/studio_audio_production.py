@@ -453,6 +453,7 @@ class StudioAudioStepExecutor:
         if script is not None and script != continuous_script(body, plan):
             raise ValueError("The continuous narrator script changed before production")
         policy = "continuous" if script else body.timing_policy
+        measure_pauses = bool(root.parameters.get("studio_cast") and not script)
         voices = dict(run.parameters["voice_artifacts"])
         pending = run.parameters.get("pending")
         music = root.parameters.get("reused_music_artifact_id")
@@ -541,7 +542,7 @@ class StudioAudioStepExecutor:
         elif plan.audio in {"music", "voice_music"} and music is None:
             measured = timed_storyboard(
                 plan,
-                {int(i): audio_source(session, a) for i, a in voices.items()},
+                {int(i): audio_source(session, a, measure_pauses=measure_pauses) for i, a in voices.items()},
                 policy=policy,
                 sources=revision.sources,
             )
@@ -574,6 +575,7 @@ class StudioAudioStepExecutor:
                 task=run.task,
                 parent_run_id=run.id,
                 default_mastering=root.parameters.get("mastering_profile"),
+                measure_pauses=measure_pauses,
             )
             run.task.metadata_json = {**run.task.metadata_json, "studio_mix_run_id": child.id}
             run.metadata_json = {**run.metadata_json, "mix_run_id": child.id}

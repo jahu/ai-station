@@ -816,3 +816,12 @@ selected site names. A separate spelling check can repair a single insertion,
 deletion or substitution in a host label with one matching source. It leaves
 different suffixes, ambiguous matches and addresses supplied in the brief
 alone. This check edits generated copy only and never follows a link.
+
+For the built-in presenter cast, Studio credits quiet audio already present
+at the edges of each 16-bit take toward the normal 200 ms pause on either
+side. The peak in every channel must stay below roughly -60 dBFS for each
+whole frame credited. No samples are removed. Score sizing, picture timing,
+the voice-only animation input and the final mix use the same offsets.
+Standalone manual mixes, continuous speech and prior frozen receipts retain
+their original timing. The director sees that presenter labels are invisible
+and should give essential on-screen copy a dedicated graphic.

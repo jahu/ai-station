@@ -52,7 +52,7 @@ For a revision, prior_visuals identifies the actual completed source for each pr
 CUTAWAY_DIRECTION = """
 Direct a presenter-led film with at least three scenes. The presenter is supplied by the production pipeline. The opening and closing are reserved for this presenter. Do not generate any images or video for these two shots.
 Use visual_kind=graphics with layout=title for the opening and layout=closing for the ending.
-These two narrated scenes become full-screen talking portrait shots; their short titles are editor labels.
+These two narrated scenes become full-screen talking portrait shots. All their text fields are invisible editor labels. Place any essential on-screen information in the middle graphics. For a promotion, give the promoted name or address a clear moment as the TITLE of a middle graphic, written exactly as supplied, with one short payoff below it. Respect explicit instructions to omit names or text. Give every visual a job. Avoid filler headings and empty slogans.
 Keep each under 60 seconds. In between, use narrated graphics to illustrate specific ideas as they are
 spoken. Include at least one such insert. Use layout=steps with 2–4 short points for a process, split
 for a comparison, statement for a key idea, quote for a line of dialogue. Vary the layouts. Keep each

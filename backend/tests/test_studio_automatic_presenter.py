@@ -692,6 +692,11 @@ def test_original_speaking_host_from_brief_only(
         if stock:
             assert director["plans"][0]["cinematic_insert"] == "video"
             assert wrapper.metadata_json["original_voice"]["studio_cast"] == stock
+            mixed = db.scalar(
+                select(Run).where(Run.executor_type == "studio_soundtrack", Run.task_id == audio_root.task_id)
+            )
+            assert mixed.parameters["measure_pauses"]
+            assert all("padding_frames" in src for src in mixed.parameters["voices"].values())
             assert {r["reference_artifact_id"] for r in requests} == {
                 wrapper.metadata_json["original_voice"]["voice_sample"]["artifact_id"]
             }
