@@ -335,3 +335,24 @@ def test_repeated_frozen_presenter_settings_bind_only_to_their_own_outcome():
     assert call.presenter_reference is None and call.presenter_quality is None
     with pytest.raises(ValidationError):
         StudioCall.model_validate(bind_presenter_arguments(dict(args, presenter_quality="fast"), [film]))
+
+
+def test_both_intent_planners_describe_the_same_original_film_contract():
+    from app.assistant_decisions import INTENT_SYSTEM
+    from app.assistant_intents import PLANNING_SYSTEM
+    from app.studio_assistant_contract import ORIGINAL_PRESENTER_GUIDANCE
+
+    for planner in (PLANNING_SYSTEM, INTENT_SYSTEM):
+        assert planner.count(ORIGINAL_PRESENTER_GUIDANCE) == 1
+        for key in ("speaker", "language", "cinematic", "casting", "portrait_prompt"):
+            assert f'"{key}"' in ORIGINAL_PRESENTER_GUIDANCE
+    host = dict(
+        speaker="female",
+        language="pl",
+        cinematic=True,
+        casting="Lektorka, która opowiada o astronomii z autentyczną ciekawością. Spokojne tempo, lekki uśmiech i wyraźne akcenty.",
+        portrait_prompt="An adult astronomer in an observatory",
+    )
+    assert StudioIntent(generated_presenter=host).generated_presenter.casting == host["casting"]
+    with pytest.raises(ValidationError):
+        StudioIntent(generated_presenter={**host, "casting": "presenter [another direction]"})

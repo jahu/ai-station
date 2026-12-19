@@ -232,7 +232,7 @@ def cast_original_voice(plan, casting):
         segments = shot.get("narration_segments") or [{"text": shot["narration"]}]
         # Stacking casting and stage directions on the same few words can
         # overwhelm the opening line, which also conditions subsequent takes.
-        segments[0]["style"] = casting
+        segments[0]["style"] = casting if len(casting) <= 120 else casting[:120].rsplit(" ", 1)[0]
         shot["narration_segments"] = segments
         try:
             return Storyboard.model_validate(data)

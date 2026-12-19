@@ -21,6 +21,11 @@ MAX_PROJECTS = 20
 CONTEXT_BYTES = 24000
 
 
+ORIGINAL_PRESENTER_GUIDANCE = """Set studio.original_narration=true only when writing a completely new spoken script. Omit for revisions, quotes, supplied scripts, silent or music-only films.
+When the user asks for an original virtual talking presenter in a new edited film without supplying a portrait, set studio.generated_presenter={"speaker":"male","language":"en","cinematic":true,"casting":"short English description of the same fictional adult for portrait and voice, including gender, age and delivery","portrait_prompt":"English visual description of wardrobe, setting and lighting","placement":"cutaways","quality":"quality"}. Set speaker to male or female to fit the brief and language to the lowercase ISO code of the spoken language. The two original studio voices are a warm, intimate baritone and a bright, animated alto. Match casting, speaker, portrait and script. Choose one concise casting direction with personality and delivery. Choose cinematic=true for a polished commercial or other films calling for cinematic inserts along with graphics. Omit for a simple talking head, slides, animation only or other restricted visual requests. Set generated_presenter.pace only for an explicitly requested change in speaking speed. Visual energy and emotion do not imply faster audio. Use cutaways for animated inserts or auto for an overlay. This is one narrated studio_material. Include relevant supplied public website aliases in source_inputs. No voice sample is needed for original speech. Omit generated_presenter for ordinary narration, supplied presenters, specific real people or revisions. Never invent aliases.
+"""
+
+
 class GeneratedPresenter(Fields):
     cinematic: StrictBool = Field(default=False, exclude_if=lambda v: not v)
     speaker: Literal["female", "male"] | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -35,8 +40,8 @@ class GeneratedPresenter(Fields):
     casting: str | None = Field(
         default=None,
         min_length=1,
-        max_length=96,
-        pattern=r"^[\p{L}0-9 ,.'-]+$",
+        max_length=320,
+        pattern=r"^[^\[\]\r\n\p{C}]+$",
         exclude_if=lambda v: v is None,
     )
     portrait_prompt: str = Field(min_length=1, max_length=800)
