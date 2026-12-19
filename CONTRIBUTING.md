@@ -33,9 +33,9 @@ unapproved screenshots from your Library.
 ## Release review
 
 Feature pull requests receive full diff review and successful local checks before
-squash merging into `develop`. Only the human repository owner **@jahu** may
-approve and merge release pull requests into `master`. Agents prepare the pull
-request and validation evidence, then wait for the owner's review.
+squash merging into `develop`. External contributions require personal review by
+**@jahu** before integration and at release. The owner may delegate approval and
+merge of a verified, entirely internal release to Codex. The review identifies
+that delegation publicly.
 
-See [the release branch policy](docs/release-policy.md), including the current
-GitHub plan limitation on server-enforced protection.
+See [the release branch policy](docs/release-policy.md) for the checks on protected releases.
