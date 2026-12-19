@@ -149,3 +149,15 @@ def test_measured_edges_count_once_in_both_edit_and_stem_without_cutting_pcm(tmp
         assert output[start + 9600, 1] < -30000
         assert output[start + 4800 + 35999, 1] > 8000
         assert output[start + 4800 + 47999, 1] > 0
+
+
+def test_measured_cast_moves_idle_holds_to_animated_cards_only():
+    draft = plan([120, 90, 90, 120], voiced=(0, 1, 2, 3))
+    for i in [0, 1, 3]:
+        draft.scenes[i] = draft.scenes[i].model_copy(
+            update={"visual_kind": "graphics", "title": "A graphic", "layout": "statement"}
+        )
+    voices = {i: {**cue(90), "padding_frames": [0, 0]} for i in range(4)}
+    fitted = timed_storyboard(draft, voices, policy="fit")
+    assert [s.duration_frames for s in fitted.scenes] == [102, 126, 90, 102]
+    assert timed_storyboard(fitted, voices, policy="fit") == fitted

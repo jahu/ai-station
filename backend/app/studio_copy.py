@@ -83,7 +83,7 @@ def copy_messages(plan, names, brief, natural):
     for row, shot in zip(sheet, plan.scenes, strict=True):
         if not row["spoken"]:
             continue
-        target = max(1, round(shot.duration_frames / 30 * 1.8))
+        target = max(1, round(shot.duration_frames / 30 * 2.25))
         if natural and spoken_word_count([shot.narration]) > target + 1:
             cues.append({"scene": row["scene"], "aim_words": target})
     return [
@@ -155,7 +155,7 @@ def apply_copy_edit(plan, text, options, names, brief, natural):
                 return before
             threshold = 0.8 if key == "spoken" else 0.6
             if key == "spoken" and natural and not options.get("narration_words"):
-                target = max(1, round(shot["duration_frames"] / 30 * 1.8))
+                target = max(1, round(shot["duration_frames"] / 30 * 2.25))
                 old_count = spoken_word_count([before])
                 if old_count > target + 1 and spoken_word_count([after]) < old_count:
                     threshold = 0.5

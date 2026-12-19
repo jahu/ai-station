@@ -831,3 +831,11 @@ together for local proofreading. The editor sees which lines are crowded for
 their shot lengths. Condensation is limited to crowded natural delivery without
 an explicit word limit. The validated scene order, timing, media choices and
 number of points are fixed. An unusable response leaves the draft in place.
+
+For timed presenter films using the bundled voices, the director estimates
+the script budget from the requested duration. If the first valid draft is
+far outside the budget, the remaining correction attempt can improve it.
+The original remains available if revision fails or moves further from the
+target. Actual recorded lengths always take priority. Where the timeline
+has room, some idle presenter time can move to narrated graphics. Speech
+review also considers an isolated wrong word near either end of a cue.

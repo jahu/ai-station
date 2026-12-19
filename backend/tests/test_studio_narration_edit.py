@@ -247,7 +247,7 @@ def test_copy_sheet_omits_editor_labels_and_suggests_only_visible_and_spoken_cop
     brief = "Introduce Guide.example"
     sent = json.loads(copy_messages(draft, names, brief, True)[1]["content"])
     assert "Hidden label" not in str(sent)
-    assert sent["crowded_lines"][0] == {"scene": 0, "aim_words": 5}
+    assert sent["crowded_lines"][0] == {"scene": 0, "aim_words": 7}
     assert sent["scenes"] == visible_sheet(draft)
     rows = sent["scenes"]
     rows[0]["spoken"] = "Your team can start right now."
@@ -271,3 +271,12 @@ def test_copy_sheet_omits_editor_labels_and_suggests_only_visible_and_spoken_cop
     rows[0]["duration_frames"] = 30
     with pytest.raises(ValueError):
         changed()
+
+
+def test_single_wrong_opening_word_gets_another_take_and_ties_consider_the_whole_line():
+    from app.studio_voice_review import RETRY_THRESHOLD, discrepancy
+
+    script = "Welcome to the gallery. Find your first painting here."
+    one = discrepancy(script, "Walking to the gallery. Find your first painting here.")
+    two = discrepancy(script, "Walking to the gallery. Find your last painting here.")
+    assert RETRY_THRESHOLD < one < two

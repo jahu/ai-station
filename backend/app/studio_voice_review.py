@@ -7,7 +7,7 @@ from difflib import SequenceMatcher
 from app.events import append_event
 from app.models import Artifact, Run
 
-RETRY_THRESHOLD = 0.45
+RETRY_THRESHOLD = 0.26
 MAX_RETAKES = 2
 
 
@@ -34,7 +34,11 @@ def discrepancy(script, heard):
     def score(a, b):
         return 1 - SequenceMatcher(None, a, b, autojunk=False).ratio()
 
-    return max(score(expected, actual), score(expected[:3], actual[:3]), score(expected[-3:], actual[-3:]))
+    whole = score(expected, actual)
+    edge = max(score(expected[:3], actual[:3]), score(expected[-3:], actual[-3:]))
+    # A single dropped or substituted word in the attack or payoff merits
+    # a second reading. Break edge ties using the entire take.
+    return max(whole, 0.8 * edge + 0.2 * whole)
 
 
 def read_take(session, root, take, script):

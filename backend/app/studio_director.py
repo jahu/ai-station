@@ -330,6 +330,8 @@ class StudioDirector:
         catalog = await database(source_catalog)
         frozen = params["frozen"]
         direction = INSTRUCTIONS + (CUTAWAY_DIRECTION if frozen.get("cutaways") else "")
+        cast_target = None
+        fallback = None
         if (
             frozen.get("generated_host")
             and frozen.get("original_narration")
@@ -337,7 +339,11 @@ class StudioDirector:
             and frozen.get("presenter_pace") == "natural"
         ):
             seconds = frozen["options"]["duration_seconds"]
-            direction += f"\nThis edit lasts {seconds} seconds. For a natural performance, aim for roughly {round(seconds * 1.65)} words total in space-delimited languages. Reserve breathing space. Avoid long paragraphs. Split explanations into short beats with different visuals. Plan a short reaction or reveal, then a direct invitation to the viewer. Keep brand spelling exact. Respect explicit user instructions first."
+            goal = round(seconds * 1.65)
+            if frozen.get("timed_cast") and frozen.get("cutaways"):
+                goal = cast_target = round(seconds * 2.25)
+                direction += "\nFor this cast, write about 2.25 words per second of each shot, including the filmed insert. Vary shots every few seconds. Keep both camera addresses tight, around four seconds each. Give the middle of the film a concrete example rather than a list of claims."
+            direction += f"\nThis edit lasts {seconds} seconds. For a natural performance, aim for roughly {goal} words total in space-delimited languages. Reserve breathing space. Avoid long paragraphs. Split explanations into short beats with different visuals. Plan a short reaction or reveal, then a direct invitation to the viewer. Keep brand spelling exact. Respect explicit user instructions first."
         messages = [
             {
                 "role": "system",
@@ -367,7 +373,12 @@ class StudioDirector:
                 }
 
             await database(record_messages)
-            text = await self.consume(session, run, messages, database)
+            try:
+                text = await self.consume(session, run, messages, database)
+            except ProviderError:
+                if fallback is not None:
+                    return fallback
+                raise
 
             def record_proposal():
                 run.parameters = {**run.parameters, "studio_last_proposal": text}
@@ -434,6 +445,22 @@ class StudioDirector:
                         raise ValueError(
                             f"Keep the animated graphic and add one separate cinematic {insert} shot in the middle, visual_kind={insert}, with a concrete visual_brief. Fit the total duration."
                         )
+                if cast_target:
+                    from app.studio_schema import narration_word_count
+
+                    count = narration_word_count(fitted)
+                    if fallback is not None and (
+                        abs(count - cast_target) >= abs(narration_word_count(fallback) - cast_target)
+                        or (insert and not any(s.visual_kind == insert for s in fitted.scenes[1:-1]))
+                    ):
+                        return fallback
+                    if attempt == 0 and (count < 0.78 * cast_target or count > 1.25 * cast_target):
+                        # Only advisory, never reject a valid plan for an estimate.
+                        fallback = fitted
+                        raise ValueError(
+                            f"Measured {count} spoken words for the whole edit. Aim near {cast_target} for this voice. "
+                            "Avoid long idle holds or overrunning shots. Distribute narration across the story, use concrete details from the brief, avoid repeating ideas and honor explicit pauses. Preserve the requested media and on-screen names."
+                        )
                 if [s.duration_frames for s in fitted.scenes] != [
                     s.duration_frames for s in storyboard.scenes
                 ]:
@@ -457,6 +484,8 @@ class StudioDirector:
                 return fitted
             except ValueError as exc:
                 if attempt:
+                    if fallback is not None:
+                        return fallback
 
                     def exhausted():
                         run.metadata_json = {**run.metadata_json, "studio_planning_exhausted": True}

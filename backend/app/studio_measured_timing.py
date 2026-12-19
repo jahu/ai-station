@@ -37,6 +37,26 @@ def fit_measured(storyboard, voices, sources):
             lengths[index] += 1
     else:
         lengths = floors
+    # For newly measured presenter takes spend spare time on the moving
+    # graphics instead of holding a finished speaker on camera. Never borrow
+    # from speech, change a clip window or remove a deliberately silent beat.
+    ends = (0, len(lengths) - 1)
+    if len(lengths) >= 3 and all(
+        "padding_frames" in voices.get(i, {}) and storyboard.scenes[i].visual_kind == "graphics" for i in ends
+    ):
+        cards = [
+            i
+            for i in range(1, len(lengths) - 1)
+            if i in voices and storyboard.scenes[i].visual_kind == "graphics"
+        ]
+        for index in ends:
+            spare = lengths[index] - floors[index] - 12
+            for card in sorted(cards, key=lambda i: lengths[i] - floors[i]):
+                room = min(2700, floors[card] + 60) - lengths[card]
+                move = max(0, min(spare, room))
+                lengths[card] += move
+                lengths[index] -= move
+                spare -= move
     values = storyboard.model_dump(mode="json")
     for shot, length in zip(values["scenes"], lengths, strict=True):
         shot["duration_frames"] = length

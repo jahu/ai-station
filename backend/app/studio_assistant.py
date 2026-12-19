@@ -629,6 +629,12 @@ class AssistantStudioExecutor:
                     "brief": brief,
                     **coverage,
                     **(
+                        {"timed_cast": True}
+                        if run.metadata_json.get("original_voice", {}).get("studio_cast")
+                        and params.get("timing_policy") == "fit"
+                        else {}
+                    ),
+                    **(
                         {"narration_language": params["presenter_language"]}
                         if params.get("presenter_language")
                         else {}
