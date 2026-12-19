@@ -907,3 +907,17 @@ def test_ui_line_reporting_drops_assertion_text_and_paths(tmp_path):
     detail = probe.startup_errors(tmp_path, log_name="commands.private.log")
     assert detail["failed_ui_lines"] == [240, 312]
     assert "PRIVATE" not in json.dumps(detail)
+
+
+def test_failed_container_inspection_is_a_bounded_sampling_error(tmp_path, monkeypatch):
+    (tmp_path / "desktop.env").write_text('COMPOSE_PROJECT_NAME="ai-station-desktop-0123456789ab"\n')
+    engine = SimpleNamespace(command=lambda *args: ["/fixed/docker", *args], environment={})
+
+    def query(argv, **kwargs):
+        if "ls" in argv:
+            return SimpleNamespace(returncode=0, stdout="a" * 64 + " worker\n")
+        return SimpleNamespace(returncode=1, stderr="PRIVATE_ERROR", stdout="PRIVATE_STATE")
+
+    monkeypatch.setattr(probe.subprocess, "run", query)
+    with pytest.raises(subprocess.SubprocessError, match="^Owned service inspection failed$"):
+        probe.service_states(engine, tmp_path, errors=True)

@@ -278,7 +278,7 @@ def service_states(engine, state, *, errors=False):
             engine.command(*args), env=engine.environment, capture_output=True, text=True, timeout=5
         )
         if result.returncode:
-            raise RuntimeError("Owned service inspection failed")
+            raise subprocess.SubprocessError("Owned service inspection failed")
         return result.stdout
 
     observed = []
