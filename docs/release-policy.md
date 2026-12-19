@@ -5,11 +5,17 @@ review and successful validation, then use squash merge. Hosted Actions are
 currently manual; equivalent successful local checks are required. Actual test
 failures are not waived.
 
-`master` is the default release branch. **Only the human owner @jahu may approve
-and merge a pull request into master.** Agents prepare release PRs and evidence,
-but must not approve or merge them using the owner's credentials. Earlier general
-permission for autonomous release work does not override this rule. Never push
-directly to `master` or `main`, rewrite history or move a published release tag.
+## Who can release
+
+On 2026-12-19 @jahu authorized Codex to use the owner's local `gh` session to
+approve and merge **verified internal** release PRs to `master`. The delegation
+covers only work by @jahu and Codex acting for @jahu. Any external, mixed or
+uncertain contribution requires personal review by @jahu before integration
+and a personal release review and merge. The [contributor agreement](../CONTRIBUTING.md)
+is still required. Credentials alone establish no permission.
+
+Never push directly to `master` or `main`, bypass protection, rewrite published
+history or move a release tag. The workflow never receives owner credentials.
 
 ## GitHub enforcement
 
@@ -27,17 +33,10 @@ Required hosted status checks remain unset under the existing local-verification
 policy. This does not waive actual failed checks. Linear history is not required,
 so release promotions can preserve `develop` ancestry with merge commits.
 
-The owner-only release merge policy above still applies: required code-owner
-review gates approval, but does not restrict the merge button to a named user.
-The repository owner is the `localune` organization. The human reviewer
-is still @jahu. Manual dispatch checks use both the official repository and
-the authorized user. Review protection under **Settings → Branches → master**.
-
-Code-owner review makes the owner's approval necessary; it does not stop others
-from leaving advisory reviews. GitHub prevents authors from approving their own
-PRs, so release PRs are created by **github-actions[bot]**, not the owner's CLI
-identity. Do not weaken protection or count an agent acting as @jahu as the
-owner's human approval.
+The code-owner requirement checks the account, so a review submitted by Codex
+through the owner's session appears under @jahu. Always identify it as delegated.
+The author cannot approve their own PR. The bot opens the release PR, and its
+identity alone tells us nothing about the origin of the changes.
 
 ## Public release information
 
@@ -50,7 +49,7 @@ Check the compiled landing and installation pages against the actual GitHub rele
 asset names before publication. The version regression check refuses a stale
 website configuration even when the application packages agree with each other.
 
-Cloudflare Pages publishes the website from `master` after the owner's merge.
+Cloudflare Pages publishes the website from `master` after the protected merge.
 A published GitHub tag alone does not change the website. Check the public page
 and installation links after the Pages deployment. Once the assets are public,
 set `published_version` in `website/site.config.json` to the verified release
@@ -66,8 +65,7 @@ the owner's CLI session runs:
 gh workflow run ci.yml --ref develop -f operation=release-pr
 ```
 
-The existing manually dispatched CI workflow has two operations. Its default,
-`checks`, retains the normal checks. `release-pr` runs only the short release job
+The manual CI workflow defaults to `checks`. The `release-pr` operation runs only the short release job
 with GitHub's automatically issued, repository-scoped token: `contents: read` and
 `pull-requests: write`. It performs no checkout, code execution from the worktree,
 approval, merge, push, tag or deployment, and needs no stored PAT/App secret or
@@ -83,9 +81,37 @@ resolution, never closed or replaced silently. Release jobs serialize to prevent
 duplicate PRs. This operation prepares a proposal; it does not assert that checks
 or human review have passed.
 
-Use the PR link in the run summary, inspect the final diff and verification,
-then approve and merge using the human owner account. New commits dismiss the
-approval. Agents never submit that approval or merge master. See
-[workflow token authentication](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token).
+## Delegated internal release
+
+1. Record each source PR number and its full feature head SHA from trusted local
+   review and passing checks, in merge order. Personally verify the origin of
+   all work, including any copied patches. Never infer trust from commit email,
+   the bot author or a list supplied by the release PR. Stop for @jahu if any
+   evidence is missing, any contributor is external or the scope is uncertain.
+2. Review the complete release diff and validate the resulting tree. Check
+   branch protection, open conversations, reviews and available CI results.
+   Resolve any failure before proceeding. Record both reviewed branch tips.
+3. From a trusted local copy run the following read-only check immediately
+   before approval and repeat it immediately before merging. Repeat the
+   `--reviewed` pair once per source PR in order.
+
+   ```bash
+   python3 scripts/check_release_provenance.py "$release" "$master_sha" "$develop_sha" \
+     --reviewed "$source_pr" "$reviewed_feature_sha"
+   ```
+
+   It checks the fixed repository, account IDs, branches, signed squash commits,
+   source history and tree equality. Unknown identities, co-authors, forks,
+   non-linear or truncated histories and API failures require owner review.
+   A successful check alone cannot establish who wrote a patch.
+4. Submit a review pinned to `commit_id=$develop_sha` via the GitHub reviews API.
+   Start the body with **Delegated review by Codex acting for @jahu**. Include
+   the source PRs, reviewed SHA and validation results. Never claim human review.
+5. Confirm the approval, current checks and branch tips. After repeating step 3,
+   use `gh pr merge "$release" --merge --match-head-commit "$develop_sha"`.
+   Stop if either tip changes and start a fresh review. Never use an admin override
+   or leave an unattended merge queued. Verify the resulting tree and deployment.
+
+See [workflow token authentication](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token).
 
 See GitHub's [protected branch documentation](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).

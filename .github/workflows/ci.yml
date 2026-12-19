@@ -475,8 +475,8 @@ jobs:
               owner, repo, base: 'master', head: 'develop',
               title: 'Release: promote develop to master',
               body: [
-                'Prepared by github-actions[bot] so the human owner can approve this PR.',
-                `@${reviewer} must inspect the full diff and validation before approving and merging.`,
+                'Review all source PRs and validation under [the release policy](https://github.com/localune/localune/blob/master/docs/release-policy.md).',
+                `External or uncertain changes require personal review and merge by @${reviewer}. Only verified internal releases qualify for delegated review.`,
                 'Use a merge commit to preserve develop ancestry. No automatic approval, merge, deployment or tagging is performed.',
                 'Existing published release tags remain immutable.'
               ].join('\n\n')
