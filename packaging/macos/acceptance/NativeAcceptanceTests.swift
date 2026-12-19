@@ -223,13 +223,11 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         // The browser opens after package retention, bridge, database and API
         // startup, each with its own bounded operation. Include that whole path.
         let deadline = Date().addingTimeInterval(900)
-        // StationDelegate requests --background. The normal .app has no
-        // running dialog after setup. Wait for the launcher's readiness file
-        // without ever reading its URL, and attach only to a running browser.
-        let ready = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/AI Station/desktop-ready.json")
+        // XCTest's home is sandboxed. Wait for the observer to verify
+        // the launcher receipt. Never read or import the private setup URL.
+        let ready = root.appendingPathComponent("gui-station-ready")
         while Date() < deadline {
-            if FileManager.default.fileExists(atPath: ready.path) && browser.state != .notRunning { break }
+            if FileManager.default.fileExists(atPath: ready.path) { break }
             if helper.state != .notRunning {
                 let close = helper.dialogs.firstMatch.buttons["Close"]
                 if close.exists {
@@ -241,7 +239,10 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
         }
         XCTAssertTrue(FileManager.default.fileExists(atPath: ready.path))
-        XCTAssertNotEqual(browser.state, .notRunning)
+        let started = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            browser.state != .notRunning
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [started], timeout: 60), .completed)
         browser.activate()
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
         let page = browser.webViews.firstMatch

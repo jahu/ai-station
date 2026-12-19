@@ -800,6 +800,10 @@ def main():
                 parsed = urllib.parse.urlsplit(url)
                 if parsed.hostname != "127.0.0.1" or parsed.scheme != "http":
                     raise ValueError("The real package readiness was not private loopback")
+                if first_gui:
+                    # Only a readiness signal crosses into sandboxed XCTest.
+                    # Never copy the operator's private URL or its token.
+                    (root / "gui-station-ready").touch(mode=0o600, exist_ok=False)
                 return process, url
             time.sleep(1)
         raise TimeoutError("The actual package did not reach readiness")
