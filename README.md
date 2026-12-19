@@ -94,7 +94,7 @@ Normal tests use fake executors. Real integrations are opt-in.
 
 </details>
 
-[Localune 0.13.1](docs/releases/0.13.1.md) keeps the first line of a reply in view as sources arrive. It also improves web searches when you answer a follow-up question.
+[Localune 0.13.2](docs/releases/0.13.2.md) helps the assistant pick up a web search after a side conversation and check whether a source covers the day you asked about.
 
 **Using Android?** In **Settings → Private access**, choose a reachable address and scan its QR code with the Android app. Sign in to continue the same chat on your phone.
 
