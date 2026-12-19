@@ -93,3 +93,19 @@ def test_selected_fact_must_be_in_the_exact_excerpt_and_add_information():
     assert select("10 am")["url"] == row["url"]
     for answer in ["", "gallery", "11 am", None, ["10 am"]]:
         assert select(answer) is None
+
+
+def test_day_specific_evidence_distinguishes_stale_data_from_invalid_output():
+    from app.assistant_reply_context import evidence_selection
+
+    offer = {"quote": "The last ferry leaves at 19:45.", "answer": "19:45"}
+
+    def dated(day):
+        return evidence_selection(json.dumps(dict(offer, requested_day="2026-03-26", reported_day=day)))
+
+    assert dated("2026-03-26") == offer
+    assert dated("2026-03-25") == {}
+    assert dated("2026-02-31") is None
+    assert evidence_selection("{}") == {}
+    assert evidence_selection(json.dumps(offer)) == offer
+    assert evidence_selection(json.dumps(dict(offer, reported_day="2026-03-25"))) is None

@@ -255,7 +255,9 @@ def test_unverified_text_search_stops_without_a_guessed_answer(react_model, monk
         assert not react_model["actions"]
 
 
-@pytest.mark.parametrize("outcome", ["retry", "first", "empty", "no_quote", "repeat"])
+@pytest.mark.parametrize(
+    "outcome", ["retry", "indirect", "stale", "listing_only", "first", "empty", "no_quote", "repeat"]
+)
 def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
     react_model,  # noqa: F811
     monkeypatch,
@@ -279,6 +281,17 @@ def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
             return json.dumps({"lookup": original if outcome == "repeat" else repaired})
         assert "exact passage" in system
         assert json.loads(messages[-1]["content"])["query"] == calls[-1]
+        if outcome == "listing_only" or (outcome == "indirect" and calls[-1] == original):
+            return "{ }"
+        if outcome == "stale" and calls[-1] == original:
+            return json.dumps(
+                dict(
+                    answer="supporting excerpt",
+                    quote=quote,
+                    requested_day="2026-03-26",
+                    reported_day="2026-03-25",
+                )
+            )
         return json.dumps(
             {
                 "answer": "supporting excerpt",
@@ -289,14 +302,27 @@ def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
     async def discover(query, *, mode):
         assert mode == "snippets"
         calls.append(query)
-        hit = (query == repaired and outcome in {"retry", "no_quote"}) or (
-            query == original and outcome == "first"
+        listing = outcome == "listing_only" or (outcome == "indirect" and query == original)
+        hit = (
+            listing
+            or outcome == "stale"
+            or (query == repaired and outcome in {"retry", "indirect", "no_quote"})
+            or (query == original and outcome == "first")
         )
         return {
             "query": query,
             "provider": "fixture",
             "partial": not hit,
-            "sources": [{"id": 1, "url": URL, "title": "Reference", "snippet": quote}] if hit else [],
+            "sources": [
+                {
+                    "id": 1,
+                    "url": URL,
+                    "title": "Reference",
+                    "snippet": "Find out more here." if listing else quote,
+                }
+            ]
+            if hit
+            else [],
         }, {}
 
     monkeypatch.setattr("app.assistant_decisions.infer", infer)
@@ -307,7 +333,7 @@ def test_compact_search_repair_has_no_private_context_and_binds_final_quote(
         state = root_state(queued)
     assert calls == ([original] if outcome in {"first", "repeat"} else [original, repaired])
     steps = [step["tool"] for step in state["controller_steps"]]
-    if outcome in {"retry", "first"}:
+    if outcome in {"retry", "first", "indirect", "stale"}:
         assert steps == ["web.search"] * len(calls) + ["chat.reply"]
         assert state["selected_passage"] == {"url": URL, "title": "Reference", "quote": quote}
         final = json.loads(react_model["calls"][-1]["messages"][-1]["content"])

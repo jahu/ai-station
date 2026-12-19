@@ -1019,7 +1019,7 @@ class AssistantDecisionExecutor:
                     if not missing_search_evidence(current):
                         for result in results:
                             candidates.extend(result.get("sources", []))
-                    elif (
+                    if (
                         len(observations) == 1
                         and observations[0]["status"] == "succeeded"
                         and results
@@ -1042,7 +1042,11 @@ class AssistantDecisionExecutor:
 
                 direct = asyncio.run(database_step(session, run, claim, deadline, narrow))
                 if candidates:
-                    from app.assistant_reply_context import evidence_request, verified_passage
+                    from app.assistant_reply_context import (
+                        evidence_request,
+                        evidence_selection,
+                        verified_passage,
+                    )
 
                     current = run.parameters["decision_context"]
                     check = evidence_request(current, candidates)
@@ -1054,11 +1058,20 @@ class AssistantDecisionExecutor:
                         selection, candidates, current["observations"][-1]["arguments"]["query"]
                     )
                     if not passage:
-                        direct = (lookup_clarification(selection) or unverifiable_answer()).model_dump()
-                elif retry_subject:
+                        direct = unverifiable_answer().model_dump()
+                    # Only an explicit lack of evidence warrants a second search.
+                    # Never retry a clarification, malformed output or an unsupported quote.
+                    if passage or evidence_selection(selection) != {}:
+                        retry_subject = None
+                if retry_subject:
                     try:
                         rewritten = asyncio.run(
-                            infer(session, run, reformulation_request(retry_subject), check_conversation=True)
+                            infer(
+                                session,
+                                run,
+                                reformulation_request(retry_subject, indirect=bool(candidates)),
+                                check_conversation=True,
+                            )
                         )
                     except CompletionLimitReached:
                         rewritten = ""

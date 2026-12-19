@@ -395,6 +395,10 @@ def test_unsubstantiated_selection_cannot_start_a_reply(monkeypatch, managed_mod
         prompt = params["messages"][0]["content"]
         if prompt.startswith("Classify the last user"):
             yield json.dumps({"lookup": QUERY})
+        elif "short corrected query" in prompt:
+            assert selection == "{}"
+            assert json.loads(params["messages"][-1]["content"]) == {"query": QUERY}
+            yield "{}"
         else:
             assert "exact passage" in prompt
             yield selection
