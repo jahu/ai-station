@@ -11,7 +11,7 @@
     <string name="camera">Skieruj aparat na kod QR Localune na komputerze.</string>
     <string name="denied">Aparat niedostępny. Wybierz zdjęcie kodu lub wpisz adres.</string>
     <string name="trust">Czy to Twój komputer?</string>
-    <string name="warning">Połączenie HTTP nie jest szyfrowane. Osoby w sieci mogą odczytać hasło i rozmowy. Używaj go tylko w zaufanej sieci domowej. Szyfrowanie zapewni HTTPS przez Tailscale.</string>
+    <string name="warning">Połączenie HTTP nie jest szyfrowane. Osoby w sieci mogą odczytać hasło i rozmowy. Używaj go tylko w zaufanej sieci domowej. Szyfrowanie zapewni HTTPS przez Tailscale. Dyktowanie i kamera na żywo wymagają HTTPS. Wybierz adres Tailscale HTTPS w ustawieniach Private access.</string>
     <string name="secure">Przed logowaniem porównaj adres z tym na komputerze. Kod QR nie zawiera hasła.</string>
     <string name="connect">Połącz</string>
     <string name="checking">Łączę ze stacją…</string>
@@ -26,5 +26,11 @@
     <string name="license">O aplikacji</string>
     <string name="close">Zamknij</string>
     <string name="reload">Odśwież</string>
-    <string name="privacy">Prywatność · Aparat i wybrane zdjęcie służą wyłącznie do odczytu adresu na telefonie. Dane logowania i rozmowy trafiają do wybranego komputera. Aplikacja zapisuje adres i dane strony. Wyloguj się i wybierz Zapomnij komputer, aby usunąć dostęp. Aplikacja nie dodaje analityki. Usługi zewnętrzne zależą od ustawień komputera. Kontakt business@localune.dev.</string>
+    <string name="privacy">Prywatność · Aparat skanuje kody QR na telefonie. Za Twoją zgodą stacja połączona przez HTTPS może też odbierać dźwięk z mikrofonu podczas dyktowania i rozmów oraz obraz z kamery w trybie na żywo. Dane logowania i rozmowy trafiają do wybranego komputera. Aplikacja zapisuje adres i dane strony. Wyloguj się i wybierz Zapomnij komputer, aby usunąć dostęp. Aplikacja nie dodaje analityki. Usługi zewnętrzne zależą od ustawień komputera. Kontakt business@localune.dev.</string>
+    <string name="media_prompt">Czy zezwolić stacji %1$s na dostęp do urządzeń (%2$s)?</string>
+    <string name="audio">mikrofon</string>
+    <string name="video">kamerę</string>
+    <string name="both">mikrofon i kamerę</string>
+    <string name="allow">Zezwól</string>
+    <string name="media_denied">Odmowa dostępu. Sprawdź uprawnienia Localune w ustawieniach Androida i spróbuj ponownie.</string>
 </resources>
