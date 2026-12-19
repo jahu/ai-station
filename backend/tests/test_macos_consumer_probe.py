@@ -996,3 +996,26 @@ def test_bridge_diagnostic_rejects_unrelated_or_unsafe_receipt(tmp_path, kind):
         path.parent.symlink_to(target)
     with pytest.raises((OSError, ValueError)):
         probe.first_bridge_diagnostic(tmp_path, "wrong" if kind == "mismatch" else "PRIVATE")
+
+
+def test_cold_install_preserves_one_service_start_after_slow_image_download():
+    import desktop
+
+    clock = probe.FirstGuiBudget(100)
+    clock.observe("search_download", 700)
+    assert clock.deadline == 1300
+    clock.observe("application_services", 1180)
+    supervisor = desktop.StartupBudget(native=True, started=1180)
+    supervisor.observe('{"desktop_service_stage": "starting_runner"}', 1360)
+    assert supervisor.deadline < clock.deadline <= 100 + clock.maximum
+    first = clock.deadline
+    clock.observe("private_bridge", 1190)
+    clock.observe("application_services", 1200)
+    assert first == clock.deadline
+
+
+def test_a_late_stage_cannot_revive_a_timed_out_mac_install():
+    clock = probe.FirstGuiBudget(100)
+    before = clock.deadline
+    clock.observe("application_services", before)
+    assert clock.deadline == before and not clock.started_services

@@ -28,7 +28,25 @@ STOP_PROMPT = "Tell a fictional fairy tale about an owl visiting the moon, in at
 # plus package retention and database preparation. A 300-second whole-operation
 # limit can cancel these legitimate steps before their own bounds are reached.
 STARTUP_TIMEOUT = 900
-FIRST_GUI_TIMEOUT = 1200
+
+
+class FirstGuiBudget:
+    """A slow image download must not consume the actual service startup window."""
+
+    preparation = 1200
+    # Cover the installed supervisor's 180s preflight and 480s service
+    # deadline with 30s for the observer to read the private readiness file.
+    services = 690
+    maximum = preparation + services
+
+    def __init__(self, started):
+        self.deadline = started + self.preparation
+        self.started_services = False
+
+    def observe(self, stage, now):
+        if stage == "application_services" and not self.started_services and now < self.deadline:
+            self.started_services = True
+            self.deadline = now + self.services
 
 
 def select_startup_profile():
@@ -841,10 +859,12 @@ def main():
         processes.append(process)
         if first_gui:
             (root / "gui-process.json").write_text(
-                json.dumps({"pid": process.pid, "startup_seconds": FIRST_GUI_TIMEOUT})
+                json.dumps({"pid": process.pid, "startup_seconds": FirstGuiBudget.maximum})
             )
             controller = launch_ui("NativeConsumerAcceptanceTests", "gui-result")
-        deadline = time.monotonic() + (FIRST_GUI_TIMEOUT if first_gui else STARTUP_TIMEOUT)
+        started = time.monotonic()
+        gui_budget = FirstGuiBudget(started) if first_gui else None
+        deadline = gui_budget.deadline if gui_budget else started + STARTUP_TIMEOUT
         observed_stage = None
         next_process_sample = 0
         while time.monotonic() < deadline:
@@ -857,6 +877,9 @@ def main():
             current = startup_stage(root / "commands.private.log", after=startup_offset)
             if current and current != observed_stage:
                 observed_stage = current
+                if gui_budget:
+                    gui_budget.observe(current, time.monotonic())
+                    deadline = gui_budget.deadline
                 proof["native_startup_stage"] = current
                 progress("startup_" + current)
             if first_gui and current == "application_services" and time.monotonic() >= next_process_sample:

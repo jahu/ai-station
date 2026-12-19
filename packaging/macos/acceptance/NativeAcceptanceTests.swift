@@ -235,7 +235,7 @@ private func createFirstUser(on page: XCUIElement, in browser: XCUIApplication) 
 final class NativeConsumerAcceptanceTests: XCTestCase {
     func testActualFirstLaunchAndBrowserAdministratorSetup() throws {
         continueAfterFailure = false
-        executionTimeAllowance = 1800 // Includes the account flow after readiness.
+        executionTimeAllowance = 2520 // Includes the account flow after readiness.
         let repository = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let root = repository.appendingPathComponent(".tools/mac-consumer-experiment")
@@ -260,7 +260,7 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         // The observer owns the outer startup deadline. The UI test used to
         // stop five minutes earlier on a cold Docker Desktop installation.
         let startup = try XCTUnwrap(value["startup_seconds"] as? NSNumber)
-        XCTAssertTrue((1...1200).contains(startup.intValue))
+        XCTAssertTrue((1...1920).contains(startup.intValue))
         let deadline = Date().addingTimeInterval(TimeInterval(startup.intValue))
         // XCTest's home is sandboxed. Wait for the observer to verify
         // the launcher receipt. Never read or import the private setup URL.
