@@ -205,25 +205,28 @@ def build(output: Path, *, pages_branch: str = "", demo: Path | None = None) -> 
             raise ValueError(
                 "canonical_url must be an HTTPS website URL without credentials, query or fragment."
             )
-    # Production can reach Pages before the corresponding installers are public.
-    # Offline packaging checks still need the exact candidate asset URLs.
-    preview = bool(
-        pages_branch and (pages_branch != branch or config.get("published_version") != config["version"])
-    )
+    # Keep production downloads available while the next packages are being built.
+    # Offline packaging checks always exercise the candidate version.
+    published = config.get("published_version")
+    if published and not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", published):
+        raise ValueError("Invalid published version.")
+    production = pages_branch == branch
+    preview = bool(pages_branch and (not production or not published))
+    version = published if production and published else config["version"]
     ref = pages_branch if re.fullmatch(r"[\w./-]+", pages_branch) else branch
     docs = f"{repository}/blob/{ref}/docs"
     values = {
         "NAME": name,
         "BUSINESS_EMAIL": email,
-        "VERSION": config["version"],
+        "VERSION": version,
         "REPO": repository,
         "REPO_DIR": repository.rsplit("/", 1)[1],
         "BRANCH": branch,
-        "RELEASE_NOTES_URL": f"{docs}/releases/{config['version']}.md",
-        "LINUX_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-linux-amd64.deb",
-        "WINDOWS_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-windows-x64-Setup.exe",
-        "QA_DOWNLOAD_URL": f"{repository}/releases/download/v{config['version']}/AI-Station-{config['version']}-QA.zip",
-        "RELEASE_URL": f"{repository}/releases/tag/v{config['version']}",
+        "RELEASE_NOTES_URL": f"{docs}/releases/{version}.md",
+        "LINUX_DOWNLOAD_URL": f"{repository}/releases/download/v{version}/AI-Station-{version}-linux-amd64.deb",
+        "WINDOWS_DOWNLOAD_URL": f"{repository}/releases/download/v{version}/AI-Station-{version}-windows-x64-Setup.exe",
+        "QA_DOWNLOAD_URL": f"{repository}/releases/download/v{version}/AI-Station-{version}-QA.zip",
+        "RELEASE_URL": f"{repository}/releases/tag/v{version}",
         "MCP_SETUP_URL": f"{docs}/mcp.md",
         "TALK_URL": f"{docs}/avatar-conversations.md",
         "MODELS_URL": f"{docs}/models.md",

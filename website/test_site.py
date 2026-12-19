@@ -159,7 +159,7 @@ class WebsiteTest(unittest.TestCase):
             shutil.copytree(build.ROOT, root, ignore=shutil.ignore_patterns("dist"))
             with patch.object(build, "ROOT", root):
                 config_file = root / "site.config.json"
-                config_file.write_text(json.dumps({**config, "published_version": "0.0.0"}))
+                config_file.write_text(json.dumps({**config, "published_version": ""}))
                 build.build(output, pages_branch=config["release_branch"])
                 for prefix in ("", "pl"):
                     for page in ("index.html", "install/index.html"):
@@ -168,6 +168,17 @@ class WebsiteTest(unittest.TestCase):
                         self.assertIn(f"/blob/{config['release_branch']}/docs/releases/", markup)
                         self.assertNotIn("/releases/download/", markup)
                         self.assertNotIn("/releases/tag/", markup)
+                previous = "0.1.2"
+                config_file.write_text(json.dumps({**config, "published_version": previous}))
+                build.build(output, pages_branch=config["release_branch"])
+                for prefix in ("", "pl"):
+                    for page in ("index.html", "install/index.html"):
+                        markup = (output / prefix / page).read_text()
+                        self.assertIn(f"/docs/releases/{previous}.md", markup)
+                        for asset in ("linux-amd64.deb", "windows-x64-Setup.exe"):
+                            self.assertIn(f"/releases/download/v{previous}/AI-Station-{previous}-{asset}", markup)
+                        self.assertNotIn(f"/releases/download/v{config['version']}/", markup)
+                        self.assertNotIn("Preview of v" if not prefix else "Podgląd v", markup)
                 config_file.write_text(json.dumps({**config, "published_version": config["version"]}))
                 build.build(output, pages_branch=config["release_branch"])
             published = (output / "index.html").read_text()

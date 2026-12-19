@@ -2,7 +2,7 @@
 
 The public site is **https://localune.dev**, hosted on Cloudflare Pages from
 `master`. The landing page and installation guide use `site.config.json` for
-release filenames and links. The site describes **0.13.0**.
+release filenames and links. The current candidate is **0.13.1**.
 Update the configuration and the version link below the download buttons together when preparing a
 release, then verify the compiled output against the GitHub release assets.
 See [the release checklist](../docs/release-policy.md#public-release-information).
@@ -162,8 +162,9 @@ approves and merges promotions to `master`; Pages then rebuilds automatically.
 When `CF_PAGES_BRANCH` differs from `release_branch`, the preview links to
 GitHub's latest public release for downloads, with a warning that the installers
 may be older. Release notes and licensing links refer to the preview branch.
-Pages uses the same download fallback on the production branch until
-`published_version` matches `version`. Update `published_version` in
+Production keeps the last verified installers, version label and release notes
+while the next release is being built. Without a published version, it falls
+back to the latest public release. Update `published_version` in
 `site.config.json` only after verifying that all assets are publicly available.
 Local builds without `CF_PAGES_BRANCH` emit candidate URLs for packaging checks.
 
