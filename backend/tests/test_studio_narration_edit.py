@@ -146,3 +146,46 @@ def test_casting_directs_the_anchor_without_changing_script_or_following_cues():
     assert edited.scenes[1:] == draft.scenes[1:]
     draft.scenes[0].narration = "a" * 1000
     assert cast_original_voice(draft, "a warm expressive host") == draft
+
+
+def test_speech_check_detects_dropped_opening_even_when_the_rest_matches():
+    from app.studio_voice_review import discrepancy
+
+    assert discrepancy("W świetle dnia.", "W ŚWIETLE DNIA!") == 0
+    assert (
+        discrepancy(
+            "Good morning, let's talk about the history of the telescope.",
+            "A day let's talk about the history of the telescope.",
+        )
+        > 0.45
+    )
+    assert discrepancy("Zobacz, jak działa światło.", "Zobacz jak działa światlo") < 0.45
+    assert discrepancy("An original line", "") == 1
+
+
+@pytest.mark.parametrize(
+    "old,new,expected", [(0.66, 0.0, "retry"), (0.66, 0.9, "original"), (0.66, 0.66, "original")]
+)
+def test_local_speech_review_keeps_the_closer_take(monkeypatch, old, new, expected):
+    from app import studio_voice_review as review
+
+    monkeypatch.setattr(
+        review,
+        "read_take",
+        lambda session, root, take, line: (take["speech"], old if take["speech"] == "original" else new),
+    )
+    monkeypatch.setattr(review, "append_event", lambda *a: None)
+    from types import SimpleNamespace
+
+    voices = {}
+    pending = {
+        "kind": "review",
+        "scene": 0,
+        "run_id": "transcript",
+        "speech": "retry",
+        "first": {"speech": "original", "transcript": "prior"},
+    }
+    assert not review.advance_review(
+        None, SimpleNamespace(id="test"), None, plan(), None, voices, None, pending
+    )
+    assert voices == {"0": expected}

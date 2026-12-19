@@ -605,7 +605,10 @@ def test_studio_voice_engine_defaults_and_overrides():
         StudioCall(instruction="Make a narrated film.", voice_engine="fish_s2_pro")
 
 
-def test_original_speaking_host_from_brief_only(accounts, director, presenter):
+def test_original_speaking_host_from_brief_only(accounts, director, presenter, monkeypatch):
+    from test_transcription import fake
+
+    fake(monkeypatch)
     from app.assistant_controller import controller_results
     from app.studio_assistant import child_tasks, resolve_presenter
 
@@ -647,6 +650,15 @@ def test_original_speaking_host_from_brief_only(accounts, director, presenter):
         assert len(renderer.requests) == 1
         assert len(director["plans"]) == 1
         assert wrapper.parameters["instruction"].startswith("Edit a film")
+        assert stages[-1][1].task.id != wrapper.task_id
+        audio_root = db.scalar(
+            select(Run).where(
+                Run.executor_type == "studio_audio_step",
+                Run.parameters["review_generated_voice"].as_boolean(),
+            )
+        )
+        assert audio_root.metadata_json["voice_retries"] == 2
+        assert len(list(db.scalars(select(Run).where(Run.executor_type == "whisper_transcribe")))) == 5
         assert wrapper.parameters["portrait_prompt"].startswith("confident adult presenter")
         assert director["plans"][0]["voice_casting"] == "confident adult presenter"
 

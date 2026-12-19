@@ -336,7 +336,7 @@ def tag_children(session, stage, root):
         }
 
 
-def continuation(session, stage, root, voices, child, kind, scene=None, voice_reference=None):
+def continuation(session, stage, root, voices, child, kind, scene=None, voice_reference=None, *, review=None):
     next_step = create_run(
         session,
         stage.task,
@@ -355,7 +355,7 @@ def continuation(session, stage, root, voices, child, kind, scene=None, voice_re
             "studio_audio_root_id": root.id,
             "voice_artifacts": voices,
             "voice_reference_id": voice_reference,
-            "pending": {"kind": kind, "scene": scene, "run_id": child.id},
+            "pending": {"kind": kind, "scene": scene, "run_id": child.id, **(review or {})},
             "execution_deadline_at": root.parameters["execution_deadline_at"],
         },
     )
@@ -457,7 +457,12 @@ class StudioAudioStepExecutor:
         pending = run.parameters.get("pending")
         music = root.parameters.get("reused_music_artifact_id")
         voice_reference = run.parameters.get("voice_reference_id")
-        if pending:
+        check = bool(
+            pending
+            and pending["kind"] in {"voice", "review"}
+            and root.parameters.get("review_generated_voice")
+        )
+        if pending and not check:
             result = completed_audio(session, run, root, pending)
             if pending["kind"] == "voice":
                 voices[str(pending["scene"])] = result
@@ -476,6 +481,16 @@ class StudioAudioStepExecutor:
         if run.status == "cancel_requested":
             transition(session, run, RunStatus.CANCELED, event_type="run.canceled")
             return "done"
+        if check:
+            from app.studio_voice_review import advance_review
+
+            if advance_review(session, run, root, plan, body.voice, voices, voice_reference, pending):
+                tag_children(session, run, root)
+                transition(
+                    session, run, RunStatus.SUCCEEDED, event_type="run.completed", payload=run.metadata_json
+                )
+                session.commit()
+                return "done"
         cues = plan.scenes[:1] if script else plan.scenes
         next_scene = next((i for i, shot in enumerate(cues) if shot.narration and str(i) not in voices), None)
         if next_scene is not None:

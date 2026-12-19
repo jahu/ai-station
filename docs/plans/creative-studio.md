@@ -786,3 +786,10 @@ score, presenter and rendering engines must be installed and ready. Production
 can take much longer than playback, especially on consumer GPUs.
 Stop follows the registered child tasks. A completed plan, portrait or partial
 clip cannot satisfy the film request. Only the verified MP4 does.
+
+For a new multi-scene presenter using a model voice, Studio compares each
+spoken take with a local transcript. It checks the opening and closing words
+separately so a long matching passage cannot hide a missed opening. A large
+difference can trigger one retake per cue, up to two per production. The closer
+transcript wins, with ties keeping the original. The check is approximate.
+A matching transcript cannot establish natural delivery, accent or voice quality.
