@@ -28,6 +28,7 @@ STOP_PROMPT = "Tell a fictional fairy tale about an owl visiting the moon, in at
 # plus package retention and database preparation. A 300-second whole-operation
 # limit can cancel these legitimate steps before their own bounds are reached.
 STARTUP_TIMEOUT = 900
+FIRST_GUI_TIMEOUT = 1200
 
 
 def select_startup_profile():
@@ -839,9 +840,11 @@ def main():
         )
         processes.append(process)
         if first_gui:
-            (root / "gui-process.json").write_text(json.dumps({"pid": process.pid}))
+            (root / "gui-process.json").write_text(
+                json.dumps({"pid": process.pid, "startup_seconds": FIRST_GUI_TIMEOUT})
+            )
             controller = launch_ui("NativeConsumerAcceptanceTests", "gui-result")
-        deadline = time.monotonic() + (1200 if first_gui else STARTUP_TIMEOUT)
+        deadline = time.monotonic() + (FIRST_GUI_TIMEOUT if first_gui else STARTUP_TIMEOUT)
         observed_stage = None
         next_process_sample = 0
         while time.monotonic() < deadline:
