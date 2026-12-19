@@ -105,6 +105,7 @@ def test_day_specific_evidence_distinguishes_stale_data_from_invalid_output():
 
     assert dated("2026-03-26") == offer
     assert dated("2026-03-25") == {}
+    assert dated("") == {}
     assert dated("2026-02-31") is None
     assert evidence_selection("{}") == {}
     assert evidence_selection(json.dumps(offer)) == offer

@@ -96,21 +96,38 @@ def rank(query, rows):
     return sources
 
 
-def passage(text, words):
-    """Keep the text after a match, even when it straddles a window boundary."""
+def passage(text, words, title=""):
+    """Prefer a tight match near actual data over a page-wide list of topics."""
     best = None
-    for start in range(0, len(text), 420):
+    # Tables frequently repeat the subject only in the page heading. Require
+    # overlap in the body too, and never assemble a quote from disjoint spans.
+    for start in range(0, len(text), 280):
         window = text[start : start + 700]
-        weight = score(words, "", window)
-        if not weight or (best and weight <= best[0]):
+        weight = score(words, title, window)
+        if not weight:
             continue
-        best = weight, start
-        if weight[3]:
-            break
+        tokens = set(normalize(window).split())
+        hits = {word for word in words if word in tokens or alternate(word) in tokens}
+        if len(hits) < min(2, len(words)):
+            continue
+        # A nearby date and a separate value are useful evidence for a
+        # specific period. The reader still has to verify which date it is.
+        dated = False
+        for match in re.finditer(r"(?<![\d:])(?:[12]?\d|3[01])(?:[./-]\d{1,2}| [^\W\d_]{3,})", window):
+            pos = match.start()
+            near = set(normalize(window[max(0, pos - 80) : pos]).split())
+            if len(hits & near) >= 2 and any(c.isdigit() for c in window[match.end() : match.end() + 100]):
+                dated = True
+                break
+        priority = (weight[:2], dated, len(hits), weight[3])
+        if not best or priority > best[0]:
+            best = priority, start, weight
     if not best:
         return None
-    start = best[1]
+    _, start, weight = best
     excerpt = text[start : start + 700]
+    if best[0][1]:
+        return excerpt
     # Anchor on the first distinctive term and keep whole words. Offsets
     # refer to the original text, including accents and punctuation.
     for token in re.finditer(r"[^\W_]+", excerpt):
@@ -121,7 +138,7 @@ def passage(text, words):
             focused = text[left : left + 695]
             if left + len(focused) < len(text):
                 focused = focused.rpartition(" ")[0] + " …"
-            if (value := score(words, "", focused)) and value >= best[0]:
+            if (value := score(words, title, focused)) and value >= weight:
                 return ("… " if left else "") + focused
             break
     return excerpt
@@ -134,7 +151,7 @@ async def enrich(reader, item, words):
             page = await reader.read(item["url"])
             if not page:
                 return None
-            excerpt = passage(page.text, words)
+            excerpt = passage(page.text, words, page.title)
             if excerpt:
                 item.update(title=page.title, snippet=excerpt, origin="page")
             if excerpt or score(words, page.title, ""):

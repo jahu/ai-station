@@ -39,6 +39,10 @@ def prior_context(session, conversation, user, *, excluded, limit=32, capabiliti
         and not message.metadata_json.get("controller_reply_delivered")
     ]
     inputs, seen, sources = [], set(excluded), {}
+    # A short side conversation can evict an unanswered lookup from the
+    # eight-message window. Keep only the original, still-visible user text.
+    pending = None
+    remaining = 6 if capabilities is None else 0
     for message in messages:
         if message.role != "user":
             continue
@@ -47,6 +51,29 @@ def prior_context(session, conversation, user, *, excluded, limit=32, capabiliti
             source_run.owner_id != conversation.owner_id or source_run.conversation_id != conversation.id
         ):
             continue
+        if remaining:
+            remaining -= 1
+            if (
+                source_run is None
+                or source_run.executor_type != "assistant_controller"
+                or source_run.status != "succeeded"
+                or source_run.parameters.get("controller_provider", {}).get("location") != "local"
+                or attached_artifact_ids(message)
+                or not (source_run.parameters.get("web_search") or {}).get("enabled")
+                or source_run.parameters.get("mcp_capabilities") is not None
+                or any(
+                    step.get("tool") != "chat.reply"
+                    for step in source_run.metadata_json.get("controller_steps", [])
+                )
+            ):
+                remaining = 0
+            elif (
+                source_run.metadata_json.get("lookup_needs_detail")
+                and source_run.metadata_json.get("controller_outcome") == "clarify"
+                and not source_run.metadata_json.get("controller_steps")
+                and len(plain(message)) <= 1200
+            ):
+                pending = plain(message)
         snapshots = {}
         if source_run is not None:
             snapshots.update(
@@ -118,6 +145,7 @@ def prior_context(session, conversation, user, *, excluded, limit=32, capabiliti
         "inputs": inputs,
         "sources": sources,
         "history": list(reversed(history)),
+        "pending_lookup": pending,
         "reply_sources": merged_reply_sources(source_records),
     }
 

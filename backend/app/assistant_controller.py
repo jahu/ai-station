@@ -453,6 +453,15 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
             "controller_provider": snapshot,
             "controller_inputs": inputs,
             "planner_context": prior["history"],
+            **(
+                {"pending_lookup": prior["pending_lookup"]}
+                if prior.get("pending_lookup")
+                and snapshot["location"] == "local"
+                and body.web_search.enabled
+                and not body.web_search.query
+                and external is None
+                else {}
+            ),
             **history_sources,
             "recent_work": recent_work,
             "controller_image_catalog": image_catalog,
@@ -674,6 +683,11 @@ def decision_context(session, root):
         "instruction": root.parameters["content"],
         "current_time": utcnow().isoformat(),
         "recent_context": root.parameters.get("planner_context", []),
+        **(
+            {"pending_lookup": root.parameters["pending_lookup"]}
+            if root.parameters.get("pending_lookup")
+            else {}
+        ),
         "recent_work": root.parameters.get("recent_work"),
         "selected_data": root.parameters.get("data"),
         "reference_text": root.parameters.get("reference_text", ""),
