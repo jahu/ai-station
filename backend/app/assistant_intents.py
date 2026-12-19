@@ -290,10 +290,11 @@ def retry_lookup(context):
         {
             "role": "system",
             "content": (
-                'Extract the public subject and requested relation from the last request. Return {"lookup":"exact substring"}. '
-                "Copy the exact relevant words from request, preserving spelling and grammatical forms. "
-                "If the request supplies a missing detail for a previous question, combine that question's "
-                "subject and time with the supplied detail. Use only public terms from these user messages. "
+                'Extract the public subject and requested relation. Return {"lookup":"short search terms"}. '
+                "Make the query understandable on its own. If request is a follow-up supplying a missing "
+                "detail, FIRST copy the subject and relevant qualifiers from the previous question, "
+                "THEN append the new detail. Never search for the detail alone. For a new topic, use "
+                "only request. Copy exact public words, preserving spelling and grammatical forms. "
                 "Never add, translate or inflect words. If private, ambiguous or search is forbidden return {}."
             ),
         },
