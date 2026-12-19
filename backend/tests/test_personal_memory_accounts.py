@@ -92,3 +92,21 @@ def test_real_scoped_api_worker_learns_recalls_and_isolates_accounts(accounts, m
     own_runs = alice.get("/api/memory/personal/settings").json()["recent_runs"]
     assert own_runs
     assert bob.post(f"/api/memory/personal/runs/{own_runs[0]['id']}/cancel").status_code == 404
+
+
+def test_search_confirmation_is_account_scoped(accounts):
+    _, alice, bob = accounts
+    url = "/api/memory/personal/settings"
+    settings = alice.get(url).json()
+    assert not settings["confirm_web_search"]
+    saved = alice.put(
+        url,
+        json={
+            "use": True,
+            "learn": False,
+            "confirm_web_search": True,
+            "expected_revision": settings["revision"],
+        },
+    )
+    assert saved.status_code == 200 and saved.json()["confirm_web_search"]
+    assert not bob.get(url).json()["confirm_web_search"]

@@ -30,6 +30,7 @@ from app.state import ACTIVE, TERMINAL, RunStatus
 DEFAULTS = {
     "use": True,
     "learn": False,
+    "confirm_web_search": False,
     "revision": 0,
     "suppressed": [],
     "local_provider": "",
@@ -77,6 +78,7 @@ class PreferenceBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     use: StrictBool
     learn: StrictBool
+    confirm_web_search: StrictBool | None = None
     expected_revision: int = Field(ge=0, strict=True)
     local_provider: str | None = Field(default=None, max_length=80)
     local_model: str | None = Field(default=None, max_length=200)
@@ -93,7 +95,10 @@ def settings_view(session):
         )
     )
     return {
-        **{key: settings[key] for key in ("use", "learn", "revision", "local_provider", "local_model")},
+        **{
+            key: settings[key]
+            for key in ("use", "learn", "confirm_web_search", "revision", "local_provider", "local_model")
+        },
         "recent_runs": [
             {key: getattr(row, key) for key in ("id", "task_id", "status", "summary", "capability")}
             for row in recent
@@ -131,6 +136,9 @@ def register_routes(router):
             **current,
             "use": body.use,
             "learn": body.learn,
+            "confirm_web_search": current["confirm_web_search"]
+            if body.confirm_web_search is None
+            else body.confirm_web_search,
             "revision": current["revision"] + 1,
             "local_provider": provider,
             "local_model": model,

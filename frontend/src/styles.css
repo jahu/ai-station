@@ -8625,3 +8625,19 @@ section:has(> .memory-grid) > .dashboard-note {
   padding: 8px 0;
   flex-wrap: wrap;
 }
+
+.memory-search-review {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+.memory-search-review code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

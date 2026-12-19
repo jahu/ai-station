@@ -255,6 +255,16 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
         .order_by(Run.created_at.desc(), Run.id.desc())
         .limit(1)
     )
+    confirmed_search = (
+        recent is not None
+        and external is None
+        and body.web_search.enabled
+        and bool(body.web_search.query)
+        and body.web_search.query == body.content
+        and recent.metadata_json.get("proposed_web_query") == body.content
+        and not body.attachments
+        and snapshot["location"] == "local"
+    )
     recent_work = None
     # A clarification before any tool call is ordinary dialogue. Keep its
     # visible turns in prior_context without marking an empty workflow active.
@@ -470,6 +480,7 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
             **({"controller_video_model_ambiguous": True} if video_ambiguous else {}),
             "reference_text": user.content[len(body.content) :][:CONTROLLER_REFERENCE_CHARS],
             "web_search": body.web_search.model_dump(),
+            **({"confirmed_search": True} if confirmed_search else {}),
             **({"mcp_capabilities": sorted(external.capabilities)} if external is not None else {}),
             **{name: request.get(name) for name in ("coding", "data", "effects")},
             "execution_deadline_at": (utcnow() + timedelta(hours=24)).isoformat(),
@@ -477,9 +488,20 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
         metadata={"controller_steps": [], "controller_phase": "decide"},
     )
     user.run_id = run.id
-    from app.personal_memory import schedule_recall
+    from app.personal_memory import preferences, schedule_recall
 
-    schedule_recall(session, run, conversation, body.content)
+    recall = schedule_recall(session, run, conversation, body.content)
+    if (
+        recall
+        and external is None
+        and body.web_search.enabled
+        and not body.web_search.query
+        and body.web_search.discovery != "local"
+    ):
+        run.parameters = {
+            **run.parameters,
+            "memory_lookup": "ask" if preferences(session)["confirm_web_search"] else "auto",
+        }
     link_attachments(session, user, run)
     if library_attachments:
         # Existing Library files keep their producing Run when a turn references them.
@@ -756,6 +778,30 @@ def decision_run(session, root, *, replaces=None):
     wait_for(session, root, [child])
 
 
+def memory_query_guard(session, root, context, decision):
+    """Check proposed queries before a web child can be queued, including ReAct fallback."""
+    if (
+        decision.tool not in {"web.search", "web.image_search"}
+        or not root.parameters.get("memory_lookup")
+        or not (context.get("saved_user_context") or {}).get("sources")
+    ):
+        return None
+    import re
+
+    from app.assistant_intents import lookup_history
+    from app.personal_memory import recalled
+
+    query = decision.arguments["query"]
+    typed = " ".join([context["instruction"], *lookup_history(context)])
+    if set(re.findall(r"\w+", query.casefold())) <= set(re.findall(r"\w+", typed.casefold())):
+        return None
+    if recalled(session, root) != context["saved_user_context"]:
+        raise ValueError("Saved context changed before search. Please send your request again.")
+    if root.parameters["memory_lookup"] == "ask":
+        return query
+    return None
+
+
 def discovery_mode(root, tool):
     options = root.parameters.get("web_search") or {}
     if tool == "web.search" and options.get("enabled") and "mcp_capabilities" not in root.parameters:
@@ -802,6 +848,11 @@ def dispatch(session, root, decision, *, selected_passage=None):
             "execution_deadline_at": root.parameters["execution_deadline_at"],
             "controller_parent_id": root.id,
         }
+        if name in {"web.search", "web.image_search"} and root.parameters.get("memory_lookup"):
+            decision_run = session.get(Run, root.metadata_json["decision_run_id"])
+            saved = decision_run.parameters["decision_context"].get("saved_user_context")
+            if saved and saved.get("sources"):
+                params["memory_decision_id"] = decision_run.id
         if mode := discovery_mode(root, name):
             params["discovery"] = mode
         if name in {"web.read", "web.image_import"}:
@@ -901,6 +952,18 @@ def verify_wrapper(session, run, *, recheck_media=False):
     if run.executor_type in {"assistant_web", "assistant_artifact"}:
         if run.parameters.get("tool") != step["tool"] or run.parameters.get("arguments") != step["arguments"]:
             raise ValueError("Controller read arguments changed before execution")
+        if source := run.parameters.get("memory_decision_id"):
+            from app.personal_memory import recalled
+
+            decision = session.get(Run, source)
+            if (
+                not decision
+                or decision.parent_run_id != root.id
+                or decision.owner_id != root.owner_id
+                or recalled(session, root)
+                != decision.parameters["decision_context"].get("saved_user_context")
+            ):
+                raise ValueError("Saved context changed before starting the search")
         if run.parameters.get("discovery") != discovery_mode(root, step["tool"]):
             raise ValueError("Controller search scope changed before execution")
         if step["tool"] in {"web.read", "web.image_import"}:
@@ -1374,11 +1437,25 @@ class AssistantControllerExecutor:
             if not state.get("controller_outcomes") and value.outcomes:
                 state = {**state, "controller_outcomes": [outcome.model_dump() for outcome in value.outcomes]}
                 run.metadata_json = state
+            proposed = (
+                memory_query_guard(session, run, decision.parameters.get("decision_context", {}), value)
+                if value.kind == "tool"
+                else None
+            )
+            if proposed:
+                state = {**state, "lookup_needs_detail": True, "proposed_web_query": proposed}
+                value = Decision(
+                    kind="clarify",
+                    reason="Confirm memory use for web search",
+                    response="This search may share saved details with external search engines. Send this query once?",
+                )
             if value.kind == "tool":
                 dispatch(session, run, value, selected_passage=decision.metadata_json.get("selected_passage"))
             else:
                 response = message_for(session, run)
                 response.content = value.response
+                if proposed:
+                    response.metadata_json = {**response.metadata_json, "proposed_web_query": proposed}
                 response.metadata_json = {**response.metadata_json, "partial": False, "routing_only": False}
                 if run.parameters.get("mcp_capabilities") is not None:
                     included = {item["index"] for item in observations if item["status"] != "unavailable"}
