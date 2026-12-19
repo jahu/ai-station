@@ -435,3 +435,106 @@ def test_repeated_guess_never_reaches_a_search_engine(monkeypatch, managed_model
         drain()
         assert root_state(queued)["controller_outcome"] == "clarify"
         assert not provider and len(prompts) == 2 and "invented keyword" not in str(prompts[1])
+
+
+def test_saved_facts_can_inform_local_clarification_but_never_supply_search_words():
+    context = {
+        "instruction": "The one I told you about",
+        "pending_lookup": "Opening hours",
+        "recent_context": [{"role": "assistant", "content": "Do you mean Harbor Museum?"}],
+        "saved_user_context": {"sources": [{"id": "private-id", "content": "My favorite is Harbor Museum."}]},
+        "tools": {"chat.reply": {}, "web.search": {}},
+    }
+    provider = {"location": "local", "endpoint": "llamacpp:test"}
+    enabled = {"web_search": {"enabled": True}}
+    data = json.loads(conversation_check(context, provider, enabled)[1]["content"])
+    assert "Harbor Museum" in data["saved_user_context"] and "private-id" not in str(data)
+    assert data["pending_lookup"] == "Opening hours"
+    assert conversation_check(context, {**provider, "location": "remote"}, enabled) is None
+    route = '{"lookup":"Opening hours Harbor Museum"}'
+    assert lookup_query(route, context, enabled) is None
+    context["instruction"] = "Harbor Museum"
+    assert lookup_query(route, context, enabled) == "Opening hours Harbor Museum"
+    assert lookup_query(route, context, {"web_search": {"enabled": False}}) is None
+    assert lookup_query(route, context, {"web_search": {"enabled": True, "query": "other"}}) is None
+
+
+def test_pending_question_survives_side_turns_and_stops_after_search(
+    monkeypatch,
+    managed_model,  # noqa: F811
+    site,
+    provider,
+):
+    original = "What does this artist make in the studio?"
+    checks = []
+
+    async def stream(self, **params):
+        messages = params["messages"]
+        system = messages[0]["content"]
+        if system.startswith("Classify the last user"):
+            data = json.loads(messages[-1]["content"])
+            checks.append(data)
+            if data["instruction"] == original:
+                yield '{"clarify":"Which artist?"}'
+            elif data["instruction"] == "My favorite":
+                yield '{"lookup":"studio invented"}'
+            elif data["instruction"] == QUERY:
+                yield json.dumps({"lookup": "studio " + QUERY})
+            else:
+                yield '{"chat":true}'
+        elif system.startswith("Extract the public subject"):
+            yield '{"clarify":"Please type the artist name?"}'
+        elif "exact passage" in system:
+            assert original in json.loads(messages[-1]["content"])["previous"]
+            yield json.dumps(
+                {"answer": "hand-blown glass", "quote": "Elena Cloudsmith makes hand-blown glass"}
+            )
+        else:
+            yield "The artist makes glass." if "selected_passage" in str(messages) else "Hello."
+
+    monkeypatch.setattr(LocalChatProvider, "stream", stream)
+    with TestClient(app) as client:
+        web = {"enabled": True, "discovery": "engines"}
+        queued = submit(
+            client,
+            original,
+            selection={"execution_mode": "assistant", "model": managed_model["model"]},
+            web_search=web,
+        )
+        drain()
+        assert root_state(queued)["lookup_needs_detail"]
+        path = "/api/chat/conversations/" + queued["conversation_id"]
+
+        def reply(content):
+            response = client.post(path + "/messages", json={"content": content, "web_search": web})
+            assert response.status_code == 202
+            drain()
+            return root_state({"run": response.json()})
+
+        assert reply("My favorite")["lookup_needs_detail"]
+        for n in range(3):
+            assert reply(f"Hello again {n}")["controller_outcome"] == "replied"
+        assert not provider
+        assert reply(QUERY)["controller_outcome"] == "replied"
+        assert checks[-1]["pending_lookup"] == original
+        assert original not in str(checks[-1]["recent_context"])
+        assert provider == ["studio " + QUERY]
+        assert URL in str(client.get(path).json()["messages"][-1])
+        with session_factory()() as db:
+            following = client.post(path + "/messages", json={"content": "Thanks", "web_search": web})
+            assert following.status_code == 202
+            assert "pending_lookup" not in db.get(Run, following.json()["id"]).parameters
+
+
+def test_page_heading_can_supply_subject_for_dated_table_below_introduction():
+    title = "Harbor ferry schedule"
+    text = (
+        "Harbor ferry schedule and destination guide. "
+        + "Service updates. " * 85
+        + "Harbor ferry 20.12.2026 departure 13:15 platform 6. "
+        + "Travel information. " * 50
+    )
+    excerpt = passage(text, keywords(title), title)
+    assert "20.12.2026 departure 13:15" in excerpt and len(excerpt) <= 700
+    assert excerpt in text
+    assert passage("Unrelated information. " * 80, keywords(title), title) is None

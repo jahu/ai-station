@@ -809,6 +809,7 @@ class AssistantDecisionExecutor:
                 root.metadata_json = {**root.metadata_json, "lookup_needs_detail": True}
                 return clarification_request.model_dump()
             if rejected_lookup:
+                root.metadata_json = {**root.metadata_json, "lookup_needs_detail": True}
                 return Decision(
                     kind="clarify",
                     reason="No safe public query",
@@ -872,7 +873,8 @@ class AssistantDecisionExecutor:
                             except CompletionLimitReached:
                                 route = ""
                             lookup = lookup_query(route, context, controller.parameters)
-                            if not lookup:
+                            clarification_request = lookup_clarification(route)
+                            if not lookup and not clarification_request:
                                 rejected_lookup = True
                                 route = "{}"
                         quick = (
