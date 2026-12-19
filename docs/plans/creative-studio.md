@@ -793,3 +793,20 @@ separately so a long matching passage cannot hide a missed opening. A large
 difference can trigger one retake per cue, up to two per production. The closer
 transcript wins, with ties keeping the original. The check is approximate.
 A matching transcript cannot establish natural delivery, accent or voice quality.
+
+For a new presenter, the planner can also choose spoken language, speaker,
+pace and cinematic inserts. On a compatible Chatterbox installation, English
+and Polish at natural pace can use the bundled synthetic voices. Each cue
+starts from the same reference. The baritone is an isolated opening excerpt
+of the original Qwen3-TTS VoiceDesign narration made for Localune. The alto
+was designed with VoxCPM2. Neither reference contains a guest or user recording.
+The runtime generates the actual lines locally using Chatterbox. A compatible
+local transcriber enables take review. With other languages, explicit pace
+changes or missing voice controls, the original Fish path remains available
+when installed. An explicit supplied voice always takes precedence.
+
+For cinematic presenter edits, Studio asks for a photographed or filmed
+insert alongside the animated graphics. The director sees whether the station
+can generate video. One planning correction can request a missed insert.
+The director can still return a valid graphics-only cut. Inspect the final
+edit for factual accuracy, pronunciation, delivery and visual continuity.

@@ -522,13 +522,18 @@ class StudioAudioStepExecutor:
                 )
                 continuation(session, run, root, voices, child, "reference")
             else:
+                request = body.voice.request(
+                    script or plan.scenes[next_scene].narration,
+                    reference,
+                    segments=None if script else plan.scenes[next_scene].narration_segments,
+                )
+                if root.parameters.get("studio_cast"):
+                    from app.audio_schema import SpeechDelivery
+
+                    request.delivery = SpeechDelivery(exaggeration=0.6, cfg_weight=0.35, temperature=0.68)
                 child = create_audio_run(
                     session,
-                    body.voice.request(
-                        script or plan.scenes[next_scene].narration,
-                        reference,
-                        segments=None if script else plan.scenes[next_scene].narration_segments,
-                    ),
+                    request,
                     task=run.task,
                     parent_run_id=run.id,
                 )

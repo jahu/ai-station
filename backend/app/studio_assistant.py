@@ -131,6 +131,10 @@ def request_parameters(session, root, raw):
         portrait = {
             "portrait_prompt": " ".join(filter(None, [generated.casting, generated.portrait_prompt])),
             **({"voice_casting": generated.casting} if generated.casting and not voice else {}),
+            **({"presenter_pace": generated.pace or "natural"} if not voice else {}),
+            **({"cinematic": True} if generated.cinematic and generated.placement == "cutaways" else {}),
+            **({"presenter_language": generated.language} if generated.language else {}),
+            **({"presenter_speaker": generated.speaker} if generated.speaker and not voice else {}),
             "portrait_model": root.parameters.get("controller_image_catalog", {})
             .get("defaults", {})
             .get("choices", {})
@@ -149,11 +153,13 @@ def request_parameters(session, root, raw):
     inherited_voice = None
     if not voice and source and root.parameters.get("mcp_capabilities") is None:
         old = session.get(Run, captured_source["wrapper_id"])
-        if old.parameters.get("voice_sample") and chosen["options"]["audio"] in {"voice", "voice_music"}:
+        prior = old.metadata_json.get("original_voice") or old.parameters
+        if prior.get("voice_sample") and chosen["options"]["audio"] in {"voice", "voice_music"}:
             inherited_voice = {
-                "voice_sample": old.parameters["voice_sample"],
-                "voice_language": old.parameters.get("voice_language"),
-                "voice_engine": frozen_voice_engine(old.parameters),
+                "voice_sample": prior["voice_sample"],
+                "voice_language": prior.get("voice_language"),
+                "voice_engine": frozen_voice_engine(prior),
+                **({"studio_cast": prior["studio_cast"]} if prior.get("studio_cast") else {}),
             }
     inherited_presenter = False
     if (
@@ -547,6 +553,17 @@ class AssistantStudioExecutor:
             # One transaction publishes material, planning Task and the receipt.
             from app.studio_revision_reuse import audio_contract
 
+            if params.get("presenter_speaker") and controller.parameters.get("mcp_capabilities") is None:
+                from app.studio_cast import bind_voice
+
+                bind_voice(session, run)
+            coverage = {}
+            if params.get("cinematic"):
+                from app.video import capabilities as video_capabilities
+
+                available = video_capabilities()
+                motion = available.get("available") and "generate" in available.get("modes", [])
+                coverage = {"cinematic_insert": "video" if motion else "image"}
             visual_inputs = []
             if source:
                 from app.studio_conversation import prior_visuals
@@ -610,13 +627,19 @@ class AssistantStudioExecutor:
                 provider_snapshot=frozen_provider,
                 frozen={
                     "brief": brief,
+                    **coverage,
+                    **(
+                        {"narration_language": params["presenter_language"]}
+                        if params.get("presenter_language")
+                        else {}
+                    ),
                     **({"original_narration": True} if intent.original_narration and not source else {}),
                     **(
                         {"generated_host": params["portrait_prompt"]} if params.get("portrait_prompt") else {}
                     ),
                     **{
                         k: params[k]
-                        for k in ("research", "narration_language", "voice_casting")
+                        for k in ("research", "narration_language", "voice_casting", "presenter_pace")
                         if k in params
                     },
                     "options": params["options"],
@@ -786,7 +809,11 @@ class AssistantStudioExecutor:
                         revision_id=revision.id,
                         reuse_export_run_id=reuse_export,
                         presenter=None if reuse_export else resolve_presenter(session, run),
-                        voice=None if reuse_export else production_voice(session, params, revision),
+                        voice=None
+                        if reuse_export
+                        else production_voice(
+                            session, run.metadata_json.get("original_voice") or params, revision
+                        ),
                         timing_policy=run.parameters.get("timing_policy"),
                     ),
                 )

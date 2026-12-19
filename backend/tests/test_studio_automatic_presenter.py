@@ -605,10 +605,27 @@ def test_studio_voice_engine_defaults_and_overrides():
         StudioCall(instruction="Make a narrated film.", voice_engine="fish_s2_pro")
 
 
-def test_original_speaking_host_from_brief_only(accounts, director, presenter, monkeypatch):
+@pytest.mark.parametrize(
+    "pace,stock", [(None, None), ("slow", None), ("fast", None), (None, "female"), (None, "male")]
+)
+def test_original_speaking_host_from_brief_only(
+    accounts, director, presenter, generators, monkeypatch, pace, stock
+):
     from test_transcription import fake
 
     fake(monkeypatch)
+    if stock:
+        monkeypatch.setattr(
+            "app.audio.capabilities",
+            lambda: dict(
+                available=True,
+                backend="chatterbox",
+                languages=["pl", "en"],
+                delivery=dict(version="chatterbox-controls-v1"),
+            ),
+        )
+        monkeypatch.setattr("app.video.capabilities", lambda: dict(available=True, modes=["generate"]))
+
     from app.assistant_controller import controller_results
     from app.studio_assistant import child_tasks, resolve_presenter
 
@@ -623,7 +640,9 @@ def test_original_speaking_host_from_brief_only(accounts, director, presenter, m
             generated_presenter={
                 "portrait_prompt": "An adult science communicator in an optical lab",
                 "casting": "confident adult presenter",
+                **({"pace": pace} if pace else {}),
                 "quality": "standard",
+                **({"speaker": stock, "language": "pl", "cinematic": True} if stock else {}),
             },
         ),
         scenes=film_scenes(),
@@ -648,7 +667,8 @@ def test_original_speaking_host_from_brief_only(accounts, director, presenter, m
         (normalized,) = {t["whole_inputs"][0]["artifact_id"] for t in avatar.calls}
         assert db.get(Artifact, normalized).parent_artifact_ids == [portrait["image_artifact_id"]]
         assert len(renderer.requests) == 1
-        assert len(director["plans"]) == 1
+        # The fixture returns only graphics, so a cinematic brief gets one corrective pass.
+        assert len(director["plans"]) == (2 if stock else 1)
         assert wrapper.parameters["instruction"].startswith("Edit a film")
         assert stages[-1][1].task.id != wrapper.task_id
         audio_root = db.scalar(
@@ -657,6 +677,21 @@ def test_original_speaking_host_from_brief_only(accounts, director, presenter, m
                 Run.parameters["review_generated_voice"].as_boolean(),
             )
         )
+        assert director["plans"][0]["presenter_pace"] == (pace or "natural")
+        requests, _, _ = generators
+        assert requests
+        if stock:
+            assert director["plans"][0]["cinematic_insert"] == "video"
+            assert wrapper.metadata_json["original_voice"]["studio_cast"] == stock
+            assert {r["reference_artifact_id"] for r in requests} == {
+                wrapper.metadata_json["original_voice"]["voice_sample"]["artifact_id"]
+            }
+            assert audio_root.parameters["request"]["voice"]["language"] == "pl"
+            assert {r.get("language", "pl") for r in requests} == {"pl"}
+            assert all("[" not in r["text"] for r in requests)
+            assert len({r["delivery"]["temperature"] for r in requests}) == 2
+        else:
+            assert {r["pace"] for r in requests} == {pace or "natural"}
         assert audio_root.metadata_json["voice_retries"] == 2
         assert len(list(db.scalars(select(Run).where(Run.executor_type == "whisper_transcribe")))) == 5
         assert wrapper.parameters["portrait_prompt"].startswith("confident adult presenter")

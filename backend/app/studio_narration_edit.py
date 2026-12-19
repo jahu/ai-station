@@ -230,9 +230,9 @@ def cast_original_voice(plan, casting):
         if not shot["narration"]:
             continue
         segments = shot.get("narration_segments") or [{"text": shot["narration"]}]
-        style = segments[0].get("style")
-        hint = f"{casting}, {style}" if style else casting
-        segments[0]["style"] = hint if len(hint) <= 120 else casting
+        # Stacking casting and stage directions on the same few words can
+        # overwhelm the opening line, which also conditions subsequent takes.
+        segments[0]["style"] = casting
         shot["narration_segments"] = segments
         try:
             return Storyboard.model_validate(data)

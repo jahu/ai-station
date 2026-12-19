@@ -22,6 +22,16 @@ CONTEXT_BYTES = 24000
 
 
 class GeneratedPresenter(Fields):
+    cinematic: StrictBool = Field(default=False, exclude_if=lambda v: not v)
+    speaker: Literal["female", "male"] | None = Field(default=None, exclude_if=lambda v: v is None)
+    language: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=12,
+        pattern=r"^[a-z]{2,3}(-[A-Za-z]{2,8})?$",
+        exclude_if=lambda v: v is None,
+    )
+    pace: Literal["natural", "slow", "fast"] | None = Field(default=None, exclude_if=lambda v: v is None)
     casting: str | None = Field(
         default=None,
         min_length=1,

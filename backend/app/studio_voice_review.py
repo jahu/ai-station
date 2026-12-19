@@ -80,10 +80,14 @@ def advance_review(session, run, root, plan, voice, voices, reference, pending):
     elif error > RETRY_THRESHOLD and root.metadata_json.get("voice_retries", 0) < MAX_RETAKES:
         # Keep the actual speaker. A new reference conditions the first line,
         # later takes keep the opening voice but drop phrase directions.
-        anchor = reference or next(iter(voices.values()), selected)
+        anchor = voice.reference_artifact_id or reference or next(iter(voices.values()), selected)
         request = voice.request(line, anchor)
         prior = session.get(Run, pending["speech"])
-        if (
+        if voice.engine == "chatterbox":
+            from app.audio_schema import SpeechDelivery
+
+            request.delivery = SpeechDelivery(exaggeration=0.45, cfg_weight=0.5, temperature=0.55)
+        elif (
             prior.parameters.get("text") == request.text
             and prior.parameters.get("reference_artifact_id") == anchor
         ):
