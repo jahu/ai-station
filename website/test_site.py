@@ -529,9 +529,10 @@ class WebsiteTest(unittest.TestCase):
             for path, lang, switch in zip(pages, ("en", "pl"), ("pl/", "../"), strict=True):
                 document = path.read_text()
                 self.assertIn(f'<html lang="{lang}">', document)
-                word = "local" if lang == "en" else "lokalne"
+                word = "AI studio" if lang == "en" else "studio AI"
                 self.assertIn(f"<em>{word}</em>", document)
-                self.assertIn('class="wing still"', document)
+                self.assertIn('class="home-hero"', document)
+                self.assertIn("Watch the film · 51 sec" if lang == "en" else "Obejrzyj film · 51 s", document)
                 section = document.split('id="orchestrator"', 1)[1].split("</section>", 1)[0]
                 comparison, detail = section.split('<details class="behind"')
                 hero = document.split('class="intro"', 1)[1].split("</section>", 1)[0]
@@ -617,7 +618,11 @@ class WebsiteTest(unittest.TestCase):
                 self.assertIn('href="#tools"', header)
                 self.assertIn('href="business/"', header)
                 self.assertIn('href="#cost"', hero)
-                self.assertIn("five AI subscriptions" if lang == "en" else "pięć abonamentów", hero)
+                self.assertIn("No subscription" if lang == "en" else "Bez abonamentu", hero)
+                self.assertIn("home PC" if lang == "en" else "domowy komputer", hero)
+                self.assertIn(
+                    "app for Windows and Ubuntu" if lang == "en" else "aplikacja na Windows i Ubuntu", hero
+                )
                 self.assertIn("noncommercial" if lang == "en" else "niekomercyjnych", hero)
                 self.assertIn('id="cost"', document)
                 self.assertNotIn("15-second", document)
