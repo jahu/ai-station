@@ -219,3 +219,24 @@ async def proofread(plan, options, session, run, database, consume):
         edited, outcome = plan, "rejected"
     await database(lambda: append_event(session, run.id, "studio.narration.proofread", {"outcome": outcome}))
     return edited
+
+
+def cast_original_voice(plan, casting):
+    """Guide the first Fish take. Later shots use its actual voice reference."""
+    if plan.narration_delivery.direction != "natural":
+        return plan
+    data = plan.model_dump(mode="json")
+    for shot in data["scenes"]:
+        if not shot["narration"]:
+            continue
+        segments = shot.get("narration_segments") or [{"text": shot["narration"]}]
+        style = segments[0].get("style")
+        hint = f"{casting}, {style}" if style else casting
+        segments[0]["style"] = hint if len(hint) <= 120 else casting
+        shot["narration_segments"] = segments
+        try:
+            return Storyboard.model_validate(data)
+        except ValueError:
+            # Never shorten spoken text to make room for an optional style hint.
+            return plan
+    return plan

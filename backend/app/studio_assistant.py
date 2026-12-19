@@ -129,7 +129,8 @@ def request_parameters(session, root, raw):
         if args.presenter_reference:
             raise ValueError("This film already requested an original presenter")
         portrait = {
-            "portrait_prompt": generated.portrait_prompt,
+            "portrait_prompt": " ".join(filter(None, [generated.casting, generated.portrait_prompt])),
+            **({"voice_casting": generated.casting} if generated.casting and not voice else {}),
             "portrait_model": root.parameters.get("controller_image_catalog", {})
             .get("defaults", {})
             .get("choices", {})
@@ -613,7 +614,11 @@ class AssistantStudioExecutor:
                     **(
                         {"generated_host": params["portrait_prompt"]} if params.get("portrait_prompt") else {}
                     ),
-                    **{k: params[k] for k in ("research", "narration_language") if k in params},
+                    **{
+                        k: params[k]
+                        for k in ("research", "narration_language", "voice_casting")
+                        if k in params
+                    },
                     "options": params["options"],
                     "project_snapshot": params["project_snapshot"],
                     **(

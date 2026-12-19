@@ -619,6 +619,7 @@ def test_original_speaking_host_from_brief_only(accounts, director, presenter):
             duration_seconds=24,
             generated_presenter={
                 "portrait_prompt": "An adult science communicator in an optical lab",
+                "casting": "confident adult presenter",
                 "quality": "standard",
             },
         ),
@@ -646,6 +647,8 @@ def test_original_speaking_host_from_brief_only(accounts, director, presenter):
         assert len(renderer.requests) == 1
         assert len(director["plans"]) == 1
         assert wrapper.parameters["instruction"].startswith("Edit a film")
+        assert wrapper.parameters["portrait_prompt"].startswith("confident adult presenter")
+        assert director["plans"][0]["voice_casting"] == "confident adult presenter"
 
 
 def test_selected_page_to_generated_host_stops_before_portrait_execution(

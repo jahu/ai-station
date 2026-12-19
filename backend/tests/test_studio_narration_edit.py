@@ -134,3 +134,15 @@ async def test_bad_optional_proofread_keeps_valid_plan_and_stop_still_propagates
     assert events == [dict(outcome="rejected")]
     with pytest.raises(RunStopped):
         await proofread(draft, {}, None, None, db, stopped)
+
+
+def test_casting_directs_the_anchor_without_changing_script_or_following_cues():
+    from app.studio_narration_edit import cast_original_voice
+
+    draft = plan()
+    edited = cast_original_voice(draft, "warm adult presenter")
+    assert edited.scenes[0].narration_segments[0].style == "warm adult presenter"
+    assert edited.scenes[0].narration == draft.scenes[0].narration
+    assert edited.scenes[1:] == draft.scenes[1:]
+    draft.scenes[0].narration = "a" * 1000
+    assert cast_original_voice(draft, "a warm expressive host") == draft

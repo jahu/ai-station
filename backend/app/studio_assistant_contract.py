@@ -22,6 +22,13 @@ CONTEXT_BYTES = 24000
 
 
 class GeneratedPresenter(Fields):
+    casting: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=96,
+        pattern=r"^[\p{L}0-9 ,.'-]+$",
+        exclude_if=lambda v: v is None,
+    )
     portrait_prompt: str = Field(min_length=1, max_length=800)
     quality: Literal["quality", "q4", "standard", "fast"] = "quality"
     placement: Literal["auto", "right", "bottom", "cutaways"] = "cutaways"
