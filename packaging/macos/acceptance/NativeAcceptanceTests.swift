@@ -298,15 +298,33 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         return page
     }
 
+    private func acceptVisibleLicense(_ text: String, on page: XCUIElement, for button: XCUIElement) {
+        // WebKit exposes a checkbox name through different AX attributes
+        // across releases. Its visible HTML label is also a click target.
+        XCTAssertTrue(button.waitForExistence(timeout: 60))
+        XCTAssertFalse(button.isEnabled)
+        let names = NSPredicate(
+            format: "label CONTAINS %@ OR title CONTAINS %@ OR identifier CONTAINS %@", text, text, text
+        )
+        let checkbox = page.checkBoxes.matching(names).firstMatch
+        if checkbox.exists {
+            XCTAssertTrue(checkbox.isEnabled)
+            checkbox.click()
+        } else {
+            let caption = page.staticTexts.matching(names).firstMatch
+            XCTAssertTrue(caption.waitForExistence(timeout: 15))
+            caption.click()
+        }
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            button.isEnabled
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 15), .completed)
+    }
+
     func testPrepareNativeEngine() throws {
         let page = try existingPage()
-        let consent = page.checkBoxes.matching(NSPredicate(
-            format: "label CONTAINS %@", "runtime and bundled component licenses"
-        )).firstMatch
-        XCTAssertTrue(consent.waitForExistence(timeout: 30))
-        consent.click()
         let prepare = page.buttons["Prepare llama.cpp"]
-        XCTAssertTrue(prepare.isEnabled)
+        acceptVisibleLicense("runtime and bundled component licenses", on: page, for: prepare)
         prepare.click() // The parent independently verifies the ordinary queued Run.
     }
 
@@ -316,13 +334,8 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         let choice = page.radioButtons["Choose Q4_K_M"]
         XCTAssertTrue(choice.waitForExistence(timeout: 30))
         choice.click()
-        let consent = page.checkBoxes.matching(NSPredicate(
-            format: "label CONTAINS %@", "and want to download these files."
-        )).firstMatch
-        XCTAssertTrue(consent.waitForExistence(timeout: 30))
-        consent.click()
         let download = page.buttons["Download 2.33 GiB"] // Fixed reviewed 2,497,281,312-byte model.
-        XCTAssertTrue(download.isEnabled)
+        acceptVisibleLicense("and want to download these files.", on: page, for: download)
         download.click() // No API POST, injected state, hidden consent or synthetic result.
     }
 
