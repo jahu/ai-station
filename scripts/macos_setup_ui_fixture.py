@@ -49,6 +49,23 @@ class Panel(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_session(self):
+        return self.send(
+            {
+                "authenticated": True,
+                "setup_required": False,
+                "user": {
+                    "id": "test",
+                    "username": "fixture",
+                    "display_name": "UI fixture",
+                    "is_admin": True,
+                    "enabled": True,
+                    "mfa_enabled": False,
+                    "created_at": "2026-01-01T00:00:00Z",
+                },
+            }
+        )
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path in self.server.assets:
@@ -57,21 +74,9 @@ class Panel(http.server.BaseHTTPRequestHandler):
                 file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream"
             )
         if path == "/api/auth":
-            return self.send(
-                {
-                    "authenticated": True,
-                    "setup_required": False,
-                    "user": {
-                        "id": "test",
-                        "username": "fixture",
-                        "display_name": "UI fixture",
-                        "is_admin": True,
-                        "enabled": True,
-                        "mfa_enabled": False,
-                        "created_at": "2026-01-01T00:00:00Z",
-                    },
-                }
-            )
+            if not self.server.signed_in.is_set():
+                return self.send({"authenticated": False, "setup_required": True, "user": None})
+            return self.send_session()
         if path == "/api/system/hardware":
             return self.send(HARDWARE)
         if path == "/api/setup/catalog":
@@ -105,7 +110,14 @@ class Panel(http.server.BaseHTTPRequestHandler):
         if not 0 < length < 2048:
             return self.send_error(400)
         data = json.loads(self.rfile.read(length))
-        if data.get("license_accepted") is not True:
+        if not isinstance(data, dict):
+            return self.send_error(400)
+        if self.path == "/api/auth/setup" and not self.server.signed_in.is_set():
+            if data != {"username": "QaAdmin", "password": "synthetic private desktop acceptance password"}:
+                return self.send_error(400)
+            self.server.signed_in.set()
+            return self.send_session()
+        if not self.server.signed_in.is_set() or data.get("license_accepted") is not True:
             return self.send_error(400)
         if (
             self.path == "/api/setup/runtimes"
@@ -139,6 +151,7 @@ def fixture():
     assets["/"] = assets["/index.html"]
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Panel)
     server.assets = assets
+    server.signed_in = threading.Event()
     server.prepared = threading.Event()
     server.requested = threading.Event()
     server.origin = f"http://127.0.0.1:{server.server_port}"
@@ -160,6 +173,7 @@ def main():
         try:
             subprocess.run(["/usr/bin/open", server.origin + "/#/setup/models"], check=True, timeout=10)
             for name, event in [
+                ("testFixtureFirstSignIn", server.signed_in),
                 ("testPrepareNativeEngine", server.prepared),
                 ("testDownloadSelectedStarter", server.requested),
             ]:

@@ -197,6 +197,29 @@ final class NativeMaintenanceAcceptanceTests: XCTestCase {
     }
 }
 
+private func createFirstUser(on page: XCUIElement) throws {
+    let submit = page.buttons["Create your account"]
+    XCTAssertTrue(submit.waitForExistence(timeout: 60))
+    XCTAssertEqual(page.textFields.count, 1)
+    let username = page.textFields.firstMatch
+    XCTAssertTrue(username.isEnabled)
+    XCTAssertEqual(page.secureTextFields.count, 2)
+    username.click()
+    // First setup intentionally suggests "admin". Replace it as a user
+    // would; appending creates a different valid account than the observer
+    // subsequently tries to authenticate.
+    username.typeKey("a", modifierFlags: .command)
+    username.typeText("QaAdmin")
+    XCTAssertEqual(username.value as? String, "QaAdmin")
+    page.secureTextFields.element(boundBy: 0).click()
+    page.secureTextFields.element(boundBy: 0).typeText("synthetic private desktop acceptance password")
+    page.secureTextFields.element(boundBy: 1).click()
+    page.secureTextFields.element(boundBy: 1).typeText("synthetic private desktop acceptance password")
+    XCTAssertTrue(submit.isEnabled)
+    submit.click()
+    XCTAssertTrue(page.buttons["Sign out"].waitForExistence(timeout: 30))
+}
+
 final class NativeConsumerAcceptanceTests: XCTestCase {
     func testActualFirstLaunchAndBrowserAdministratorSetup() throws {
         continueAfterFailure = false
@@ -246,26 +269,7 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         browser.activate()
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
         let page = browser.webViews.firstMatch
-        let submit = page.buttons["Create your account"]
-        XCTAssertTrue(submit.waitForExistence(timeout: 60))
-        XCTAssertEqual(page.textFields.count, 1)
-        let username = page.textFields.firstMatch
-        XCTAssertTrue(username.isEnabled)
-        XCTAssertEqual(page.secureTextFields.count, 2)
-        username.click()
-        // First setup intentionally suggests "admin". Replace it as a user
-        // would; appending creates a different valid account than the observer
-        // subsequently tries to authenticate.
-        username.typeKey("a", modifierFlags: .command)
-        username.typeText("QaAdmin")
-        XCTAssertEqual(username.value as? String, "QaAdmin")
-        page.secureTextFields.element(boundBy: 0).click()
-        page.secureTextFields.element(boundBy: 0).typeText("synthetic private desktop acceptance password")
-        page.secureTextFields.element(boundBy: 1).click()
-        page.secureTextFields.element(boundBy: 1).typeText("synthetic private desktop acceptance password")
-        XCTAssertTrue(submit.isEnabled)
-        submit.click()
-        XCTAssertTrue(page.buttons["Sign out"].waitForExistence(timeout: 30))
+        try createFirstUser(on: page)
         // First sign-in may open the ordinary conversation. Follow the same
         // visible Models navigation as a user instead of assuming a redirect.
         if !page.staticTexts["What would you like to create?"].exists {
@@ -293,9 +297,16 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         let browser = XCUIApplication(bundleIdentifier: identity)
         XCTAssertNotEqual(browser.state, .notRunning, "The product must have opened the browser")
         browser.activate() // Only the already-running product browser; no replacement URL or app.
+        XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
         let page = browser.webViews.firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 30))
         return page
+    }
+
+    func testFixtureFirstSignIn() throws {
+        let page = try existingPage()
+        try createFirstUser(on: page)
+        XCTAssertTrue(page.staticTexts["What would you like to create?"].waitForExistence(timeout: 30))
     }
 
     private func reveal(_ element: XCUIElement, on page: XCUIElement) {
@@ -325,6 +336,28 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
             XCTAssertTrue(checkbox.isEnabled)
             reveal(checkbox, on: page)
             checkbox.click()
+            let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                button.isEnabled || (checkbox.value as? NSNumber)?.intValue == 1
+                    || (checkbox.value as? String) == "1"
+            }, object: nil)
+            if XCTWaiter.wait(for: [checked], timeout: 5) != .completed {
+                // A background browser can consume the first click for focus.
+                // Use the visible label once, only for a confirmed unchecked field.
+                XCTAssertTrue(checkbox.exists && checkbox.isEnabled)
+                let value = checkbox.value
+                XCTAssertTrue((value as? NSNumber)?.intValue == 0 || (value as? String) == "0",
+                              "Unable to confirm an unchecked control after the click")
+                let caption = page.staticTexts.matching(names).firstMatch
+                XCTAssertTrue(caption.exists)
+                reveal(caption, on: page)
+                XCTAssertFalse(button.isEnabled)
+                caption.click()
+            }
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                (checkbox.value as? NSNumber)?.intValue == 1 || (checkbox.value as? String) == "1"
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed,
+                           "The visible checkbox never became checked")
         } else {
             let caption = page.staticTexts.matching(names).firstMatch
             XCTAssertTrue(caption.waitForExistence(timeout: 15))
