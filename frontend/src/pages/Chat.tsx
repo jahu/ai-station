@@ -1248,7 +1248,6 @@ function ConversationView({
   const dataReady = options.action !== "data.analyze" || dataInputs.ready;
   const [projectSelectionVersion, setProjectSelectionVersion] = useState(0);
   const [webQuery, setWebQuery] = useState("");
-  const [readSearchPages, setReadSearchPages] = useState(true);
   const orchestrator = true;
   const assistantTurn = true;
   const pendingRequest = useRef<{ body: string; id: string } | null>(null);
@@ -1266,7 +1265,7 @@ function ConversationView({
     generalTask !== context.task_id &&
     options.action === "auto" &&
     !options.data;
-  const web = useWebSearch(!attachments.length);
+  const web = useWebSearch(!attachments.length, options.action === "auto");
   const webEnabled =
     !continuing && web.enabled && mediaWebAllowed(options, draft);
   const setWebEnabled = web.setEnabled;
@@ -1399,16 +1398,7 @@ function ConversationView({
             },
           }
         : {}),
-      web_search: {
-        enabled: webEnabled,
-        query: webQuery,
-        ...(webEnabled && options.action === "auto" && !web.renderPages
-          ? { discovery: readSearchPages ? "engines" : "snippets" }
-          : {}),
-        ...(webEnabled && web.renderPages && !webQuery.trim()
-          ? { render_pages: true }
-          : {}),
-      },
+      web_search: web.request(webEnabled, webQuery),
     };
   }
   const send = useMutation({
@@ -2025,10 +2015,8 @@ function ConversationView({
                     onQuery={setWebQuery}
                     renderPages={web.renderPages}
                     onRenderPages={web.setRenderPages}
-                    readPages={readSearchPages}
-                    onReadPages={
-                      options.action === "auto" ? setReadSearchPages : undefined
-                    }
+                    readPages={web.readPages}
+                    onReadPages={web.onReadPages}
                   />
                 )}
                 {conversation.personal_memory_available !== false && (
