@@ -207,3 +207,17 @@ def test_selected_names_correct_only_unique_typos_in_new_copy():
     assert new.scenes[1].points == ["Mirror.co.uk", "keep@miror.co.uk"]
     names["minor.co.uk"] = "Minor.co.uk"
     assert ground_names(draft, {}, names, "").scenes[1].points == draft.scenes[1].points
+
+
+def test_speech_check_does_not_spend_a_take_on_word_segmentation():
+    from app.studio_voice_review import discrepancy
+
+    assert discrepancy("OpenAI builds a new light house", "Open AI builds a new lighthouse") == 0
+    assert (
+        discrepancy(
+            "Read the four reports. Check two numbers, no guesswork.",
+            "Read the 4 reports. Check 2 numbers, no guess work.",
+        )
+        < 0.45
+    )
+    assert discrepancy("Chapter 10, page 27", "Chapter 15, page 28") > 0.45

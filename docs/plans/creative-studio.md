@@ -790,16 +790,16 @@ clip cannot satisfy the film request. Only the verified MP4 does.
 For a new multi-scene presenter using a model voice, Studio compares each
 spoken take with a local transcript. It checks the opening and closing words
 separately so a long matching passage cannot hide a missed opening. A large
-difference can trigger one retake per cue, up to two per production. The closer
+difference can trigger one retake per cue, up to two per production. Differences in word spacing alone are ignored. The closer
 transcript wins, with ties keeping the original. The check is approximate.
 A matching transcript cannot establish natural delivery, accent or voice quality.
 
 For a new presenter, the planner can also choose spoken language, speaker,
 pace and cinematic inserts. On a compatible Chatterbox installation, English
 and Polish at natural pace can use the bundled synthetic voices. Each cue
-starts from the same reference. The baritone is an isolated opening excerpt
-of the original Qwen3-TTS VoiceDesign narration made for Localune. The alto
-was designed with VoxCPM2. Neither reference contains a guest or user recording.
+starts from the same reference. The English baritone is an isolated opening excerpt
+of the original Qwen3-TTS VoiceDesign narration made for Localune. The other
+three voices were designed with VoxCPM2. No reference contains a guest or user recording.
 The runtime generates the actual lines locally using Chatterbox. A compatible
 local transcriber enables take review. With other languages, explicit pace
 changes or missing voice controls, the original Fish path remains available

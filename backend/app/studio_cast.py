@@ -10,8 +10,10 @@ from app.studio_audio_production import voice_sample
 
 # Fixed package assets, never a path, library search or identifier from a model.
 CAST = {
-    "female": ("alto.wav", "ffd8676d73f576b32002b9b8237ecf7eeedf6fcf43c445627e7ce441549e472e"),
-    "male": ("baritone.wav", "6d403710a5d01fe3b1ee9e35e3902c29232c1cf92e227078486dd7afbb6b0c77"),
+    ("en", "female"): ("alto-en.wav", "d460f31d4a09e6788db55bf0eeb2c7942b19e453164e59c5d8ab0e3fa2c24d91"),
+    ("pl", "female"): ("alto.wav", "ffd8676d73f576b32002b9b8237ecf7eeedf6fcf43c445627e7ce441549e472e"),
+    ("pl", "male"): ("baritone-pl.wav", "28816ee061389982948bb309849d5e59949411428b92d6f98001d87e313fe6f9"),
+    ("en", "male"): ("baritone.wav", "6d403710a5d01fe3b1ee9e35e3902c29232c1cf92e227078486dd7afbb6b0c77"),
 }
 
 
@@ -22,9 +24,9 @@ def bind_voice(session, wrapper):
     params = wrapper.parameters
     speaker = params.get("presenter_speaker")
     language = (params.get("narration_language") or params.get("presenter_language") or "").split("-")[0]
+    key = (language, speaker)
     if (
-        speaker not in CAST
-        or language not in {"pl", "en"}
+        key not in CAST
         or params.get("voice_sample")
         or not params.get("portrait_prompt")
         or params.get("presenter_pace") != "natural"
@@ -38,7 +40,7 @@ def bind_voice(session, wrapper):
         or (profile.get("delivery") or {}).get("version") != "chatterbox-controls-v1"
     ):
         return
-    filename, expected = CAST[speaker]
+    filename, expected = CAST[key]
     path = Path(__file__).with_name("voices") / filename
     if path.resolve(strict=True) != path or path.stat().st_size > 1024**2:
         raise ValueError("Invalid packaged voice sample")

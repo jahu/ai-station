@@ -23,6 +23,14 @@ def discrepancy(script, heard):
     if not actual:
         return 1.0
 
+    # ASR often splits one word in two, which otherwise moves a matching
+    # word outside a three-token boundary. Preserve actual word/number changes.
+    normalized = []
+    for _, start, end, left, right in SequenceMatcher(None, expected, actual, autojunk=False).get_opcodes():
+        target, observed = expected[start:end], actual[left:right]
+        normalized.extend(target if "".join(target) == "".join(observed) else observed)
+    actual = normalized
+
     def score(a, b):
         return 1 - SequenceMatcher(None, a, b, autojunk=False).ratio()
 

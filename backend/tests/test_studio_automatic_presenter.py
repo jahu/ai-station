@@ -606,10 +606,19 @@ def test_studio_voice_engine_defaults_and_overrides():
 
 
 @pytest.mark.parametrize(
-    "pace,stock", [(None, None), ("slow", None), ("fast", None), (None, "female"), (None, "male")]
+    "pace,stock,language",
+    [
+        (None, None, None),
+        ("slow", None, None),
+        ("fast", None, None),
+        (None, "female", "pl"),
+        (None, "male", "pl"),
+        (None, "female", "en"),
+        (None, "male", "en"),
+    ],
 )
 def test_original_speaking_host_from_brief_only(
-    accounts, director, presenter, generators, monkeypatch, pace, stock
+    accounts, director, presenter, generators, monkeypatch, pace, stock, language
 ):
     from test_transcription import fake
 
@@ -642,7 +651,7 @@ def test_original_speaking_host_from_brief_only(
                 "casting": "confident adult presenter",
                 **({"pace": pace} if pace else {}),
                 "quality": "standard",
-                **({"speaker": stock, "language": "pl", "cinematic": True} if stock else {}),
+                **({"speaker": stock, "language": language, "cinematic": True} if stock else {}),
             },
         ),
         scenes=film_scenes(),
@@ -686,8 +695,8 @@ def test_original_speaking_host_from_brief_only(
             assert {r["reference_artifact_id"] for r in requests} == {
                 wrapper.metadata_json["original_voice"]["voice_sample"]["artifact_id"]
             }
-            assert audio_root.parameters["request"]["voice"]["language"] == "pl"
-            assert {r.get("language", "pl") for r in requests} == {"pl"}
+            assert audio_root.parameters["request"]["voice"]["language"] == language
+            assert {r.get("language", "pl") for r in requests} == {language}
             assert all("[" not in r["text"] for r in requests)
             assert len({r["delivery"]["temperature"] for r in requests}) == 2
         else:
