@@ -668,8 +668,8 @@
     "pl": "Połącz urządzenia"
   },
   "phone_network_text": {
-    "en": "Use Tailscale HTTPS on both devices, or a home address already configured on the PC. HTTPS needs a trusted certificate. Plain HTTP exposes passwords and chats on the network. Never forward the port to the internet.",
-    "pl": "Skorzystaj z HTTPS przez Tailscale na obu urządzeniach lub ze skonfigurowanego adresu w sieci domowej. HTTPS wymaga zaufanego certyfikatu. Przy HTTP hasło i rozmowy są przesyłane bez szyfrowania. Nie wystawiaj portu do internetu."
+    "en": "Use Tailscale HTTPS on both devices, or a home address already configured on the PC. Dictation and live camera require HTTPS with a trusted certificate. Plain HTTP exposes passwords and chats on the network. Never forward the port to the internet.",
+    "pl": "Skorzystaj z HTTPS przez Tailscale na obu urządzeniach lub ze skonfigurowanego adresu w sieci domowej. Dyktowanie i kamera na żywo wymagają połączenia HTTPS z zaufanym certyfikatem. Przy HTTP hasło i rozmowy są przesyłane bez szyfrowania. Nie wystawiaj portu do internetu."
   },
   "phone_help": {
     "en": "Private network setup",
@@ -688,8 +688,8 @@
     "pl": "Sprawdź sumę kontrolną APK"
   },
   "phone_data": {
-    "en": "{{NAME}} reads QR codes from the camera or a selected image on your phone. It sends login details and chats to the computer you choose. Its operator controls the data and any enabled third-party services, including web search. The companion adds no ads or analytics.",
-    "pl": "{{NAME}} odczytuje kody QR z aparatu lub wybranego zdjęcia na telefonie. Dane logowania i rozmowy wysyła do wybranego przez Ciebie komputera. Administrator stacji zarządza danymi i włączonymi usługami zewnętrznymi, w tym wyszukiwaniem w sieci. Aplikacja nie dodaje reklam ani analityki."
+    "en": "{{NAME}} reads QR codes from the camera or a selected image on your phone. It sends login details and chats to your computer. With your permission, your HTTPS station can also receive microphone audio for dictation and calls, and camera video for live features. Its operator controls the data and any enabled third-party services, including web search. The companion adds no ads or analytics.",
+    "pl": "{{NAME}} odczytuje kody QR z aparatu lub wybranego zdjęcia na telefonie. Dane logowania i rozmowy wysyła do wybranego komputera. Po wyrażeniu zgody stacja połączona przez HTTPS może też odbierać dźwięk z mikrofonu podczas dyktowania i rozmów oraz obraz z kamery w trybie na żywo. Administrator stacji zarządza danymi i włączonymi usługami zewnętrznymi, w tym wyszukiwaniem w sieci. Aplikacja nie dodaje reklam ani analityki."
   },
   "phone_retention": {
     "en": "The phone keeps the station address, cookies and website data. Sign out, then choose Forget computer to clear them. To remove conversations or files, delete them on the station or contact its administrator. For privacy questions contact Jacek Gralak.",

@@ -11,7 +11,11 @@ The phone connects to your existing Localune PC. Android handles QR scanning, ad
 5. Scan the **Connect a phone** QR inside the app, select its image, or type the exact private origin. Check it against the PC. Versions through 0.12.1 lack this QR panel, so enter the address manually there. Sign in with your normal station account and complete any MFA challenge. Use **Keep me logged in** only on a trusted device. Android remembers the origin. Plain HTTP always asks before reconnecting.
 6. Tap the connection bar to reload or forget this computer. Sign out before forgetting to revoke the session on the PC. Forgetting removes the local address, cookies and web data, and does not delete projects.
 
-The code is a versioned connection hint, `localune:1:<origin>`. It contains no credentials, session tokens or QR service URL. The client accepts canonical private IPv4 addresses with HTTP or HTTPS, and HTTPS device names under `.ts.net`. It checks readiness without redirects. A health response does not prove identity. The WebView restricts navigation to the selected origin, does not bridge JavaScript to native methods, and denies web file and camera access. The native camera is used only while scanning. This preview focuses on Chat and Library. Web uploads, external links, microphone, live camera calls, notifications and background activity are outside its supported mobile features.
+The code is a versioned connection hint, `localune:1:<origin>`. It contains no credentials, session tokens or QR service URL. The client accepts canonical private IPv4 addresses with HTTP or HTTPS, and HTTPS device names under `.ts.net`. It checks readiness without redirects. A health response does not prove identity. The WebView restricts navigation to the selected origin. It has no JavaScript bridge to native methods. Web file uploads, external links, notifications and background activity are outside the supported mobile features.
+
+### Dictation and live capture
+
+Use an HTTPS connection trusted by Android, such as your Tailscale address. Plain HTTP on a private IP works for text only. Start dictation or a live capture from the workspace. Check the station name and the requested devices, then allow the request and approve any Android prompts. Camera permission for QR scanning does not give the station permission to capture video. If you denied access permanently, open Android Settings → Apps → Localune → Permissions. Speech recognition and live models run on the station and require their own setup.
 
 ## Build a test APK
 
@@ -36,7 +40,7 @@ The example values must match your PC. Do not publish this private APK, which in
 
 Run the APK on an emulator or device. Exercise permission denial, malformed QR rejection, manual entry, both QR sources, login, chat navigation, reconnect and forget. A loopback-only test server on the emulator host can advertise the emulator's gateway as its private address. Use disposable accounts. Test HTTPS failure with an untrusted CA and success with the correct scoped build. Separately test a phone on mobile data with Tailscale connected, then disconnected. Local emulator coverage alone cannot demonstrate travel access.
 
-## Distribution beta 0.2.0
+## Distribution beta 0.3.0
 
 The website APK and Google Play candidate use `dev.localune.mobile`. The personal
 preview uses `dev.localune.companion`, so both can be installed together. The beta

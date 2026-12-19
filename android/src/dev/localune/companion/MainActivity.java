@@ -37,6 +37,7 @@ public final class MainActivity extends Activity {
   private static final int LIGHT = 0xfff7f5ff, MUTED = 0xffc7c3dd, ACCENT = 0xffc4b5ff;
   private final ExecutorService tasks = Executors.newSingleThreadExecutor();
   private WebView web;
+  private final MediaAccess media = new MediaAccess(this);
   private int generation;
 
   @Override
@@ -161,7 +162,7 @@ public final class MainActivity extends Activity {
     try (java.io.InputStream stream = getAssets().open("ZXing-LICENSE.txt")) {
       java.util.Scanner file = new java.util.Scanner(stream, "UTF-8").useDelimiter("\\A");
       new AlertDialog.Builder(this)
-          .setTitle("Localune · Android 0.2.0")
+          .setTitle("Localune · Android 0.3.0")
           .setMessage(
               getString(R.string.privacy) + "\n\n" + "ZXing Core 3.5.4 · © ZXing authors\nhttps://github.com/zxing/zxing\n\n"
                   + file.next())
@@ -210,6 +211,7 @@ public final class MainActivity extends Activity {
   @Override
   public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
     super.onRequestPermissionsResult(code, permissions, grants);
+    media.result(code, permissions, grants);
     if (code != CAMERA) return;
     if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED) scan();
     else toast(R.string.denied);
@@ -354,10 +356,12 @@ public final class MainActivity extends Activity {
         StationWeb.open(
             this,
             s,
+            media,
             failed -> {
               if (web == failed) retry(s, true);
             });
     shell.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+    media.attach(web, s);
     web.loadUrl(s.origin + "/");
   }
 
@@ -386,6 +390,7 @@ public final class MainActivity extends Activity {
 
   private void clearWeb() {
     if (web == null) return;
+    media.detach();
     WebView old = web;
     web = null;
     if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
@@ -405,6 +410,12 @@ public final class MainActivity extends Activity {
       CookieManager.getInstance().flush();
     }
     super.onPause();
+  }
+
+  @Override
+  protected void onStop() {
+    media.cancel();
+    super.onStop();
   }
 
   @Override

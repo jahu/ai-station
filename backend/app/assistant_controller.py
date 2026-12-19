@@ -256,6 +256,15 @@ def enqueue(session, conversation, body, *, commit=True, external=None):
         .limit(1)
     )
     recent_work = None
+    # A clarification before any tool call is ordinary dialogue. Keep its
+    # visible turns in prior_context without marking an empty workflow active.
+    if (
+        recent is not None
+        and recent.metadata_json.get("lookup_needs_detail")
+        and recent.metadata_json.get("controller_outcome") == "clarify"
+        and not recent.metadata_json.get("controller_steps")
+    ):
+        recent = None
     if recent is not None:
         from app.creation_context import eligible
 
