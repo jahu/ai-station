@@ -197,7 +197,17 @@ class StudioDirector:
 
                 names = selected_names(frozen.get("research"))
                 storyboard = await proofread(
-                    storyboard, frozen["options"], session, run, database, self.consume, names=names
+                    storyboard,
+                    frozen["options"],
+                    session,
+                    run,
+                    database,
+                    self.consume,
+                    names=names,
+                    cutaway_brief=frozen.get("original_request")
+                    if frozen.get("cutaways") and frozen.get("generated_host")
+                    else None,
+                    natural=frozen.get("presenter_pace") == "natural",
                 )
                 storyboard = ground_names(storyboard, frozen["options"], names, frozen.get("brief", ""))
 

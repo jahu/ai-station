@@ -194,7 +194,9 @@ def apply_proofreading(plan, text, options):
     return updated
 
 
-async def proofread(plan, options, session, run, database, consume, *, names=None):
+async def proofread(
+    plan, options, session, run, database, consume, *, names=None, cutaway_brief=None, natural=False
+):
     """One local language pass for short, newly written scripts. No tools or page input."""
     if (
         plan.audio not in {"voice", "voice_music"}
@@ -217,9 +219,23 @@ async def proofread(plan, options, session, run, database, consume, *, names=Non
         messages[1]["content"] = json.dumps(
             {"selected_names": list(names.values()), "lines": lines}, ensure_ascii=False
         )
+    if cutaway_brief is not None:
+        from app.studio_copy import apply_copy_edit, copy_messages
+
+        sheet = copy_messages(
+            plan, names or {}, cutaway_brief, natural and not options.get("narration_words")
+        )
+        if len(sheet[1]["content"]) <= 8000:
+            messages = sheet
+        else:
+            cutaway_brief = None
     try:
         text = await consume(session, run, messages, database, max_tokens=2048)
-        edited = apply_proofreading(plan, text, options)
+        edited = (
+            apply_copy_edit(plan, text, options, names or {}, cutaway_brief, natural)
+            if cutaway_brief is not None
+            else apply_proofreading(plan, text, options)
+        )
         outcome = "corrected" if edited != plan else "unchanged"
     except (ValueError, ProviderError):
         # Editorial advice cannot invalidate a complete, validated plan.

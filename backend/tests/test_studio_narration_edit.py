@@ -221,3 +221,53 @@ def test_speech_check_does_not_spend_a_take_on_word_segmentation():
         < 0.45
     )
     assert discrepancy("Chapter 10, page 27", "Chapter 15, page 28") > 0.45
+
+
+def test_copy_sheet_omits_editor_labels_and_suggests_only_visible_and_spoken_copy():
+    from app.studio_copy import apply_copy_edit, copy_messages, visible_sheet
+
+    shot = (
+        plan()
+        .scenes[0]
+        .model_copy(
+            update={
+                "visual_kind": "graphics",
+                "layout": "statement",
+                "title": "Hidden label",
+                "duration_frames": 90,
+                "narration": "Your team can start right now, today, with this easy guide.",
+            }
+        )
+    )
+    card = shot.model_copy(
+        update={"title": "Start now", "points": ["Learn more today today", "Read 17 articles"]}
+    )
+    draft = plan().model_copy(update={"scenes": [shot, card, shot]})
+    names = {"guide.example": "Guide.example"}
+    brief = "Introduce Guide.example"
+    sent = json.loads(copy_messages(draft, names, brief, True)[1]["content"])
+    assert "Hidden label" not in str(sent)
+    assert sent["crowded_lines"][0] == {"scene": 0, "aim_words": 5}
+    assert sent["scenes"] == visible_sheet(draft)
+    rows = sent["scenes"]
+    rows[0]["spoken"] = "Your team can start right now."
+    rows[1].update(title="Guide.example", points=["Learn more today", "Read 18 articles"])
+    rows[2]["spoken"] = "[excited] " + shot.narration
+
+    def changed():
+        return apply_copy_edit(draft, json.dumps({"scenes": rows}), {}, names, brief, True)
+
+    result = changed()
+    assert result.scenes[0].narration == rows[0]["spoken"]
+    assert result.scenes[1].title == "Guide.example"
+    assert result.scenes[1].points == ["Learn more today", "Read 17 articles"]
+    assert result.scenes[-1] == shot and result.frames == draft.frames
+    rows[1]["title"] = "Start now at unknown.example"
+    assert changed().scenes[1].title == card.title
+    rows[1]["points"].append("Extra")
+    with pytest.raises(ValueError):
+        changed()
+    rows[1]["points"].pop()
+    rows[0]["duration_frames"] = 30
+    with pytest.raises(ValueError):
+        changed()

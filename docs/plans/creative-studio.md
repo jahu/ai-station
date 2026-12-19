@@ -825,3 +825,9 @@ the voice-only animation input and the final mix use the same offsets.
 Standalone manual mixes, continuous speech and prior frozen receipts retain
 their original timing. The director sees that presenter labels are invisible
 and should give essential on-screen copy a dedicated graphic.
+
+Short original presenter films also send visible graphic copy and spoken lines
+together for local proofreading. The editor sees which lines are crowded for
+their shot lengths. Condensation is limited to crowded natural delivery without
+an explicit word limit. The validated scene order, timing, media choices and
+number of points are fixed. An unusable response leaves the draft in place.
