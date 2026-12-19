@@ -70,21 +70,6 @@ class Panel(http.server.BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path in self.server.assets:
             file = self.server.assets[path]
-            if file.name == "index.html":
-                script = b"""<script>
-                document.addEventListener('click', event => {
-                  const input = document.querySelector('.setup-license input');
-                  if(!event.isTrusted || !input) return;
-                  const rect = input.getBoundingClientRect();
-                  const target = event.target === input ? 'checkbox' :
-                    event.target.closest('.setup-license') ? 'caption' : 'other';
-                  fetch('/observe', {method:'POST', body:JSON.stringify({
-                    target, checked:input.checked, x:event.clientX, y:event.clientY,
-                    width:innerWidth, height:innerHeight, left:rect.x, top:rect.y
-                  })});
-                }, true);
-                </script>"""
-                return self.send(file.read_bytes().replace(b"</head>", script + b"</head>"), "text/html")
             return self.send(
                 file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream"
             )
@@ -127,19 +112,6 @@ class Panel(http.server.BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(length))
         if not isinstance(data, dict):
             return self.send_error(400)
-        if self.path == "/observe" and data.get("target") in ("checkbox", "caption", "other"):
-            print(
-                "QA input",
-                data["target"],
-                data.get("checked") is True,
-                [
-                    round(data[k])
-                    for k in ("x", "y", "width", "height", "left", "top")
-                    if type(data.get(k)) in (int, float)
-                ],
-                flush=True,
-            )
-            return self.send({})
         if self.path == "/api/auth/setup" and not self.server.signed_in.is_set():
             if data != {"username": "QaAdmin", "password": "synthetic private desktop acceptance password"}:
                 return self.send_error(400)

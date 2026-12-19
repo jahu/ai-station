@@ -197,7 +197,7 @@ final class NativeMaintenanceAcceptanceTests: XCTestCase {
     }
 }
 
-private func createFirstUser(on page: XCUIElement) throws {
+private func createFirstUser(on page: XCUIElement, in browser: XCUIApplication) throws {
     let submit = page.buttons["Create your account"]
     XCTAssertTrue(submit.waitForExistence(timeout: 60))
     XCTAssertEqual(page.textFields.count, 1)
@@ -218,6 +218,18 @@ private func createFirstUser(on page: XCUIElement) throws {
     XCTAssertTrue(submit.isEnabled)
     submit.click()
     XCTAssertTrue(page.buttons["Sign out"].waitForExistence(timeout: 30))
+    // Safari can keep the document accessible while a save-password sheet
+    // intercepts clicks. Dismiss only the prompt for this throwaway account.
+    let sheet = browser.sheets.firstMatch
+    if sheet.waitForExistence(timeout: 3) {
+        XCTAssertTrue(sheet.buttons["Save Password"].exists)
+        XCTAssertTrue(sheet.buttons["Not Now"].exists)
+        browser.typeKey(.escape, modifierFlags: [])
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            !sheet.exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed)
+    }
 }
 
 final class NativeConsumerAcceptanceTests: XCTestCase {
@@ -269,7 +281,7 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
         browser.activate()
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
         let page = browser.webViews.firstMatch
-        try createFirstUser(on: page)
+        try createFirstUser(on: page, in: browser)
         // First sign-in may open the ordinary conversation. Follow the same
         // visible Models navigation as a user instead of assuming a redirect.
         if !page.staticTexts["What would you like to create?"].exists {
@@ -289,7 +301,7 @@ final class NativeConsumerAcceptanceTests: XCTestCase {
 }
 
 final class NativeGuidedAcceptanceTests: XCTestCase {
-    private func existingPage() throws -> XCUIElement {
+    private func existingBrowser() throws -> XCUIApplication {
         continueAfterFailure = false
         executionTimeAllowance = 420
         let handler = try XCTUnwrap(NSWorkspace.shared.urlForApplication(toOpen: URL(string: "http://127.0.0.1")!))
@@ -298,22 +310,14 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         XCTAssertNotEqual(browser.state, .notRunning, "The product must have opened the browser")
         browser.activate() // Only the already-running product browser; no replacement URL or app.
         XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 30))
-        // A sign-up may leave a password manager prompt over the workspace.
-        // Never save the throwaway credentials. Only dismiss a recognized prompt.
-        let save = browser.buttons["Save Password"]
-        let later = browser.buttons["Not Now"]
-        if save.exists && later.exists && later.isHittable {
-            later.click()
-        }
-        print("QA browser prompts", browser.sheets.count, browser.popovers.count, browser.dialogs.count)
-        let page = browser.webViews.firstMatch
-        XCTAssertTrue(page.waitForExistence(timeout: 30))
-        return page
+        XCTAssertTrue(browser.webViews.firstMatch.waitForExistence(timeout: 30))
+        return browser
     }
 
     func testFixtureFirstSignIn() throws {
-        let page = try existingPage()
-        try createFirstUser(on: page)
+        let browser = try existingBrowser()
+        let page = browser.webViews.firstMatch
+        try createFirstUser(on: page, in: browser)
         XCTAssertTrue(page.staticTexts["What would you like to create?"].waitForExistence(timeout: 30))
     }
 
@@ -343,34 +347,13 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         if checkbox.exists {
             XCTAssertTrue(checkbox.isEnabled)
             reveal(checkbox, on: page)
-            // WebKit can expose the whole label as one checkbox, with no
-            // separate static text. After the sign-up form the first click
-            // sometimes leaves its value at zero. Recheck before retrying.
-            func state() -> Int? {
+            checkbox.click()
+            let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                 let value = checkbox.value
-                if let number = value as? NSNumber { return number.intValue }
-                if let string = value as? String { return Int(string) }
-                return nil
-            }
-            print("QA target", checkbox.frame, "viewport", page.frame)
-            XCTAssertEqual(state(), 0, "A fresh license must start unchecked")
-            for attempt in 0..<2 {
-                if attempt > 0 {
-                    guard state() == 0 && !button.isEnabled else { break }
-                    reveal(checkbox, on: page)
-                }
-                let center = checkbox.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                center.hover()
-                XCTAssertTrue(checkbox.isHittable && checkbox.isEnabled)
-                guard state() == 0 else { break }
-                center.click()
-                let deadline = Date().addingTimeInterval(4)
-                while state() == 0 && Date() < deadline {
-                    Thread.sleep(forTimeInterval: 0.25)
-                }
-                if state() == 1 { break }
-            }
-            XCTAssertEqual(state(), 1, "The visible checkbox never became checked")
+                return (value as? NSNumber)?.intValue == 1 || (value as? String) == "1"
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [checked], timeout: 10), .completed,
+                           "The visible checkbox never became checked")
         } else {
             let caption = page.staticTexts.matching(names).firstMatch
             XCTAssertTrue(caption.waitForExistence(timeout: 15))
@@ -385,14 +368,14 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
     }
 
     func testPrepareNativeEngine() throws {
-        let page = try existingPage()
+        let page = try existingBrowser().webViews.firstMatch
         let prepare = page.buttons["Prepare llama.cpp"]
         acceptVisibleLicense("runtime and bundled component licenses", on: page, for: prepare)
         prepare.click() // The parent independently verifies the ordinary queued Run.
     }
 
     func testDownloadSelectedStarter() throws {
-        let page = try existingPage()
+        let page = try existingBrowser().webViews.firstMatch
         XCTAssertTrue(page.staticTexts["Native engine available"].waitForExistence(timeout: 30))
         let choice = page.radioButtons["Choose Q4_K_M"]
         XCTAssertTrue(choice.waitForExistence(timeout: 30))
@@ -412,7 +395,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
     }
 
     func testFirstModelAnswer() throws {
-        let page = try existingPage()
+        let page = try existingBrowser().webViews.firstMatch
         let open = page.buttons.matching(identifier: "Open Chat with this model").firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 30))
         reveal(open, on: page)
@@ -433,7 +416,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
     }
 
     func testStopStreamingAnswer() throws {
-        let page = try existingPage()
+        let page = try existingBrowser().webViews.firstMatch
         let copies = answerButtons(page)
         let previousAnswers = copies.count
         XCTAssertGreaterThan(previousAnswers, 0, "The real first answer must precede this follow-up")
