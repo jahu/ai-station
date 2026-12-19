@@ -60,6 +60,84 @@ def startup_stage(path, *, after=0):
     return latest
 
 
+def first_bridge_diagnostic(state, image):
+    """First boot only. Never publish paths, Docker names, logs or exception text."""
+    from desktop_bridge import private_directory
+
+    root = state / "bridge-checks"
+    private_directory(root)
+    attempts = [item for item in root.iterdir() if re.fullmatch("[a-f0-9]{32}", item.name)]
+    if len(attempts) != 1:
+        raise ValueError("The first bridge receipt is missing or ambiguous")
+    private_directory(attempts[0])
+    path = attempts[0] / "result.json"
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.geteuid()
+            or info.st_nlink != 1
+            or info.st_mode & 0o077
+            or info.st_size > 65536
+        ):
+            raise ValueError("The bridge receipt is not a private bounded file")
+        data = json.loads(stream.read(65537))
+    if (
+        not isinstance(data, dict)
+        or data.get("image") != image
+        or data.get("platform") != "Darwin"
+        or data.get("probe_kind") != "packaged_application"
+        or data.get("transport_kind") != "uds-mutual-tls-uds"
+    ):
+        raise ValueError("The receipt does not match the first installed application")
+    hard_errors = (
+        "TimeoutExpired",
+        "TimeoutError",
+        "ConnectionResetError",
+        "BrokenPipeError",
+        "PermissionError",
+        "FileNotFoundError",
+        "OSError",
+        "RuntimeError",
+        "ValueError",
+        "ConnectionRefusedError",
+        "OperationalError",
+        "SQLiteWALMismatch",
+        "SQLiteUncommittedVisible",
+        "SQLiteWriterNotExcluded",
+        "SQLiteUnexpectedLockError",
+    )
+
+    def classify(row, key):
+        if isinstance(row, dict):
+            if row.get(key) in hard_errors:
+                return row[key]
+            if key == "probe_client_error" and row.get("client_running") is True:
+                return "running"
+        return "unknown"
+
+    def clients(rows):
+        if not isinstance(rows, list):
+            return []
+        return [classify(row, "probe_client_error") for row in rows[:2]]
+
+    ids = data.get("container_ids")
+    contenders = data.get("database_contenders")
+    return {
+        "error": classify(data, "error_type"),
+        "cleanup_confirmed": data.get("cleanup_complete") is True,
+        "transport_passed": data.get("transport_passed") is True,
+        "image_verified": data.get("image_id") == image,
+        "storage_attempted": isinstance(data.get("database_storage"), dict),
+        "clients_created": len(ids) if isinstance(ids, list) and len(ids) <= 2 else None,
+        "clients": clients(data.get("client_failures")),
+        "writer_held": data.get("first_writer_verified_held") is True,
+        "contender": clients(contenders[0].get("failure_summary"))
+        if isinstance(contenders, list) and contenders and isinstance(contenders[0], dict)
+        else [],
+    }
+
+
 def sdk_cache_state(state):
     """Inspect only the pinned public SDK object's metadata/hash, never its bytes."""
     from ai_station_runner.darwin_llama_environment import Environment
@@ -1297,6 +1375,11 @@ def main():
                 proof["owned_service_states"] = service_states(engine, state)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as inspection_error:
             proof["service_inspection_unavailable"] = type(inspection_error).__name__
+        if proof["native_startup_stage"] == "private_bridge" and len(processes) == 1 and "package" in proof:
+            try:
+                proof["first_bridge"] = first_bridge_diagnostic(state, proof["package"]["image_id"])
+            except (OSError, ValueError, RecursionError):
+                proof["first_bridge_inspection_unavailable"] = True
         if stage == "prepare_native_engine":
             try:
                 proof["native_sdk_cache"] = sdk_cache_state(state)

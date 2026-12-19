@@ -921,3 +921,78 @@ def test_failed_container_inspection_is_a_bounded_sampling_error(tmp_path, monke
     monkeypatch.setattr(probe.subprocess, "run", query)
     with pytest.raises(subprocess.SubprocessError, match="^Owned service inspection failed$"):
         probe.service_states(engine, tmp_path, errors=True)
+
+
+def bridge_receipt(state):
+    folder = state / "bridge-checks"
+    folder.mkdir(mode=0o700)
+    attempt = folder / ("c" * 32)
+    attempt.mkdir(mode=0o700)
+    path = attempt / "result.json"
+    path.write_text(
+        json.dumps(
+            {
+                "probe_kind": "packaged_application",
+                "image": "PRIVATE",
+                "platform": "Darwin",
+                "transport_kind": "uds-mutual-tls-uds",
+                "error": "PRIVATE",
+                "image_id": "PRIVATE",
+                "error_type": "TimeoutExpired",
+                "client_failures": [{"probe_client_error": "PRIVATE"}, {"client_running": True}],
+                "container_ids": ["PRIVATE"],
+                "database_storage": {"name": "PRIVATE"},
+                "database_contenders": [
+                    {
+                        "failure_summary": [
+                            {"probe_client_error": "SQLiteWriterNotExcluded", "errno": "PRIVATE"}
+                        ]
+                    }
+                ],
+                "cleanup_complete": True,
+                "transport_passed": False,
+                "first_writer_verified_held": "PRIVATE",
+            }
+        )
+    )
+    path.chmod(0o600)
+    return path
+
+
+def test_bridge_diagnostic_only_shares_bounded_categories(tmp_path):
+    bridge_receipt(tmp_path)
+    assert probe.first_bridge_diagnostic(tmp_path, "PRIVATE") == {
+        "error": "TimeoutExpired",
+        "cleanup_confirmed": True,
+        "transport_passed": False,
+        "image_verified": True,
+        "storage_attempted": True,
+        "clients_created": 1,
+        "clients": ["unknown", "running"],
+        "writer_held": False,
+        "contender": ["SQLiteWriterNotExcluded"],
+    }
+
+
+@pytest.mark.parametrize(
+    "kind", ["duplicate", "mismatch", "symlink", "public", "hardlink", "oversize", "directory_link"]
+)
+def test_bridge_diagnostic_rejects_unrelated_or_unsafe_receipt(tmp_path, kind):
+    path = bridge_receipt(tmp_path)
+    target = tmp_path / "other"
+    if kind == "duplicate":
+        (path.parent.parent / ("d" * 32)).mkdir(mode=0o700)
+    elif kind == "symlink":
+        path.rename(target)
+        path.symlink_to(target)
+    elif kind == "public":
+        path.chmod(0o644)
+    elif kind == "hardlink":
+        os.link(path, target)
+    elif kind == "oversize":
+        path.write_text(path.read_text() + " " * 65537)
+    elif kind == "directory_link":
+        path.parent.rename(target)
+        path.parent.symlink_to(target)
+    with pytest.raises((OSError, ValueError)):
+        probe.first_bridge_diagnostic(tmp_path, "wrong" if kind == "mismatch" else "PRIVATE")
