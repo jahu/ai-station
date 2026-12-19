@@ -357,10 +357,19 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         download.click() // No API POST, injected state, hidden consent or synthetic result.
     }
 
+    private func answerButtons(_ page: XCUIElement) -> XCUIElementQuery {
+        let prefix = "Copy Localune "
+        return page.buttons.matching(NSPredicate(
+            format: "label BEGINSWITH %@ OR title BEGINSWITH %@ OR identifier BEGINSWITH %@",
+            prefix, prefix, prefix
+        ))
+    }
+
     func testFirstModelAnswer() throws {
         let page = try existingPage()
         let open = page.buttons.matching(identifier: "Open Chat with this model").firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 30))
+        reveal(open, on: page)
         open.click()
         let message = page.textViews["Message"]
         XCTAssertTrue(message.waitForExistence(timeout: 30))
@@ -369,7 +378,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
         let send = page.buttons["Send"]
         XCTAssertTrue(send.isEnabled)
         send.click()
-        let copy = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy Localune ")).firstMatch
+        let copy = answerButtons(page).firstMatch
         let answer = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             copy.exists && copy.isEnabled
         }, object: nil)
@@ -379,7 +388,7 @@ final class NativeGuidedAcceptanceTests: XCTestCase {
 
     func testStopStreamingAnswer() throws {
         let page = try existingPage()
-        let copies = page.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Copy Localune "))
+        let copies = answerButtons(page)
         let previousAnswers = copies.count
         XCTAssertGreaterThan(previousAnswers, 0, "The real first answer must precede this follow-up")
         let message = page.textViews["Message"]
