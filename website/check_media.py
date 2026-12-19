@@ -258,18 +258,26 @@ def verify(site: Path, channel: str | None):
                     arg=[mode, duration, lang],
                     timeout=10000,
                 )
-            for width, ratio in ((1440, 1), (700, 1.5), (701, 1)):
+            for width, ratio, view in ((1440, 1, "all"), (700, 1.5, "swap"), (701, 1, "all")):
                 page.set_viewport_size({"width": width, "height": 900})
                 page.wait_for_function(
-                    """ratio => {
+                    """([ratio, view]) => {
                         const stage = document.querySelector('#live-stage');
                         const frame = stage.querySelector('video').getBoundingClientRect();
-                        return Math.abs(frame.width - stage.clientWidth * ratio) < 1 &&
-                            Math.abs(frame.width - 3 * frame.height) < 1;
+                        const selected = document.querySelector('#live button[aria-pressed="true"]');
+                        return selected?.dataset.view === view &&
+                            Math.abs(frame.width - stage.clientWidth * ratio) < 1 &&
+                            Math.abs(frame.width - 3 * frame.height) < 1 &&
+                            Math.abs(frame.right - stage.getBoundingClientRect().right) < 1;
                     }""",
-                    arg=ratio,
+                    arg=[ratio, view],
                     timeout=5000,
                 )
+                if view == "swap":
+                    page.locator('#live button[data-view="portrait"]').click()
+                    assert page.locator("#live").get_attribute("data-view") == "portrait"
+                    page.locator('#live button[data-view="swap"]').click()
+                    assert page.locator("#live").get_attribute("data-view") == "swap"
             album = page.locator("#album")
             audio = album.locator("audio")
             assert audio.evaluate("a => a.networkState === a.NETWORK_IDLE || !a.currentSrc")

@@ -362,7 +362,7 @@ function enableLive(stage) {
   });
   buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.view)));
   function chooseLayout() {
-    if (compare.hidden) show(compact.matches ? "portrait" : "all");
+    if (compare.hidden) show(compact.matches ? "swap" : "all");
   }
   compact.addEventListener("change", chooseLayout);
   chooseLayout();

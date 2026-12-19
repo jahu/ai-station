@@ -114,7 +114,7 @@ export default function NewChat({
   const dataReady = options.action !== "data.analyze" || dataInputs.ready;
   const [attachments, setAttachments] = useState<TextAttachment[]>([]);
   const [uploading, setUploading] = useState(false);
-  const web = useWebSearch(!attachments.length);
+  const web = useWebSearch(!attachments.length, options.action === "auto");
   const webEnabled =
     !workTaskId && web.enabled && mediaWebAllowed(options, draft);
   const setWebEnabled = web.setEnabled;
@@ -217,13 +217,7 @@ export default function NewChat({
             },
           }
         : {}),
-      web_search: {
-        enabled: webEnabled,
-        query: webQuery,
-        ...(webEnabled && web.renderPages && !webQuery.trim()
-          ? { render_pages: true }
-          : {}),
-      },
+      web_search: web.request(webEnabled, webQuery),
     };
   }
   const send = useMutation({
@@ -504,6 +498,8 @@ export default function NewChat({
                     onQuery={setWebQuery}
                     renderPages={web.renderPages}
                     onRenderPages={web.setRenderPages}
+                    readPages={web.readPages}
+                    onReadPages={web.onReadPages}
                   />
                 )}
               <PersonalMemory compact />

@@ -36,13 +36,14 @@ const configured = {
 };
 
 it.each([
-  { mode: "chat", enabled: true, fixture: builtin },
-  { mode: "work", enabled: true, fixture: builtin },
-  { mode: "work", enabled: false, fixture: builtin },
-  { mode: "chat", enabled: true, fixture: configured },
+  { mode: "chat", enabled: true, fixture: builtin, snippetsOnly: false },
+  { mode: "chat", enabled: true, fixture: builtin, snippetsOnly: true },
+  { mode: "work", enabled: true, fixture: builtin, snippetsOnly: false },
+  { mode: "work", enabled: false, fixture: builtin, snippetsOnly: false },
+  { mode: "chat", enabled: true, fixture: configured, snippetsOnly: false },
 ] as const)(
-  "sends the first $mode prompt with the saved Web preference ($enabled) and $fixture.name",
-  async ({ mode, enabled, fixture }) => {
+  "sends the first $mode prompt with the saved Web preference ($enabled), snippets only ($snippetsOnly), and $fixture.name",
+  async ({ mode, enabled, fixture, snippetsOnly }) => {
     const reference = "reference" in fixture ? fixture.reference : fixture.key;
     const savedModel = fixture.builtin ? "" : "configured-choice";
     const writes: { path: string; body: Record<string, unknown> }[] = [];
@@ -111,6 +112,14 @@ it.each([
         ).disabled,
       ).toBe(false),
     );
+    if (snippetsOnly) {
+      fireEvent.click(screen.getByRole("button", { name: "Search options" }));
+      const readPages = screen.getByRole("checkbox", {
+        name: /Read matching pages/,
+      }) as HTMLInputElement;
+      expect(readPages.checked).toBe(true);
+      fireEvent.click(readPages);
+    }
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
     await screen.findByRole("heading", { name: "Created chat" });
     expect(writes).toHaveLength(1);
@@ -118,7 +127,13 @@ it.each([
       path: "/api/chat/turns",
       body: expect.objectContaining({
         content: "Explain this clearly",
-        web_search: { enabled, query: "" },
+        web_search: {
+          enabled,
+          query: "",
+          ...(enabled
+            ? { discovery: snippetsOnly ? "snippets" : "engines" }
+            : {}),
+        },
         execution_mode: "assistant",
         client_request_id: expect.any(String),
         selection: {
@@ -1164,6 +1179,6 @@ it("shows the proposed memory query without sending it and submits only the revi
   expect(writes[0]).toMatchObject({
     content: query,
     conversation_id: "review",
-    web_search: { enabled: true, query },
+    web_search: { enabled: true, query, discovery: "engines" },
   });
 });
