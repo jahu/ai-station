@@ -11,6 +11,12 @@ bounded local extraction Runs. A per-conversation opt-out stops personal recall
 and learning there; it does not delete chat history. Turning off use preserves
 saved entries for inspection without using them in new inference.
 
+When Web is on, Chat can send relevant saved details in search queries to
+external engines. To review those queries first, enable **Ask before using
+memories in web searches**. This account setting starts off. **Search once**
+submits the visible query as a new message. It does not change the setting.
+Turn off Web to keep the request out of search engines.
+
 Learning normally reuses the conversation's local model. Under **Local learning
 model**, choose a fixed local model to also learn from conversations with external
 providers. Extraction never silently calls an external model. When you explicitly

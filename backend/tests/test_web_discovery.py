@@ -437,7 +437,7 @@ def test_repeated_guess_never_reaches_a_search_engine(monkeypatch, managed_model
         assert not provider and len(prompts) == 2 and "invented keyword" not in str(prompts[1])
 
 
-def test_saved_facts_can_inform_local_clarification_but_never_supply_search_words():
+def test_without_memory_lookup_grant_only_user_words_can_supply_search_terms():
     context = {
         "instruction": "The one I told you about",
         "pending_lookup": "Opening hours",
@@ -541,3 +541,127 @@ def test_page_heading_can_supply_subject_for_dated_table_below_introduction(date
     assert f"{date_label} departure 13:15" in excerpt and len(excerpt) <= 700
     assert excerpt in text
     assert passage("Unrelated information. " * 80, keywords(title), title) is None
+
+
+@pytest.mark.parametrize("bad", ["Next departure at Port Bay?", "Next departure?", "Name the port."])
+@pytest.mark.parametrize("repair", ["Which port?", "Next departure from Acme?", "invalid"])
+def test_failed_clarification_never_becomes_a_query(monkeypatch, managed_model, provider, bad, repair):  # noqa: F811
+    attempts = []
+
+    async def stream(self, **params):
+        attempts.append(params["messages"])
+        yield json.dumps({"clarify": bad if len(attempts) == 1 else repair})
+
+    monkeypatch.setattr(LocalChatProvider, "stream", stream)
+    with TestClient(app) as client:
+        queued = submit(
+            client,
+            "Next departure?",
+            selection={"execution_mode": "assistant", "model": managed_model["model"]},
+            web_search={"enabled": True},
+        )
+        drain()
+        path = "/api/chat/conversations/" + queued["conversation_id"]
+        answer = client.get(path).json()["messages"][-1]["content"]
+        assert root_state(queued)["lookup_needs_detail"]
+        assert len(attempts) == 2 and not provider
+        assert answer not in {bad, "Next departure from Acme?", "invalid"}
+        if repair == "Which port?":
+            assert answer == repair
+        assert "Port Bay" not in str(attempts[1])
+
+
+def test_only_scoped_recall_can_extend_a_compact_query():
+    context = {
+        "instruction": "Opening hours?",
+        "saved_user_context": {"sources": [{"id": "internal-id", "content": "Favorite museum is Salt Bay."}]},
+        "tools": {"chat.reply": {}, "web.search": {}},
+    }
+    policy = {"web_search": {"enabled": True}, "memory_lookup": "auto"}
+    route = '{"lookup":"Opening hours Salt Bay"}'
+    assert lookup_query(route, context, policy) == "Opening hours Salt Bay"
+    for other in ("Salt Bay", "Opening hours Atlantis", "Opening internal-id"):
+        assert not lookup_query(json.dumps({"lookup": other}), context, policy)
+    for web in ({"enabled": False}, {"enabled": True, "query": "custom"}):
+        assert not lookup_query(route, context, {**policy, "web_search": web})
+    assert not lookup_query(route, context, {**policy, "mcp_capabilities": ["research"]})
+    assert not lookup_query(route, {**context, "saved_user_context": None}, policy)
+
+
+@pytest.mark.parametrize("confirm", [False, True])
+def test_search_uses_recalled_words_and_waits_for_exact_consent(
+    monkeypatch,
+    managed_model,  # noqa: F811
+    provider,
+    site,
+    confirm,  # noqa: F811
+):  # noqa: F811
+    from app.memory import upsert_memory
+
+    async def stream(self, **params):
+        system = params["messages"][0]["content"]
+        if system.startswith("Classify the last user"):
+            assert QUERY in params["messages"][-1]["content"]
+            yield json.dumps({"lookup": "studio " + QUERY})
+        elif "exact passage" in system:
+            yield json.dumps({"answer": "glass", "quote": "Elena Cloudsmith makes hand-blown glass"})
+        else:
+            yield "The artist makes glass."
+
+    monkeypatch.setattr(LocalChatProvider, "stream", stream)
+    with session_factory()() as db:
+        upsert_memory(
+            db, scope="global", content=f"My favorite artist is {QUERY}. My other interest is chess."
+        )
+        db.commit()
+    with TestClient(app) as client:
+        url = "/api/memory/personal/settings"
+        prefs = client.get(url).json()
+        assert prefs["confirm_web_search"] is False
+        if confirm:
+            payload = dict(use=True, learn=False, expected_revision=prefs["revision"])
+            saved = client.put(url, json={**payload, "confirm_web_search": True}).json()
+            assert saved["confirm_web_search"] is True
+            assert client.put(url, json=payload).status_code == 409
+            assert client.put(url, json={**payload, "expected_revision": saved["revision"]}).json()[
+                "confirm_web_search"
+            ]
+        web = {"enabled": True, "discovery": "engines"}
+        queued = submit(
+            client,
+            "What does my favorite artist make in the studio?",
+            selection={"execution_mode": "assistant", "model": managed_model["model"]},
+            web_search=web,
+        )
+        drain()
+        path = "/api/chat/conversations/" + queued["conversation_id"]
+        if confirm:
+            last = client.get(path).json()["messages"][-1]
+            assert not provider and not root_state(queued)["controller_steps"]
+            assert last["metadata"]["proposed_web_query"] == "studio " + QUERY
+            approved = last["metadata"]["proposed_web_query"]
+            response = client.post(
+                path + "/messages", json={"content": approved, "web_search": {**web, "query": approved}}
+            )
+            assert response.status_code == 202, response.text[:300]
+            queued = {"run": response.json()}
+            drain()
+        assert root_state(queued)["controller_outcome"] == "replied"
+        assert provider == ["studio " + QUERY]
+        assert URL in str(client.get(path).json()["messages"][-1])
+
+
+def test_dated_excerpt_includes_values_beyond_a_window_boundary():
+    title = "Harbor ferry schedule"
+    text = (
+        title
+        + " "
+        + "Notice. " * 76
+        + "Harbor ferry 07 March. "
+        + "Schedule details. " * 4
+        + "Departure at 09:30."
+        + " More information." * 30
+    )
+    excerpt = passage(text, keywords(title), title)
+    assert excerpt in text and len(excerpt) <= 700
+    assert "07 March" in excerpt and "Departure at 09:30" in excerpt

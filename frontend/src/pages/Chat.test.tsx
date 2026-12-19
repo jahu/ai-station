@@ -1086,3 +1086,84 @@ it("keeps project automation out of an ordinary assistant follow-up", async () =
     screen.queryByText(/New projects include public package preparation/),
   ).toBeNull();
 });
+
+it("shows the proposed memory query without sending it and submits only the reviewed text on click", async () => {
+  const query = "museum opening hours Salt Bay";
+  const conversation = {
+    id: "review",
+    title: "Opening hours",
+    provider: builtin.key,
+    provider_name: builtin.name,
+    provider_location: "local",
+    model: "test-model",
+    system_prompt: "",
+    temperature: 0.7,
+    max_tokens: 2048,
+    updated_at: "2026-10-13T12:00:00Z",
+    execution_mode: "assistant",
+    auto_summary: false,
+    summary: null,
+    active_run: null,
+    messages: [
+      {
+        id: "ask",
+        role: "assistant",
+        content: "Review query",
+        created_at: "2026-10-13T12:00:00Z",
+        metadata: { proposed_web_query: query },
+      },
+    ],
+  };
+  const writes: unknown[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string, init?: RequestInit) => {
+      if (init?.method === "POST") writes.push(JSON.parse(String(init.body)));
+      return {
+        ok: true,
+        json: async () =>
+          path.endsWith("/chat/providers")
+            ? [builtin]
+            : path.includes("/chat/providers/")
+              ? builtin
+              : path.endsWith("/chat/conversations")
+                ? [conversation]
+                : path.includes("/chat/conversations/")
+                  ? conversation
+                  : path.endsWith("/llama")
+                    ? { models: [], instances: [] }
+                    : path.endsWith("/hardware")
+                      ? { gpus: [] }
+                      : path.endsWith("/preferences")
+                        ? { web_search_enabled: true }
+                        : [],
+      };
+    }),
+  );
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <MemoryRouter initialEntries={["/chat/review"]}>
+        <Routes>
+          <Route path="/chat/:id" element={<Chat />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await screen.findByText(query);
+  const button = screen.getByRole("button", {
+    name: "Search once",
+  }) as HTMLButtonElement;
+  await vi.waitFor(() => expect(button.disabled).toBe(false));
+  expect(writes).toEqual([]);
+  fireEvent.click(button);
+  await vi.waitFor(() => expect(writes).toHaveLength(1));
+  expect(writes[0]).toMatchObject({
+    content: query,
+    conversation_id: "review",
+    web_search: { enabled: true, query },
+  });
+});

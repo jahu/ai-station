@@ -129,3 +129,31 @@ it("offers inspectable memory sources without expanding them by default", () => 
       .getAttribute("href"),
   ).toBe("/memory/name-a");
 });
+
+it("lets the account require review of search terms independently of learning", async () => {
+  const calls: unknown[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method === "PUT")
+        calls.push(JSON.parse(String(options.body)));
+      return {
+        ok: true,
+        json: async () => ({
+          ...initial,
+          confirm_web_search: calls.length > 0,
+        }),
+      };
+    }),
+  );
+  mount(<PersonalMemory />);
+  const control = await screen.findByRole("checkbox", {
+    name: /Ask before using memories/,
+  });
+  expect((control as HTMLInputElement).checked).toBe(false);
+  fireEvent.click(control);
+  await screen.findByText(/Review the proposed query/);
+  expect(calls).toEqual([
+    { use: true, learn: false, confirm_web_search: true, expected_revision: 4 },
+  ]);
+});

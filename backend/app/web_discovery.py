@@ -112,22 +112,27 @@ def passage(text, words, title=""):
             continue
         # A nearby date and a separate value are useful evidence for a
         # specific period. The reader still has to verify which date it is.
-        dated = False
+        date_offset = None
         for match in re.finditer(r"(?<![\d:])(?:0?[1-9]|[12]\d|3[01])(?:[./-]\d{1,2}| [^\W\d_]{3,})", window):
             pos = match.start()
             near = set(normalize(window[max(0, pos - 80) : pos]).split())
-            if len(hits & near) >= 2 and any(c.isdigit() for c in window[match.end() : match.end() + 100]):
-                dated = True
+            end = start + match.end()
+            if len(hits & near) >= 2 and any(c.isdigit() for c in text[end : end + 100]):
+                date_offset = pos
                 break
-        priority = (weight[:2], dated, len(hits), weight[3])
+        priority = (weight[:2], date_offset is not None, len(hits), weight[3])
         if not best or priority > best[0]:
-            best = priority, start, weight
+            best = priority, start, weight, date_offset
     if not best:
         return None
-    _, start, weight = best
+    _, start, weight, date_offset = best
+    if date_offset is not None:
+        # Keep the label and the values after it together, even across a window boundary.
+        left = start + max(0, date_offset - 220)
+        if left > start:
+            left = max(start, text.rfind(" ", start, left) + 1)
+        return text[left : left + 700]
     excerpt = text[start : start + 700]
-    if best[0][1]:
-        return excerpt
     # Anchor on the first distinctive term and keep whole words. Offsets
     # refer to the original text, including accents and punctuation.
     for token in re.finditer(r"[^\W_]+", excerpt):
