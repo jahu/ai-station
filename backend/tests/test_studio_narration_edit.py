@@ -83,3 +83,54 @@ def test_pacing_hints_retain_total_budget_and_leave_room_on_short_video_beats():
     assert hints[0] <= 7 and hints[1] > 50
     # Advice never changes or trims the original script or timeline.
     assert fitted == plan()
+
+
+@pytest.mark.parametrize(
+    "line,accepted",
+    [
+        ("Another useful idea follows!", True),
+        ("Another useful idea follows 9.", False),
+        ("An unrelated sales pitch.", False),
+    ],
+)
+def test_proofreading_is_narrow_and_cannot_change_shot_timing(line, accepted):
+    from app.studio_narration_edit import apply_proofreading
+
+    draft = plan()
+    proposal = json.dumps(
+        {"lines": [dict(scene=i, text=line if i == 1 else s.narration) for i, s in enumerate(draft.scenes)]}
+    )
+    if not accepted:
+        with pytest.raises(ValueError):
+            apply_proofreading(draft, proposal, {})
+        return
+    edited = apply_proofreading(draft, proposal, {})
+    assert edited.frames == draft.frames
+    assert edited.scenes[1].narration == line
+    assert edited.scenes[0] == draft.scenes[0]
+
+
+@pytest.mark.asyncio
+async def test_bad_optional_proofread_keeps_valid_plan_and_stop_still_propagates(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.run_transactions import RunStopped
+    from app.studio_narration_edit import proofread
+
+    draft = plan()
+    events = []
+    monkeypatch.setattr("app.studio_narration_edit.append_event", lambda *a: events.append(a[-1]))
+
+    async def db(action):
+        return action()
+
+    async def malformed(*args, **kwargs):
+        return "{}"
+
+    async def stopped(*args, **kwargs):
+        raise RunStopped()
+
+    assert await proofread(draft, {}, None, SimpleNamespace(id="fixture"), db, malformed) is draft
+    assert events == [dict(outcome="rejected")]
+    with pytest.raises(RunStopped):
+        await proofread(draft, {}, None, None, db, stopped)

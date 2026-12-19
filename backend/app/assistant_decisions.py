@@ -182,6 +182,8 @@ For an immediate image, preserve the explicitly requested model name or ID, widt
 For agent_draft, set agent_media_kind to the future media output (image, video, avatar, music, effects or speech), or null for non-media agents. This freezes its intended modality for draft preparation, without executing that future work. Different agent modalities may use separate ordered agent_draft outcomes.
 Example of nested goals: "Research seasonal colors, make an illustration, make another version from that result, then prepare a weekly agent that produces music" has outcomes [{"kind":"image","count":2,"description":"Two illustrations, the second based on the first","reference_mode":"sequential","source_inputs":[]},{"kind":"agent_draft","count":1,"description":"A weekly music agent","agent_media_kind":"music"}]. Supporting research is not an extra requested report; the future agent's music is not a requested audio artifact now. Creating an agent means its definition, never drawing a picture of an agent. Only a separately requested written report adds text.
 
+Set studio.original_narration=true only when writing a completely new spoken script. Omit for revisions, quotes, supplied scripts, silent or music-only films.
+When the user asks for an original virtual talking presenter in a new edited film without supplying a portrait, set studio.generated_presenter={"portrait_prompt":"English visual description of a fictional adult host, wardrobe, setting and lighting","placement":"cutaways","quality":"quality"}. Use cutaways for animated inserts or auto for an overlay. This is one narrated studio_material. Include relevant supplied public website aliases in source_inputs. No voice sample is needed for original speech. Omit generated_presenter for ordinary narration, supplied presenters, specific real people or revisions. Never invent aliases.
 For a revision of an existing film, use studio.source_material with one exact studio_materials alias. Use project_resolution=inherit to retain that saved material's project, identity and options, overriding only fields explicitly changed by the current request. A different requested brand selects that creative_projects alias and creates a linked copy, preserving the original. Never invent a source alias or put a material alias in media references. Clear an obsolete spoken-word target only when the user's revision authorizes it: clear_narration_words=true; otherwise retain the source's bounds, or replace them with an explicitly requested narration_words range. A new independent material leaves source_material absent. Set refresh_visuals=true only when the requested revision needs new/replaced generated imagery or footage; caption, timing and identity-only changes preserve completed sources. Set refresh_audio=true only for requested changes to spoken words, narrator/performance or music. Caption/identity-only revisions retain the complete original soundtrack. A material alias belongs in studio.source_material, not media references.
 """
 
@@ -262,7 +264,7 @@ SYSTEM = """You operate AI Station. Requested outcomes have already been indepen
 Tool format: {"kind":"tool","reason":"short visible action summary","tool":"available tool name","arguments":{},"outcomes":[],"response":"","evidence":[]}
 Finish/clarify format: {"kind":"finish","reason":"short summary","tool":null,"arguments":{},"outcomes":[],"response":"concise truthful answer","evidence":[1]}
 Omit outcomes or use []. Finish requires successful observed evidence and all requested outcomes fulfilled. Clarify if necessary results cannot be produced with available tools/inputs. Never claim queued work or a failed tool completed.
-Use studio.produce for a complete studio_material. For an edited talking-avatar film with animated inserts set presenter_placement=cutaways, presenter_reference to the portrait and voice_reference to the requested sample audio alias. It composes direction, actual visuals, requested audio and the final edit; a plan or isolated clip cannot fulfill that outcome. Its outcome_index selects the original ordered outcome, whose project/options are already frozen. Keep its instruction faithful to the original brief and relevant verified research.
+Use studio.produce for a complete studio_material. For generated_presenter omit presenter settings and aliases. Only for a supplied portrait use presenter_reference and presenter_placement=cutaways for animated inserts. Pass voice_reference only for a supplied sample. Original narration needs no sample. It composes direction, actual visuals, requested audio and the final edit; a plan or isolated clip cannot fulfill that outcome. Its outcome_index selects the original ordered outcome, whose project/options are already frozen. Keep its instruction faithful to the original brief and relevant verified research.
 For an audio outcome with soundtrack=effects, use audio.effects with the existing or newly produced video alias to deliver a mixed film. For soundtrack=music, generate a score long enough to cover the film with audio.music, then call audio.mix_score with the film and score aliases and wait for the exported MP4. A complete film with integrated music can also use the Studio workflow when it fits the requested material.
 When a text answer depends on unsupported real-world facts, use web.search if enabled and allowed. Do not treat confidence or a previous reply as evidence. If verification is impossible, acknowledge uncertainty.
 ReAct loop: select ONE tool, await its REAL result, then select the next tool. Achieve ALL requested parts, including later goals. Any supported tools can be combined in any appropriate order. For ordinary questions/discussion and final streaming explanations of completed research/work, choose chat.reply with text outcome. It uses actual tool observations and the original conversation.
@@ -670,6 +672,10 @@ class AssistantDecisionExecutor:
                     raise ValueError("Decision has no valid originating controller")
                 if value.tool in {"web.read", "web.image_import"}:
                     value.arguments = bind_page_arguments(value.arguments, sources(session, root))
+                if value.tool == "studio.produce":
+                    from app.studio_assistant_contract import bind_presenter_arguments
+
+                    value.arguments = bind_presenter_arguments(value.arguments, pending_outcomes)
                 bound = bind_image_arguments(context, value.tool, value.arguments)
                 if bound != value.arguments:
                     append_event(
@@ -1140,6 +1146,10 @@ class AssistantDecisionExecutor:
                         }
                     else:
                         direct = unverifiable_answer().model_dump()
+            if direct is None and controller is not None and "mcp_capabilities" not in controller.parameters:
+                from app.studio_assistant_contract import ready_studio_action
+
+                direct = ready_studio_action(run.parameters["decision_context"])
             messages = [
                 {"role": "system", "content": SYSTEM},
                 {

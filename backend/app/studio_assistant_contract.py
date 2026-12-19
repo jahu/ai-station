@@ -21,7 +21,15 @@ MAX_PROJECTS = 20
 CONTEXT_BYTES = 24000
 
 
+class GeneratedPresenter(Fields):
+    portrait_prompt: str = Field(min_length=1, max_length=800)
+    quality: Literal["quality", "q4", "standard", "fast"] = "quality"
+    placement: Literal["auto", "right", "bottom", "cutaways"] = "cutaways"
+
+
 class StudioIntent(Fields):
+    original_narration: StrictBool = Field(default=False, exclude_if=lambda v: not v)
+    generated_presenter: GeneratedPresenter | None = Field(default=None, exclude_if=lambda v: v is None)
     project: Alias | None = None
     project_resolution: Literal["standalone", "selected", "clarify", "inherit"] = "standalone"
     source_material: Alias | None = Field(default=None, exclude_if=lambda v: v is None)
@@ -43,6 +51,11 @@ class StudioIntent(Fields):
 
     @model_validator(mode="after")
     def resolved(self):
+        if self.generated_presenter:
+            if self.source_material or self.audio in {"silent", "music"}:
+                raise ValueError("Create a new presenter only for a new narrated film")
+            if self.audio is None:
+                self.audio = "voice"
         if (self.refresh_visuals or self.refresh_audio) and not self.source_material:
             raise ValueError("Choose a source material before requesting revised visuals")
         if self.project_resolution == "inherit" and not self.source_material:
@@ -78,13 +91,15 @@ class StudioCall(Fields):
 
     @property
     def speech_engine(self):
-        return self.voice_engine or ("chatterbox" if self.voice_language == "pl" else "fish_s2_pro")
+        return self.voice_engine or (
+            "chatterbox" if self.voice_reference and self.voice_language == "pl" else "fish_s2_pro"
+        )
 
     @model_validator(mode="after")
     def distinct(self):
         if len(set(self.references)) != len(self.references):
             raise ValueError("Choose each supplied media reference once")
-        if (self.voice_language or self.voice_engine) and not self.voice_reference:
+        if self.voice_engine and not self.voice_reference:
             raise ValueError("Select the voice sample before its speech settings")
         if self.voice_engine == "chatterbox" and not self.voice_language:
             raise ValueError("Choose the language for Chatterbox")
@@ -243,3 +258,82 @@ def stopped_studio_outcomes(observations):
         and item.get("studio_stop")
         and type(item.get("studio_outcome_index")) is int
     }
+
+
+def ready_studio_action(context):
+    """Advance a fully bound original film. Leave open choices and recovery to ReAct."""
+    pending = context.get("missing_outcomes", [])
+    if (
+        len(pending) != 1
+        or len(context.get("outcomes", [])) != 1
+        or "studio.produce" not in context["tools"]
+        or len(context["instruction"]) > 10000
+    ):
+        return None
+    outcome = pending[0]
+    studio = outcome.get("studio") or {}
+    if (
+        outcome["kind"] != "studio_material"
+        or not studio.get("generated_presenter")
+        or studio.get("project_resolution") != "standalone"
+        or outcome.get("studio_planning_exhausted")
+    ):
+        return None
+    aliases = outcome.get("source_inputs", [])
+    if any(not a.startswith("input:source:") or a not in context["sources"] for a in aliases):
+        return None
+    if any(row["alias"].startswith("input:") for row in context.get("inputs_and_results", [])):
+        return None
+    observations = context["observations"]
+    if aliases and not observations:
+        if "web.read" in context["tools"] and context["remaining_tool_budget"] >= 2:
+            return dict(
+                kind="tool",
+                tool="web.read",
+                arguments={"sources": aliases},
+                reason="Read the selected public sources for the film",
+            )
+        return None
+    if aliases:
+        if len(observations) != 1:
+            return None
+        read = observations[0]
+        if (
+            read["tool"] != "web.read"
+            or read["status"] != "succeeded"
+            or read["arguments"]["sources"] != aliases
+        ):
+            return None
+    elif observations or context["sources"]:
+        return None
+    return dict(
+        kind="tool",
+        tool="studio.produce",
+        arguments={
+            "instruction": context["instruction"],
+            "title": outcome["description"][:120],
+            "outcome_index": 0,
+        },
+        reason="Create the presenter, narration and edited film from the brief",
+    )
+
+
+def bind_presenter_arguments(arguments, pending):
+    """Collapse exact repeats of already frozen settings without adding authority."""
+    index = arguments.get("outcome_index")
+    matches = [
+        o
+        for o in pending
+        if o["kind"] == "studio_material" and (index is None or index == o.get("outcome_index"))
+    ]
+    if len(matches) != 1 or arguments.get("presenter_reference"):
+        return arguments
+    host = (matches[0].get("studio") or {}).get("generated_presenter")
+    if not host:
+        return arguments
+    bound = dict(arguments)
+    for field in ("quality", "placement"):
+        key = "presenter_" + field
+        if key in bound and bound[key] == host.get(field):
+            bound.pop(key)
+    return bound

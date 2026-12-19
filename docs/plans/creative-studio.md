@@ -762,3 +762,27 @@ and reuse its completed media instead of starting a new unrelated production.
 See [conversation revision contract](studio-conversation-revisions.md) for source
 scope, explicit replacement, exact audio/presenter reuse and qualification gates.
 Do not regenerate or retune the accepted narration merely to exercise this path.
+
+### Original presenter from a chat brief
+
+For a new narrated film, ask for a fictional virtual presenter and describe
+the setting. For example, “Make a 30-second landscape film explaining
+refraction. Open and close with a virtual science presenter. Animate a diagram
+while the presenter explains the experiment. Use English narration and music.”
+Add a public link to ground the script and enable web access for that turn.
+
+The intent planner can select a generated presenter before reading any page.
+A single fully specified standalone film can proceed from reading its selected
+links directly to Studio. Other combinations stay with the step planner.
+Studio passes bounded page text to the director as untrusted background.
+A language choice can guide original narration without a voice sample.
+Cloning still requires a selected recording. A supplied portrait remains an
+explicit option. Studio never selects a personal photo from the Library by default.
+
+After storyboard validation the assistant registers one text-to-image task
+for the original host. Both speaking shots use the same verified portrait.
+The default quality profile uses Wan. The selected image, speech, optional
+score, presenter and rendering engines must be installed and ready. Production
+can take much longer than playback, especially on consumer GPUs.
+Stop follows the registered child tasks. A completed plan, portrait or partial
+clip cannot satisfy the film request. Only the verified MP4 does.
